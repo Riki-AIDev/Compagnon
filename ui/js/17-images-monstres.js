@@ -15,8 +15,8 @@ function chargerImage(img, u, echec) {
   if (!estImageMonstre(u)) { if (enLigne()) { img.addEventListener("error", echec); img.src = u; } else echec(); return; }
   img.addEventListener("error", () => {
     const c = cheminImage(u), alt = [], plat = c.replace(/^([^/]+)\/[^/]+\/([^/]+)$/, "$1/$2");
-    if (plat !== c) alt.push("../assets/images/" + plat + ".png");                // objet pas encore rangé dans le dossier de son type
-    alt.push("../assets/monstres/" + empreinteImage(u) + ".png");                  // ancien rangement (images pas encore déplacées)
+    if (plat !== c) alt.push(RACINE_ASSETS + "images/" + plat + ".png");                // objet pas encore rangé dans le dossier de son type
+    alt.push(RACINE_ASSETS + "monstres/" + empreinteImage(u) + ".png");                  // ancien rangement (images pas encore déplacées)
     const k = Number(img.dataset.ancien || 0);
     if (k < alt.length) { img.dataset.ancien = k + 1; img.src = alt[k]; return; }
     const absente = etat.imagesAbsentes[u] && donneesAJour(etat.imagesAbsentes[u]);   // déjà constatée absente du site : on ne la redemande pas à chaque lancement
@@ -87,7 +87,7 @@ function cheminImage(u) {
   cheminsImages.set(u, c);
   return c;
 }
-function imageLocale(u) { return estImageMonstre(u) ? "../assets/images/" + cheminImage(u) + ".png?v=" + versionImagesMonstres : u; }
+function imageLocale(u) { return estImageMonstre(u) ? RACINE_ASSETS + "images/" + cheminImage(u) + ".png?v=" + versionImagesMonstres : u; }
 function adressesImagesMonstres() {
   const trouvees = new Set();
   const marche = o => {

@@ -94,11 +94,11 @@ function lancerIcones() {
 }
 document.getElementById("btn-icones").addEventListener("click", lancerIcones);
 function imageSucces(s) {
-  if (s.defi && s.defi.icone) return "../assets/images/challenges/" + s.defi.icone + ".png?v=" + versionIcones;
+  if (s.defi && s.defi.icone) return RACINE_ASSETS + "images/challenges/" + s.defi.icone + ".png?v=" + versionIcones;
   const entre = (s.nom || "").match(/\(([^()]*)\)\s*$/);   // « Kardorim (Zombie) » : le challenge est entre parenthèses
   const cle = (entre ? entre[1] : s.nom || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]/g, "");
   const n = CHALLENGES.get(cle);
-  return n ? "../assets/images/challenges/" + n + ".png?v=" + versionIcones : "";
+  return n ? RACINE_ASSETS + "images/challenges/" + n + ".png?v=" + versionIcones : "";
 }
 function nomDefi(s) {
   if (s.defi && s.defi.nom) return s.defi.nom;

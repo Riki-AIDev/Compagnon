@@ -47,7 +47,7 @@ pub fn dossier_data(appdata: Option<PathBuf>) -> PathBuf {
 
 /// Dossier data\ de l'ancienne version AutoHotkey : variable COMPAGNON_ANCIEN, sinon un dossier parent
 /// du programme qui contient Journal.ahk (cas du développement, le programme étant dans src-tauri\target).
-fn ancien_dossier() -> Option<PathBuf> {
+pub fn ancien_dossier() -> Option<PathBuf> {
     if let Some(d) = std::env::var_os("COMPAGNON_ANCIEN") {
         let p = PathBuf::from(d);
         return p.is_dir().then_some(p);

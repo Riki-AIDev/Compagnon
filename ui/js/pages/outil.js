@@ -30,7 +30,7 @@
     for (let i = 0; i < u.length; i++) { h ^= u.charCodeAt(i); h = Math.imul(h, 16777619) >>> 0; }
     return h.toString(16).padStart(8, "0");
   }
-  const srcLocale = m => (m && m.img) ? "../assets/monstres/" + empreinte(m.img) + ".png?v=" + (S.imgv || 0) : "";
+  const srcLocale = m => (m && m.img) ? RACINE_ASSETS + "monstres/" + empreinte(m.img) + ".png?v=" + (S.imgv || 0) : "";
 
   function vignette(m) {
     const v = el("span", "ou-vignette");

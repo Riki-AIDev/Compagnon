@@ -30,3 +30,6 @@
     removeEventListener(type, f) { const i = ecouteurs.indexOf(f); if (i >= 0) ecouteurs.splice(i, 1); }
   };
 })();
+
+/* Images gardées sur le PC (dossier assets de Compagnon), servies par Rust */
+if (window.__TAURI__) window.RACINE_ASSETS = "http://assets.localhost/";

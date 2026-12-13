@@ -1,0 +1,247 @@
+//! Accès en ligne : Almanax, imports depuis l'API DofusDB (page par page), chasse au trésor.
+//! Équivalent de TraiterAlmanax, Importer, ImporterPages, HttpGet et ChercherChasse dans Journal.ahk.
+
+use std::time::Duration;
+
+use serde_json::{json, Value};
+
+const API: &str = "https://api.dofusdb.fr";
+
+/// Client HTTP de Compagnon : il se présente sous son propre nom (jamais déguisé en navigateur).
+pub fn client() -> ureq::Agent {
+    ureq::AgentBuilder::new()
+        .user_agent("Compagnon")
+        .timeout_connect(Duration::from_secs(8))
+        .timeout_read(Duration::from_secs(30))
+        .build()
+}
+
+/// GET d'une réponse JSON objet (« { … } »), sous forme de texte brut.
+pub fn http_get(agent: &ureq::Agent, url: &str) -> Result<String, String> {
+    let debut: String = url.chars().take(90).collect();
+    let reponse = agent
+        .get(url)
+        .set("Accept", "application/json")
+        .call()
+        .map_err(|e| match e {
+            ureq::Error::Status(code, _) => format!("HTTP {code} sur {debut}"),
+            ureq::Error::Transport(t) => format!("Connexion impossible ({t})"),
+        })?;
+    let texte = reponse
+        .into_string()
+        .map_err(|e| format!("Lecture de la réponse impossible : {e}"))?;
+    let texte = texte.trim();
+    if !texte.starts_with('{') {
+        return Err("Réponse non JSON".into());
+    }
+    Ok(texte.to_string())
+}
+
+/// Champs à garder dans la réponse (« $select[]=… ») : les fiches complètes de l'API sont très lourdes.
+fn choix(champs: &[&str]) -> String {
+    champs.iter().map(|c| format!("&%24select%5B%5D={c}")).collect()
+}
+
+// ── Almanax ──────────────────────────────────────────────
+
+/// Offrande d'un jour (date « AAAA-MM-JJ ») : DofusDB, puis Dofusdude en secours ; « null » si rien n'a répondu.
+pub fn almanax(agent: &ureq::Agent, date: &str, langue: &str) -> String {
+    let p: Vec<&str> = date.split('-').collect();
+    let valide = p.len() == 3
+        && [4, 2, 2].iter().zip(&p).all(|(n, s)| s.len() == *n && s.chars().all(|c| c.is_ascii_digit()));
+    if !valide {
+        return "null".into();
+    }
+    if let Ok(t) = http_get(agent, &format!("{API}/almanax?dates={}%2F{}%2F*&%24limit=1", p[2], p[1])) {
+        if t.contains("\"itemIds\"") {
+            return t;
+        }
+    }
+    match http_get(agent, &format!("https://api.dofusdu.de/dofus3/v1/{langue}/almanax/{date}")) {
+        Ok(t) => t,
+        Err(_) => "null".into(),
+    }
+}
+
+// ── Chasse au trésor ─────────────────────────────────────
+
+/// « x,y,direction » → message « chasse » (ou « chasse-erreur ») pour la fenêtre qui a demandé.
+pub fn chasse(agent: &ureq::Agent, param: &str) -> String {
+    let p: Vec<&str> = param.split(',').collect();
+    let entier = |s: &str| s.parse::<i32>().ok();
+    let (x, y, dir) = match (p.len(), p.first().and_then(|s| entier(s)), p.get(1).and_then(|s| entier(s)), p.get(2).and_then(|s| s.parse::<u8>().ok())) {
+        (3, Some(x), Some(y), Some(d)) if d <= 7 => (x, y, d),
+        _ => return json!({ "type": "chasse-erreur", "message": "Paramètres invalides" }).to_string(),
+    };
+    match http_get(agent, &format!("{API}/treasure-hunt?x={x}&y={y}&direction={dir}&%24limit=50&lang=fr")) {
+        Ok(page) => format!(r#"{{"type":"chasse","x":{x},"y":{y},"dir":{dir},"page":{page}}}"#),
+        Err(e) => json!({ "type": "chasse-erreur", "message": e }).to_string(),
+    }
+}
+
+// ── Imports DofusDB ──────────────────────────────────────
+
+/// Interroge l'API page par page et confie chaque page à `envoyer` (message « import »).
+/// `max_total` : si l'API annonce plus de résultats, c'est qu'elle a ignoré le filtre → erreur.
+pub fn importer_pages(
+    agent: &ureq::Agent,
+    genre: &str,
+    url_base: &str,
+    max_total: u64,
+    taille_page: u64,
+    envoyer: &dyn Fn(String),
+) -> Result<(), String> {
+    let sep = if url_base.contains('?') { '&' } else { '?' };
+    let mut skip = 0u64;
+    loop {
+        let texte = http_get(agent, &format!("{url_base}{sep}%24limit={taille_page}&%24skip={skip}"))?;
+        let v: Value = serde_json::from_str(&texte).map_err(|_| "Réponse illisible".to_string())?;
+        let (Some(total), Some(limite)) = (v["total"].as_u64(), v["limit"].as_u64()) else {
+            let debut: String = texte.chars().take(120).collect();
+            return Err(format!("Réponse inattendue : {debut}"));
+        };
+        if max_total > 0 && total > max_total {
+            return Err(format!("Filtre ignoré par l'API ({total} résultats)"));
+        }
+        envoyer(format!(r#"{{"type":"import","genre":"{genre}","page":{texte}}}"#));
+        skip += limite.max(1);
+        if skip >= total {
+            return Ok(());
+        }
+        std::thread::sleep(Duration::from_millis(20));
+    }
+}
+
+fn caracteres_surs(s: &str, en_plus: &str) -> bool {
+    !s.is_empty() && s.chars().all(|c| c.is_ascii_alphanumeric() || "%_.~-".contains(c) || en_plus.contains(c))
+}
+
+/// Ids numériques d'une liste « 12,34,… » (les autres morceaux sont ignorés).
+fn ids(liste: &str) -> Vec<&str> {
+    liste
+        .split(',')
+        .map(str::trim)
+        .filter(|s| !s.is_empty() && s.chars().all(|c| c.is_ascii_digit()))
+        .collect()
+}
+
+/// Lance l'import demandé par « importer:<param> ». Renvoie le genre (pour import-fin) ou une erreur.
+pub fn importer(agent: &ureq::Agent, param: &str, envoyer: &dyn Fn(String)) -> Result<String, String> {
+    let pages = |genre: &str, url: &str, max: u64, taille: u64| importer_pages(agent, genre, url, max, taille, envoyer);
+    let avis = choix(&["id", "name", "subareas", "img", "gfxId", "look"]) + "&lang=fr";
+
+    match param {
+        "donjons" => pages("donjons", &format!("{API}/dungeons"), 0, 50)?,
+        "repetables" => pages("repetables", &format!("{API}/quests?repeatType%5B%24gt%5D=0"), 0, 50)?,
+        "avismap" => pages(
+            "avismap",
+            &format!("{API}/items?startLegendaryTreasureHunt%5B%24gt%5D=0{}&lang=fr", choix(&["id", "name", "startLegendaryTreasureHunt", "description"])),
+            0,
+            50,
+        )?,
+        "avisbounty" => {
+            // monstres d'avis de recherche : si l'API refuse ce filtre, on continue sans
+            let _ = pages("avisbounty", &format!("{API}/monsters?isBounty=true{avis}"), 400, 50);
+        }
+        "avisfrag" => pages(
+            "avisfrag",
+            &format!("{API}/items?typeId=175{}&lang=fr", choix(&["id", "name", "recipeIds", "dropMonsterIds", "dropSubAreaIds"])),
+            0,
+            50,
+        )?,
+        "categories" => pages("categories", &format!("{API}/achievement-categories"), 0, 50)?,
+        _ => return importer_parametre(agent, param, envoyer),
+    }
+    Ok(param.to_string())
+}
+
+fn importer_parametre(agent: &ureq::Agent, param: &str, envoyer: &dyn Fn(String)) -> Result<String, String> {
+    let pages = |genre: &str, url: &str, max: u64, taille: u64| importer_pages(agent, genre, url, max, taille, envoyer);
+    let avis = choix(&["id", "name", "subareas", "img", "gfxId", "look"]) + "&lang=fr";
+    let (cle, reste) = param.split_once(':').ok_or_else(|| format!("Import inconnu : {param}"))?;
+
+    match cle {
+        // monstres d'avis retrouvés par leur « slug » ou leur nom exact, un à la fois
+        "avisslug" | "avisnom" if caracteres_surs(reste, "|") => {
+            let filtre = if cle == "avisslug" { "slug.fr" } else { "name.fr" };
+            for nom in reste.split('|').filter(|s| !s.is_empty()) {
+                let _ = pages(cle, &format!("{API}/monsters?{filtre}={nom}{avis}"), 20, 50);
+                std::thread::sleep(Duration::from_millis(30));
+            }
+        }
+        // monstres dont la table de drop contient l'un des fragments, par lots de 20
+        "avisdrop" => {
+            let champs = choix(&["id", "name", "drops", "subareas", "img", "gfxId", "look"]) + "&lang=fr";
+            for lot in ids(reste).chunks(20) {
+                let filtre: Vec<String> = lot.iter().map(|id| format!("drops.objectId%5B%24in%5D%5B%5D={id}")).collect();
+                let _ = pages(cle, &format!("{API}/monsters?{}{champs}", filtre.join("&")), 300, 50);
+            }
+        }
+        // Atelier : panoplies dont le nom correspond (motif ou nom exact)
+        "cpanoplies" | "cpanoexact" if caracteres_surs(reste, "") => {
+            let filtre = if cle == "cpanoplies" { "name.fr%5B%24regex%5D=" } else { "name.fr=" };
+            pages("cpanoplies", &format!("{API}/item-sets?{filtre}{reste}{}", choix(&["id", "name", "items", "level"])), 300, 50)?;
+            return Ok("cpanoplies".into());
+        }
+        // liste de courses : recettes dont le nom de l'objet correspond (motif ou nom exact)
+        "crecherche" | "crexact" if caracteres_surs(reste, "") => {
+            let filtre = if cle == "crecherche" { "resultName.fr%5B%24regex%5D=" } else { "resultName.fr=" };
+            pages("crecherche", &format!("{API}/recipes?{filtre}{reste}{}", choix(&["id", "resultName", "resultLevel", "jobId"])), 300, 50)?;
+            return Ok("crecherche".into());
+        }
+        // Atelier : listes complètes, par grandes pages
+        "crtout" => pages(cle, &format!("{API}/recipes"), 0, 100)?,
+        "cotypes" => pages(cle, &format!("{API}/item-types?{}", &choix(&["id", "name", "superTypeId"])[1..]), 0, 100)?,
+        "cprotect" => {
+            let races: String = (62..=66).map(|r| format!("race%5B%24in%5D%5B%5D={r}&")).collect();
+            pages(cle, &format!("{API}/monsters?{races}{}&lang=fr", &choix(&["id", "name", "race", "drops"])[1..]), 0, 100)?
+        }
+        "cjobs" => pages(cle, &format!("{API}/jobs"), 0, 100)?,
+        "cskills" => pages(cle, &format!("{API}/skills"), 0, 100)?,
+        "cobjets" => pages(cle, &format!("{API}/items?{}", &choix(&["id", "typeId", "iconId", "img"])[1..]), 0, 100)?,
+        "cbesti" => pages(cle, &format!("{API}/monsters?{}", &choix(&["id", "name", "img", "gfxId", "look", "isBoss", "isMiniBoss"])[1..]), 0, 100)?,
+        "cpanotout" => pages(cle, &format!("{API}/item-sets?{}", &choix(&["id", "name", "items", "level"])[1..]), 0, 100)?,
+        // listes d'identifiants, interrogées par lots
+        "succes" | "defis" | "monstres" | "qsucces" | "quetes" | "qmonstres" | "qpnj" | "qobjets" | "avismon" | "avisss" | "msucces" | "mzones"
+        | "crecettes" | "cdrops" | "cmonstres" | "aobjets" => importer_ids(agent, cle, reste, envoyer)?,
+        _ => return Err(format!("Import inconnu : {}", param.chars().take(60).collect::<String>())),
+    }
+    Ok(cle.to_string())
+}
+
+fn importer_ids(agent: &ureq::Agent, genre: &str, liste: &str, envoyer: &dyn Fn(String)) -> Result<(), String> {
+    let point = match genre {
+        "succes" | "qsucces" | "msucces" => "achievements",
+        "defis" => "challenges",
+        "quetes" => "quests",
+        "qpnj" => "npcs",
+        "qobjets" | "crecettes" | "cdrops" | "aobjets" => "items",
+        "avisss" | "mzones" => "subareas",
+        _ => "monsters",
+    };
+    let champs = match genre {
+        "avismon" => choix(&["id", "name", "drops", "subareas", "img", "gfxId", "look"]) + "&lang=fr",
+        "avisss" => choix(&["id", "name"]) + "&lang=fr",
+        "mzones" => choix(&["id", "name", "dungeonId"]) + "&lang=fr",
+        "aobjets" => choix(&["id", "iconId", "img"]),
+        "cdrops" => choix(&["id", "dropMonsterIds"]),
+        "monstres" | "qmonstres" | "qpnj" => choix(&["id", "name"]),
+        "cmonstres" => choix(&["id", "name", "drops", "img", "gfxId", "look", "isBoss", "isMiniBoss"]) + "&lang=fr",
+        _ => String::new(),
+    };
+    let ids = ids(liste);
+    if genre == "crecettes" {
+        // une recette à la fois, retrouvée par l'identifiant de l'objet fabriqué
+        for id in ids {
+            importer_pages(agent, genre, &format!("{API}/recipes?resultId={id}"), 0, 50, envoyer)?;
+        }
+        return Ok(());
+    }
+    // les succès de monstres embarquent les fiches de monstres : lots plus petits
+    let taille = if genre == "msucces" { 10 } else { 40 };
+    for lot in ids.chunks(taille) {
+        let filtre: Vec<String> = lot.iter().map(|id| format!("id%5B%24in%5D%5B%5D={id}")).collect();
+        importer_pages(agent, genre, &format!("{API}/{point}?{}{champs}", filtre.join("&")), 0, 50, envoyer)?;
+    }
+    Ok(())
+}

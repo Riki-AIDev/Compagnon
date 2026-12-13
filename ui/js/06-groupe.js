@@ -35,7 +35,7 @@ function remplirMedaillon(zone, classeId) {
   symbole.textContent = c ? c.symbole : "❔";
   if (!c) { zone.appendChild(symbole); return; }
   // 1) sprite féminin ui/classes/<classe>.png  2) ton image locale assets/classes/<classe>.png  3) le symbole de secours
-  const sources = ["img/classes/" + c.id + ".png", "../assets/classes/" + c.id + ".png"];
+  const sources = ["img/classes/" + c.id + ".png", RACINE_ASSETS + "classes/" + c.id + ".png"];
   const img = document.createElement("img");
   img.alt = "";
   let essai = 0;

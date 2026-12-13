@@ -1,4 +1,6 @@
 /* Fonctions partagées par l'interface principale et les fenêtres détachées (chasse, solution, outils). Aucune dépendance. */
+/* Dossier des images gardées sur le PC : ..\assets avec AutoHotkey, servi par Rust (adresse assets.localhost) avec Tauri */
+const RACINE_ASSETS = window.RACINE_ASSETS || "../assets/";
 function el(balise, classe, texte) {
   const n = document.createElement(balise);
   if (classe) n.className = classe;
