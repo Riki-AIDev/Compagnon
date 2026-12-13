@@ -158,9 +158,3 @@ button.drop-monstre:hover .icone-donjon { border-color: #fff; }
 /* v23.6 : le bouton de coordonnées de l'encadré a la même taille que les pastilles */
 .infos-avis .coord { font: inherit; font-size: .9em; line-height: normal; padding: 3px 10px; border-radius: 999px; }
 .infos-avis .coord { line-height: inherit; border-width: 1px; border-style: solid; box-sizing: border-box; min-height: 32px; display: inline-flex; align-items: center; }
-
-/* 2.1.1 : personnage avec lequel on valide (Encyclopédie) */
-.ency-perso { display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 8px 12px; margin: -4px 0 14px; }
-.ency-perso label { font-weight: 700; }
-.ency-perso select { font: inherit; min-width: 260px; padding: 6px 10px; border-radius: 8px; border: 1px solid var(--line2, rgba(128,128,128,.55)); background: var(--field, transparent); color: var(--ink, inherit); }
-.ency-perso .note { margin: 0; opacity: .7; font-size: .9em; }
