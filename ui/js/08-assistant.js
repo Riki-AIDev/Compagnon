@@ -11,7 +11,16 @@ function majSelectReference() {
   sel.replaceChildren(new Option("Automatique : niveau le plus bas" + (auto && !etat.groupe.some(p => p.id === etat.referenceId) ? " (" + auto.nom + ")" : ""), ""));
   etat.groupe.forEach(p => sel.appendChild(new Option(p.nom + (classeDe(p.classe) ? " · " + classeDe(p.classe).nom : "") + " (niv. " + p.niveau + ")", p.id)));
   sel.value = etat.groupe.some(p => p.id === etat.referenceId) ? etat.referenceId : "";
+  // Encyclopédie : personnage avec lequel on valide, du plus bas au plus haut niveau
+  const ency = document.getElementById("select-perso-ency");
+  if (ency) {
+    const tries = [...etat.groupe].sort((a, b) => (niveauPerso(a) - niveauPerso(b)) || String(a.nom).localeCompare(String(b.nom), "fr"));
+    ency.replaceChildren(...tries.map(p => new Option((p.nom || "Sans nom") + (classeDe(p.classe) ? " · " + classeDe(p.classe).nom : "") + " · niv. " + p.niveau + (Number(p.niveau) >= 200 && Number(p.omega) > 0 ? " (Ω " + p.omega + ")" : ""), p.id)));
+    ency.disabled = !tries.length;
+    if (auto) ency.value = auto.id;
+  }
 }
+document.getElementById("select-perso-ency").addEventListener("change", e => choisirReference(e.target.value));
 document.getElementById("select-reference").addEventListener("change", e => choisirReference(e.target.value));
 /* Changer de personnage (liste « Personnage de référence » ou clic sur sa carte à l'accueil) : tout l'affichage suit sa progression */
 function choisirReference(id) {

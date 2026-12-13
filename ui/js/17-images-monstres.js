@@ -45,12 +45,14 @@ function noterAbsentes(msg) {                                // images que le si
   l.forEach(u => { if (typeof u === "string" && Object.keys(etat.imagesAbsentes).length < 800) etat.imagesAbsentes[u] = VERSION; });
   if (l.length) sauver();
 }
+// Panne de connexion : beaucoup d'échecs réseau et rien de reçu. Les images que le site n'a pas (« reseau » exclut les 404) ne comptent pas.
+const enPanne = msg => (typeof msg.reseau === "number" ? msg.reseau : msg.echecs) >= 10 && !msg.nouveaux;
 const estAbsente = u => !!(etat.imagesAbsentes[u] && donneesAJour(etat.imagesAbsentes[u]));
 function finDemandeImages(msg) {
   noterAbsentes(msg);
   const mode = demandeImagesEnCours;
   demandeImagesEnCours = null;
-  reseauHsDepuis = msg.echecs >= 10 && !msg.nouveaux ? Date.now() : 0;   // quelques images introuvables ne veulent pas dire « hors ligne »
+  reseauHsDepuis = enPanne(msg) ? Date.now() : 0;   // quelques images introuvables ne veulent pas dire « hors ligne »
   majEtatReseau();
   versionImagesMonstres++;
   const restantes = [];
@@ -137,9 +139,10 @@ function recevoirImagesMonstres(msg) {
     noterAbsentes(msg);
     b.disabled = false; versionImagesMonstres++;
     statut.textContent = msg.message;
-    reseauHsDepuis = msg.echecs >= 10 && !msg.nouveaux ? Date.now() : 0; majEtatReseau();
+    reseauHsDepuis = enPanne(msg) ? Date.now() : 0; majEtatReseau();
     demanderImagesAbsentes(); demanderEtatImages();
-    if (!msg.echecs) { if (lotImages.cle === "quetes") etat.imagesVersion = VERSION; else etat.imagesFaites[lotImages.cle] = VERSION; sauver(); }   // sinon on proposera de nouveau au prochain démarrage
+    // lot terminé, sauf coupure de connexion (beaucoup d'échecs et rien de reçu) : quelques images absentes du site ne font pas reproposer le téléchargement
+    if (!msg.echecs || !reseauHsDepuis) { if (lotImages.cle === "quetes") etat.imagesVersion = VERSION; else etat.imagesFaites[lotImages.cle] = VERSION; sauver(); }
     const nom = lotImages.libelle.charAt(0).toUpperCase() + lotImages.libelle.slice(1);
     notifImages(msg.echecs ? nom + " : " + msg.echecs + " échec(s)" : nom + " à jour", 100, msg.echecs ? 6000 : 3000);
     afficherAvis();
@@ -209,7 +212,11 @@ function recevoirEtatImages(msg) {
   etatImagesCats[msg.cle] = { total: msg.total, manquantes: Math.max(0, msg.manquantes - absentes), absentes };   // les images connues pour être absentes du site ne comptent pas comme manquantes
   rafraichirCarteImages();
   const suite = suitesEtat[msg.cle];
-  if (suite) { delete suitesEtat[msg.cle]; suite(etatImagesCats[msg.cle].manquantes); }
+  if (suite) {                                                // proposition : une image déjà constatée absente du site (quelle que soit la version) ne compte jamais
+    delete suitesEtat[msg.cle];
+    const connues = liste.filter(u => etat.imagesAbsentes[u]).length;
+    suite(Math.max(0, msg.manquantes - connues));
+  }
 }
 const suitesEtat = {};                                        // catégorie → fonction à appeler avec le nombre d'images réellement manquantes
 function verifierManquantes(cle, suite) {

@@ -117,6 +117,7 @@ pub fn telecharger_images(agent: &ureq::Agent, assets: &Path, param: &str, force
     let nouveaux = AtomicUsize::new(0);
     let inchangees = AtomicUsize::new(0);
     let echecs: Mutex<Vec<String>> = Mutex::new(Vec::new());
+    let introuvables: Mutex<Vec<String>> = Mutex::new(Vec::new()); // le site répond « n'existe pas » (404, 410) : ce n'est pas une panne
     std::thread::scope(|s| {
         for _ in 0..8.min(total) {
             s.spawn(|| loop {
@@ -138,6 +139,9 @@ pub fn telecharger_images(agent: &ureq::Agent, assets: &Path, param: &str, force
                                 journaliser(&format!("Image non reçue : {} ({raison})", it.url));
                             }
                             e.push(it.url.clone());
+                            if raison == "HTTP 404" || raison == "HTTP 410" {
+                                introuvables.lock().unwrap().push(it.url.clone());
+                            }
                         }
                     }
                 }
@@ -157,8 +161,10 @@ pub fn telecharger_images(agent: &ureq::Agent, assets: &Path, param: &str, force
     if !echecs.is_empty() {
         message += &format!(" Échec pour {} image(s).", echecs.len());
     }
-    let absentes: Vec<&String> = echecs.iter().take(300).collect();
-    envoyer(json!({ "type": "images-monstres", "fin": true, "echecs": echecs.len(), "nouveaux": nouveaux, "absentes": absentes, "message": message }).to_string());
+    let introuvables = introuvables.into_inner().unwrap();
+    let absentes: Vec<&String> = introuvables.iter().take(300).collect();
+    let reseau = echecs.len() - introuvables.len();
+    envoyer(json!({ "type": "images-monstres", "fin": true, "echecs": echecs.len(), "reseau": reseau, "nouveaux": nouveaux, "absentes": absentes, "message": message }).to_string());
 }
 
 /// « icones:<base>|<id>,<id>… » : icônes de challenges dans assets\images\challenges, une à la fois.
