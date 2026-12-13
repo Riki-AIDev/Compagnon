@@ -117,7 +117,10 @@ impl Appli {
         if fenetre != "main" && !(fenetre == "chasse" && msg.starts_with("chasse:")) {
             self.traiter_annexe(app, fenetre, msg);
         } else if msg == "charger" {
-            mise_a_jour::puis_demarrer(app, fenetre);
+            self.envoyer(fenetre, self.construire_init());
+            mise_a_jour::verifier(app, fenetre);
+        } else if msg == "maj-installer" {
+            mise_a_jour::installer(app, fenetre);
         } else if let Some(json) = msg.strip_prefix("sauver:") {
             if !self.ecrire(fenetre, &c.etat, json) {
                 self.info_sauvegarde(fenetre, false, "La sauvegarde de la progression a échoué.");
