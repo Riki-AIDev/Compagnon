@@ -4,6 +4,8 @@ Assistant personnel de suivi de progression pour **Dofus Unity**, sous Windows.
 
 Compagnon ne touche pas au jeu : il ne lit pas sa mémoire, n'intercepte pas ses communications, n'automatise aucune action et ne surveille pas l'écran. C'est un carnet de bord qui s'ouvre à côté du jeu.
 
+![Accueil de Compagnon](docs/accueil.png)
+
 ## Fonctions
 
 - Journal et objectifs, Almanax du jour
@@ -48,8 +50,9 @@ assets/       images téléchargées (créé au lancement, jamais publié)
 - [WebView2.ahk, Promise.ahk, ComVar.ahk](https://github.com/thqby/ahk2_lib) par thqby
 - [OCR.ahk](https://github.com/Descolada/OCR) par Descolada
 - Données du jeu : [DofusDB](https://dofusdb.fr)
+- Univers, noms, illustrations des classes et visuels du jeu : © [Ankama](https://www.ankama.com). Les visuels visibles sur la capture d'écran appartiennent à Ankama.
 
-Dofus est une marque d'Ankama. Compagnon est un projet de fan indépendant, sans lien avec Ankama.
+Dofus est une marque d'Ankama. Compagnon est un projet de fan indépendant, sans lien avec Ankama ni approuvé par Ankama.
 
 ## Licence
 
