@@ -6,12 +6,14 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
 mod donnees;
+mod fenetres;
+mod fichiers;
 mod images;
 mod reseau;
 
 use std::collections::HashMap;
 use std::path::PathBuf;
-use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 use std::sync::Mutex;
 
 use donnees::{filtrer, reglage, Chemins};
@@ -19,7 +21,7 @@ use serde_json::json;
 use tauri::ipc::Channel;
 use tauri::{AppHandle, Manager, State, WebviewWindow};
 
-struct Appli {
+pub struct Appli {
     chemins: Chemins,
     assets: PathBuf,
     http: ureq::Agent,
@@ -27,9 +29,20 @@ struct Appli {
     reduire_zone: Mutex<bool>,
     import_en_cours: AtomicBool,
     images_en_cours: AtomicBool,
+    /// fenêtres détachées : dernier contenu envoyé par l'interface principale, et page prête à le recevoir
+    annexes: Mutex<HashMap<String, (String, bool)>>,
+    /// notifications affichées (nom de fenêtre, hauteur), de la plus ancienne à la plus récente
+    notifs: Mutex<Vec<(String, f64)>>,
+    compteur_notifs: AtomicUsize,
+    prevenu_zone: AtomicBool,
+    handle: AppHandle,
 }
 
 impl Appli {
+    fn app(&self) -> AppHandle {
+        self.handle.clone()
+    }
+
     /// Envoie un message à l'interface d'une fenêtre (équivalent de Envoyer() dans Journal.ahk).
     fn envoyer(&self, fenetre: &str, texte: impl Into<String>) {
         let canaux = self.canaux.lock().unwrap();
@@ -40,7 +53,7 @@ impl Appli {
         }
     }
 
-    fn journaliser(&self, texte: &str) {
+    pub fn journaliser(&self, texte: &str) {
         donnees::journaliser(&self.chemins, texte);
     }
 
@@ -61,7 +74,7 @@ impl Appli {
             "almanaxHeure": heure(reglage(&ini, "almanax", "heure", "00:00")),
             "langue": self.langue(),
             "reduireZone": *self.reduire_zone.lock().unwrap(),
-            "lancerDemarrage": false,
+            "lancerDemarrage": fenetres::demarrage_actif(),
             "pastille": reglage(&ini, "pastille", "actif", "0") == "1",
         });
         format!(
@@ -97,7 +110,9 @@ impl Appli {
     /// Tout ce qui passe par internet tourne dans un fil à part : l'appli reste fluide pendant ce temps.
     fn traiter(&self, app: &AppHandle, fenetre: &str, msg: &str) {
         let c = &self.chemins;
-        if msg == "charger" {
+        if fenetre != "main" && !(fenetre == "chasse" && msg.starts_with("chasse:")) {
+            self.traiter_annexe(app, fenetre, msg);
+        } else if msg == "charger" {
             self.envoyer(fenetre, self.construire_init());
         } else if let Some(json) = msg.strip_prefix("sauver:") {
             if !self.ecrire(fenetre, &c.etat, json) {
@@ -191,9 +206,106 @@ impl Appli {
             if let Some(info) = images::ranger_par_type(&self.assets, param) {
                 self.journaliser(&info);
             }
+        // ── fenêtres, notifications, réglages de Windows ──
+        } else if let Some(param) = msg.strip_prefix("notif:") {
+            let (titre, texte) = param.split_once('|').unwrap_or(("Compagnon", param));
+            fenetres::notifier(app, titre, texte);
+        } else if let Some(reste) = msg.strip_prefix("detacher-chasse") {
+            let theme = fenetres::theme_de(reste.trim_start_matches(':'));
+            match fenetres::ouvrir_annexe(app, &fenetres::CHASSE, &theme) {
+                Ok(true) => self.envoyer("chasse", json!({ "type": "theme", "id": theme }).to_string()),
+                Ok(false) => {}
+                Err(e) => self.journaliser(&format!("Impossible d'ouvrir la fenêtre de chasse : {e}")),
+            }
+        } else if let Some((annexe, json)) = [&fenetres::SOLUTION, &fenetres::DOPEULS, &fenetres::MOISSON]
+            .iter()
+            .find_map(|a| msg.strip_prefix(&format!("{}-ouvrir:", a.label)).map(|j| (*a, j)))
+        {
+            let pret = {
+                let mut annexes = self.annexes.lock().unwrap();
+                let entree = annexes.entry(annexe.label.to_string()).or_insert((String::new(), false));
+                entree.0 = json.to_string();
+                entree.1
+            };
+            match fenetres::ouvrir_annexe(app, annexe, &fenetres::theme_de(json)) {
+                Ok(true) if pret => self.envoyer(annexe.label, json),
+                Ok(_) => {}
+                Err(e) => self.journaliser(&format!("Impossible d'ouvrir la fenêtre {} : {e}", annexe.label)),
+            }
+        } else if let Some((label, json)) = ["solution", "dopeuls", "moisson"]
+            .iter()
+            .find_map(|l| msg.strip_prefix(&format!("{l}-sync:")).map(|j| (*l, j)))
+        {
+            let pret = self.annexes.lock().unwrap().get(label).map(|e| e.1).unwrap_or(false);
+            if pret && fenetres::fenetre(app, label).is_some() {
+                self.envoyer(label, json);
+            }
+        } else if let Some(valeur) = msg.strip_prefix("reglage-demarrage:") {
+            if let Err(e) = fenetres::regler_demarrage(valeur == "1") {
+                self.journaliser(&format!("Lancement au démarrage non modifié : {e}"));
+                fenetres::notifier(app, "Compagnon", &format!("Impossible de modifier le lancement au démarrage : {e}"));
+            }
+            self.envoyer(fenetre, fenetres::message_demarrage());
+        // ── fichiers choisis par l'utilisateur, dossier et journal ──
+        } else if msg == "ouvrir-journal" {
+            fichiers::ouvrir_journal(self, fenetre);
+        } else if msg == "copier-journal" {
+            fichiers::copier_journal(app, self, fenetre);
+        } else if msg == "ouvrir-data" {
+            let _ = std::process::Command::new("explorer.exe").arg(&c.data).spawn();
+        } else if msg == "export-donnees" {
+            en_fond(app, fenetre, |a, f| fichiers::exporter_donnees(&a.app(), a, f));
+        } else if msg == "import-donnees" {
+            en_fond(app, fenetre, |a, f| fichiers::importer_donnees(&a.app(), a, f));
+        } else if let Some(contenu) = msg.strip_prefix("liste-export:") {
+            let contenu = contenu.to_string();
+            en_fond(app, fenetre, move |a, f| fichiers::exporter_liste(&a.app(), a, f, &contenu));
+        } else if msg == "liste-import" {
+            en_fond(app, fenetre, |a, f| fichiers::importer_liste(&a.app(), a, f));
         } else {
             // pas encore porté depuis Journal.ahk : on le note pour savoir ce qui manque
             self.journaliser(&format!("Version Tauri : commande pas encore disponible « {} »", debut(msg, 40)));
+        }
+    }
+
+    /// Messages des fenêtres détachées et des notifications (équivalent de MessageRecuChasse/Solution/Dopeuls/Moisson).
+    fn traiter_annexe(&self, app: &AppHandle, fenetre: &str, msg: &str) {
+        if fenetre.starts_with("notif-") {
+            if msg == "fermer" {
+                fenetres::fermer_notif(app, fenetre);
+            }
+        } else if let Some(v) = msg.strip_prefix("chasse-top") {
+            if let Some(f) = fenetres::fenetre(app, fenetre) {
+                let _ = f.set_always_on_top(v.trim_start_matches(':') == "1");
+            }
+        } else if msg == "solution-pret" || msg == "outil-pret" {
+            let charge = {
+                let mut annexes = self.annexes.lock().unwrap();
+                let entree = annexes.entry(fenetre.to_string()).or_insert((String::new(), false));
+                entree.1 = true;
+                entree.0.clone()
+            };
+            if !charge.is_empty() {
+                self.envoyer(fenetre, charge);
+            }
+        } else if let Some(titre) = msg.strip_prefix("solution-titre:") {
+            let titre = titre.split_whitespace().collect::<Vec<_>>().join(" ");
+            if let Some(f) = fenetres::fenetre(app, fenetre) {
+                let _ = f.set_title(&if titre.is_empty() { "Compagnon - Solution de quête".to_string() } else { format!("Compagnon - Solution de quête - {titre}") });
+            }
+        } else if let Some(v) = msg.strip_prefix("solution-valider:") {
+            if let Some((id, fait)) = v.split_once(':') {
+                if !id.is_empty() && id.chars().all(|c| c.is_ascii_digit()) && (fait == "0" || fait == "1") {
+                    self.envoyer("main", format!(r#"{{"type":"solution-valider","id":{id},"fait":{}}}"#, fait == "1"));
+                }
+            }
+        } else if let Some(action) = msg.strip_prefix("outil-action:") {
+            // l'action est un objet JSON écrit par notre propre page : vérifiée puis transmise à l'interface principale
+            if action.starts_with('{') && serde_json::from_str::<serde_json::Value>(action).is_ok() {
+                self.envoyer("main", format!(r#"{{"type":"outil-action","a":{action}}}"#));
+            }
+        } else {
+            self.journaliser(&format!("Version Tauri : message inconnu de la fenêtre {fenetre} « {} »", debut(msg, 40)));
         }
     }
 }
@@ -275,6 +387,13 @@ fn percent_decode(s: &str) -> String {
 
 fn main() {
     tauri::Builder::default()
+        .plugin(tauri_plugin_dialog::init())
+        .plugin(tauri_plugin_clipboard_manager::init())
+        .on_window_event(|fenetre, evenement| {
+            if let tauri::WindowEvent::CloseRequested { api, .. } = evenement {
+                fenetres::fermeture_demandee(fenetre, api);
+            }
+        })
         .register_uri_scheme_protocol("assets", |ctx, requete| servir_asset(ctx.app_handle(), requete.uri().path()))
         .setup(|app| {
             let data = donnees::dossier_data(app.path().data_dir().ok());
@@ -304,7 +423,13 @@ fn main() {
                 reduire_zone: Mutex::new(reduire),
                 import_en_cours: AtomicBool::new(false),
                 images_en_cours: AtomicBool::new(false),
+                annexes: Mutex::new(HashMap::new()),
+                notifs: Mutex::new(Vec::new()),
+                compteur_notifs: AtomicUsize::new(0),
+                prevenu_zone: AtomicBool::new(false),
+                handle: app.handle().clone(),
             });
+            fenetres::creer_icone_zone(app.handle())?;
             // images de l'ancienne version : copiées en fond (plusieurs centaines de Mo), l'ancien dossier n'est pas modifié
             if let Some(source) = ancien_assets {
                 let app = app.handle().clone();
