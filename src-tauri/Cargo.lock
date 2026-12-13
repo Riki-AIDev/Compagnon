@@ -375,7 +375,9 @@ dependencies = [
 name = "compagnon"
 version = "1.20.6"
 dependencies = [
+ "base64 0.22.1",
  "chrono",
+ "png",
  "rust-ini",
  "serde",
  "serde_json",
@@ -384,6 +386,7 @@ dependencies = [
  "tauri-plugin-clipboard-manager",
  "tauri-plugin-dialog",
  "ureq",
+ "windows",
  "winreg",
 ]
 

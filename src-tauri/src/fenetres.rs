@@ -166,11 +166,7 @@ pub fn creer_icone_zone(app: &AppHandle) -> tauri::Result<()> {
         .show_menu_on_left_click(false)
         .on_menu_event(|app, e| match e.id.as_ref() {
             "ouvrir" => restaurer_principale(app),
-            "capture" => {
-                // la capture du groupe arrive à l'étape 5 de la migration : en attendant, on ouvre Compagnon
-                restaurer_principale(app);
-                app.state::<Appli>().journaliser("Version Tauri : « Ouvrir la capture du groupe » pas encore disponible");
-            }
+            "capture" => ouvrir_capture_groupe(app),
             "quitter" => app.exit(0),
             _ => {}
         })
@@ -194,6 +190,9 @@ pub fn fermeture_demandee(fenetre: &tauri::Window, api: &tauri::CloseRequestApi)
     if est_annexe(label) {
         api.prevent_close();
         let _ = fenetre.hide();
+    } else if label == "confirm" {
+        api.prevent_close();
+        repondre_confirmation(app, false);
     } else if label == "main" {
         let appli = app.state::<Appli>();
         if *appli.reduire_zone.lock().unwrap() {
@@ -244,4 +243,177 @@ pub fn message_demarrage() -> String {
 /// Fenêtre d'une annexe par son nom (pour lui envoyer un message ou changer son titre).
 pub fn fenetre(app: &AppHandle, label: &str) -> Option<WebviewWindow> {
     app.get_webview_window(label)
+}
+
+// ── Pastille de capture ──────────────────────────────────
+// Petite fenêtre déplaçable, toujours au premier plan, séparée du jeu. Un clic capture la fenêtre de Dofus
+// qui était active juste avant ; tant qu'on ne clique pas, la pastille ne fait rien.
+
+/// Affiche une fenêtre sans lui donner le focus (le jeu garde la main).
+pub fn montrer_sans_focus(f: &WebviewWindow) {
+    if let Ok(h) = f.hwnd() {
+        let h = windows::Win32::Foundation::HWND(h.0 as *mut core::ffi::c_void);
+        unsafe {
+            let _ = windows::Win32::UI::WindowsAndMessaging::ShowWindow(h, windows::Win32::UI::WindowsAndMessaging::SW_SHOWNOACTIVATE);
+        }
+    }
+}
+
+pub fn ouvrir_pastille(app: &AppHandle) {
+    let appli = app.state::<Appli>();
+    if let Some(f) = app.get_webview_window("pastille") {
+        montrer_sans_focus(&f);
+        return;
+    }
+    let ini = crate::donnees::lire_reglages(&appli.chemins);
+    let (largeur_ecran, hauteur_ecran) = app
+        .primary_monitor()
+        .ok()
+        .flatten()
+        .map(|m| (m.size().width as i32, m.size().height as i32))
+        .unwrap_or((1920, 1080));
+    let lire = |cle: &str, defaut: i32| crate::donnees::reglage(&ini, "pastille", cle, "").parse::<i32>().unwrap_or(defaut);
+    let (mut x, mut y) = (lire("x", largeur_ecran - 300), lire("y", 80));
+    if x < 0 || y < 0 || x > largeur_ecran - 60 || y > hauteur_ecran - 40 {
+        (x, y) = (largeur_ecran - 300, 80);
+    }
+    let construite = WebviewWindowBuilder::new(app, "pastille", WebviewUrl::App("pastille.html".into()))
+        .title("Compagnon - Pastille")
+        .inner_size(250.0, 46.0)
+        .decorations(false)
+        .resizable(false)
+        .always_on_top(true)
+        .skip_taskbar(true)
+        .focused(false)
+        .visible(false)
+        .build();
+    match construite {
+        Ok(f) => {
+            let _ = f.set_position(tauri::PhysicalPosition::new(x, y));
+            montrer_sans_focus(&f);
+        }
+        Err(e) => {
+            appli.journaliser(&format!("Impossible d'ouvrir la pastille de capture : {e}"));
+            return;
+        }
+    }
+    // suivi de la fenêtre active tant que la pastille existe (aucune lecture du jeu : seulement quelle fenêtre est au premier plan)
+    if !appli.suivi_actif.swap(true, Ordering::SeqCst) {
+        let app = app.clone();
+        std::thread::spawn(move || {
+            while app.get_webview_window("pastille").is_some() {
+                crate::capture::suivre_fenetre_active();
+                std::thread::sleep(Duration::from_millis(300));
+            }
+            app.state::<Appli>().suivi_actif.store(false, Ordering::SeqCst);
+        });
+    }
+}
+
+pub fn memoriser_position_pastille(app: &AppHandle) {
+    let Some(f) = app.get_webview_window("pastille") else { return };
+    if let Ok(p) = f.outer_position() {
+        let appli = app.state::<Appli>();
+        let _ = crate::donnees::ecrire_reglage(&appli.chemins, "pastille", "x", &p.x.to_string());
+        let _ = crate::donnees::ecrire_reglage(&appli.chemins, "pastille", "y", &p.y.to_string());
+    }
+}
+
+pub fn fermer_pastille(app: &AppHandle, prevenir: bool) {
+    memoriser_position_pastille(app);
+    if let Some(f) = app.get_webview_window("pastille") {
+        let _ = f.destroy();
+    }
+    if prevenir {
+        let appli = app.state::<Appli>();
+        let _ = crate::donnees::ecrire_reglage(&appli.chemins, "pastille", "actif", "0");
+        appli.envoyer("main", r#"{"type":"pastille","actif":false}"#);
+    }
+}
+
+pub fn regler_pastille(app: &AppHandle, actif: bool) {
+    if actif {
+        ouvrir_pastille(app);
+    } else {
+        fermer_pastille(app, false);
+    }
+    let appli = app.state::<Appli>();
+    let _ = crate::donnees::ecrire_reglage(&appli.chemins, "pastille", "actif", if actif { "1" } else { "0" });
+}
+
+/// Menu « Ouvrir la capture du groupe » : affiche la pastille au premier plan et prévient l'interface.
+pub fn ouvrir_capture_groupe(app: &AppHandle) {
+    regler_pastille(app, true);
+    if let Some(f) = app.get_webview_window("pastille") {
+        let _ = f.set_always_on_top(true);
+        montrer_sans_focus(&f);
+    }
+    app.state::<Appli>().envoyer("main", r#"{"type":"pastille","actif":true}"#);
+}
+
+/// Clic sur la pastille : capture de la fenêtre du jeu (pastille masquée pendant la copie), puis lecture du texte.
+pub fn capturer_pour_mise_a_jour(app: &AppHandle) {
+    let appli = app.state::<Appli>();
+    let jeu = match crate::capture::fenetre_a_capturer() {
+        Ok(h) => h,
+        Err(e) => {
+            appli.envoyer("main", json!({ "type": "capture-erreur", "auto": true, "message": e }).to_string());
+            return;
+        }
+    };
+    let pastille = app.get_webview_window("pastille");
+    if let Some(f) = &pastille {
+        let _ = f.hide(); // la pastille ne doit pas figurer sur l'image
+    }
+    std::thread::sleep(Duration::from_millis(150));
+    let image = crate::capture::capturer_fenetre(jeu);
+    if let Some(f) = &pastille {
+        montrer_sans_focus(f);
+    }
+    let message = match image {
+        Ok(png) => crate::capture::message_capture(&png, "image/png", true),
+        Err(e) => json!({ "type": "capture-erreur", "auto": true, "message": e }).to_string(),
+    };
+    appli.envoyer("main", message);
+}
+
+// ── Confirmation des changements du groupe ───────────────
+
+/// « changements§remarques » (lignes séparées par « | ») : petite fenêtre Appliquer / Annuler qui ne vole pas le focus au jeu.
+pub fn ouvrir_confirmation(app: &AppHandle, param: &str) {
+    if let Some(f) = app.get_webview_window("confirm") {
+        let _ = f.destroy();
+    }
+    let (changements, remarques) = param.split_once('§').unwrap_or((param, ""));
+    let lignes = |s: &str| if s.is_empty() { 0.0 } else { s.split('|').map(|l| (l.chars().count() / 50) as f64 + 1.0).sum::<f64>() };
+    let hauteur = 110.0 + lignes(changements) * 20.0 + if remarques.is_empty() { 0.0 } else { 10.0 + lignes(remarques) * 18.0 };
+    let url = format!("confirm.html?c={}&r={}", encoder_url(changements), encoder_url(remarques));
+    let construite = WebviewWindowBuilder::new(app, "confirm", WebviewUrl::App(url.into()))
+        .title("Compagnon - Mettre à jour le groupe ?")
+        .inner_size(416.0, hauteur.min(700.0))
+        .resizable(false)
+        .minimizable(false)
+        .maximizable(false)
+        .always_on_top(true)
+        .skip_taskbar(true)
+        .focused(false)
+        .center()
+        .visible(false)
+        .build();
+    match construite {
+        Ok(f) => montrer_sans_focus(&f),
+        Err(e) => {
+            let appli = app.state::<Appli>();
+            appli.journaliser(&format!("Impossible d'afficher la confirmation du groupe : {e}"));
+            appli.envoyer("main", r#"{"type":"capture-reponse","ok":false}"#);
+        }
+    }
+}
+
+/// Réponse de la confirmation (bouton, Échap, Entrée ou fermeture de la fenêtre).
+pub fn repondre_confirmation(app: &AppHandle, ok: bool) {
+    if let Some(f) = app.get_webview_window("confirm") {
+        let _ = f.destroy();
+    }
+    app.state::<Appli>().envoyer("main", json!({ "type": "capture-reponse", "ok": ok }).to_string());
 }

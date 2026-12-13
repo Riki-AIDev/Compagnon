@@ -138,3 +138,23 @@ pub fn copier_journal(app: &AppHandle, a: &Appli, f: &str) {
         Err(e) => a.info_sauvegarde(f, false, &format!("Impossible de copier le journal : {e}")),
     }
 }
+
+/// « capture » : l'utilisateur choisit lui-même une capture d'écran du résultat de combat, lue avec l'OCR de Windows.
+pub fn lire_capture_choisie(app: &AppHandle, a: &Appli, f: &str) {
+    let choix = app
+        .dialog()
+        .file()
+        .set_title("Choisis la capture d'écran du résultat de combat")
+        .add_filter("Images", &["png", "jpg", "jpeg", "bmp"])
+        .blocking_pick_file()
+        .and_then(|p| p.into_path().ok());
+    let Some(fichier) = choix else {
+        a.envoyer(f, r#"{"type":"capture-annule"}"#);
+        return;
+    };
+    let message = match std::fs::read(&fichier) {
+        Ok(octets) => crate::capture::message_capture(&octets, crate::capture::mime_de(&nom_de(&fichier)), false),
+        Err(e) => json!({ "type": "capture-erreur", "auto": false, "message": format!("Lecture du fichier impossible : {e}") }).to_string(),
+    };
+    a.envoyer(f, message);
+}

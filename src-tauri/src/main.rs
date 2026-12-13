@@ -5,6 +5,7 @@
 
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
+mod capture;
 mod donnees;
 mod fenetres;
 mod fichiers;
@@ -35,6 +36,8 @@ pub struct Appli {
     notifs: Mutex<Vec<(String, f64)>>,
     compteur_notifs: AtomicUsize,
     prevenu_zone: AtomicBool,
+    /// suivi de la fenêtre active en cours (tant que la pastille est ouverte)
+    suivi_actif: AtomicBool,
     handle: AppHandle,
 }
 
@@ -240,6 +243,13 @@ impl Appli {
             if pret && fenetres::fenetre(app, label).is_some() {
                 self.envoyer(label, json);
             }
+        // ── pastille, capture et confirmation du groupe ──
+        } else if let Some(valeur) = msg.strip_prefix("pastille:") {
+            fenetres::regler_pastille(app, valeur == "1");
+        } else if msg == "capture" {
+            en_fond(app, fenetre, |a, f| fichiers::lire_capture_choisie(&a.app(), a, f));
+        } else if let Some(param) = msg.strip_prefix("confirmer:") {
+            fenetres::ouvrir_confirmation(app, param);
         } else if let Some(valeur) = msg.strip_prefix("reglage-demarrage:") {
             if let Err(e) = fenetres::regler_demarrage(valeur == "1") {
                 self.journaliser(&format!("Lancement au démarrage non modifié : {e}"));
@@ -274,6 +284,24 @@ impl Appli {
             if msg == "fermer" {
                 fenetres::fermer_notif(app, fenetre);
             }
+        } else if fenetre == "pastille" {
+            match msg {
+                "pastille-deplacer" => {
+                    if let Some(f) = fenetres::fenetre(app, "pastille") {
+                        let _ = f.start_dragging();
+                    }
+                    let app = app.clone();
+                    std::thread::spawn(move || {
+                        std::thread::sleep(std::time::Duration::from_millis(1500));
+                        fenetres::memoriser_position_pastille(&app);
+                    });
+                }
+                "pastille-capturer" => en_fond(app, fenetre, |a, _| fenetres::capturer_pour_mise_a_jour(&a.app())),
+                "pastille-fermer" => fenetres::fermer_pastille(app, true),
+                _ => {}
+            }
+        } else if let Some(v) = msg.strip_prefix("confirmer-reponse:") {
+            fenetres::repondre_confirmation(app, v == "1");
         } else if let Some(v) = msg.strip_prefix("chasse-top") {
             if let Some(f) = fenetres::fenetre(app, fenetre) {
                 let _ = f.set_always_on_top(v.trim_start_matches(':') == "1");
@@ -427,9 +455,17 @@ fn main() {
                 notifs: Mutex::new(Vec::new()),
                 compteur_notifs: AtomicUsize::new(0),
                 prevenu_zone: AtomicBool::new(false),
+                suivi_actif: AtomicBool::new(false),
                 handle: app.handle().clone(),
             });
             fenetres::creer_icone_zone(app.handle())?;
+            if reglage(&ini, "pastille", "actif", "0") == "1" {
+                let app = app.handle().clone();
+                std::thread::spawn(move || {
+                    std::thread::sleep(std::time::Duration::from_millis(2500));
+                    fenetres::ouvrir_pastille(&app);
+                });
+            }
             // images de l'ancienne version : copiées en fond (plusieurs centaines de Mo), l'ancien dossier n'est pas modifié
             if let Some(source) = ancien_assets {
                 let app = app.handle().clone();
