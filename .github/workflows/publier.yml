@@ -12,7 +12,6 @@ on:
   push:
     tags:
       - "v*"
-  workflow_dispatch:
 
 permissions:
   contents: write
@@ -36,6 +35,26 @@ jobs:
 
       - run: npm ci
 
+      # Notes de version : l'entrée de HISTORIQUE (ui/js/version.js) qui correspond au repère.
+      # Elles s'affichent sur la page de la Release et dans la fenêtre « Mise à jour de Compagnon ».
+      # Le repère doit correspondre à la version de l'interface et du programme, sinon rien n'est publié.
+      - name: Notes de version
+        id: notes
+        shell: bash
+        run: |
+          node -e '
+            const fs = require("fs");
+            const v = process.env.REPERE.replace(/^v/, "");
+            const { VERSION, HISTORIQUE } = new Function(fs.readFileSync("ui/js/version.js", "utf8") + ";return { VERSION, HISTORIQUE };")();
+            const conf = JSON.parse(fs.readFileSync("src-tauri/tauri.conf.json", "utf8")).version;
+            if (v !== VERSION || v !== conf) { console.error(`Repère ${v}, interface ${VERSION}, programme ${conf} : les trois doivent être identiques.`); process.exit(1); }
+            const entree = HISTORIQUE.find(e => e[0] === v);
+            fs.writeFileSync("notes.md", entree ? entree[1] : "Corrections et améliorations.");
+          '
+          { echo "texte<<FIN_NOTES"; cat notes.md; echo; echo "FIN_NOTES"; } >> "$GITHUB_OUTPUT"
+        env:
+          REPERE: ${{ github.ref_name }}
+
       - uses: tauri-apps/tauri-action@v0
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -44,7 +63,7 @@ jobs:
         with:
           tagName: ${{ github.ref_name }}
           releaseName: "Compagnon ${{ github.ref_name }}"
-          releaseBody: "Télécharge le fichier **Compagnon_…_x64-setup.exe** ci-dessous et lance-le. Si tu as déjà Compagnon, il te proposera tout seul cette mise à jour au démarrage."
+          releaseBody: ${{ steps.notes.outputs.texte }}
           releaseDraft: false
           prerelease: false
           includeUpdaterJson: true
