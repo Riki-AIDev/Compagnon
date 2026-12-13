@@ -1,7 +1,7 @@
 /* Chasse au trésor : outil autonome, utilisé dans l'Encyclopédie ET dans la fenêtre détachée (chasse.html) */
 (function () {
   "use strict";
-  const pont = window.chrome && window.chrome.webview;
+  const pont = window.pontCompagnon || (window.chrome && window.chrome.webview);
   const envoyer = t => { if (pont) pont.postMessage(t); };
   const detachee = document.body.dataset.fenetre === "chasse";
   const coord = boutonCoord;

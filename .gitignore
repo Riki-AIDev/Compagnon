@@ -20,3 +20,8 @@ desktop.ini
 
 # Notes de travail pour Claude Code (gardées en local)
 CLAUDE.md
+
+# Version Tauri : dépendances et fichiers de compilation
+node_modules/
+src-tauri/target/
+src-tauri/gen/

@@ -20,8 +20,9 @@
   <button class="capturer" id="capturer" type="button" title="Capture la fenêtre active (le jeu) et l'envoie à Compagnon pour lire les niveaux">📸 Envoyer à Compagnon</button>
   <button class="fermer" id="fermer" type="button" title="Masquer la pastille">✕</button>
 </div>
+<script src="js/pont-tauri.js"></script>
 <script>
-  const pont = window.chrome && window.chrome.webview;
+  const pont = window.pontCompagnon || (window.chrome && window.chrome.webview);
   const envoyer = t => { if (pont) pont.postMessage(t); };
   const bouton = document.getElementById("capturer");
   document.getElementById("poignee").addEventListener("mousedown", e => { if (e.button === 0) envoyer("pastille-deplacer"); });

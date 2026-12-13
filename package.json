@@ -1,0 +1,14 @@
+{
+  "name": "compagnon",
+  "private": true,
+  "version": "1.20.6",
+  "description": "Assistant de progression pour Dofus Unity (version Tauri)",
+  "scripts": {
+    "tauri": "tauri",
+    "dev": "tauri dev",
+    "build": "tauri build"
+  },
+  "devDependencies": {
+    "@tauri-apps/cli": "^2.13.1"
+  }
+}

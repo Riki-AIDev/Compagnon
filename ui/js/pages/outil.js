@@ -3,7 +3,7 @@
    via AutoHotkey, et chaque action lui est renvoyée. Rien n'est lu dans le jeu. */
 (function () {
   "use strict";
-  const pont = window.chrome && window.chrome.webview;
+  const pont = window.pontCompagnon || (window.chrome && window.chrome.webview);
   const envoyer = t => { if (pont) pont.postMessage(t); };
   appliquerThemePage(new URLSearchParams(location.search).get("theme") || "ardoise");
   const D = window.OUTILS_DONNEES;

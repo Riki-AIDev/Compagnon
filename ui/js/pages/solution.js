@@ -2,7 +2,7 @@
    du succès et de la valider. Les données arrivent de la fenêtre principale (via AutoHotkey) ; rien n'est lu dans le jeu. */
 (function () {
   "use strict";
-  const pont = window.chrome && window.chrome.webview;
+  const pont = window.pontCompagnon || (window.chrome && window.chrome.webview);
   const envoyer = t => { if (pont) pont.postMessage(t); };
   appliquerThemePage(new URLSearchParams(location.search).get("theme") || "ardoise");
 

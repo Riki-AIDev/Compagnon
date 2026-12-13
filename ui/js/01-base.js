@@ -1,7 +1,7 @@
 "use strict";
 
 /* ═══ Pont avec AutoHotkey ═══ */
-const pont = window.chrome && window.chrome.webview;
+const pont = window.pontCompagnon || (window.chrome && window.chrome.webview);
 function envoyer(texte) { if (pont) { if (typeof noterEnvoi === "function") noterEnvoi(texte); pont.postMessage(texte); } }
 if (pont) {
   pont.addEventListener("message", e => {   // toute erreur de traitement est journalisée avec sa trace (le message du navigateur seul est parfois vide)
