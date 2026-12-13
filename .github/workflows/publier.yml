@@ -1,0 +1,50 @@
+# Publication d'une nouvelle version de Compagnon.
+# Se déclenche quand un repère de version « v… » (par exemple v2.0.0) est envoyé sur GitHub :
+# compile l'installateur Windows, le signe, et crée la Release avec le fichier latest.json
+# que les Compagnon déjà installés consultent pour proposer la mise à jour.
+#
+# À faire une seule fois : dans les réglages du dépôt (Settings › Secrets and variables › Actions),
+# créer le secret TAURI_SIGNING_PRIVATE_KEY avec le contenu du fichier de clé privée de signature.
+
+name: Publier une version
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: lts/*
+          cache: npm
+
+      - uses: dtolnay/rust-toolchain@stable
+
+      - uses: swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri -> target
+
+      - run: npm ci
+
+      - uses: tauri-apps/tauri-action@v0
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ""
+        with:
+          tagName: ${{ github.ref_name }}
+          releaseName: "Compagnon ${{ github.ref_name }}"
+          releaseBody: "Télécharge le fichier **Compagnon_…_x64-setup.exe** ci-dessous et lance-le. Si tu as déjà Compagnon, il te proposera tout seul cette mise à jour au démarrage."
+          releaseDraft: false
+          prerelease: false
+          includeUpdaterJson: true

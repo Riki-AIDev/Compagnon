@@ -3,8 +3,9 @@
    - CORRECTIF : tout le reste (bug, affichage, nouvelle fonction qui ne touche pas aux données)
    - MINEUR    : changement qui demande de réimporter les données du jeu (déclenche le réimport automatique)
    - MAJEUR    : refonte, ou changement qui demande une action de ta part */
-const VERSION = "1.20.6";
+const VERSION = "2.0.0";
 const HISTORIQUE = [
+  ["2.0.0","Nouvelle version sans AutoHotkey : Compagnon devient un vrai programme Windows (Tauri), avec un installateur et des mises à jour proposées automatiquement. Imports et téléchargements d'images plus rapides (8 images à la fois), sans figer l'appli. Au premier lancement, la progression de l'ancienne version est reprise (copiée, l'ancien dossier n'est pas modifié)."],
   ["1.20.6","Montée de métier : tous les réglages principaux tiennent sur une seule ligne."],
   ["1.20.5","Montée de métier : le faux métier « Base » n'apparaît plus dans la liste."],
   ["1.20.4","Montée de métier : les boutons de priorité ont la même largeur."],

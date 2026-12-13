@@ -21,29 +21,31 @@ Les données du jeu (donjons, quêtes, recettes, images) sont téléchargées de
 
 ## Installation
 
-1. Installer [AutoHotkey v2](https://www.autohotkey.com/) (version 2.0 ou plus récente).
-2. Télécharger ce dépôt (bouton **Code → Download ZIP**) et le décompresser où tu veux.
-3. Lancer `Journal.ahk` par un double-clic.
+1. Ouvre la page des [versions publiées](https://github.com/Riki-AIDev/Compagnon/releases/latest).
+2. Télécharge le fichier `Compagnon_…_x64-setup.exe` et lance-le. L'installation ne demande pas de droits administrateur.
+3. Lance Compagnon depuis le menu Démarrer.
 
-Le runtime Microsoft Edge WebView2, nécessaire à l'affichage, est déjà présent sur Windows 10 et 11 à jour.
+Windows peut afficher « Windows a protégé votre ordinateur » : l'installateur n'est pas signé par un éditeur reconnu (c'est payant). Clique sur **Informations complémentaires**, puis **Exécuter quand même**.
 
-Au premier lancement, Compagnon crée le dossier `data/` (ta progression et tes réglages) et télécharge les données du jeu, ce qui prend environ une minute.
+Au premier lancement, Compagnon télécharge les données du jeu (environ une minute). Si tu utilisais l'ancienne version (avec AutoHotkey), il te propose de choisir son dossier pour reprendre ta progression ; l'ancien dossier n'est pas modifié.
 
-Les visuels du jeu ne sont pas fournis : l'Assistant et les classes s'affichent avec un médaillon neutre. Pour les personnaliser, dépose tes propres images de classe dans `assets/classes/` (voir le fichier `LISEZ-MOI.txt` de ce dossier).
+Ta progression, tes réglages et les images téléchargées sont rangés dans `%APPDATA%\Compagnon`.
+
+Les visuels du jeu ne sont pas fournis : l'Assistant et les classes s'affichent avec un médaillon neutre. Pour les personnaliser, dépose tes propres images de classe dans `%APPDATA%\Compagnon\assets\classes\` (noms attendus : `feca.png`, `iop.png`, `cra.png`…, voir `assets/classes/LISEZ-MOI.txt`).
 
 ## Mise à jour
 
-Remplace les fichiers du programme par ceux de la nouvelle version **sans toucher** aux dossiers `data/` et `assets/` : ta progression et les images déjà téléchargées sont conservées.
+Compagnon vérifie au démarrage si une nouvelle version est publiée et te propose de l'installer. Rien n'est installé sans ton accord, et ta progression est conservée.
 
 ## Organisation
 
 ```
-Journal.ahk   script principal : fenêtres, fichiers, téléchargements
+src-tauri/    programme (Rust, Tauri) : fenêtres, fichiers, téléchargements, capture et lecture de texte
 ui/           interface (HTML, CSS, JavaScript)
-lib/          bibliothèques AutoHotkey tierces
-data/         ta progression (créé au lancement, jamais publié)
-assets/       images téléchargées (créé au lancement, jamais publié)
+Journal.ahk   ancienne version (AutoHotkey), gardée pour référence
 ```
+
+Pour compiler soi-même : [Rust](https://rustup.rs), [Node.js](https://nodejs.org) et les outils C++ de Visual Studio, puis `npm install` et `npm run build`.
 
 ## Questions et contact
 
@@ -51,8 +53,9 @@ Une question, un bug, une idée ? Rejoins le [Discord de Compagnon](https://disc
 
 ## Crédits
 
-- [WebView2.ahk, Promise.ahk, ComVar.ahk](https://github.com/thqby/ahk2_lib) par thqby
-- [OCR.ahk](https://github.com/Descolada/OCR) par Descolada
+- [Tauri](https://tauri.app)
+- [WebView2.ahk, Promise.ahk, ComVar.ahk](https://github.com/thqby/ahk2_lib) par thqby (ancienne version)
+- [OCR.ahk](https://github.com/Descolada/OCR) par Descolada (ancienne version)
 - Données du jeu : [DofusDB](https://dofusdb.fr)
 - Univers, noms, illustrations des classes et visuels du jeu : © [Ankama](https://www.ankama.com). Les visuels visibles sur la capture d'écran appartiennent à Ankama.
 

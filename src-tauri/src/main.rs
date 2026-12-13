@@ -10,6 +10,7 @@ mod donnees;
 mod fenetres;
 mod fichiers;
 mod images;
+mod mise_a_jour;
 mod reseau;
 
 use std::collections::HashMap;
@@ -417,6 +418,7 @@ fn main() {
     tauri::Builder::default()
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_clipboard_manager::init())
+        .plugin(tauri_plugin_updater::Builder::new().build())
         .on_window_event(|fenetre, evenement| {
             if let tauri::WindowEvent::CloseRequested { api, .. } = evenement {
                 fenetres::fermeture_demandee(fenetre, api);
@@ -434,6 +436,7 @@ fn main() {
                 &chemins,
                 &format!("Démarrage : Compagnon {} (Tauri), dossier {}", app.package_info().version, chemins.data.display()),
             );
+            let sans_progression = !chemins.etat.exists();
             donnees::creer_reglages_par_defaut(&chemins);
             donnees::sauvegarde_du_jour(&chemins);
             let assets = chemins.data.join("assets");
@@ -459,6 +462,11 @@ fn main() {
                 handle: app.handle().clone(),
             });
             fenetres::creer_icone_zone(app.handle())?;
+            if sans_progression {
+                mise_a_jour::proposer_reprise(app.handle());
+            }
+            #[cfg(not(debug_assertions))]
+            mise_a_jour::verifier(app.handle());
             if reglage(&ini, "pastille", "actif", "0") == "1" {
                 let app = app.handle().clone();
                 std::thread::spawn(move || {

@@ -67,21 +67,7 @@ pub fn reprendre_ancienne_version(c: &Chemins) -> Option<String> {
     if ancien == c.data {
         return None;
     }
-    let mut copies = 0;
-    for nom in ["journal.json", "reglages.ini", "donjons.json", "quetes.json", "recettes.json"] {
-        let source = ancien.join(nom);
-        if source.is_file() && fs::copy(&source, c.data.join(nom)).is_ok() {
-            copies += 1;
-        }
-    }
-    if let Ok(liste) = fs::read_dir(ancien.join("sauvegardes")) {
-        let _ = fs::create_dir_all(&c.sauvegardes);
-        for f in liste.flatten() {
-            if f.path().is_file() {
-                let _ = fs::copy(f.path(), c.sauvegardes.join(f.file_name()));
-            }
-        }
-    }
+    let copies = copier_depuis(c, &ancien);
     Some(format!(
         "Reprise de l'ancienne version : {copies} fichier(s) copié(s) depuis {}",
         ancien.display()
@@ -277,4 +263,24 @@ pub fn lire_sauvegarde(c: &Chemins, nom: &str) -> Result<serde_json::Value, Stri
         return Err("Ce fichier n'est pas une sauvegarde Compagnon.".into());
     }
     Ok(serde_json::json!({ "type": "restauration", "nom": nom, "contenu": contenu }))
+}
+
+/// Copie les fichiers de progression d'un ancien dossier data\ (sans jamais le modifier). Renvoie le nombre de fichiers copiés.
+pub fn copier_depuis(c: &Chemins, ancien: &Path) -> usize {
+    let mut copies = 0;
+    for nom in ["journal.json", "reglages.ini", "donjons.json", "quetes.json", "recettes.json"] {
+        let source = ancien.join(nom);
+        if source.is_file() && fs::copy(&source, c.data.join(nom)).is_ok() {
+            copies += 1;
+        }
+    }
+    if let Ok(liste) = fs::read_dir(ancien.join("sauvegardes")) {
+        let _ = fs::create_dir_all(&c.sauvegardes);
+        for f in liste.flatten() {
+            if f.path().is_file() {
+                let _ = fs::copy(f.path(), c.sauvegardes.join(f.file_name()));
+            }
+        }
+    }
+    copies
 }
