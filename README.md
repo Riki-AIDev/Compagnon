@@ -45,6 +45,10 @@ data/         ta progression (créé au lancement, jamais publié)
 assets/       images téléchargées (créé au lancement, jamais publié)
 ```
 
+## Questions et contact
+
+Une question, un bug, une idée ? Rejoins le [Discord de Compagnon](https://discord.gg/T7efGxZDBZ).
+
 ## Crédits
 
 - [WebView2.ahk, Promise.ahk, ComVar.ahk](https://github.com/thqby/ahk2_lib) par thqby
