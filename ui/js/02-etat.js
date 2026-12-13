@@ -35,8 +35,8 @@ window.addEventListener("beforeunload", sauverMaintenant);
 /* ═══ Progression par personnage ═══
    Chaque personnage a sa propre progression (donjons, quêtes, succès de monstres, avis de recherche).
    On joue avec le personnage sélectionné (Assistant › personnage de référence, par défaut le niveau le plus bas) :
-   ce qu'il valide est aussi validé pour les autres personnages qui ne l'avaient pas encore fait
-   (une annulation ne concerne que lui). Les objectifs restent communs à tout le groupe. */
+   ce qu'il valide est aussi validé pour les personnages de niveau égal ou supérieur qui ne l'avaient pas encore fait
+   (pas pour ceux de niveau inférieur ; une annulation ne concerne que lui). Au niveau 200, le niveau Oméga départage. Les objectifs restent communs à tout le groupe. */
 const MAX_PERSOS = 8;
 const objetSimple = x => x && typeof x === "object" && !Array.isArray(x) ? x : {};
 function nettoyerProgression(p) {
@@ -61,9 +61,10 @@ function progressionDe(id) {
 }
 const ID_SANS_GROUPE = "sans-personnage";
 function progActive() { const r = persoReference(); return progressionDe(r ? r.id : ID_SANS_GROUPE); }
+const niveauPerso = p => p ? (Number(p.niveau) || 0) + (Number(p.niveau) >= 200 ? Number(p.omega) || 0 : 0) : 0;   // Oméga au-delà de 200
 function niveauReference() { const r = persoReference(); return r ? Number(r.niveau) || 0 : 0; }
 // Report des validations : on compare la progression du personnage actif à son état lors du dernier enregistrement
-// et on ajoute ce qui est nouveau aux autres personnages (sans rien retirer).
+// et on ajoute ce qui est nouveau aux personnages de niveau égal ou supérieur (sans rien retirer).
 let instantaneProgression = { id: "", json: "" };
 function nouveautesProgression(avant, apres, chemin, out) {
   if (Array.isArray(apres)) {
@@ -91,7 +92,10 @@ function propagerProgression() {
     const json = JSON.stringify(etat.progression[source]);
     if (json !== instantaneProgression.json) {
       const ajouts = nouveautesProgression(JSON.parse(instantaneProgression.json || "{}"), etat.progression[source], [], []);
-      if (ajouts.length) etat.groupe.forEach(p => { if (p.id !== source) ajouts.forEach(n => appliquerNouveaute(progressionDe(p.id), n)); });
+      const niveauSource = niveauPerso(etat.groupe.find(p => p.id === source));
+      if (ajouts.length) etat.groupe.forEach(p => {
+        if (p.id !== source && niveauPerso(p) >= niveauSource) ajouts.forEach(n => appliquerNouveaute(progressionDe(p.id), n));   // seulement les personnages de niveau égal ou supérieur
+      });
     }
   }
   noterInstantaneProgression();
