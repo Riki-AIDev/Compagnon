@@ -121,7 +121,7 @@ function proposerImages() {
   if (propositionImagesFaite || !referentielQuetes || majAutoEnCours || !enLigne()) return;
   if (document.getElementById("btn-images-monstres").disabled) return;           // téléchargement déjà en cours
   if (etat.imagesVersion && donneesAJour(etat.imagesVersion)) return;
-  const nb = adressesImagesMonstres().length;
+  const nb = adressesImagesMonstres().filter(u => !estAbsente(u)).length;
   if (!nb) return;
   propositionImagesFaite = true;
   proposer("Télécharger ou mettre à jour les images (" + nb + ") ?", "Télécharger", () => lancerImagesMonstres(true));   // « Plus tard » : on redemandera au prochain démarrage
@@ -152,10 +152,11 @@ function recevoirImagesMonstres(msg) {
 }
 let lotImages = { cle: "quetes", libelle: "images de monstres" };   // téléchargement manuel en cours : quêtes et avis (par défaut) ou une catégorie de la carte « Images enregistrées sur l'ordinateur »
 function lancerImagesMonstres(forcer, adresses, cle, libelle) {
-  const urls = adresses || adressesImagesMonstres();
+  const toutes = adresses || adressesImagesMonstres(), urls = toutes.filter(u => !estAbsente(u));   // les images absentes du site DofusDB ne sont pas redemandées
   lotImages = { cle: cle || "quetes", libelle: libelle || "images de monstres" };
   const statut = document.getElementById("import-quetes-statut");
-  if (!urls.length) { if (!forcer) statut.textContent = "Aucune image à télécharger : importe d'abord les quêtes."; return; }
+  if (!toutes.length) { if (!forcer) statut.textContent = "Aucune image à télécharger : importe d'abord les quêtes."; return; }
+  if (!urls.length) { statut.textContent = "Toutes les images disponibles sont déjà téléchargées."; return; }
   if (!enLigne()) { statut.textContent = "Pas de connexion internet : Compagnon n'affiche que le contenu déjà présent sur ton ordinateur."; return; }
   if (demandeImagesEnCours) { statut.textContent = "Un téléchargement d'images est déjà en cours en arrière-plan, réessaie dans un instant."; return; }
   document.getElementById("btn-images-monstres").disabled = true;
@@ -184,11 +185,13 @@ function lancerImagesCategorie(cle) {
 let propositionBestiaireFaite = false;
 function proposerImagesBestiaire() {
   if (propositionBestiaireFaite || majAutoEnCours || !enLigne()) return;
-  const nb = CATEGORIES_IMAGES[0].adresses().length;
-  if (!nb || (etat.imagesFaites.monstres && donneesAJour(etat.imagesFaites.monstres))) return;
+  if (!CATEGORIES_IMAGES[0].adresses().length || (etat.imagesFaites.monstres && donneesAJour(etat.imagesFaites.monstres))) return;
   if (document.getElementById("btn-images-monstres").disabled) { setTimeout(proposerImagesBestiaire, 8000); return; }
   propositionBestiaireFaite = true;
-  proposer("Télécharger les images des monstres (" + nb + ") ? Elles servent à l'encyclopédie et à l'Atelier.", "Télécharger", () => lancerImagesCategorie("monstres"));
+  verifierManquantes("monstres", nb => {                        // seulement s'il manque vraiment des images (celles qui n'existent pas sur DofusDB ne comptent pas)
+    if (!nb) { etat.imagesFaites.monstres = VERSION; sauver(); return; }
+    proposer("Télécharger les images des monstres (" + nb + ") ? Elles servent à l'encyclopédie et à l'Atelier.", "Télécharger", () => lancerImagesCategorie("monstres"));
+  });
 }
 function planifierPropositionBestiaire() { setTimeout(proposerImagesBestiaire, 6000); }
 const etatImagesCats = {};                                    // catégorie → { total, manquantes } (compté par AutoHotkey sur les fichiers réels)
@@ -205,6 +208,15 @@ function recevoirEtatImages(msg) {
   const absentes = liste.filter(estAbsente).length;
   etatImagesCats[msg.cle] = { total: msg.total, manquantes: Math.max(0, msg.manquantes - absentes), absentes };   // les images connues pour être absentes du site ne comptent pas comme manquantes
   rafraichirCarteImages();
+  const suite = suitesEtat[msg.cle];
+  if (suite) { delete suitesEtat[msg.cle]; suite(etatImagesCats[msg.cle].manquantes); }
+}
+const suitesEtat = {};                                        // catégorie → fonction à appeler avec le nombre d'images réellement manquantes
+function verifierManquantes(cle, suite) {
+  const cat = CATEGORIES_IMAGES.find(x => x.cle === cle), u = cat ? cat.adresses() : [];
+  if (!u.length) { suite(0); return; }
+  suitesEtat[cle] = suite;
+  envoyer("images-etat:" + cle + ":" + u.map(x => cheminImage(x) + "=" + x).join("|"));
 }
 function carteImages() {
   const c = el("div", "verif-carte");
