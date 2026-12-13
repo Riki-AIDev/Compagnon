@@ -387,8 +387,16 @@ document.querySelectorAll("#choix-categorie button").forEach(b => {
   });
 });
 
-/* ═══ Bouftou décoratif : remplacé par assets/bouftou.png s'il existe ═══ */
-/* Image de l'Assistant d'Otomaï : à déposer dans assets\assistant.png ; en attendant, un médaillon neutre */
+/* Image de l'Assistant d'Otomaï : ui\img\assistant.png, sinon assets\assistant.png (dossier de données), sinon un médaillon neutre */
+function imageAssistant(img) {
+  const sources = ["img/assistant.png", RACINE_ASSETS + "assistant.png"];
+  let k = 0;
+  img.addEventListener("error", () => {
+    if (++k < sources.length) img.src = sources[k];
+    else if (img.isConnected) img.replaceWith(avatarAssistantParDefaut());
+  });
+  img.src = sources[0];
+}
 function avatarAssistantParDefaut() {
   const d = document.createElement("div");
   d.className = "assistant-defaut";

@@ -106,8 +106,8 @@ function afficherPresentation() {
     ETAPES_GUIDE.forEach((_, i) => pts.appendChild(el("span", "pg-point" + (i === n ? " actif" : (i < n ? " fait" : "")))));
     const ligne = el("div", "assistant-ligne pg-ligne");
     const photo = el("div", "assistant-photo");
-    const img = document.createElement("img"); img.src = "img/assistant.png"; img.alt = "L'Assistant d'Otomaï";
-    img.addEventListener("error", () => { if (img.isConnected) img.replaceWith(avatarAssistantParDefaut()); });
+    const img = document.createElement("img"); img.alt = "L'Assistant d'Otomaï";
+    imageAssistant(img);
     photo.appendChild(img);
     const bulle = el("div", "assistant-bulle");
     bulle.append(el("div", "assistant-nom", "Assistant d'Otomaï · étape " + (n + 1) + " sur " + ETAPES_GUIDE.length), el("div", "assistant-texte", c.voix));

@@ -31,7 +31,7 @@ Au premier lancement, Compagnon télécharge les données du jeu (environ une mi
 
 Ta progression, tes réglages et les images téléchargées sont rangés dans `%APPDATA%\Compagnon`.
 
-Les visuels du jeu ne sont pas fournis : l'Assistant et les classes s'affichent avec un médaillon neutre. Pour les personnaliser, dépose tes propres images de classe dans `%APPDATA%\Compagnon\assets\classes\` (noms attendus : `feca.png`, `iop.png`, `cra.png`…, voir `assets/classes/LISEZ-MOI.txt`).
+Les visuels du jeu ne sont pas fournis : l'Assistant et les classes s'affichent avec un médaillon neutre. Pour les personnaliser, dépose tes propres images de classe dans `%APPDATA%\Compagnon\assets\classes\` (noms attendus : `feca.png`, `iop.png`, `cra.png`…, voir `assets/classes/LISEZ-MOI.txt`), et le portrait de l’Assistant dans `%APPDATA%\Compagnon\assets\assistant.png`.
 
 ## Mise à jour
 

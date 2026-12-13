@@ -21,10 +21,8 @@ function fermerSplash() {
   setTimeout(() => { s.classList.add("fini"); setTimeout(() => s.remove(), 900); }, Math.max(1000, 2000 - (Date.now() - DEBUT_SPLASH)));
 }
 
-/* Portrait de l'Assistant : médaillon neutre tant que assets\assistant.png n'existe pas */
+/* Portrait de l'Assistant : ui\img\assistant.png, sinon assets\assistant.png, sinon médaillon neutre */
 (function () {
   const img = document.querySelector(".assistant-photo img");
-  if (!img) return;
-  const secours = () => { if (img.isConnected) img.replaceWith(avatarAssistantParDefaut()); };
-  if (img.complete && img.naturalWidth === 0) secours(); else img.addEventListener("error", secours);
+  if (img) imageAssistant(img);
 })();
