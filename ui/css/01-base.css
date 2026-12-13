@@ -1,0 +1,252 @@
+:root {
+  --bois-fonce: #2b1a0e;
+  --bois: #4a2e17;
+  --bois-clair: #6b4423;
+  --or: #c9972b;
+  --or-clair: #e6c25a;
+  --parchemin: #ead9ae;
+  --parchemin-clair: #f4e9c8;
+  --encre: #33220f;
+  --vert: #5c7a3a;
+  --brique: #8f3a27;
+  --police: "Palatino Linotype", "Book Antiqua", Palatino, Georgia, serif;
+}
+* { box-sizing: border-box; }
+html, body { height: 100%; margin: 0; }
+body {
+  font-family: var(--police);
+  color: var(--encre);
+  background: var(--bois-fonce);
+  font-size: 16px;
+  line-height: 1.5;
+}
+.cadre {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  padding: 10px;
+  background:
+    repeating-linear-gradient(90deg, #3a2412 0 3px, #2f1c0d 3px 9px);
+}
+
+/* Bandeau titre */
+.bandeau {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 10px 28px;
+  background: linear-gradient(#5a3a1d, #3b2412);
+  border: 2px solid var(--or);
+  border-bottom: none;
+  border-radius: 10px 10px 0 0;
+}
+.bandeau h1 {
+  margin: 0; font-size: 34px; font-weight: 700; letter-spacing: .5px;
+  color: var(--or-clair);
+  text-shadow: 0 2px 0 #1b0f06;
+}
+.bouftou { width: 76px; height: 64px; display: grid; place-items: center; }
+.bouftou img, .bouftou svg { max-width: 100%; max-height: 100%; }
+
+/* Onglets */
+.onglets {
+  display: flex; gap: 4px; padding: 6px 14px 0;
+  background: #3b2412;
+  border-left: 2px solid var(--or); border-right: 2px solid var(--or);
+}
+.onglets button {
+  flex: 1; padding: 11px 8px;
+  font: inherit; font-size: 15px; color: var(--parchemin);
+  background: var(--bois); border: 1px solid #1b0f06; border-bottom: none;
+  border-radius: 8px 8px 0 0; cursor: pointer;
+}
+.onglets button:hover { background: var(--bois-clair); }
+.onglets button.actif {
+  background: var(--parchemin); color: var(--encre); font-weight: 700;
+}
+button:focus-visible, input:focus-visible { outline: 3px solid var(--or-clair); outline-offset: 2px; }
+
+/* Parchemin */
+.parchemin {
+  flex: 1; overflow-y: auto; padding: 22px 26px;
+  background:
+    radial-gradient(ellipse at top, var(--parchemin-clair), var(--parchemin) 70%);
+  border: 2px solid var(--or); border-top: none;
+  border-radius: 0 0 10px 10px;
+}
+.page { display: none; }
+.page.visible { display: block; }
+
+/* Cartes */
+.carte {
+  background: rgba(255, 250, 235, .55);
+  border: 1px solid #a98a4a;
+  border-radius: 8px;
+  padding: 16px 18px;
+  margin-bottom: 18px;
+  box-shadow: inset 0 0 0 2px rgba(201, 151, 43, .18);
+}
+.carte h2 { margin: 0 0 10px; font-size: 20px; }
+.grille { display: grid; gap: 18px; }
+.grille.deux { grid-template-columns: repeat(2, 1fr); }
+.grille.trois { grid-template-columns: repeat(3, 1fr); }
+.grille.quatre { grid-template-columns: repeat(4, 1fr); }
+.deux-colonnes { display: grid; grid-template-columns: 1fr 2fr; gap: 18px; }
+
+/* Jauges */
+.jauge { height: 16px; background: #cdb883; border: 1px solid #8a6d36; border-radius: 8px; overflow: hidden; }
+.jauge span { display: block; height: 100%; background: linear-gradient(var(--vert), #3f5a25); transition: width .25s; }
+.valeur, .compteur { margin: 8px 0 0; }
+
+/* Listes et cases */
+.liste ul { list-style: none; margin: 10px 0 0; padding: 0; }
+.liste li { padding: 6px 0; border-bottom: 1px dashed #b39a5c; }
+.case { display: flex; align-items: center; gap: 10px; cursor: pointer; min-height: 32px; }
+.case input { width: 22px; height: 22px; accent-color: var(--vert); }
+.case input:checked + * , .case:has(input:checked) { color: #6b5a33; }
+
+/* Almanax */
+.objet { display: flex; align-items: center; gap: 14px; margin-bottom: 12px; }
+.icone { width: 56px; height: 56px; border: 2px solid var(--or); border-radius: 8px; background: #cdb883; }
+.etiquette { display: inline-block; margin: 0; padding: 3px 12px; background: var(--or); color: var(--bois-fonce); border-radius: 12px; font-weight: 700; }
+
+/* Boutons */
+.raccourcis button, .choix button, .bouton {
+  font: inherit; font-size: 16px; padding: 14px 16px;
+  color: var(--parchemin); background: linear-gradient(var(--bois-clair), var(--bois));
+  border: 2px solid var(--or); border-radius: 8px; cursor: pointer;
+}
+.raccourcis button:hover, .choix button:hover, .bouton:hover { background: var(--bois-clair); }
+.choix { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; }
+.choix button.actif { background: var(--or); color: var(--bois-fonce); font-weight: 700; }
+
+/* Groupe */
+.table-groupe { width: 100%; border-collapse: collapse; margin-bottom: 14px; }
+.table-groupe th { text-align: left; padding: 6px 8px; border-bottom: 2px solid var(--or); }
+.table-groupe td { padding: 6px 8px; border-bottom: 1px dashed #b39a5c; }
+.table-groupe input {
+  width: 100%; font: inherit; padding: 6px 8px;
+  background: var(--parchemin-clair); border: 1px solid #8a6d36; border-radius: 6px; color: var(--encre);
+}
+.table-groupe input[type=number] { width: 90px; }
+.suppr { font: inherit; padding: 5px 10px; color: #fff; background: var(--brique); border: none; border-radius: 6px; cursor: pointer; }
+
+/* Divers */
+#recherche-donjon, #recherche-quete, #recherche-rep, #recherche-explo {
+  width: 100%; font: inherit; padding: 8px 10px; margin-bottom: 10px;
+  background: var(--parchemin-clair); border: 1px solid #8a6d36; border-radius: 6px;
+}
+.liste-donjons { list-style: none; margin: 0; padding: 0; }
+.vide { color: #6b5a33; font-style: italic; margin: 0; }
+.note { color: #6b5a33; font-size: 14px; margin: 4px 0 0; }
+
+@media (max-width: 980px) {
+  .grille.trois, .grille.quatre, .grille.deux, .deux-colonnes, .choix { grid-template-columns: 1fr; }
+  .onglets { flex-wrap: wrap; }
+}
+@media (prefers-reduced-motion: reduce) { .jauge span { transition: none; } }
+
+/* ── Phase 2 ── */
+.entete { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+.lien {
+  font: inherit; font-size: 14px; color: var(--bois); background: none;
+  border: none; text-decoration: underline; cursor: pointer; padding: 4px 6px;
+}
+.lien:hover { color: var(--brique); }
+.statut { display: flex; align-items: center; gap: 8px; margin: -6px 0 14px; }
+.almanax-contenu { min-height: 64px; margin-bottom: 12px; }
+.almanax-contenu .objet { margin-bottom: 6px; }
+.almanax-contenu img.icone { object-fit: contain; background: #f4e9c8; }
+.almanax-contenu .bonus { margin: 0; font-size: 14px; color: #5a4620; }
+.liste li.ligne-edition { display: flex; gap: 8px; align-items: center; }
+.saisie {
+  flex: 1; font: inherit; padding: 6px 8px;
+  background: var(--parchemin-clair); border: 1px solid #8a6d36; border-radius: 6px; color: var(--encre);
+}
+.liste li .case { flex: 1; }
+.liste li.ligne-special { display: flex; align-items: center; gap: 10px; }
+.bouton-petit {
+  font: inherit; font-size: 14px; padding: 5px 12px; color: var(--parchemin);
+  background: var(--bois); border: 1px solid var(--or); border-radius: 6px; cursor: pointer;
+}
+.bouton-petit:hover { background: var(--bois-clair); }
+.liste.edition > .entete .lien { color: var(--brique); font-weight: 700; }
+.liste li.vide { border-bottom: none; }
+.case.fait span { text-decoration: line-through; color: #6b5a33; }
+
+.liaison { padding: 4px 14px 0; font-size: 12px; color: #c9b27a; text-align: right; }
+
+/* ── Phase 3 : donjons ── */
+#filtre-donjon, #filtre-region, #filtre-quete, #filtre-rep, #filtre-explo, #filtre-explo-region {
+  width: 100%; font: inherit; padding: 8px 10px; margin-bottom: 10px;
+  background: var(--parchemin-clair); border: 1px solid #8a6d36; border-radius: 6px; color: var(--encre);
+}
+.liste-donjons { max-height: 58vh; overflow-y: auto; }
+.liste-donjons li { border-bottom: 1px dashed #b39a5c; }
+.ligne-donjon {
+  display: flex; width: 100%; align-items: center; justify-content: space-between; gap: 8px;
+  font: inherit; text-align: left; padding: 9px 8px; color: var(--encre);
+  background: none; border: none; cursor: pointer;
+}
+.ligne-donjon:hover { background: rgba(201, 151, 43, .18); }
+.ligne-donjon.actif { background: rgba(201, 151, 43, .32); font-weight: 700; }
+.badge { flex: none; font-size: 12px; padding: 2px 9px; border-radius: 10px; background: #cdb883; color: var(--encre); }
+.badge.termine { background: var(--vert); color: #fff; }
+.badge.semaine { background: var(--or); color: var(--bois-fonce); }
+#fiche-donjon h2 { font-size: 24px; }
+.liste-succes { list-style: none; margin: 12px 0 0; padding: 0; }
+.liste-succes li { padding: 7px 0; border-bottom: 1px dashed #b39a5c; }
+.liste-succes .case { align-items: flex-start; }
+.liste-succes img { width: 32px; height: 32px; flex: none; }
+.succes-texte small { display: block; color: #6b5a33; }
+.tag-duo { display: inline-block; margin-left: 6px; padding: 0 8px; font-size: 12px; border-radius: 8px; background: var(--bois-clair); color: var(--parchemin); }
+.fiche-actions { margin: 12px 0; }
+
+/* ── Phase 4 : conseiller ── */
+.reference { margin-top: 18px; padding-top: 12px; border-top: 1px dashed #b39a5c; }
+.reference label { font-weight: 700; margin-right: 8px; }
+.reference select {
+  font: inherit; padding: 7px 10px; background: var(--parchemin-clair);
+  border: 1px solid #8a6d36; border-radius: 6px; color: var(--encre);
+}
+.reco-objectif {
+  border: 2px solid var(--or); background: rgba(255, 250, 235, .85);
+  border-radius: 8px; padding: 14px 16px; margin: 12px 0;
+}
+.reco-objectif h3 { margin: 0 0 4px; font-size: 22px; }
+.reco-section h3 { margin: 18px 0 6px; font-size: 17px; }
+.reco-section ul { margin: 0; padding-left: 20px; }
+.reco-section li { margin: 3px 0; }
+.reco-actions { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 12px; }
+.reco-actions .bouton[disabled] { opacity: .5; cursor: default; }
+
+/* ── Cartes de personnage ── */
+.grille-groupe { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 14px; margin-bottom: 16px; }
+.perso-carte {
+  position: relative; padding: 14px; text-align: center;
+  background: rgba(255, 250, 235, .75); border: 2px solid #a98a4a; border-radius: 10px;
+  box-shadow: inset 0 0 0 2px rgba(201, 151, 43, .18);
+}
+.perso-carte.est-reference { border-color: var(--or); box-shadow: 0 0 0 3px rgba(201, 151, 43, .45); }
+.perso-slot { position: absolute; top: 8px; left: 10px; font-size: 13px; color: #6b5a33; }
+.perso-ref { position: absolute; top: 8px; right: 10px; display: none; }
+.perso-carte.est-reference .perso-ref { display: inline-block; }
+.medaillon {
+  width: 84px; height: 84px; margin: 6px auto 10px; border-radius: 50%;
+  display: grid; place-items: center; font-size: 42px; line-height: 1;
+  border: 3px solid var(--or); box-shadow: 0 2px 0 rgba(0,0,0,.35), inset 0 0 12px rgba(0,0,0,.25);
+  overflow: hidden;
+}
+.medaillon img { width: 100%; height: 100%; object-fit: cover; }
+.perso-carte input[type=text], .perso-carte input[type=number], .perso-carte select {
+  width: 100%; font: inherit; padding: 6px 8px; margin-bottom: 8px;
+  background: var(--parchemin-clair); border: 1px solid #8a6d36; border-radius: 6px; color: var(--encre);
+}
+.perso-carte input.nom-perso { font-weight: 700; text-align: center; font-size: 17px; }
+.perso-ligne { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
+.perso-ligne label { flex: none; font-size: 14px; }
+.perso-ligne input { margin: 0; }
+
+.badge.duo { background: var(--bois-clair); color: var(--parchemin); }
+
+.saisie.delai { flex: none; width: 80px; }
+
+.medaillon img { object-fit: contain; width: 86%; height: 86%; }

@@ -1,0 +1,22 @@
+# Données personnelles de l'utilisateur (progression, réglages, journaux, sauvegardes)
+data/
+
+# Images téléchargées depuis DofusDB et visuels du jeu
+assets/*
+!assets/classes/
+assets/classes/*
+!assets/classes/LISEZ-MOI.txt
+
+# Visuels possiblement d'Ankama (assistant, logos de classes) : gardés en local, jamais publiés
+ui/img/
+
+# Divers Windows / éditeurs
+Thumbs.db
+desktop.ini
+*.bak
+*.log
+.vscode/
+.claude/settings.local.json
+
+# Notes de travail pour Claude Code (gardées en local)
+CLAUDE.md

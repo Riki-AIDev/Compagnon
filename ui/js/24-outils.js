@@ -1,0 +1,130 @@
+/* ═══ Fenêtre détachée « Outils » : chasse aux Dopeuls et Éternelle moisson (outil.html, gérée par AutoHotkey) ═══
+   L'état (cases cochées par personnage, noms téléchargés) est gardé ici ; la fenêtre affiche et renvoie chaque action. */
+let outilsImport = null;            // téléchargement des noms en cours : { file: [[genre, ids]], genre }
+let outilsStatutTexte = "";
+const outilsImagesVoulues = new Set();     // fenêtres ouvertes dont les images de monstres doivent exister en local
+const outilsImagesFaites = new Set();      // adresses déjà demandées à AutoHotkey pendant cette session
+const outilsOuverts = {};          // fenêtres ouvertes : { dopeuls: true, moisson: true }
+function outilsEtat() {
+  if (!etat.outils) etat.outils = {};
+  const o = etat.outils;
+  if (!o.noms) o.noms = { m: {}, p: {}, o: {} };
+  ["m", "p", "o"].forEach(k => { if (!o.noms[k]) o.noms[k] = {}; });
+  if (!o.moisson) o.moisson = {};
+  if (!o.dop) o.dop = {};
+  if (!o.manuel) o.manuel = {};
+  if (!o.perso) o.perso = "";
+  if (!o.jour) o.jour = "";
+  return o;
+}
+// « jour de jeu » : change à l'heure de réinitialisation quotidienne (7 h par défaut), comme les objectifs du jour
+function jourDeJeu() {
+  const d = new Date(), [h, m] = heureMin(reglages.quotidien || "07:00"), seuil = new Date(d);
+  seuil.setHours(h, m, 0, 0);
+  if (d < seuil) d.setDate(d.getDate() - 1);
+  return ymd(d);
+}
+function outilsVerifierJour() {
+  const o = outilsEtat(), j = jourDeJeu();
+  if (o.jour === j) return false;
+  o.jour = j; o.dop = {};          // les Dopeuls se refont chaque jour
+  return true;
+}
+function outilsCharge(onglet) {
+  const o = outilsEtat();
+  const persos = etat.groupe.filter(p => p.nom && p.nom.trim()).map(p => ({ id: p.id, nom: p.nom.trim() }));
+  const perso = persos.some(p => p.id === o.perso) ? o.perso : (persos[0] ? persos[0].id : "");
+  const charge = { type: "outil-etat", theme: document.body.dataset.theme || "ardoise", persos, perso, noms: o.noms, moisson: o.moisson, dop: o.dop, manuel: o.manuel, sens: !!o.sens, imgv: versionImagesMonstres, statut: outilsStatutTexte };
+  if (onglet) charge.onglet = onglet;
+  return charge;
+}
+function ouvrirOutil(onglet) {
+  if (!pont) { etatLiaison("les outils nécessitent la liaison AutoHotkey"); return; }
+  if (outilsVerifierJour()) sauver();
+  outilsOuverts[onglet] = true;
+  envoyer(onglet + "-ouvrir:" + JSON.stringify(outilsCharge(onglet)));
+  // les noms ne sont téléchargés qu'une fois la fenêtre affichée (message « pret » de la fenêtre) :
+  // un téléchargement lancé tout de suite bloquerait la création de la fenêtre
+}
+function syncOutil() {
+  if (!pont) return;
+  const charge = JSON.stringify(outilsCharge(null));
+  Object.keys(outilsOuverts).forEach(nom => envoyer(nom + "-sync:" + charge));
+}
+function actionOutil(a) {
+  const o = outilsEtat(), D = window.OUTILS_DONNEES;
+  outilsVerifierJour();
+  const regler = (table, perso, cle, fait) => {
+    if (!perso) return;
+    const t = table[perso] || (table[perso] = {});
+    if (fait) t[cle] = true; else delete t[cle];
+  };
+  if (a.t === "perso") o.perso = String(a.perso || "");
+  else if (a.t === "m") regler(o.moisson, String(a.perso || ""), a.k, !!a.fait);
+  else if (a.t === "m-etape") {
+    const e = D.moisson.etapes.find(x => x.id === Number(a.etape));
+    if (e) e.mon.forEach(id => regler(o.moisson, String(a.perso || ""), id, !!a.fait));
+  }
+  else if (a.t === "d") regler(o.dop, String(a.perso || ""), a.id, !!a.fait);
+  else if (a.t === "d-reinit") { if (a.perso) o.dop[String(a.perso)] = {}; }
+  else if (a.t === "manuel") {
+    if (a.x === null || a.y === null || !Number.isFinite(Number(a.x)) || !Number.isFinite(Number(a.y))) delete o.manuel[a.id];
+    else o.manuel[a.id] = { x: Number(a.x), y: Number(a.y) };
+  }
+  else if (a.t === "sens") o.sens = !!a.sens;
+  else if (a.t === "noms") lancerNomsOutils(true);
+  else if (a.t === "pret") { outilsImagesVoulues.add(a.onglet === "moisson" ? "moisson" : "dopeuls"); setTimeout(() => { lancerNomsOutils(false); outilsLancerImages(); }, 500); }
+  sauver();
+  syncOutil();
+}
+// noms (monstres, PNJ, objet) : téléchargés une seule fois avec les mêmes requêtes que l'import des quêtes
+function lancerNomsOutils(forcer) {
+  if (outilsImport || importQuetesEnCours || metiersImport) return;
+  const D = window.OUTILS_DONNEES, o = outilsEtat();
+  // seulement les noms utiles aux fenêtres ouvertes (les 20 Dopeuls sont rapides, l'Éternelle moisson en demande 337)
+  const dop = outilsImagesVoulues.has("dopeuls"), moi = outilsImagesVoulues.has("moisson");
+  const idsM = [...new Set((dop ? D.dopeuls.temples.map(t => t.monstre) : []).concat(moi ? D.moisson.etapes.flatMap(e => e.mon) : []))];
+  const manque = (type, ids) => ids.filter(i => forcer || !o.noms[type][i]);
+  const file = [["qmonstres", manque("m", idsM)], ["qpnj", manque("p", moi ? [D.moisson.pnj, D.moisson.pnjFin] : [])], ["qobjets", manque("o", moi ? [D.moisson.objetFin] : [])]].filter(([, l]) => l.length);
+  if (!file.length) return;
+  outilsImport = { file, genre: "" };
+  outilsSuivant();
+}
+function outilsSuivant() {
+  const prochain = outilsImport && outilsImport.file.shift();
+  if (!prochain) {
+    outilsImport = null; outilsStatutTexte = "";
+    sauver(); syncOutil();
+    outilsLancerImages();
+    return;
+  }
+  outilsImport.genre = prochain[0];
+  outilsStatutTexte = "Téléchargement des noms…";
+  syncOutil();
+  envoyer("importer:" + prochain[0] + ":" + prochain[1].join(","));
+}
+function recevoirImportOutils(msg) {
+  const o = outilsEtat(), fr = x => (x && (x.fr || x.en)) || "";
+  ((msg.page && msg.page.data) || []).forEach(x => {
+    if (msg.genre === "qmonstres") o.noms.m[x.id] = { nom: fr(x.name), img: imageMonstreApi(x) };
+    else if (msg.genre === "qpnj") o.noms.p[x.id] = fr(x.name);
+    else o.noms.o[x.id] = { nom: fr(x.name), img: x.img || "" };
+  });
+}
+
+// images des monstres des fenêtres ouvertes : téléchargées une seule fois dans assets\images (comme celles des quêtes), jamais lues à distance
+function outilsLancerImages() {
+  if (outilsImport || !outilsImagesVoulues.size) return;      // noms en cours de téléchargement : on reviendra à la fin
+  const o = outilsEtat(), D = window.OUTILS_DONNEES;
+  const ids = [];
+  if (outilsImagesVoulues.has("dopeuls")) D.dopeuls.temples.forEach(t => ids.push(t.monstre));
+  if (outilsImagesVoulues.has("moisson")) D.moisson.etapes.forEach(e => e.mon.forEach(id => ids.push(id)));
+  const urls = [...new Set(ids.map(id => o.noms.m[id] && o.noms.m[id].img).filter(u => u && estImageMonstre(u) && !outilsImagesFaites.has(u)))];
+  if (!urls.length) return;
+  if (!enLigne()) return;
+  if (demandeImagesEnCours || document.getElementById("btn-images-monstres").disabled) { setTimeout(outilsLancerImages, 2000); return; }
+  const lot = urls.slice(0, 80);
+  lot.forEach(u => outilsImagesFaites.add(u));
+  demandeImagesEnCours = "outil";
+  envoyer("images:" + lot.map(u => cheminImage(u) + "=" + u).join("|"));
+}

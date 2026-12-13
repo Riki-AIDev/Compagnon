@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Compagnon – Pastille de capture</title>
+<style>
+  html,body{margin:0;height:100%;overflow:hidden;background:#2b1a0e;color:#f1e6c8;font:13px "Segoe UI",sans-serif;user-select:none}
+  .barre{display:flex;align-items:center;height:100%;gap:6px;padding:0 6px;box-sizing:border-box;border:1px solid #d9b25f;border-radius:10px}
+  .poignee{cursor:move;flex:none;width:18px;text-align:center;opacity:.7;font-size:16px;line-height:1}
+  .capturer{flex:1;border:0;border-radius:7px;padding:8px 6px;background:#d9b25f;color:#1b1308;font:inherit;font-weight:700;cursor:pointer}
+  .capturer:hover{background:#ecc774}
+  .capturer:disabled{opacity:.6;cursor:default}
+  .fermer{flex:none;border:0;background:transparent;color:inherit;cursor:pointer;opacity:.6;font-size:14px}
+  .fermer:hover{opacity:1}
+</style>
+</head>
+<body>
+<div class="barre">
+  <span class="poignee" id="poignee" title="Glisser pour déplacer">⠿</span>
+  <button class="capturer" id="capturer" type="button" title="Capture la fenêtre active (le jeu) et l'envoie à Compagnon pour lire les niveaux">📸 Envoyer à Compagnon</button>
+  <button class="fermer" id="fermer" type="button" title="Masquer la pastille">✕</button>
+</div>
+<script>
+  const pont = window.chrome && window.chrome.webview;
+  const envoyer = t => { if (pont) pont.postMessage(t); };
+  const bouton = document.getElementById("capturer");
+  document.getElementById("poignee").addEventListener("mousedown", e => { if (e.button === 0) envoyer("pastille-deplacer"); });
+  bouton.addEventListener("click", () => {
+    bouton.disabled = true;
+    envoyer("pastille-capturer");
+    setTimeout(() => { bouton.disabled = false; }, 2500);
+  });
+  document.getElementById("fermer").addEventListener("click", () => envoyer("pastille-fermer"));
+</script>
+</body>
+</html>

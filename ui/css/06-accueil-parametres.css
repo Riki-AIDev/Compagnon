@@ -1,0 +1,52 @@
+/* ═══ v9.0 : accueil (groupe en lecture), paramètres organisés ═══ */
+.grille-groupe.lecture { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.perso-lecture { display: flex; flex-direction: column; align-items: center; gap: 6px; text-align: center; padding-bottom: 16px; }
+.perso-lecture .nom-lu { font-size: 18px; }
+.perso-lecture .classe-lue { opacity: .75; font-size: 14px; }
+.perso-lecture .niveau-lu { font-weight: 700; font-size: 16px; }
+.perso-lecture .omega:empty { display: none; }
+.groupe-accueil .entete { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; flex-wrap: wrap; }
+.sommaire-param { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0; }
+.sommaire-param a { padding: 6px 14px; border-radius: 999px; border: 1px solid currentColor; text-decoration: none; color: inherit; font-size: 14px; opacity: .85; }
+.sommaire-param a:hover { opacity: 1; }
+.sous-titre { margin: 22px 0 6px; font-size: 16px; padding-top: 14px; border-top: 1px dashed rgba(128,128,128,.45); }
+@media (max-width: 1000px) { .grille-groupe.lecture { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 560px) { .grille-groupe.lecture { grid-template-columns: 1fr; } }
+
+/* v9.1 : groupe de l'accueil sur une seule ligne (jusqu'à 8 personnages) */
+.grille-groupe.lecture { display: flex; flex-wrap: nowrap; gap: 10px; overflow-x: auto; }
+.grille-groupe.lecture .perso-carte { flex: 1 1 0; min-width: 104px; height: auto; padding: 10px 6px 12px; gap: 4px; }
+.grille-groupe.lecture .perso-haut { min-height: 0; height: 22px; }
+.grille-groupe.lecture .medaillon { width: 56px; height: 56px; margin: 2px auto; font-size: 26px; }
+.grille-groupe.lecture .nom-lu { font-size: 15px; overflow-wrap: anywhere; }
+.grille-groupe.lecture .classe-lue { font-size: 12.5px; }
+.grille-groupe.lecture .niveau-lu { font-size: 14px; }
+.grille-groupe.lecture .omega { font-size: 11.5px; }
+.grille-groupe.lecture .perso-ref { font-size: 11px; padding: 1px 6px; }
+
+/* v9.2 : Encyclopédie et sous-onglets */
+.sous-page { display: none; }
+.sous-page.visible { display: block; }
+.sous-onglets { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 16px; }
+.sous-onglets button { font: inherit; font-weight: 600; padding: 8px 16px; border-radius: 999px; cursor: pointer; border: 1px solid rgba(128,128,128,.55); background: transparent; color: inherit; opacity: .8; }
+.sous-onglets button:hover { opacity: 1; }
+.sous-onglets button.actif { opacity: 1; background: var(--accent, #c9972b); color: var(--on, #2a1707); border-color: transparent; }
+.fiche-rep-entete { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; flex-wrap: wrap; margin-bottom: 8px; }
+.fiche-rep-entete h3 { margin: 0; }
+
+/* v9.7 : typographie uniforme dans les solutions de quête */
+.solution .solution-corps, .solution .solution-corps * { font-family: inherit; }
+.solution .solution-corps { font-size: 14px; line-height: 1.5; font-style: normal; }
+.solution .solution-corps p, .solution .solution-corps li, .solution .solution-corps .note,
+.solution .solution-corps .objectif-ligne, .solution .solution-corps .point-depart,
+.solution .solution-corps .vue-detaillee { font-size: 14px; font-style: normal; font-weight: 400; color: inherit; opacity: 1; line-height: 1.5; }
+.solution .solution-corps .etape-titre strong, .solution .solution-corps .solution-besoin h4, .solution .solution-corps .point-depart strong {
+  font-size: 14px; font-weight: 700; color: var(--accent, #c9972b); text-transform: none; letter-spacing: 0; margin: 0; }
+.solution .solution-corps .objectif-ligne strong { font-weight: 700; color: inherit; font-size: 14px; }
+.solution .solution-corps .coord { font-size: 13px; font-weight: 400; }
+.solution summary { font-size: 14px; opacity: 1; font-weight: 600; }
+
+/* v10.0 : logo à côté du nom */
+.titre-logo { display: flex; align-items: center; gap: 14px; }
+.logo-dofus { width: 34px; height: 42px; flex: none; filter: drop-shadow(0 2px 3px rgba(0, 0, 0, .45)); }
+body[data-theme] .logo-dofus { --logo-clair: var(--accent); --logo-fonce: color-mix(in srgb, var(--accent) 55%, #000); }

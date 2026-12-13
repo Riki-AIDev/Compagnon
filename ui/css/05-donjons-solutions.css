@@ -1,0 +1,104 @@
+/* Icônes de succès : toutes de la même taille */
+.liste-succes .icone-succes, .liste-succes .icone-donjon.petite, .liste-succes .icone-erreur,
+body[data-theme] .liste-succes .icone-succes, body[data-theme] .liste-succes .icone-erreur {
+  width: 32px; height: 32px; min-width: 32px; flex: none; box-sizing: border-box;
+}
+.liste-succes .icone-succes img, .liste-succes .icone-donjon.petite img { width: 100%; height: 100%; object-fit: contain; }
+.liste-succes .icone-donjon.petite { border-width: 2px; border-radius: 8px; padding: 0; }
+.liste-succes .icone-donjon.petite .icone-secours { font-size: 17px; }
+.liste-succes .icone-succes { padding: 2px; }
+body[data-theme="ardoise"] .liste-succes .icone-succes, body[data-theme="emeraude"] .liste-succes .icone-succes, body[data-theme="turquoise"] .liste-succes .icone-succes, body[data-theme="pourpre"] .liste-succes .icone-succes, body[data-theme="ebene"] .liste-succes .icone-succes { padding: 2px; border-width: 2px; }
+.icone-succes .icone-erreur { width: 100%; height: 100%; min-width: 0; border: 0; }
+
+/* Icône « vaincre le boss » : strictement le même cadre que les icônes de challenge */
+.icone-succes { display: inline-flex; align-items: center; justify-content: center; width: 32px; height: 32px; min-width: 32px; flex: none; box-sizing: border-box; padding: 2px; border-radius: 8px; overflow: hidden; }
+.icone-succes img { width: 100%; height: 100%; object-fit: contain; }
+.icone-succes .icone-secours { font-size: 18px; line-height: 1; }
+
+/* Icônes de succès : légèrement plus grandes (40 px) */
+.liste-succes .icone-succes, .liste-succes .icone-erreur,
+body[data-theme] .liste-succes .icone-succes, body[data-theme] .liste-succes .icone-erreur,
+.icone-succes { width: 42px; height: 42px; min-width: 42px; padding: 2px; border-radius: 10px; }
+.icone-succes .icone-secours { font-size: 24px; }
+
+/* Bouton « Donjon fait cette semaine » en face du nom du donjon */
+.reco-entete .reco-fait { margin-left: auto; flex: none; align-self: center; }
+.reco-entete .reco-titre { min-width: 0; }
+
+/* Page Quêtes : champs de filtre pleine largeur */
+#quetes .deux-colonnes input[type=search], #quetes .deux-colonnes select, #repetables .deux-colonnes input[type=search], #repetables .deux-colonnes select, #exploration .deux-colonnes input[type=search], #exploration .deux-colonnes select { display: block; width: 100%; box-sizing: border-box; margin-bottom: 10px; }
+.ligne-donjon .nom-region { display: flex; flex-direction: column; min-width: 0; }
+.ligne-donjon .region-succes { font-size: 12px; font-weight: 400; opacity: .65; }
+
+/* Solution d'une quête (étapes et objectifs) */
+.liste-succes li > details.solution { margin: 2px 0 10px 34px; }
+.solution summary { cursor: pointer; font-size: 14px; opacity: .8; }
+.solution ol { margin: 8px 0 0; padding-left: 20px; }
+.solution ol > li { margin-bottom: 8px; display: list-item; border: 0; padding: 0; }
+.solution ul { margin: 4px 0 0; padding-left: 18px; }
+.solution ul li { display: list-item; border: 0; padding: 0; font-size: 14px; }
+.solution p { margin: 2px 0; }
+.solution li, .solution ul li, .solution ol > li { border: 0 !important; }
+
+/* Coordonnées cliquables (copie de la commande /travel) */
+.coord { font: inherit; font-size: 13px; padding: 1px 8px; margin-left: 2px; border-radius: 999px; cursor: pointer;
+  border: 1px solid var(--accent, #c9972b); background: transparent; color: var(--accent, #c9972b); }
+.coord:hover { background: var(--accent, #c9972b); color: var(--on, #1a1a1a); }
+.coord.copie { background: var(--good, #4cae3a); border-color: var(--good, #4cae3a); color: #fff; }
+
+/* Solution d'une quête : mise en page proche de DofusDB */
+.solution-corps { margin-top: 8px; }
+.vue-detaillee { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; opacity: .85; margin-bottom: 8px; cursor: pointer; }
+.solution-besoin { margin: 6px 0 10px; padding: 8px 10px; border-left: 3px solid var(--accent, #c9972b); background: rgba(127,127,127,.08); border-radius: 0 8px 8px 0; }
+.solution-besoin h4 { margin: 0 0 6px; font-size: 14px; font-weight: 600; color: var(--accent, #c9972b); }
+.vignettes { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+.vignette-objet { position: relative; display: inline-flex; width: 46px; height: 46px; align-items: center; justify-content: center; border: 1px solid var(--line2, #555); border-radius: 6px; background: rgba(0,0,0,.25); }
+.vignette-objet img { max-width: 100%; max-height: 100%; object-fit: contain; }
+.vignette-objet .qte { position: absolute; top: 0; left: 3px; font-size: 12px; font-weight: 700; text-shadow: 0 0 3px #000, 0 0 3px #000; color: #fff; }
+.solution-etape { margin: 0 0 14px; padding-top: 6px; border-top: 1px solid var(--line, #3a3a3a); }
+.etape-titre { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.etape-titre strong { color: var(--accent, #c9972b); }
+.objectif-ligne strong { color: var(--ink, inherit); }
+.oeil { font-size: 13px; padding: 0 6px; border-radius: 999px; border: 1px solid var(--line2, #555); background: transparent; color: inherit; cursor: pointer; opacity: .55; }
+.oeil.actif { opacity: 1; border-color: var(--accent, #c9972b); }
+.carte-objectif { position: relative; margin: 6px 0 10px; max-width: 600px; }
+.carte-objectif[hidden] { display: none; }
+.carte-objectif img { display: block; width: 100%; height: auto; border-radius: 6px; border: 1px solid var(--line2, #555); }
+.coord.sur-image { position: absolute; top: 8px; right: 8px; margin: 0; background: rgba(20,20,20,.8); padding: 3px 10px; }
+.nom-carte { position: absolute; left: 8px; bottom: 8px; padding: 2px 8px; border-radius: 6px; background: rgba(20,20,20,.75); color: #fff; font-size: 13px; }
+
+/* Récompenses d'un succès (objets, titres, ornements) */
+.recompenses-succes { margin: 10px 0 14px; padding: 8px 12px; border-left: 3px solid var(--accent, #c9972b); background: rgba(127,127,127,.08); border-radius: 0 8px 8px 0; }
+.recompenses-succes h4 { margin: 0 0 8px; font-size: 14px; font-weight: 600; color: var(--accent, #c9972b); }
+.recompenses-succes ul { margin: 8px 0 0; padding-left: 18px; font-size: 14px; }
+.recompenses-succes li { display: list-item; border: 0; padding: 0; }
+
+/* Blocage pendant une mise à jour des données */
+.blocage { position: fixed; inset: 0; z-index: 9999; display: flex; align-items: center; justify-content: center; background: rgba(8, 10, 14, .78); backdrop-filter: blur(3px); }
+.blocage[hidden] { display: none; }
+.blocage-carte { width: min(520px, 90vw); padding: 28px 30px; text-align: center; border-radius: 14px; border: 1px solid var(--accent, #c9972b); background: var(--surf-bg, var(--surf, #1b2029)); color: var(--ink, #eee); box-shadow: 0 12px 40px rgba(0,0,0,.5); }
+.blocage-carte h2 { margin: 12px 0 8px; font-size: 20px; border: 0; padding: 0; color: var(--ink, #eee); }
+.blocage-carte p { margin: 6px 0; }
+.blocage-rond { width: 38px; height: 38px; margin: 0 auto; border-radius: 50%; border: 4px solid rgba(127,127,127,.35); border-top-color: var(--accent, #c9972b); animation: blocage-tour 0.9s linear infinite; }
+@keyframes blocage-tour { to { transform: rotate(360deg); } }
+
+/* Liste des succès de quêtes condensée par zones */
+.tete-zone { list-style: none; margin: 6px 0 2px; }
+.groupe-zone { display: flex; align-items: center; gap: 8px; width: 100%; padding: 8px 10px; border: 0; border-radius: 8px; cursor: pointer; font: inherit; font-weight: 700; font-size: 15px; text-align: left; color: var(--ink, inherit); background: rgba(127,127,127,.14); }
+.groupe-zone:hover { background: rgba(127,127,127,.24); }
+.groupe-zone .fleche { width: 14px; color: var(--accent, #c9972b); }
+.groupe-zone .zone-nom { flex: 1; }
+.groupe-zone .zone-compte { font-size: 13px; font-weight: 600; opacity: .75; }
+.groupe-zone.ouvert { box-shadow: inset 3px 0 0 var(--accent, #c9972b); }
+
+/* Choix d'un objectif dans la liste des quêtes répétables */
+.choix-quete { list-style: none; margin-top: 8px; padding: 8px 10px; border-left: 3px solid var(--accent, #c9972b); background: rgba(127,127,127,.08); border-radius: 0 8px 8px 0; }
+.choix-quete .saisie { width: 100%; box-sizing: border-box; margin-bottom: 6px; }
+.choix-quete .case.petit { font-size: 13px; opacity: .85; }
+.resultats-quetes { list-style: none; margin: 6px 0 0; padding: 0; }
+.resultats-quetes li { border: 0; padding: 0; display: block; }
+.resultat-quete { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; width: 100%; padding: 6px 8px; border: 0; border-radius: 6px; background: transparent; color: inherit; font: inherit; cursor: pointer; text-align: left; }
+.resultat-quete:hover { background: rgba(127,127,127,.2); }
+.resultat-quete small { opacity: .65; white-space: nowrap; }
+
+.point-depart{margin:6px 0 10px;font-size:.95em}

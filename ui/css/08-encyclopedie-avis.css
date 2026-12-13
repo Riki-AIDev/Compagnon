@@ -1,0 +1,160 @@
+/* v13.2 : volets Succès / Quêtes répétables dans Quêtes */
+.volet { display: none; }
+.volet.visible { display: block; }
+.sous-onglets.niveau2 button { padding: 5px 14px; font-size: .92em; }
+.sous-onglets.niveau2 { margin-bottom: 14px; }
+
+/* v13.4 : boutons de sous-catégories de taille égale */
+.sous-onglets { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; }
+.sous-onglets button { box-sizing: border-box; width: 180px; text-align: center; padding: 10px 12px; border-radius: 12px; letter-spacing: .02em;
+  background: linear-gradient(180deg, rgba(255,255,255,.06), rgba(255,255,255,.01)); box-shadow: inset 0 1px 0 rgba(255,255,255,.07); transition: background .15s, transform .15s, opacity .15s; }
+.sous-onglets button:hover { transform: translateY(-1px); }
+.sous-onglets button.actif { background: linear-gradient(180deg, var(--accent, #c9972b), #a87b1f); box-shadow: 0 2px 8px rgba(201,151,43,.35); }
+.sous-onglets.niveau2 button { width: 180px; padding: 8px 12px; font-size: .92em; }
+@media (max-width: 560px) { .sous-onglets button, .sous-onglets.niveau2 button { width: calc(50% - 5px); } }
+#encyclopedie > .separateur-chasse, #quetes > .separateur-chasse { margin: 14px auto 18px; }
+
+/* v13.5 : la barre de défilement réserve sa place, le contenu ne bouge plus quand elle apparaît */
+html { scrollbar-gutter: stable; }
+body[data-theme] .parchemin, .parchemin, .liste-donjons, .exclus ul { scrollbar-gutter: stable; }
+
+/* v15.1 : succès regroupés et leurs sous-succès */
+.bloc-enfants h4 { margin: 14px 0 6px; }
+.liste-enfants, .sous-enfants { list-style: none; margin: 0; padding: 0; }
+.ligne-enfant { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 6px 0; border-bottom: 1px solid rgba(128,128,128,.2); }
+.ligne-enfant .lien-succes { background: none; border: 0; padding: 0; font: inherit; font-weight: 600; color: inherit; cursor: pointer; text-align: left; text-decoration: underline dotted; }
+.sous-enfants { flex-basis: 100%; margin: 4px 0 0 18px; border-left: 2px solid var(--accent, #c9972b); padding-left: 10px; }
+.sous-enfants .ligne-enfant { border-bottom: 0; padding: 3px 0; font-size: .95em; }
+
+/* v16.0 : zaaps et itinéraire */
+.aires-zaaps summary { cursor: pointer; font-weight: 600; margin: 8px 0; }
+.aires-liste { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 4px 14px; }
+.etapes-zaaps { margin: 8px 0 12px; padding-left: 24px; }
+.etapes-zaaps li { padding: 6px 0; border-bottom: 1px solid rgba(128,128,128,.2); }
+.ligne-etape { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.case-etape { margin-left: auto; }
+.liste-zaaps { max-height: none; }
+.ligne-zaap { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 5px 8px; }
+
+/* v18.0 : avis de recherche et chasses légendaires */
+.bloc-chasses h4 { margin: 16px 0 8px; }
+.monstre-avis { padding: 8px 0; border-bottom: 1px solid rgba(128,128,128,.2); }
+.liste-fragments { margin: 4px 0 0; padding-left: 18px; }
+.liste-fragments li { padding: 3px 0; }
+.liste-fragments .frag-nom { font-weight: 600; }
+
+/* v19.0 : bestiaire d'avis de recherche */
+#fiche-avis h4 { margin: 18px 0 6px; padding-top: 10px; border-top: 1px solid rgba(128,128,128,.25); }
+#fiche-avis .reco-entete + h4 { border-top: 0; }
+#liste-avis .niveau-ligne { opacity: .7; font-size: .85em; margin-left: auto; padding: 0 8px; }
+.frag-drops { margin: 2px 0 6px 26px; }
+.frag-drop { padding: 1px 0; }
+
+/* v21.0 : bestiaire d'avis, recherche améliorée, table de drop en images */
+.barre-recherche { position: relative; display: flex; align-items: center; margin-bottom: 8px; }
+.barre-recherche .loupe { position: absolute; left: 12px; pointer-events: none; opacity: .7; }
+.barre-recherche input { width: 100%; font: inherit; padding: 10px 38px 10px 38px; background: var(--parchemin-clair); border: 2px solid #8a6d36; border-radius: 22px; outline: none; }
+.barre-recherche input:focus { border-color: var(--or, #c9a227); box-shadow: 0 0 0 3px rgba(201,162,39,.3); }
+.barre-recherche input::-webkit-search-cancel-button { display: none; }
+.barre-recherche .effacer { position: absolute; right: 8px; width: 26px; height: 26px; border: none; border-radius: 50%; background: rgba(0,0,0,.15); cursor: pointer; color: inherit; font: inherit; line-height: 1; }
+.barre-recherche .effacer:hover { background: rgba(0,0,0,.3); }
+.ligne-filtre { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; }
+.ligne-filtre select { flex: 1; font: inherit; padding: 6px 8px; border-radius: 6px; border: 1px solid #8a6d36; background: var(--parchemin-clair); }
+.ligne-filtre .compte { opacity: .75; font-size: .9em; white-space: nowrap; }
+.icone-donjon.moyenne { width: 56px; height: 56px; }
+.grille-drops { display: flex; flex-wrap: wrap; gap: 12px; margin: 8px 0 12px 26px; }
+.drop-monstre { display: flex; flex-direction: column; align-items: center; gap: 3px; width: 72px; padding: 0; background: none; border: none; font: inherit; color: inherit; }
+button.drop-monstre { cursor: pointer; }
+button.drop-monstre:hover .icone-donjon { border-color: #fff; }
+.drop-taux { font-weight: 700; font-size: .9em; }
+.drop-image { position: relative; display: inline-block; }
+.drop-bulle { display: none; position: absolute; z-index: 20; left: 50%; bottom: calc(100% + 8px); transform: translateX(-50%); min-width: 150px; max-width: 260px; padding: 8px 10px; border-radius: 8px; background: #2a1c0e; color: #f5e9c8; border: 1px solid var(--or, #c9a227); box-shadow: 0 4px 12px rgba(0,0,0,.4); font-size: .85em; text-align: left; pointer-events: none; }
+.drop-bulle strong { display: block; margin-bottom: 2px; color: var(--or, #c9a227); }
+.drop-bulle em { display: block; margin-top: 4px; opacity: .8; }
+.drop-image:hover .drop-bulle { display: block; }
+
+/* v21.8 : mosaïque pour les avis qui désignent plusieurs monstres */
+.icone-donjon.mosaique { display: grid; gap: 1px; padding: 1px; overflow: hidden; align-items: stretch; justify-items: stretch; }
+.icone-donjon.mosaique.m2 { grid-template-columns: 1fr 1fr; }
+.icone-donjon.mosaique.m3, .icone-donjon.mosaique.m4 { grid-template-columns: 1fr 1fr; grid-template-rows: 1fr 1fr; }
+.icone-donjon.mosaique img { width: 100%; height: 100%; object-fit: cover; min-width: 0; min-height: 0; }
+.icone-donjon.mosaique.m3 img:first-child { grid-row: span 2; }
+
+/* v21.9 : fiche d'avis */
+.succes-lie { display: flex; align-items: center; gap: 12px; }
+.icone-donjon.moyenne { width: 56px; height: 56px; }
+.rang-fragments { display: flex; flex-wrap: wrap; gap: 8px 16px; margin: 8px 0 4px; }
+.puce-fragment { display: inline-flex; align-items: center; gap: 6px; }
+.grille-drops { margin-left: 0; margin-top: 12px; }
+.drop-fragment { font-weight: 700; font-size: .85em; letter-spacing: .03em; color: var(--or, #c9a227); }
+
+/* v22.0 : liste des zones dans la bulle de survol */
+.drop-zones { margin: 4px 0 0; padding: 0 0 0 16px; list-style: disc; }
+.drop-zones li { padding: 1px 0; }
+.drop-zones li.plus { list-style: none; margin-left: -16px; opacity: .7; font-style: italic; }
+.drop-bulle { width: max-content; }
+
+/* v22.1 : bouton « capturé » à droite de la ligne du succès */
+.succes-lie .succes-texte { flex: 1; min-width: 0; }
+.bouton-capture { margin-left: auto; flex: none; font: inherit; font-weight: 700; padding: 8px 16px; border-radius: 8px; cursor: pointer; color: #1b1406; background: linear-gradient(#e0b84a, #b98a1e); border: 1px solid #8a6d36; }
+.bouton-capture:hover { filter: brightness(1.1); }
+.bouton-capture.fait { color: inherit; background: rgba(95, 170, 110, .25); border-color: #5faa6e; }
+
+/* v22.2 : boutons « capturé » de même largeur */
+.bouton-capture { width: 190px; text-align: center; }
+
+/* v22.4 : un bloc par fragment, séparés par un trait */
+.titre-fragment { margin: 12px 0 6px; font-size: 1.05em; color: var(--or, #c9a227); }
+.separateur-fragment { border: 0; border-top: 1px solid rgba(128,128,128,.35); margin: 10px 0; }
+.bloc-fragment .grille-drops { margin-top: 6px; }
+.bouton-capture { width: 215px; white-space: nowrap; }
+
+/* v22.5 : fiche d'avis compacte — fragments côte à côte, séparés par un trait vertical */
+#fiche-avis h4 { margin: 10px 0 4px; padding-top: 6px; }
+#fiche-avis .reco-entete { margin-bottom: 2px; }
+#fiche-avis .point-depart { margin: 4px 0; }
+.fragments-colonnes { display: flex; flex-wrap: wrap; align-items: flex-start; }
+.fragments-colonnes .bloc-fragment { padding: 0 16px; border-left: 1px solid rgba(128,128,128,.4); min-width: 110px; }
+.fragments-colonnes .bloc-fragment:first-child { padding-left: 0; border-left: 0; }
+.fragments-colonnes .titre-fragment { margin: 0 0 6px; font-size: 1em; }
+.fragments-colonnes .grille-drops { gap: 8px; margin: 0; max-width: 270px; }
+.fragments-colonnes .drop-monstre { width: 56px; }
+.fragments-colonnes .icone-donjon.moyenne { width: 48px; height: 48px; }
+.fragments-colonnes .drop-taux { font-size: .8em; }
+
+/* v22.6 : récompense de la capture, à droite de l'en-tête */
+.recompense-capture { margin-left: auto; display: flex; flex-direction: column; align-items: flex-end; gap: 4px; }
+.recompense-capture small { opacity: .75; text-transform: uppercase; letter-spacing: .06em; font-size: .7em; }
+
+/* v22.8 : un fragment par ligne — titres alignés à gauche, monstres alignés sur une même ligne, trait horizontal entre les fragments */
+.fragments-colonnes { display: block; }
+.fragments-colonnes .bloc-fragment { display: grid; grid-template-columns: 100px 1fr; align-items: center; column-gap: 12px; padding: 8px 0; border-left: 0; min-width: 0; }
+.fragments-colonnes .bloc-fragment + .bloc-fragment { border-top: 1px solid rgba(128,128,128,.4); }
+.fragments-colonnes .bloc-fragment:first-child { padding-left: 0; }
+.fragments-colonnes .titre-fragment { margin: 0; }
+.fragments-colonnes .grille-drops { max-width: none; display: flex; flex-wrap: wrap; gap: 8px 10px; margin: 0; }
+.fragments-colonnes .drop-monstre { width: 56px; align-items: center; }
+
+/* v22.9 : monstre capturé = image assombrie + grosse croix rouge */
+.icone-donjon.capture { position: relative; }
+.icone-donjon.capture img, .icone-donjon.capture .icone-secours { filter: brightness(.35) grayscale(.5); }
+.icone-donjon.capture::after { content: "✕"; position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; color: #e02424; font-weight: 900; line-height: 1; text-shadow: 0 0 3px #000, 0 0 6px #000; pointer-events: none; }
+.icone-donjon.petite.capture::after { font-size: 44px; }
+.icone-donjon.moyenne.capture::after { font-size: 46px; }
+.icone-donjon.grande.capture::after { font-size: 84px; }
+
+/* v23.0 : zones d'un monstre sans fragments */
+.zones-monstre { margin: 4px 0 0; padding-left: 20px; }
+.zones-monstre li { padding: 2px 0; }
+
+/* v23.3 : infos de l'avis rangées en lignes libellé / valeur */
+.infos-avis { display: grid; grid-template-columns: 130px 1fr; gap: 8px 14px; align-items: center; margin: 10px 0 4px; padding: 10px 12px; border: 1px solid rgba(128,128,128,.3); border-radius: 8px; background: rgba(128,128,128,.07); }
+.infos-libelle { font-size: .8em; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; opacity: .75; }
+.infos-valeur { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.pastille-condition { padding: 3px 10px; border-radius: 999px; font-size: .9em; background: rgba(201,162,39,.18); border: 1px solid rgba(201,162,39,.55); }
+
+.pastille-zone { padding: 3px 10px; border-radius: 999px; font-size: .9em; background: rgba(80,160,170,.18); border: 1px solid rgba(80,160,170,.55); }
+
+/* v23.6 : le bouton de coordonnées de l'encadré a la même taille que les pastilles */
+.infos-avis .coord { font: inherit; font-size: .9em; line-height: normal; padding: 3px 10px; border-radius: 999px; }
+.infos-avis .coord { line-height: inherit; border-width: 1px; border-style: solid; box-sizing: border-box; min-height: 32px; display: inline-flex; align-items: center; }

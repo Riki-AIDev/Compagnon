@@ -1,0 +1,5 @@
+Optionnel : dépose ici tes propres images de classe pour remplacer les symboles par défaut.
+Noms attendus (minuscules, sans accent) : feca.png, osamodas.png, enutrof.png, sram.png, xelor.png,
+ecaflip.png, eniripsa.png, iop.png, cra.png, sadida.png, sacrieur.png, pandawa.png, roublard.png,
+zobal.png, steamer.png, eliotrope.png, huppermage.png, ouginak.png, forgelance.png, bellaphone.png
+Format conseillé : carré, environ 128 x 128 px.

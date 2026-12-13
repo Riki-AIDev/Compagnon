@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Compagnon – Chasse au trésor</title>
+<link rel="stylesheet" href="css/compagnon.css">
+</head>
+<body data-theme="ardoise" data-fenetre="chasse">
+<div class="cadre cadre-chasse">
+  <main class="parchemin">
+    <section id="chasse" class="sous-page visible">
+        <article class="carte large">
+          <div class="chasse-entete">
+            <svg class="logo-dofus logo-chasse" viewBox="0 0 64 80" role="img" aria-label="Œuf de Dofus" xmlns="http://www.w3.org/2000/svg">
+              <defs>
+                <radialGradient id="dofus-corps-chasse" cx="38%" cy="30%" r="80%">
+                  <stop offset="0" stop-color="#fff6d6"/>
+                  <stop offset="0.3" stop-color="var(--logo-clair, #f0c35a)"/>
+                  <stop offset="1" stop-color="var(--logo-fonce, #a8731a)"/>
+                </radialGradient>
+              </defs>
+              <path d="M32 4C17 4 5 28 5 48c0 18 12 28 27 28s27-10 27-28C59 28 47 4 32 4Z" fill="url(#dofus-corps-chasse)" stroke="rgba(0,0,0,.35)" stroke-width="2"/>
+              <path d="M32 18c-6 0-12 10-13 22 5-4 9-3 13 2 4-5 8-6 13-2-1-12-7-22-13-22Z" fill="rgba(255,255,255,.18)"/>
+              <path d="M18 52c4 9 12 13 22 11" fill="none" stroke="rgba(0,0,0,.18)" stroke-width="3" stroke-linecap="round"/>
+              <ellipse cx="21" cy="26" rx="5" ry="10" transform="rotate(25 21 26)" fill="rgba(255,255,255,.55)"/>
+            </svg>
+            <h2>Chasse au trésor</h2>
+          </div>
+          <hr class="separateur-chasse separateur-titre">
+          <p class="note">Saisis ta position de départ et la direction de l'indice : l'outil liste les cartes concernées d'après les données communautaires de DofusDB.</p>
+          <hr class="separateur-chasse">
+          <div class="chasse-formulaire">
+<div class="chasse-champs">
+            <label><span class="axe">Axe X</span><input id="chasse-x" type="number" step="1" class="saisie" aria-label="Position X de départ"></label>
+            <label><span class="axe">Axe Y</span><input id="chasse-y" type="number" step="1" class="saisie" aria-label="Position Y de départ"></label>
+            </div>
+            <div class="boussole-zone">
+              <svg id="chasse-boussole" class="boussole" viewBox="0 0 160 160" role="group" aria-label="Boussole" xmlns="http://www.w3.org/2000/svg">
+                <circle class="boussole-anneau" cx="80" cy="80" r="78"/>
+                <g class="quart" data-dir="6" role="button" tabindex="0" aria-label="Nord">
+                  <path d="M29.15 23.52A76 76 0 0 1 130.85 23.52L96.06 62.16A24 24 0 0 0 63.94 62.16Z"/>
+                  <text x="80.0" y="28.0" text-anchor="middle" dominant-baseline="central">N</text>
+                </g>
+                <g class="quart" data-dir="0" role="button" tabindex="0" aria-label="Est">
+                  <path d="M136.48 29.15A76 76 0 0 1 136.48 130.85L97.84 96.06A24 24 0 0 0 97.84 63.94Z"/>
+                  <text x="132.0" y="80.0" text-anchor="middle" dominant-baseline="central">E</text>
+                </g>
+                <g class="quart" data-dir="2" role="button" tabindex="0" aria-label="Sud">
+                  <path d="M130.85 136.48A76 76 0 0 1 29.15 136.48L63.94 97.84A24 24 0 0 0 96.06 97.84Z"/>
+                  <text x="80.0" y="132.0" text-anchor="middle" dominant-baseline="central">S</text>
+                </g>
+                <g class="quart" data-dir="4" role="button" tabindex="0" aria-label="Ouest">
+                  <path d="M23.52 130.85A76 76 0 0 1 23.52 29.15L62.16 63.94A24 24 0 0 0 62.16 96.06Z"/>
+                  <text x="28.0" y="80.0" text-anchor="middle" dominant-baseline="central">O</text>
+                </g>
+                <circle class="boussole-coeur" cx="80" cy="80" r="14"/>
+                <path class="boussole-aiguille" d="M80 70 L84 80 L80 90 L76 80Z"/>
+              </svg>
+            </div>
+          </div>
+          <p class="note" id="chasse-statut"></p>
+          <hr class="separateur-chasse">
+          <label class="chasse-indice-champ">
+            <input id="chasse-indice" type="search" list="chasse-indices" placeholder="Indice (Ex. : Fleurs smiley)" aria-label="Indice (nom affiché dans le jeu)" autocomplete="off">
+            <datalist id="chasse-indices"></datalist>
+          </label>
+          <div id="chasse-resultats"></div>
+        </article>
+      </section>
+  </main>
+</div>
+<script src="js/commun.js"></script>
+<script src="js/pages/chasse.js"></script>
+</body>
+</html>

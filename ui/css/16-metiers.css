@@ -1,0 +1,82 @@
+/* Atelier : liste de courses de craft */
+.mt-recherche { display: flex; flex-wrap: wrap; gap: 10px; margin: 12px 0 6px; }
+.mt-recherche input { flex: 1 1 320px; min-width: 220px; }
+.mt-resultats { list-style: none; margin: 8px 0 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.mt-carte { display: flex; align-items: center; gap: 12px; padding: 8px 12px; border-radius: 10px; background: rgba(128, 128, 128, .12); border: 1px solid transparent; }
+.mt-carte.cliquable { cursor: pointer; }
+.mt-carte.cliquable:hover, .mt-carte.cliquable:focus-visible { border-color: var(--accent, #d9a52b); outline: none; }
+.mt-carte.vide, .mt-resultats .vide { background: none; opacity: .7; font-size: 13px; padding: 4px 2px; }
+.mt-badge { flex: 0 0 auto; font-size: 11px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; padding: 3px 8px; border-radius: 6px; background: rgba(217, 165, 43, .22); color: var(--accent, #d9a52b); }
+.mt-pano { background: rgba(217, 165, 43, .10); }
+.mt-ajout { flex: 0 0 auto; font-size: 13px; font-weight: 600; opacity: .9; white-space: nowrap; }
+.mt-duo { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, .6fr); gap: 16px; align-items: start; margin: 16px 0; }
+@media (max-width: 1000px) { .mt-duo { grid-template-columns: minmax(0, 1fr); } }
+.mt-duo > .carte, .mt-col > .carte { margin: 0; }
+.mt-col { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+.mt-grille { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0; }
+.mt-tuile { position: relative; width: 80px; height: 90px; padding: 6px 4px 16px; display: flex; flex-direction: column; align-items: center; justify-content: flex-start; gap: 2px; border-radius: 10px; border: 1px solid rgba(128, 128, 128, .28); background: rgba(128, 128, 128, .12); color: inherit; font: inherit; text-align: center; box-sizing: border-box; overflow: hidden; }
+button.mt-tuile { cursor: pointer; }
+button.mt-tuile:hover, button.mt-tuile:focus-visible { border-color: var(--accent, #d9a52b); outline: none; }
+.mt-tuile.actif { border-color: var(--accent, #d9a52b); background: rgba(217, 165, 43, .18); }
+.mt-tuile .mt-icone { width: 34px; height: 34px; }
+.mt-tuile-nom { font-size: 10.5px; line-height: 1.15; max-height: 2.3em; overflow: hidden; opacity: .8; word-break: break-word; width: 100%; padding-right: 2px; }
+.mt-tuile-qte { position: absolute; right: 4px; bottom: 2px; font-size: 11px; font-weight: 700; padding: 0 4px; border-radius: 5px; background: rgba(0, 0, 0, .55); color: #fff; line-height: 1.5; }
+.mt-tuile.mt-fait .mt-tuile-qte { background: #3c8a2e; }
+.mt-edition { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin: 6px 0 10px; padding: 8px 12px; border-radius: 10px; border: 1px solid var(--accent, #d9a52b); background: rgba(217, 165, 43, .08); }
+.mt-edition .mt-nom { flex: 1 1 160px; }
+.mt-etape { margin: 0 0 6px; padding: 4px 8px 6px; border-radius: 10px; background: rgba(128, 128, 128, .10); }
+.mt-etape-titre { font-size: 12px; font-weight: 600; margin-bottom: 3px; }
+.mt-etape-qte { color: var(--accent, #d9a52b); }
+.mt-etape-sous { font-weight: 400; opacity: .7; }
+.mt-etape-rang .mt-tuile.mt-mini { border-radius: 8px; }
+.mt-etape-rang { display: flex; flex-wrap: wrap; align-items: center; gap: 3px; }
+.mt-fleche { opacity: .6; font-size: 15px; padding: 0 1px; }
+.mt-tuile.mt-mini { width: 40px; height: 40px; padding: 3px; justify-content: center; }
+.mt-mini .mt-icone { width: 28px; height: 28px; }
+.mt-mini .mt-tuile-nom { display: none; }
+.mt-mini.sans-img .mt-tuile-nom { display: block; position: absolute; inset: 2px 2px 14px; font-size: 8.5px; line-height: 1.1; }
+.mt-mini .mt-tuile-qte { right: 1px; bottom: 0; font-size: 10px; padding: 0 3px; }
+.mt-etape .mt-tuile { background: rgba(128, 128, 128, .16); }
+.mt-ligne { border-bottom: 0; padding-bottom: 4px; }
+.mt-recette { list-style: none; margin: 0; padding: 6px 0 0 48px; display: flex; flex-direction: column; gap: 3px; border-top: 1px solid rgba(128, 128, 128, .18); }
+.mt-recette li { display: flex; align-items: center; gap: 8px; font-size: 13px; }
+.mt-recette .mt-icone { width: 22px; height: 22px; }
+.mt-ing-nom { flex: 1 1 auto; min-width: 0; }
+.mt-ing-qte { flex: 0 0 auto; font-weight: 600; opacity: .85; }
+.mt-ligne { display: flex; align-items: center; gap: 12px; padding: 8px 4px; border-bottom: 1px solid rgba(128, 128, 128, .18); }
+.mt-icone { width: 36px; height: 36px; object-fit: contain; flex: 0 0 auto; }
+.mt-nom { flex: 1 1 auto; min-width: 0; font-size: 14px; }
+.mt-sous { font-size: 12px; opacity: .7; }
+.mt-etiquette { flex: 0 0 auto; font-size: 12px; opacity: .7; }
+.mt-stepper { flex: 0 0 auto; display: inline-flex; align-items: center; border: 1px solid rgba(128, 128, 128, .4); border-radius: 8px; overflow: hidden; }
+.mt-stepper button { border: 0; background: rgba(128, 128, 128, .18); color: inherit; width: 28px; height: 30px; font-size: 16px; cursor: pointer; }
+.mt-stepper button:hover { background: rgba(128, 128, 128, .32); }
+.mt-stepper input { width: 52px; height: 30px; border: 0; text-align: center; background: transparent; color: inherit; -moz-appearance: textfield; }
+.mt-stepper input::-webkit-outer-spin-button, .mt-stepper input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+.mt-tout { flex: 0 0 auto; border: 1px solid rgba(128, 128, 128, .4); background: none; color: inherit; border-radius: 8px; height: 30px; padding: 0 10px; font-size: 12px; cursor: pointer; }
+.mt-tout[hidden] { display: none; }
+.mt-retirer { border: 0; background: none; color: inherit; opacity: .6; cursor: pointer; font-size: 15px; padding: 4px 8px; }
+.mt-retirer:hover { opacity: 1; color: #d9462b; }
+.mt-reste { flex: 0 0 auto; min-width: 78px; text-align: right; font-weight: 700; font-size: 14px; }
+.mt-fait { opacity: .55; }
+.mt-fait .mt-reste { color: #4cae3a; }
+.mt-progression { margin: 4px 0 10px; }
+.mt-progression-texte { display: block; font-size: 14px; margin-bottom: 6px; }
+.mt-barre { height: 8px; border-radius: 4px; background: rgba(128, 128, 128, .25); overflow: hidden; }
+.mt-barre-rempli { height: 100%; background: #4cae3a; transition: width .25s; }
+#metiers .barre-groupe { justify-content: flex-start; margin: 10px 0; }
+
+.mt-copier { flex: 0 0 auto; border: 0; background: none; color: inherit; opacity: .55; cursor: pointer; font-size: 15px; padding: 2px 6px; border-radius: 6px; }
+.mt-copier:hover, .mt-copier:focus-visible { opacity: 1; background: rgba(128, 128, 128, .25); outline: none; }
+.mt-etape-titre .mt-copier { font-size: 13px; padding: 0 5px; vertical-align: baseline; }
+.mt-tuile.copiable { cursor: copy; }
+.mt-copie { position: fixed; left: 50%; bottom: 46px; transform: translate(-50%, 12px); max-width: 80vw; padding: 8px 16px; border-radius: 10px; background: rgba(20, 22, 30, .95); color: #fff; border: 1px solid var(--accent, #d9a52b); font-size: 14px; opacity: 0; pointer-events: none; transition: opacity .18s, transform .18s; z-index: 9999; }
+.mt-copie.visible { opacity: 1; transform: translate(-50%, 0); }
+
+.mt-etoile { position: absolute; left: 4px; top: 2px; font-size: 14px; line-height: 1; color: #f2c14e; text-shadow: 0 0 3px rgba(0, 0, 0, .9); }
+.mt-monstres { flex: 2 1 auto; display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 6px; min-width: 0; }
+.mt-tuile.mt-moyen { width: 60px; height: 60px; padding: 3px; justify-content: center; }
+.mt-moyen .mt-icone { width: 40px; height: 40px; object-fit: contain; }
+.mt-moyen .mt-tuile-nom { display: none; }
+.mt-moyen.sans-img .mt-tuile-nom { display: block; position: absolute; inset: 3px 3px 16px; font-size: 9px; line-height: 1.1; }
+.mt-moyen .mt-tuile-qte { right: 2px; bottom: 1px; font-size: 10px; padding: 0 3px; }

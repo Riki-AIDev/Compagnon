@@ -1,0 +1,61 @@
+/* v1.11.11 : fenêtre détachée « Outils » (outil.html) : chasse aux Dopeuls et Éternelle moisson */
+body[data-fenetre="outil"] { margin: 0; height: 100vh; overflow: hidden; background: var(--bg); color: var(--ink); }
+.ou-tete { align-items: center; }
+.ou-perso { display: flex; flex-direction: column; gap: 2px; font-size: 12px; color: var(--muted); }
+.ou-perso select { font: inherit; font-size: 14px; padding: 5px 8px; border-radius: 6px; border: 1px solid var(--line2); background: var(--field, var(--surf)); color: var(--ink); max-width: 200px; }
+.ou-onglets { display: flex; gap: 0; background: var(--head, var(--surf)); border-bottom: 1px solid var(--line); }
+.ou-onglets button { flex: 1; font: inherit; font-size: 14px; font-weight: 600; padding: 10px 12px; cursor: pointer; border: 0; border-bottom: 3px solid transparent; background: transparent; color: var(--muted); }
+.ou-onglets button:hover { color: var(--ink); }
+.ou-onglets button.actif { color: var(--accent); border-bottom-color: var(--accent); }
+.ou-carte { padding: 14px 16px; margin-bottom: 14px; border: 1px solid var(--line2); border-left: 4px solid var(--accent); border-radius: 10px; background: var(--surf); }
+.ou-carte h2 { margin: 4px 0 6px; font-size: 18px; font-weight: 600; }
+.ou-carte h2.ou-grand { font-size: 22px; }
+.ou-sur { display: block; color: var(--muted); font-size: 12.5px; text-transform: uppercase; letter-spacing: .04em; }
+.ou-actions { display: flex; gap: 10px; margin: 10px 0 6px; }
+.ou-ligne-titre { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 6px 0; }
+.ou-ligne-titre h3 { margin: 0; font-size: 14px; color: var(--muted); font-weight: 600; }
+.ou-petit { font: inherit; font-size: 12.5px; padding: 3px 10px; border-radius: 6px; cursor: pointer; border: 1px solid var(--line2); background: transparent; color: var(--ink); }
+.ou-petit:hover { border-color: var(--accent); color: var(--accent); }
+.ou-liste, .ou-monstres { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; }
+.ou-ligne { display: flex; align-items: center; gap: 8px; padding: 6px 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--surf); }
+.ou-ligne.courant { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
+.ou-ligne.fait .ou-nom, .ou-ligne.fait .ou-num { text-decoration: line-through; opacity: .55; }
+.ou-case { flex: 1; min-width: 0; display: flex; align-items: center; gap: 8px; cursor: pointer; }
+.ou-case input { flex: none; width: 17px; height: 17px; accent-color: var(--accent); }
+.ou-num { flex: none; width: 22px; color: var(--muted); font-size: 12.5px; text-align: right; }
+.ou-nom { min-width: 0; overflow-wrap: anywhere; }
+.ou-detail { color: var(--muted); font-size: 12px; }
+.ou-saisie { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.ou-xy { width: 58px; font: inherit; font-size: 13px; padding: 3px 6px; border-radius: 6px; border: 1px solid var(--line2); background: var(--field, var(--surf)); color: var(--ink); }
+.ou-vignette { flex: none; width: 30px; height: 30px; display: inline-flex; align-items: center; justify-content: center; border-radius: 6px; background: var(--chip, rgba(128,128,128,.15)); overflow: hidden; }
+.ou-vignette img { max-width: 100%; max-height: 100%; object-fit: contain; }
+.ou-etape { margin-bottom: 8px; border: 1px solid var(--line2); border-radius: 10px; background: var(--surf); padding: 0 10px 10px; }
+.ou-etape > summary { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 10px 2px; cursor: pointer; font-weight: 600; }
+.ou-etape.courante { border-color: var(--accent); }
+.ou-etape.fait > summary { color: var(--good); }
+.ou-etape > .ou-petit { margin: 0 0 8px; }
+.ou-etape .ou-ligne { background: var(--bg); }
+.ou-etape-etat { font-weight: 400; font-size: 13px; color: var(--muted); white-space: nowrap; }
+.ou-barre { height: 8px; border-radius: 99px; background: var(--track, rgba(128,128,128,.25)); overflow: hidden; margin: 8px 0; }
+.ou-barre-rem { height: 100%; background: var(--accent); }
+.ou-recherche { width: 100%; box-sizing: border-box; margin-top: 8px; font: inherit; font-size: 14px; padding: 7px 10px; border-radius: 8px; border: 1px solid var(--line2); background: var(--field, var(--surf)); color: var(--ink); }
+
+/* v1.11.16 : carte du Dopeul à affronter, icône en haut à droite */
+.ou-carte-dopeul { position: relative; padding-right: 96px; min-height: 96px; }
+.ou-icone-dopeul { position: absolute; top: 10px; right: 10px; width: 76px; height: 76px; display: flex; align-items: center; justify-content: center; border-radius: 12px; background: var(--chip, rgba(128,128,128,.15)); border: 1px solid var(--line2); overflow: hidden; }
+.ou-icone-dopeul img { max-width: 100%; max-height: 100%; object-fit: contain; }
+.ou-bas { justify-content: flex-start; gap: 8px; flex-wrap: wrap; }
+.ou-petit:disabled { opacity: .4; cursor: default; }
+
+/* v1.11.19 : chasse aux Dopeuls compacte, nom du temple et /travel sur la même ligne */
+body[data-outil="dopeuls"] .ou-tete { padding: 8px 14px; }
+body[data-outil="dopeuls"] .sol-titre h1 { font-size: 17px; }
+body[data-outil="dopeuls"] .sol-corps { padding: 10px 14px; }
+body[data-outil="dopeuls"] .ou-carte { margin-bottom: 8px; padding: 10px 12px; min-height: 0; }
+body[data-outil="dopeuls"] .ou-carte-dopeul { padding-right: 92px; }
+.ou-carte h2.ou-grand { display: flex; align-items: center; gap: 10px; flex-wrap: nowrap; white-space: nowrap; font-size: 20px; margin: 2px 0 8px; }
+.ou-carte h2.ou-grand .ou-temple { overflow: hidden; text-overflow: ellipsis; }
+.ou-carte h2.ou-grand .coord { flex: none; }
+body[data-outil="dopeuls"] .ou-actions { margin: 4px 0 0; }
+body[data-outil="dopeuls"] .ou-icone-dopeul { top: 8px; right: 8px; width: 72px; height: 72px; }
+.ou-perso[hidden] { display: none; }

@@ -1,0 +1,124 @@
+/* Groupe compact (1.7.15) */
+.liste-groupe { display: grid; grid-template-columns: repeat(auto-fill, minmax(330px, 1fr)); gap: 10px; margin-bottom: 14px; }
+.perso-rang { display: flex; gap: 12px; align-items: center; padding: 10px 12px; border: 1px solid rgba(128,128,128,.35); border-radius: 12px; background: rgba(128,128,128,.07); }
+.perso-rang.est-reference { box-shadow: 0 0 0 2px var(--accent, #c9972b); }
+.perso-rang .medaillon { flex: none; width: 52px; height: 52px; border-width: 2px; box-shadow: none; }
+.rang-champs { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 6px; }
+.rang-ligne { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.perso-rang input[type=text], .perso-rang input[type=number], .perso-rang select { font: inherit; font-size: 14px; padding: 4px 8px; margin: 0; border-radius: 6px; min-width: 0; }
+.perso-rang .nom-perso { flex: 1; font-weight: 600; text-align: left; }
+.perso-rang .classe-perso, .perso-rang .align-perso { flex: 1; }
+.perso-rang .mini { display: inline-flex; align-items: center; gap: 4px; font-size: 12.5px; opacity: .85; white-space: nowrap; }
+.perso-rang .mini input { width: 58px; }
+.perso-rang .perso-ref { display: none; font-size: 11px; padding: 1px 6px; }
+.perso-rang.est-reference .perso-ref { display: inline-block; }
+.perso-rang .grade-align { font-size: 12.5px; font-weight: 700; color: var(--accent, #8a6a1a); min-width: 52px; }
+.perso-rang:not(.align-actif) .align-niv { opacity: .4; }
+.suppr-mini { font: inherit; font-size: 18px; line-height: 1; width: 26px; height: 26px; padding: 0; border-radius: 6px; border: 1px solid transparent; background: transparent; color: #b0402e; cursor: pointer; }
+.suppr-mini:hover { background: #b0402e; color: #fff; }
+.align-lu { font-size: 12px; opacity: .85; text-align: center; }
+.align-lu:empty { display: none; }
+
+/* Ailes d'alignement (1.7.17) : plus le grade est haut, plus elles sont grandes */
+.zone-ailes { position: relative; width: 100%; height: 100px; display: flex; align-items: center; justify-content: center; }
+.zone-ailes .medaillon { position: relative; z-index: 2; flex: none; }
+.zone-ailes .aile { position: absolute; z-index: 1; top: 50%; pointer-events: none;
+  width: calc(26px + var(--g, 0) * 6px); height: calc(40px + var(--g, 0) * 14px);
+  transform: translateY(-62%); filter: drop-shadow(0 1px 2px rgba(0, 0, 0, .45)); }
+.zone-ailes .aile svg { display: block; width: 100%; height: 100%; overflow: visible; }
+.zone-ailes .aile-gauche { right: calc(50% + 16px); }
+.zone-ailes .aile-droite { left: calc(50% + 16px); }
+.zone-ailes .aile-droite svg { transform: scaleX(-1); }
+.zone-ailes.ailes-ange .medaillon { box-shadow: 0 0 10px 2px rgba(120, 200, 255, .6); }
+.zone-ailes.ailes-demon .medaillon { box-shadow: 0 0 10px 2px rgba(200, 30, 50, .5); }
+
+/* Médaillons enrichis (1.7.18) : anneau de niveau, cadre de grade, auréole / cornes */
+.zone-ailes .anneau { position: absolute; z-index: 1; left: 50%; top: 50%; width: 70px; height: 70px; transform: translate(-50%, -50%); pointer-events: none; }
+.zone-ailes .anneau svg { display: block; width: 100%; height: 100%; }
+.zone-ailes .anneau circle { fill: none; stroke-width: 4; }
+.zone-ailes .anneau-fond { stroke: rgba(128, 128, 128, .28); }
+.zone-ailes .anneau-niv { stroke: var(--accent, #d4a843); stroke-linecap: round; }
+
+/* Vraies ailes du jeu (1.7.19) */
+.zone-ailes .ailes-img { position: absolute; z-index: 0; left: 50%; top: 50%; width: 132px; height: 114px; object-fit: contain; transform: translate(-50%, -50%); pointer-events: none; filter: drop-shadow(0 1px 3px rgba(0, 0, 0, .45)); }
+
+/* Infos d'alignement (1.7.20) */
+.align-lu { display: flex; flex-direction: column; align-items: center; gap: 3px; margin-top: 4px; padding-top: 6px; border-top: 1px dashed rgba(128,128,128,.35); width: 100%; }
+.align-lu:empty { display: none; }
+.align-nom { font-size: 12px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; padding: 1px 8px; border-radius: 999px; }
+.align-bontarien .align-nom { color: #06304f; background: #9bd6ff; }
+.align-neutre .align-nom { color: #fff; background: #6f7a86; }
+.align-brakmarien .align-nom { color: #fff; background: #9c1c30; }
+.align-mercenaire .align-nom { color: #fff; background: #5d6672; }
+.align-rang { font-size: 13px; font-weight: 600; }
+.align-barre { display: block; width: 80%; height: 5px; border-radius: 3px; background: rgba(128,128,128,.3); overflow: hidden; }
+.align-barre-niv { display: block; height: 100%; border-radius: 3px; background: #5bb8f5; }
+.align-brakmarien .align-barre-niv { background: #c8283f; }
+.align-mercenaire .align-barre-niv { background: #8b95a3; }
+.align-detail { font-size: 11px; opacity: .75; }
+
+/* Laurier oméga (1.7.21) */
+.laurier-omega { position: relative; width: 106px; height: 26px; margin-top: -4px; display: flex; align-items: center; justify-content: center; }
+.laurier-omega svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.laurier-g ellipse { fill: #d9a82a; stroke: #8a6410; stroke-width: .6; }
+.laurier-nombre { position: relative; font-size: 14px; font-weight: 800; color: #ffd24a; text-shadow: 0 1px 2px rgba(0, 0, 0, .8); letter-spacing: .02em; }
+
+/* Alignement des cartes (1.7.22) : toutes les infos sur les mêmes lignes */
+.laurier-omega.vide { visibility: hidden; }
+.grille-groupe.lecture .align-lu { min-height: 62px; justify-content: flex-start; margin-top: auto; }
+.grille-groupe.lecture .nom-lu { min-height: 2.5em; display: flex; align-items: center; justify-content: center; }
+.grille-groupe.lecture .nom-lu { height: 2.6em; min-height: 0; line-height: 1.2; overflow: hidden; box-sizing: border-box; }
+
+/* Couronne de laurier (1.7.23) */
+.laurier-omega { width: 64px; height: 48px; margin-top: -2px; }
+.laurier-omega svg { overflow: visible; }
+.laurier-omega .tige { fill: none; stroke: #8a6410; stroke-width: 1.4; stroke-linecap: round; }
+.laurier-omega .f-ext { fill: #e0b232; stroke: #8a6410; stroke-width: .5; }
+.laurier-omega .f-int { fill: #f2cd57; stroke: #8a6410; stroke-width: .5; }
+.laurier-omega .noeud { fill: #c28f1c; stroke: #8a6410; stroke-width: .5; }
+.laurier-omega .laurier-nombre { position: absolute; left: 0; right: 0; top: 14px; text-align: center; font-size: 14px; line-height: 20px; }
+.laurier-omega { width: 80px; height: 60px; margin-top: -4px; }
+.laurier-omega .laurier-nombre { top: 18px; font-size: 13px; }
+
+/* Taille du nombre selon le nombre de chiffres (1.7.24) */
+.laurier-omega .laurier-nombre { font-size: 12px; }
+.laurier-omega .laurier-nombre[data-chiffres="1"], .laurier-omega .laurier-nombre[data-chiffres="2"] { font-size: 12px; }
+.laurier-omega .laurier-nombre[data-chiffres="3"] { font-size: 10px; letter-spacing: 0; }
+.laurier-omega .laurier-nombre[data-chiffres="4"] { font-size: 8.5px; letter-spacing: 0; }
+
+/* Laurier argenté du niveau (1.7.25) */
+.laurier-omega { width: 68px; height: 51px; margin-top: 0; }
+.laurier-niveau .f-ext { fill: #aab2bd; stroke: #5d6672; }
+.laurier-niveau .f-int { fill: #d9dee5; stroke: #5d6672; }
+.laurier-niveau .tige { stroke: #5d6672; }
+.laurier-niveau .noeud { fill: #9aa3af; stroke: #5d6672; }
+.laurier-niveau .laurier-nombre { color: #eef2f7; }
+.laurier-omega .laurier-nombre { top: 15px; }
+/* Taille unique du nombre dans le laurier (1.7.29) */
+.laurier-omega .laurier-nombre[data-chiffres="1"], .laurier-omega .laurier-nombre[data-chiffres="2"], .laurier-omega .laurier-nombre[data-chiffres="3"] { font-size: 11px; letter-spacing: 0; }
+
+/* Ailes vectorielles (1.7.30) */
+.zone-ailes .aile { width: calc(40px + var(--g, 0) * 9px); height: calc(44px + var(--g, 0) * 10px); }
+.zone-ailes .aile svg { width: 100%; height: 100%; overflow: visible; }
+.zone-ailes .aile { transform: translateY(-68%); }
+
+/* Ailes plus riches (1.7.31) */
+.zone-ailes .aile { width: calc(46px + var(--g, 0) * 10px); height: calc(46px + var(--g, 0) * 10px); }
+.zone-ailes.ailes-ange .aile { filter: drop-shadow(0 0 5px rgba(150, 210, 255, .75)); }
+.zone-ailes.ailes-demon .aile { filter: drop-shadow(0 0 5px rgba(230, 50, 80, .6)); }
+
+.zone-ailes .aile { z-index: 1; }
+.zone-ailes .aile-gauche { right: calc(50% + 6px); }
+.zone-ailes .aile-droite { left: calc(50% + 6px); }
+
+/* Les ailes restent dans la carte (1.7.31) */
+.grille-groupe.lecture .perso-carte { container-type: inline-size; }
+.zone-ailes .aile { width: calc(32px + var(--g, 0) * 5.6px); height: calc(32px + var(--g, 0) * 5.6px); }
+@supports (width: 1cqw) {
+  .zone-ailes .aile { width: min(calc(32px + var(--g, 0) * 5.6px), 46cqw); height: min(calc(32px + var(--g, 0) * 5.6px), 46cqw); }
+}
+
+/* Couronne de référence (1.7.32) */
+.couronne-ref, body[data-theme] .couronne-ref { background: none !important; border: 0 !important; padding: 0 !important; width: 30px; height: 22px; line-height: 0; filter: drop-shadow(0 1px 3px rgba(0, 0, 0, .5)); }
+.couronne-ref svg { width: 100%; height: 100%; display: block; }
+.perso-rang .couronne-ref { width: 24px; height: 18px; flex: none; }

@@ -1,0 +1,65 @@
+"use strict";
+
+/* ═══ Pont avec AutoHotkey ═══ */
+const pont = window.chrome && window.chrome.webview;
+function envoyer(texte) { if (pont) { if (typeof noterEnvoi === "function") noterEnvoi(texte); pont.postMessage(texte); } }
+if (pont) {
+  pont.addEventListener("message", e => {   // toute erreur de traitement est journalisée avec sa trace (le message du navigateur seul est parfois vide)
+    let type = "?";
+    try { type = JSON.parse(e.data).type; } catch (_) { /* ignoré */ }
+    try { traiterMessageAHK(e); } catch (err) { journaliser("Erreur (message " + type + ") : " + (err && err.stack ? err.stack : err)); }
+  });
+  const traiterMessageAHK = e => {
+    let msg;
+    try { msg = JSON.parse(e.data); } catch (_) { return; }
+    if (msg.type === "init") { etapeSplash(25, "Chargement des données…"); demarrer(msg); }
+    else if (msg.type === "almanax") recevoirAlmanax(msg);
+    else if (msg.type === "capture") { if (msg.auto) chargerImageCapture(msg).then(px => appliquerCaptureAuto(msg.mots || [], px)); else chargerImageCapture(msg).then(px => recevoirCapture(msg.mots || [], "", px)); }
+    else if (msg.type === "capture-reponse") reponseCapture(!!msg.ok);
+    else if (msg.type === "pastille") { reglages.pastille = !!msg.actif; const c = document.getElementById("opt-pastille"); if (c) c.checked = !!msg.actif; }
+    else if (msg.type === "capture-erreur" && msg.auto) notifier("Capture impossible", msg.message, true);
+    else if (msg.type === "capture-erreur") { arreterCapture(); recevoirCapture([], "Lecture automatique impossible (" + msg.message + "). Tu peux saisir les niveaux à la main ci-dessous."); }
+    else if (msg.type === "capture-annule") arreterCapture();
+    else if (msg.type === "icones") recevoirIcones(msg);
+    else if (msg.type === "images-monstres") recevoirImagesMonstres(msg);
+    else if (msg.type === "images-etat") recevoirEtatImages(msg);
+    else if (msg.type === "quetes-ecrit") { const p = document.getElementById("import-quetes-statut"); if (p) p.textContent = (p.textContent || "") + " Enregistré dans data\\quetes.json (" + Math.round(msg.octets / 1024) + " Ko)."; }   // simple texte : ne doit jamais toucher à l'écran d'ouverture ni au blocage
+    else if (msg.type === "import") { noterImport(msg); recevoirImport(msg); }
+    else if (msg.type === "import-fin") { noterImport(msg); finImport(msg.genre); }
+    else if (msg.type === "import-erreur") { noterImport(msg); erreurImport(msg.message); }
+    else if (msg.type === "sauvegardes") recevoirListeSauvegardes(msg);
+    else if (msg.type === "restauration") recevoirRestauration(msg);
+    else if (msg.type === "liste-import") atelierRecevoirListe(msg);
+    else if (msg.type === "atelier-info") statutListe(msg.message, !msg.ok);
+    else if (msg.type === "info-sauvegarde") statutSauvegarde(msg.message, !msg.ok);
+    else if (msg.type === "demarrage-etat") { reglages.lancerDemarrage = !!msg.actif; const c = document.getElementById("opt-demarrage"); if (c) c.checked = !!msg.actif; }
+    else if (msg.type === "solution-valider") basculerQuete(Number(msg.id), !!msg.fait, listeSolution);
+    else if (msg.type === "outil-action") actionOutil(msg.a || {});
+    else if (msg.type === "sauve") etatLiaison("liaison OK · enregistré à " + new Date().toLocaleTimeString("fr-FR"));
+  };
+}
+
+document.getElementById("opt-demarrage").addEventListener("change", ev => {
+  reglages.lancerDemarrage = ev.target.checked;
+  envoyer("reglage-demarrage:" + (ev.target.checked ? "1" : "0"));
+});
+document.getElementById("opt-pastille").addEventListener("change", ev => {
+  reglages.pastille = ev.target.checked;
+  envoyer("pastille:" + (ev.target.checked ? "1" : "0"));
+});
+document.getElementById("opt-zone").addEventListener("change", ev => {
+  reglages.reduireZone = ev.target.checked;
+  envoyer("reglage-zone:" + (ev.target.checked ? "1" : "0"));
+});
+
+/* ═══ Diagnostic de la liaison (affiché en bas de la fenêtre) ═══ */
+function etatLiaison(texte) {
+  const zone = document.getElementById("liaison");
+  if (zone) zone.textContent = "Compagnon " + VERSION + " · " + texte;
+}
+
+/* ═══ Utilitaires ═══ */
+const pad = n => String(n).padStart(2, "0");
+const ymd = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+const uid = () => Math.random().toString(36).slice(2, 10);
+const heureMin = s => { const [h, m] = String(s).split(":").map(Number); return [h || 0, m || 0]; };

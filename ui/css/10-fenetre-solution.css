@@ -1,0 +1,17 @@
+/* v1.7.9 : fenêtre détachée « Solution de quête » (solution.html) */
+body[data-fenetre="solution"] { margin: 0; height: 100vh; overflow: hidden; background: var(--bg); color: var(--ink); }
+.sol-fenetre { height: 100vh; display: flex; flex-direction: column; background: var(--bg); color: var(--ink); font-family: var(--police); }
+.sol-tete { display: flex; align-items: flex-start; gap: 12px; padding: 14px 18px; background: var(--head, var(--surf)); border-bottom: 1px solid var(--line); border-left: 4px solid var(--accent); }
+.sol-titre { flex: 1; min-width: 0; }
+.sol-titre h1 { margin: 2px 0; font-size: 20px; font-weight: 600; overflow-wrap: anywhere; }
+.sol-titre small { display: block; color: var(--muted); font-size: 13px; }
+.sol-corps { flex: 1; overflow-y: auto; padding: 14px 18px 18px; background: var(--surf-bg, var(--bg)); }
+.sol-corps .carte-objectif { max-width: 100%; }
+.sol-pied { display: flex; gap: 10px; padding: 12px 18px; background: var(--head, var(--surf)); border-top: 1px solid var(--line); }
+.sol-bouton { flex: 1; font: inherit; font-size: 14px; font-weight: 600; padding: 10px 12px; border-radius: 8px; cursor: pointer; white-space: nowrap;
+  border: 1px solid var(--line2); background: var(--surf); color: var(--ink); }
+.sol-bouton:hover:not(:disabled) { border-color: var(--accent); }
+.sol-bouton:disabled { opacity: .4; cursor: default; }
+.sol-valider { flex: 1.4; border-color: var(--accent); color: var(--accent); }
+.sol-valider:hover:not(:disabled) { background: var(--accent); color: var(--on); }
+.sol-valider.fait { background: var(--good, #6fae6b); border-color: var(--good, #6fae6b); color: var(--on-good, #0e1c0e); }
