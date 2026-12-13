@@ -39,10 +39,9 @@ function remplirMedaillon(zone, classeId) {
   const img = document.createElement("img");
   img.alt = "";
   let essai = 0;
-  img.className = "illustration";                  // illustration de la classe (ui/classes), en remplissage ; les emblèmes de secours restent « contain »
+  img.className = "illustration";                  // illustration de la classe (programme ou dossier assets), en remplissage : elle occupe tout le médaillon
   img.onerror = () => {
     essai++;
-    img.classList.remove("illustration");
     if (essai < sources.length) img.src = sources[essai];
     else img.replaceWith(symbole);
   };
