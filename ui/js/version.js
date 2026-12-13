@@ -3,8 +3,9 @@
    - CORRECTIF : tout le reste (bug, affichage, nouvelle fonction qui ne touche pas aux données)
    - MINEUR    : changement qui demande de réimporter les données du jeu (déclenche le réimport automatique)
    - MAJEUR    : refonte, ou changement qui demande une action de ta part */
-const VERSION = "2.0.1";
+const VERSION = "2.0.2";
 const HISTORIQUE = [
+  ["2.0.2","Mises à jour de Compagnon : la nouvelle version est désormais recherchée pendant l’écran d’ouverture, puis téléchargée, installée et lancée automatiquement, sans fenêtre à valider. La progression s’affiche sur l’écran d’ouverture."],
   ["2.0.1","Images : la proposition de télécharger les images des monstres ne revient plus à chaque ouverture. Les quelques images qui n’existent pas sur DofusDB ne sont plus redemandées, et la proposition n’apparaît que s’il manque vraiment des images."],
   ["2.0.0","Nouvelle version sans AutoHotkey : Compagnon devient un vrai programme Windows (Tauri), avec un installateur et des mises à jour proposées automatiquement. Imports et téléchargements d'images plus rapides (8 images à la fois), sans figer l'appli. Au premier lancement, la progression de l'ancienne version est reprise (copiée, l'ancien dossier n'est pas modifié)."],
   ["1.20.6","Montée de métier : tous les réglages principaux tiennent sur une seule ligne."],

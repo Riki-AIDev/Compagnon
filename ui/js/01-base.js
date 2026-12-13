@@ -12,7 +12,8 @@ if (pont) {
   const traiterMessageAHK = e => {
     let msg;
     try { msg = JSON.parse(e.data); } catch (_) { return; }
-    if (msg.type === "init") { etapeSplash(25, "Chargement des données…"); demarrer(msg); }
+    if (msg.type === "maj-appli") { majAppliEnCours = true; etapeSplash(msg.pct, msg.texte); }   // mise à jour de Compagnon pendant l’ouverture
+    else if (msg.type === "init") { majAppliEnCours = false; etapeSplash(25, "Chargement des données…"); demarrer(msg); }
     else if (msg.type === "almanax") recevoirAlmanax(msg);
     else if (msg.type === "capture") { if (msg.auto) chargerImageCapture(msg).then(px => appliquerCaptureAuto(msg.mots || [], px)); else chargerImageCapture(msg).then(px => recevoirCapture(msg.mots || [], "", px)); }
     else if (msg.type === "capture-reponse") reponseCapture(!!msg.ok);

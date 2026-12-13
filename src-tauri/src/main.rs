@@ -117,7 +117,7 @@ impl Appli {
         if fenetre != "main" && !(fenetre == "chasse" && msg.starts_with("chasse:")) {
             self.traiter_annexe(app, fenetre, msg);
         } else if msg == "charger" {
-            self.envoyer(fenetre, self.construire_init());
+            mise_a_jour::puis_demarrer(app, fenetre);
         } else if let Some(json) = msg.strip_prefix("sauver:") {
             if !self.ecrire(fenetre, &c.etat, json) {
                 self.info_sauvegarde(fenetre, false, "La sauvegarde de la progression a échoué.");
@@ -465,8 +465,6 @@ fn main() {
             if sans_progression {
                 mise_a_jour::proposer_reprise(app.handle());
             }
-            #[cfg(not(debug_assertions))]
-            mise_a_jour::verifier(app.handle());
             if reglage(&ini, "pastille", "actif", "0") == "1" {
                 let app = app.handle().clone();
                 std::thread::spawn(move || {
