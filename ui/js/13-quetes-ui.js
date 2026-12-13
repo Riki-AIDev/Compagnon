@@ -66,7 +66,7 @@ function quetePertinente(q, groupe) {
   return !q.classes || !q.classes.length || !g.size || q.classes.some(c => g.has(c));
 }
 function quetesDuSucces(s) { const g = classesDuGroupe(); return s.quetes.filter(q => quetePertinente(q, g)); }
-function quetesFaites() { if (!etat.quetes) etat.quetes = {}; return etat.quetes; }
+function quetesFaites() { return progActive().quetes; }   // quêtes du personnage sélectionné
 function progressionSuccesQuetes(s) {
   const f = quetesFaites();
   const qs = quetesDuSucces(s);
@@ -297,9 +297,8 @@ function afficherQuetes() {
   const filtre = bq ? bq.dataset.filtre : "tous";
   const region = selRegion.value;
   if (!etat.regionsOuvertes || typeof etat.regionsOuvertes !== "object") etat.regionsOuvertes = {};
-  // même condition que le conseiller : un succès dont une quête restante dépasse le niveau du personnage le plus faible est masqué
-  const niveauxGroupe = etat.groupe.map(p => Number(p.niveau) || 0);
-  const mini = niveauxGroupe.length ? Math.min(...niveauxGroupe) : Infinity;
+  // même condition que le conseiller : un succès dont une quête restante dépasse le niveau du personnage sélectionné est masqué
+  const mini = etat.groupe.length ? niveauReference() : Infinity;
   let masques = 0;
   const accessible = s => { const p = progressionSuccesQuetes(s); return p.termine || !p.restantes.some(q => (q.niveau || 0) > mini); };
   referentielQuetes.regions.forEach(r => {
@@ -345,7 +344,7 @@ function afficherQuetes() {
     if (ouvert) lignes.forEach(li => liste.appendChild(li));
   });
   if (!liste.children.length) liste.appendChild(el("li", "vide", "Aucun succès ne correspond."));
-  if (masques && isFinite(mini)) liste.appendChild(el("li", "note", masques + " succès masqués : ils contiennent des quêtes au-dessus du niveau " + mini + " (personnage le plus faible du groupe)."));
+  if (masques && isFinite(mini)) liste.appendChild(el("li", "note", masques + " succès masqués : ils contiennent des quêtes au-dessus du niveau " + mini + " (niveau du personnage sélectionné)."));
   let trouve = null, regionTrouvee = null;
   referentielQuetes.regions.forEach(r => r.succes.forEach(s => { if (s.id === succesQuetesSelectionne) { trouve = s; regionTrouvee = r; } }));
   if (!trouve) { fiche.replaceChildren(el("p", "vide", "Sélectionne un succès pour voir ses quêtes.")); return; }

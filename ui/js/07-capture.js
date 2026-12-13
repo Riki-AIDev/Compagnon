@@ -247,7 +247,7 @@ function recevoirCapture(mots, avertissement, px) {
       r.perso.niveau = niveau;
       r.perso.omega = niveau >= 200 ? Math.max(0, Math.round(r.omega) || 0) : 0;
     });
-    ajouts.filter(n => n.ajouter).forEach(n => etat.groupe.push({ id: uid(), nom: n.nom, niveau: n.omega ? 200 : Math.min(200, Math.max(1, n.lu)), omega: n.omega ? n.lu : 0, classe: n.classe || "" }));
+    ajouts.filter(n => n.ajouter).slice(0, Math.max(0, MAX_PERSOS - etat.groupe.length)).forEach(n => etat.groupe.push({ id: uid(), nom: n.nom, niveau: n.omega ? 200 : Math.min(200, Math.max(1, n.lu)), omega: n.omega ? n.lu : 0, classe: n.classe || "" }));
     zone.hidden = true;
     afficherGroupe(); sauver();
     statutSynchro("Niveaux enregistrés.");

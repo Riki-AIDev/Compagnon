@@ -50,3 +50,7 @@
 .titre-logo { display: flex; align-items: center; gap: 14px; }
 .logo-dofus { width: 34px; height: 42px; flex: none; filter: drop-shadow(0 2px 3px rgba(0, 0, 0, .45)); }
 body[data-theme] .logo-dofus { --logo-clair: var(--accent); --logo-fonce: color-mix(in srgb, var(--accent) 55%, #000); }
+
+/* 2.1.0 : cliquer sur la carte d'un personnage le sélectionne */
+.perso-lecture.choisissable { cursor: pointer; }
+.perso-lecture.choisissable:not(.est-reference):hover { filter: brightness(1.08); }

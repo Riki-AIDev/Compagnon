@@ -172,7 +172,9 @@ function afficherGroupeAccueil() {
   const ref = persoReference();
   document.getElementById("acc-groupe-vide").hidden = etat.groupe.length > 0;
   etat.groupe.forEach(perso => {
-    const carte = el("article", "perso-carte perso-lecture" + (ref && ref.id === perso.id ? " est-reference" : ""));
+    const carte = el("article", "perso-carte perso-lecture choisissable" + (ref && ref.id === perso.id ? " est-reference" : ""));
+    carte.title = ref && ref.id === perso.id ? "Personnage sélectionné : l'Assistant et l'Encyclopédie suivent sa progression" : "Jouer avec " + (perso.nom || "ce personnage") + " (l'Assistant et l'Encyclopédie suivront sa progression)";
+    carte.addEventListener("click", () => { if (!ref || ref.id !== perso.id) choisirReference(perso.id); });
     const haut = el("div", "perso-haut"); haut.appendChild(couronneRef());
     const medaillon = el("div", "medaillon");
     remplirMedaillon(medaillon, perso.classe);
@@ -317,8 +319,12 @@ function afficherGroupe() {
   majSelectReference();
   majBadgesReference();
   afficherConseiller();
+  const ajout = document.getElementById("ajout-perso");
+  ajout.disabled = etat.groupe.length >= MAX_PERSOS;
+  ajout.title = ajout.disabled ? "8 personnages au maximum" : "";
 }
 document.getElementById("ajout-perso").addEventListener("click", () => {
+  if (etat.groupe.length >= MAX_PERSOS) return;            // 8 personnages au maximum
   etat.groupe.push({ id: uid(), nom: "Personnage " + (etat.groupe.length + 1), niveau: 1, classe: "", alignement: "", niveauAlignement: 0 });
   afficherGroupe(); sauver();
 });

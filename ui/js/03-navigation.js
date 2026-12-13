@@ -65,7 +65,7 @@ function appliquerResets() {
     } else if (etat.resets[type] < iso) { // un reset est passé depuis la dernière fois
       etat.objectifs.filter(o => o.type === type).forEach(o => { o.fait = false; });
       if (type === "hebdo") {
-        Object.values(etat.donjons).forEach(p => { p.semaine = false; });
+        Object.values(etat.progression || {}).forEach(pr => Object.values(pr.donjons || {}).forEach(p => { p.semaine = false; }));   // tous les personnages
         afficherBibliotheque();
       }
       etat.resets[type] = iso;

@@ -12,16 +12,23 @@ function majSelectReference() {
   etat.groupe.forEach(p => sel.appendChild(new Option(p.nom + (classeDe(p.classe) ? " · " + classeDe(p.classe).nom : "") + " (niv. " + p.niveau + ")", p.id)));
   sel.value = etat.groupe.some(p => p.id === etat.referenceId) ? etat.referenceId : "";
 }
-document.getElementById("select-reference").addEventListener("change", e => {
-  etat.referenceId = e.target.value;
-  sauver(); majSelectReference(); majBadgesReference(); afficherQuetes(); afficherConseiller();
-});
+document.getElementById("select-reference").addEventListener("change", e => choisirReference(e.target.value));
+/* Changer de personnage (liste « Personnage de référence » ou clic sur sa carte à l'accueil) : tout l'affichage suit sa progression */
+function choisirReference(id) {
+  propagerProgression();                                  // les validations du personnage précédent sont reportées avant de changer
+  etat.referenceId = id;
+  noterInstantaneProgression();
+  sauver(); majSelectReference(); majBadgesReference();
+  afficherBibliotheque(); afficherQuetes(); afficherAvis(); afficherMonstres(); afficherConseiller();
+  majAccueilQuetes(); majAccueilMonstres(); majAccueilDonjons();
+}
 
 /* Donjons : classement en réalisables / bloqués par le niveau / à garder pour plus tard */
 function calculerDonjons() {
   const res = { immediats: [], bloques: [], plusTard: [], termines: 0, sansSucces: 0 };
   if (!referentiel || !etat.groupe.length) return res;       // sans personnage, aucun conseil
-  const niveaux = etat.groupe.map(p => ({ nom: p.nom, niveau: Number(p.niveau) || 0 }));
+  const ref = persoReference();                     // conseils pour le personnage sélectionné
+  const niveaux = ref ? [{ nom: ref.nom, niveau: Number(ref.niveau) || 0 }] : [];
   referentiel.donjons.forEach(d => {                  // déjà triés du plus facile au plus difficile
     if (estAventure(d)) return;                       // exclus du conseiller
     const p = progressionDonjon(d);
@@ -213,8 +220,8 @@ function contenuExploration() {
   if (!etat.groupe.length) { out.push(el("p", "vide", "Ajoute tes personnages (Paramètres, Mon groupe) pour que je te propose un avis à ta portée.")); return out; }
   const { entrees } = bestiaireAvis();
   if (!entrees.length) { out.push(el("p", "vide", "Aucun avis de recherche enregistré. Lance l'import des quêtes dans les Paramètres.")); return out; }
-  // niveau de référence : moyenne du groupe
-  const moyenne = Math.round(etat.groupe.reduce((t, p) => t + (Number(p.niveau) || 0), 0) / etat.groupe.length);
+  // niveau de référence : celui du personnage sélectionné
+  const moyenne = niveauReference();
   const niveauAvis = e => Math.max(0, ...e.quetes.map(q => q.niveau || 0));
   // seuls les avis dont la carte a au moins un fragment lâché par un monstre
   const avecFragments = e => !!(e.chasse && (e.chasse.fragments || []).some(fr => (fr.monstres || []).length));
@@ -225,12 +232,12 @@ function contenuExploration() {
   if (!e) { e = cands.length ? cands[Math.floor(Math.random() * cands.length)] : null; actifs.Exploration = e ? e.cle : null; if (e) sauver(); }   // tirage au sort
   if (!e) {
     out.push(el("p", "vide", restants.length
-      ? "Il reste " + restants.length + " avis avec fragments de carte, mais tous sont au-dessus du niveau moyen de ton groupe (" + moyenne + ")."
+      ? "Il reste " + restants.length + " avis avec fragments de carte, mais tous sont au-dessus du niveau de ton personnage sélectionné (" + moyenne + ")."
       : "Tous les avis de recherche avec fragments de carte sont capturés : bravo !"));
     return out;
   }
   const barre = el("div", "avis-proposition");
-  barre.appendChild(el("p", "note", "Tiré au sort parmi " + cands.length + " avis à ta portée (niveau moyen du groupe : " + moyenne + ") · " + restants.length + " avis avec fragments restants"));
+  barre.appendChild(el("p", "note", "Tiré au sort parmi " + cands.length + " avis à ta portée (niveau du personnage sélectionné : " + moyenne + ") · " + restants.length + " avis avec fragments restants"));
   if (cands.length > 1) {
     const autre = el("button", "bouton-petit", "🎲 Tirer un autre avis");
     autre.type = "button";
@@ -252,7 +259,7 @@ function contenuMonstres() {
   const restants = cats.flatMap(c => c.succes.map(s => ({ s, cat: c.nom }))).filter(x => !successMonstresFait(x.s))
     .sort((a, b) => (a.s.niveau - b.s.niveau) || (a.s.ordre - b.s.ordre) || a.s.nom.localeCompare(b.s.nom, "fr"));
   if (!restants.length) { out.push(el("p", "vide", "Tous les succès de monstres sont validés : bravo !")); return out; }
-  const mini = Math.max(0, ...etat.groupe.map(p => Number(p.niveau) || 0));
+  const mini = niveauReference();
   const aPortee = mini ? restants.filter(x => x.s.niveau <= mini) : restants;
   const liste = aPortee.length ? aPortee : restants;
   const actifs = etat.conseiller.actif;

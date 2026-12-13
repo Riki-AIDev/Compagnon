@@ -12,7 +12,7 @@ let importDonjons = [], importSucces = [], importDefis = [], importMonstres = []
 
 
 function progressionDonjon(d) {
-  const prog = etat.donjons[d.id] || { semaine: false, succes: [] };
+  const prog = progActive().donjons[d.id] || { semaine: false, succes: [] };
   const faits = new Set(prog.succes);
   const reco = d.succes.filter(s => !s.duo);          // les succès Duo ne comptent pas
   const nb = reco.filter(s => faits.has(s.id)).length;
@@ -21,8 +21,9 @@ function progressionDonjon(d) {
   return { faits, nb, total: reco.length, termine, duoRestants, completTotal: termine && duoRestants === 0, semaine: d.trousseau !== false && !!prog.semaine };
 }
 function progEcriture(id) {
-  if (!etat.donjons[id]) etat.donjons[id] = { semaine: false, succes: [] };
-  return etat.donjons[id];
+  const dj = progActive().donjons;
+  if (!dj[id]) dj[id] = { semaine: false, succes: [] };
+  return dj[id];
 }
 const libelleEtat = p => p.termine ? (p.duoRestants ? "Bonus restant" : "Terminé") : p.semaine ? "Fait cette semaine" : "Disponible";
 const classeEtat = p => p.termine ? (p.duoRestants ? "duo" : "termine") : p.semaine ? "semaine" : "";

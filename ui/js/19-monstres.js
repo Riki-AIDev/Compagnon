@@ -1,6 +1,6 @@
 /* Encyclopédie › Monstres : succès de monstres par catégorie (comme sur DofusDB), avec liste de contrôle des monstres */
 let monstreSuccesSelectionne = 0, monstresCategorie = "";
-const etatMonstres = () => { if (!etat.monstresSucces) etat.monstresSucces = { faits: {}, coches: {} }; return etat.monstresSucces; };
+const etatMonstres = () => progActive().monstresSucces;   // succès de monstres du personnage sélectionné
 /* Monstre uniquement en donjon : toutes ses zones sont des zones de donjon (champ « dungeonId » de DofusDB) */
 function monstresSeulementEnDonjon(s) {
   const res = [];
@@ -39,7 +39,7 @@ function validerSuccesMonstre(s) {
 function construireFicheMonstreSucces(s) {
   const fait = successMonstresFait(s), c = cochesSucces(s);
   const entete = el("div", "reco-entete entete-monstre"), titre = el("div", "reco-titre");
-  const mini = Math.max(0, ...etat.groupe.map(p => Number(p.niveau) || 0));
+  const mini = niveauReference();
   titre.append(el("h2", "", s.nom),
     el("span", "badge " + (s.niveau && mini && mini < s.niveau ? "" : "termine"), s.niveau ? "Niveau " + s.niveau + " minimum" : "Aucun niveau requis"),
     el("p", "note", s.description || ""));
@@ -124,13 +124,12 @@ document.getElementById("effacer-monstres").addEventListener("click", () => { co
 /* Conseiller : prochain succès de quêtes à avancer */
 function candidatsQuetes() {
   if (!referentielQuetes || !etat.groupe.length) return [];
-  const niveaux = etat.groupe.map(p => Number(p.niveau) || 0);
-  const mini = niveaux.length ? Math.min(...niveaux) : 0;
+  const mini = niveauReference();                        // niveau du personnage sélectionné
   const res = [];
   referentielQuetes.regions.forEach(r => r.succes.forEach(s => {
     const p = progressionSuccesQuetes(s);
     if (p.termine) return;
-    // on ne propose que les succès dont TOUTES les quêtes restantes sont à la portée du personnage le plus faible
+    // on ne propose que les succès dont TOUTES les quêtes restantes sont à la portée du personnage sélectionné
     const trop = p.restantes.filter(q => (q.niveau || 0) > mini);
     if (trop.length) { res.tropHauts = (res.tropHauts || 0) + 1; return; }
     res.push({ s, r, p, niveau: p.restantes[0].niveau || 0 });
@@ -152,7 +151,7 @@ function contenuQuetes() {
   if (!cible) {
     const b = bilanQuetes();
     out.push(el("p", "vide", b.succesFinis === b.nbSucces ? "Tous les succès de quêtes sont terminés." : "Aucun succès dont toutes les quêtes sont à ton niveau pour l'instant."));
-    if (cands.tropHauts) out.push(el("p", "note", cands.tropHauts + " succès contiennent des quêtes encore trop élevées pour le personnage le plus faible."));
+    if (cands.tropHauts) out.push(el("p", "note", cands.tropHauts + " succès contiennent des quêtes encore trop élevées pour le personnage sélectionné."));
     return out;
   }
   const entete = el("div", "reco-entete");
@@ -182,7 +181,7 @@ function contenuQuetes() {
   actions.appendChild(autre);
   bloc.appendChild(actions);
   out.push(bloc);
-  if (cands.tropHauts) out.push(el("p", "note", cands.tropHauts + " autre(s) succès sont écartés : ils contiennent des quêtes trop élevées pour le personnage le plus faible."));
+  if (cands.tropHauts) out.push(el("p", "note", cands.tropHauts + " autre(s) succès sont écartés : ils contiennent des quêtes trop élevées pour le personnage sélectionné."));
   return out;
 }
 afficherQuetes();

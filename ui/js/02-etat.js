@@ -9,13 +9,11 @@ function etatParDefaut() {
     objectifs: [{ id: uid(), texte: "Fight Club", type: "hebdo", fait: false }],
     almanax: { fait: "", cache: {}, icones: {} },
     resets: { quotidien: "", hebdo: "" },
-    donjons: {},
+    progression: {},            // progression de chaque personnage (donjons, quêtes, monstres, avis), par identifiant
     referenceId: "",
     derniereSynchro: "",
     theme: "ardoise",
     conseiller: { categorie: "", actif: {} },
-    quetes: {},
-    monstresSucces: { faits: {}, coches: {} },
     presentationFaite: false,
     notifications: { actif: true, recapHebdo: { actif: false, jour: 1, heure: "18:00" }, envoyes: {} }
   };
@@ -29,9 +27,79 @@ function sauver() {
 function sauverMaintenant() {
   clearTimeout(minuteurSauvegarde);
   if (typeof noterGroupe === "function") noterGroupe();
+  propagerProgression();
   envoyer("sauver:" + JSON.stringify(etat));
 }
 window.addEventListener("beforeunload", sauverMaintenant);
+
+/* ═══ Progression par personnage ═══
+   Chaque personnage a sa propre progression (donjons, quêtes, succès de monstres, avis de recherche).
+   On joue avec le personnage sélectionné (Assistant › personnage de référence, par défaut le niveau le plus bas) :
+   ce qu'il valide est aussi validé pour les autres personnages qui ne l'avaient pas encore fait
+   (une annulation ne concerne que lui). Les objectifs restent communs à tout le groupe. */
+const MAX_PERSOS = 8;
+const objetSimple = x => x && typeof x === "object" && !Array.isArray(x) ? x : {};
+function nettoyerProgression(p) {
+  const o = objetSimple(p), m = objetSimple(o.monstresSucces);
+  return { donjons: objetSimple(o.donjons), quetes: objetSimple(o.quetes), monstresSucces: { faits: objetSimple(m.faits), coches: objetSimple(m.coches) }, fragmentsFaits: objetSimple(o.fragmentsFaits) };
+}
+function lireProgression(charge) {
+  const res = {};
+  if (charge.progression && typeof charge.progression === "object") {
+    Object.keys(charge.progression).forEach(id => { res[id] = nettoyerProgression(charge.progression[id]); });
+    return res;
+  }
+  // avant la 2.1.0, une seule progression pour tout le groupe : elle est recopiée pour chaque personnage
+  const commune = JSON.stringify(nettoyerProgression(charge));
+  etat.groupe.forEach(p => { res[p.id] = JSON.parse(commune); });
+  return res;
+}
+function progressionDe(id) {
+  if (!etat.progression || typeof etat.progression !== "object") etat.progression = {};
+  if (!etat.progression[id]) etat.progression[id] = nettoyerProgression(null);
+  return etat.progression[id];
+}
+const ID_SANS_GROUPE = "sans-personnage";
+function progActive() { const r = persoReference(); return progressionDe(r ? r.id : ID_SANS_GROUPE); }
+function niveauReference() { const r = persoReference(); return r ? Number(r.niveau) || 0 : 0; }
+// Report des validations : on compare la progression du personnage actif à son état lors du dernier enregistrement
+// et on ajoute ce qui est nouveau aux autres personnages (sans rien retirer).
+let instantaneProgression = { id: "", json: "" };
+function nouveautesProgression(avant, apres, chemin, out) {
+  if (Array.isArray(apres)) {
+    const vus = new Set(Array.isArray(avant) ? avant : []);
+    apres.forEach(x => { if (!vus.has(x)) out.push({ chemin, element: x }); });
+  } else if (apres && typeof apres === "object") {
+    const a = objetSimple(avant);
+    Object.keys(apres).forEach(k => nouveautesProgression(a[k], apres[k], chemin.concat(k), out));
+  } else if (apres && !avant) out.push({ chemin, valeur: apres });
+  return out;
+}
+function appliquerNouveaute(cible, n) {
+  let o = cible;
+  n.chemin.slice(0, -1).forEach(k => { if (!o[k] || typeof o[k] !== "object" || Array.isArray(o[k])) o[k] = {}; o = o[k]; });
+  const k = n.chemin[n.chemin.length - 1];
+  if ("element" in n) { if (!Array.isArray(o[k])) o[k] = []; if (!o[k].includes(n.element)) o[k].push(n.element); }
+  else if (!o[k]) o[k] = n.valeur;
+}
+function propagerProgression() {
+  if (!etat.progression || typeof etat.progression !== "object") etat.progression = {};
+  const ids = new Set(etat.groupe.map(p => p.id));
+  Object.keys(etat.progression).forEach(id => { if (!ids.has(id) && id !== ID_SANS_GROUPE) delete etat.progression[id]; });   // personnage supprimé
+  const source = instantaneProgression.id;
+  if (source && ids.has(source) && etat.progression[source]) {
+    const json = JSON.stringify(etat.progression[source]);
+    if (json !== instantaneProgression.json) {
+      const ajouts = nouveautesProgression(JSON.parse(instantaneProgression.json || "{}"), etat.progression[source], [], []);
+      if (ajouts.length) etat.groupe.forEach(p => { if (p.id !== source) ajouts.forEach(n => appliquerNouveaute(progressionDe(p.id), n)); });
+    }
+  }
+  noterInstantaneProgression();
+}
+function noterInstantaneProgression() {
+  const r = typeof persoReference === "function" ? persoReference() : null;
+  instantaneProgression = r ? { id: r.id, json: JSON.stringify(progressionDe(r.id)) } : { id: "", json: "" };
+}
 
 let initRecu = false;
 function demarrer(msg) {
@@ -52,18 +120,13 @@ function demarrer(msg) {
     objectifs: Array.isArray(charge.objectifs) ? charge.objectifs : base.objectifs,
     almanax: Object.assign(base.almanax, charge.almanax || {}),
     resets: Object.assign(base.resets, charge.resets || {}),
-    donjons: charge.donjons && typeof charge.donjons === "object" ? charge.donjons : {},
     referenceId: charge.referenceId || "",
     derniereSynchro: charge.derniereSynchro || "",
     theme: typeof charge.theme === "string" ? charge.theme : "ardoise",
     conseiller: Object.assign({ categorie: "", actif: {} }, charge.conseiller || {}),
-    quetes: charge.quetes && typeof charge.quetes === "object" ? charge.quetes : {},
-    monstresSucces: (() => { const m = charge.monstresSucces && typeof charge.monstresSucces === "object" ? charge.monstresSucces : {}; return { faits: m.faits && typeof m.faits === "object" ? m.faits : {}, coches: m.coches && typeof m.coches === "object" ? m.coches : {} }; })(),
     outils: charge.outils && typeof charge.outils === "object" ? charge.outils : {},   // outils (Dopeuls, Éternelle moisson) : cases cochées, noms téléchargés
     rapportImport: charge.rapportImport && typeof charge.rapportImport === "object" ? charge.rapportImport : {},   // ce que chaque import a reçu ou raté (écran « Vérification des données »)
     metiers: charge.metiers && typeof charge.metiers === "object" ? charge.metiers : {},   // liste de courses de craft : cibles, stock saisi, recettes téléchargées
-    exploFaits: charge.exploFaits && typeof charge.exploFaits === "object" ? charge.exploFaits : {},
-    fragmentsFaits: charge.fragmentsFaits && typeof charge.fragmentsFaits === "object" ? charge.fragmentsFaits : {},
     groupeSuivi: charge.groupeSuivi && typeof charge.groupeSuivi === "object" ? charge.groupeSuivi : { signature: "", date: "", rappel: "" },   // dernier changement de niveau du groupe
     monteeNiveaux: (() => {      // niveau actuel et niveau visé retenus pour chaque métier (outil Montée de métier)
       const o = {}, src = charge.monteeNiveaux && typeof charge.monteeNiveaux === "object" ? charge.monteeNiveaux : {};
@@ -90,6 +153,9 @@ function demarrer(msg) {
   // l'ancien type « sur déclencheur » n'existe plus : ces objectifs deviennent hebdomadaires
   etat.objectifs.forEach(o => { if (o.type === "declencheur") { o.type = "hebdo"; o.fait = false; o.faitLe = ""; delete o.delaiHeures; delete o.rappelDispo; } });
   etat.groupe.forEach(p => { if (!p.id) p.id = uid(); });
+  if (etat.groupe.length > MAX_PERSOS) etat.groupe = etat.groupe.slice(0, MAX_PERSOS);
+  etat.progression = lireProgression(charge);
+  noterInstantaneProgression();
   referentiel = msg.donjons && Array.isArray(msg.donjons.donjons) ? msg.donjons : null;
   if (referentiel) {
     referentiel.donjons.forEach(d => d.succes.forEach(s => { if (ESTBONUS.test(s.nom || "")) s.duo = true; }));

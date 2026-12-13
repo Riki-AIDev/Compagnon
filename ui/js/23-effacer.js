@@ -2,10 +2,11 @@
 function effacerDonneesUtilisateur() {
   const gardees = { theme: etat.theme, imagesVersion: etat.imagesVersion, donneesQuetes: etat.donneesQuetes, rapportImport: etat.rapportImport, presentationFaite: etat.presentationFaite };
   etat = Object.assign(etatParDefaut(), {
-    exploFaits: {}, fragmentsFaits: {}, regionsOuvertes: {}, vueDetaillee: true,
+    progression: {}, regionsOuvertes: {}, vueDetaillee: true,
     groupeSuivi: { signature: "", date: "", rappel: "" }
   }, gardees);
   etat.groupe = []; etat.referenceId = "";        // plus aucun personnage : le groupe est à recréer
+  noterInstantaneProgression();
   majSelectReference();
   appliquerTheme();
   afficherGroupe();
