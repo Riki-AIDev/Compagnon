@@ -17,7 +17,7 @@ if (pont) {
     else if (msg.type === "maj-progression") recevoirMajProgression(msg);
     else if (msg.type === "maj-erreur") recevoirMajErreur(msg);
     else if (msg.type === "almanax") recevoirAlmanax(msg);
-    else if (msg.type === "capture") { if (msg.auto) chargerImageCapture(msg).then(px => appliquerCaptureAuto(msg.mots || [], px)); else chargerImageCapture(msg).then(px => recevoirCapture(msg.mots || [], "", px)); }
+    else if (msg.type === "capture") { if (msg.auto) chargerImageCapture(msg).then(px => appliquerCaptureAuto(msg.mots || [], px, msg.lignes)); else chargerImageCapture(msg).then(px => recevoirCapture(msg.mots || [], "", px, msg.lignes)); }
     else if (msg.type === "capture-reponse") reponseCapture(!!msg.ok);
     else if (msg.type === "pastille") { reglages.pastille = !!msg.actif; const c = document.getElementById("opt-pastille"); if (c) c.checked = !!msg.actif; }
     else if (msg.type === "capture-erreur" && msg.auto) notifier("Capture impossible", msg.message, true);

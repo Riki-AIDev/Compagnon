@@ -22,9 +22,12 @@ document.getElementById("btn-capture").addEventListener("click", () => {
 document.getElementById("btn-manuel").addEventListener("click", () => recevoirCapture([], "Saisie manuelle : modifie les niveaux voulus puis clique sur Appliquer."));
 const motsNom = s => norm(s).replace(/[^a-z0-9]/g, "");
 
-// Lit l'écran « Combat terminé » : on ne garde que le bloc GAGNANTS (jusqu'à PERDANTS),
-// on regroupe les mots par ligne, puis on lit le nom (à gauche) et le niveau (colonne « Niveau »).
-function analyserCapture(mots, px) {
+// Lit l'écran « Combat terminé ».
+// D'abord les lignes repérées par Compagnon d'après la structure du tableau (barres d'expérience de la colonne Niveau) :
+// nom et niveau lus ligne par ligne, agrandis. Sinon (tableau non repéré), lecture du texte de toute l'image :
+// on ne garde que le bloc GAGNANTS (jusqu'à PERDANTS), on regroupe les mots par ligne, puis on lit le nom (à gauche) et le niveau (colonne « Niveau »).
+function analyserCapture(mots, px, lignesTableau) {
+  const parTableau = Array.isArray(lignesTableau) && lignesTableau.length > 0;
   const m = mots.map(w => ({ ...w, cx: w.x + w.w / 2, cy: w.y + w.h / 2 }));
   const trouver = nom => m.find(w => motsNom(w.t).startsWith(nom));
   const gagnants = trouver("gagnant"), perdants = trouver("perdant");
@@ -53,7 +56,11 @@ function analyserCapture(mots, px) {
   });
   // Pour chaque ligne : nom lu, niveau lu
   const lus = [];
-  lignes.forEach(l => {
+  if (parTableau) lignesTableau.forEach(l => {
+    const nom = String(l.nom || "").replace(/[^A-Za-zÀ-ÿ'\-]/g, "");
+    lus.push({ nom, cle: motsNom(nom), lu: Number(l.niveau) || null, omega: !!l.omega, douteux: !!l.douteux, tousMots: motsNom(l.nom || "") });
+  });
+  else lignes.forEach(l => {
     l.mots.sort((a, b) => a.x - b.x);
     const estNombre = w => /^\d{1,3}$/.test(w.t.trim()) && Number(w.t) >= 1 && Number(w.t) <= 200;
     let niveauMot = null;
@@ -90,11 +97,24 @@ function analyserCapture(mots, px) {
     const ligne = candidates.sort((a, b) => distance(flou(a.nom), cible) - distance(flou(b.nom), cible))[0];
     if (!ligne) return;
     utilises.add(ligne);
-    resultats.push({ perso, lu: ligne.lu, omega: ligne.omega });
+    resultats.push({ perso, lu: ligne.lu, omega: ligne.omega, douteux: !!ligne.douteux });
   });
-  const nouveaux = lus.filter(r => !utilises.has(r) && r.lu && r.cle.length >= 3).map(r => ({ nom: r.nom, lu: r.lu, omega: r.omega }));
+  // 2e passage : personnages restants et lignes restantes (nom mal lu sur une petite capture), du rapprochement le plus sûr au moins sûr
+  const restants = etat.groupe.filter(p => p.nom && p.nom.trim() && flou(p.nom).length >= 2 && !resultats.some(r => r.perso === p));
+  const paires = [];
+  restants.forEach(perso => lus.forEach(l => {
+    if (utilises.has(l) || !l.lu || flou(l.nom).length < 3) return;
+    const c = flou(perso.nom), d = distance(flou(l.nom), c) / Math.max(c.length, flou(l.nom).length);
+    if (d <= 0.45) paires.push({ perso, l, d });
+  }));
+  paires.sort((a, b) => a.d - b.d).forEach(({ perso, l }) => {
+    if (utilises.has(l) || resultats.some(r => r.perso === perso)) return;
+    utilises.add(l);
+    resultats.push({ perso, lu: l.lu, omega: l.omega, douteux: !!l.douteux });
+  });
+  const nouveaux = lus.filter(r => !utilises.has(r) && r.lu && !r.douteux && r.cle.length >= 3).map(r => ({ nom: r.nom, lu: r.lu, omega: r.omega }));
   const trouves = new Set(resultats.map(r => r.perso.id));
-  return { resultats, nouveaux, absents: etat.groupe.filter(p => p.nom && p.nom.trim() && !trouves.has(p.id)).map(p => p.nom), entete: !!entete, bloc: !!gagnants };
+  return { resultats, nouveaux, absents: etat.groupe.filter(p => p.nom && p.nom.trim() && !trouves.has(p.id)).map(p => p.nom), entete: !!entete || parTableau, bloc: !!gagnants || parTableau };
 }
 
 // Cadre jaune/doré autour du nombre : c'est un niveau oméga. L'image choisie est lue ici, dans l'interface, pixel par pixel.
@@ -144,11 +164,13 @@ function appliquerNiveauLu(perso, lu) {
    demande si on les applique. Rien n'est modifié sans réponse « Appliquer ».
    Garde-fou : un niveau lu plus bas que l'actuel est ignoré (un niveau ne baisse pas : c'est une erreur de lecture). Les personnages inconnus ne sont pas ajoutés. */
 let captureEnAttente = null;
-function appliquerCaptureAuto(mots, px) {
-  const { resultats, nouveaux = [] } = analyserCapture(mots, px);
+function appliquerCaptureAuto(mots, px, lignesTableau) {
+  const { resultats, nouveaux = [] } = analyserCapture(mots, px, lignesTableau);
   if (!resultats.length && !nouveaux.length) { notifier("Capture envoyée", "Aucun résultat de combat reconnu : aucune modification n'a été effectuée.", true); return; }
   const modifs = [], ignores = [];
+  const douteux = [];
   resultats.forEach(r => {
+    if (r.douteux) { douteux.push(r.perso.nom || "personnage"); return; }      // lecture serrée : on ne modifie rien sans vérification
     const p = r.perso, avant = { niveau: Number(p.niveau) || 0, omega: Number(p.omega) || 0 };
     const copie = { niveau: p.niveau, omega: p.omega };
     if (r.omega) { copie.niveau = 200; copie.omega = r.lu; } else appliquerNiveauLu(copie, r.lu);
@@ -162,6 +184,7 @@ function appliquerCaptureAuto(mots, px) {
   });
   const infos = [];
   if (ignores.length) infos.push("Lecture incohérente ignorée : " + ignores.join(", ") + ".");
+  if (douteux.length) infos.push("Niveau peu lisible, non modifié : " + douteux.join(", ") + ".");
   if (nouveaux.length) infos.push("Non ajouté (absent du groupe) : " + nouveaux.map(n => n.nom).join(", ") + ".");
   if (!modifs.length) {
     captureEnAttente = null;
@@ -180,11 +203,11 @@ function reponseCapture(ok) {
   afficherGroupe(); sauver();
   notifier("Groupe mis à jour", modifs.map(m => m.ligne).join(" · "), true);
 }
-function recevoirCapture(mots, avertissement, px) {
+function recevoirCapture(mots, avertissement, px, lignesTableau) {
   arreterCapture();
   const zone = document.getElementById("capture-resultat");
-  const { resultats, absents, nouveaux = [], bloc } = analyserCapture(mots, px);
-  const lus = new Map(resultats.map(r => [r.perso.id, { lu: r.lu, omega: r.omega }]));
+  const { resultats, absents, nouveaux = [], bloc } = analyserCapture(mots, px, lignesTableau);
+  const lus = new Map(resultats.map(r => [r.perso.id, { lu: r.lu, omega: r.omega, douteux: r.douteux }]));
   zone.replaceChildren();
   zone.appendChild(el("h3", "", "Résultat de combat : vérifie et corrige avant d'enregistrer"));
   if (mots.length && !bloc) zone.appendChild(el("p", "note", "Le bloc « Gagnants » n'a pas été repéré : toute l'image a été lue, vérifie bien les lignes."));
@@ -195,7 +218,7 @@ function recevoirCapture(mots, avertissement, px) {
     const copie = { niveau: p.niveau, omega: p.omega };
     if (lu && info.omega) { copie.niveau = 200; copie.omega = lu; }               // cadre doré : le nombre est le niveau oméga
     else if (lu) appliquerNiveauLu(copie, lu);
-    return { perso: p, niveau: Number(copie.niveau) || 1, omega: Number(copie.omega) || 0, lu, estOmega: !!(info && info.omega) };
+    return { perso: p, niveau: Number(copie.niveau) || 1, omega: Number(copie.omega) || 0, lu, estOmega: !!(info && info.omega), douteux: !!(info && info.douteux) };
   });
   const table = document.createElement("table");
   table.innerHTML = "<thead><tr><th>Personnage</th><th>Actuel</th><th>Lu sur la capture</th><th>Niveau</th><th>Oméga</th></tr></thead>";
@@ -203,7 +226,7 @@ function recevoirCapture(mots, avertissement, px) {
   lignes.forEach(r => {
     const tr = document.createElement("tr");
     const actuel = r.perso.omega > 0 ? "200 (oméga " + r.perso.omega + ")" : String(r.perso.niveau);
-    tr.append(el("td", "", r.perso.nom || "(sans nom)"), el("td", "", actuel), el("td", "", r.lu ? (r.estOmega ? "Ω " : "") + r.lu : "—"));
+    tr.append(el("td", "", r.perso.nom || "(sans nom)"), el("td", "", actuel), el("td", r.douteux ? "capture-douteux" : "", r.lu ? (r.estOmega ? "Ω " : "") + r.lu + (r.douteux ? " (à vérifier)" : "") : "—"));
     const champ = (cle, max, etiquette) => {
       const td = document.createElement("td");
       const c = document.createElement("input");

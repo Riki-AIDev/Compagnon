@@ -8,7 +8,7 @@ use base64::Engine;
 use serde_json::json;
 use windows::core::HSTRING;
 use windows::Graphics::Imaging::{
-    BitmapAlphaMode, BitmapDecoder, BitmapInterpolationMode, BitmapPixelFormat, BitmapTransform, ColorManagementMode, ExifOrientationMode,
+    BitmapAlphaMode, BitmapBounds, BitmapDecoder, BitmapInterpolationMode, BitmapPixelFormat, BitmapTransform, ColorManagementMode, ExifOrientationMode,
 };
 use windows::Media::Ocr::OcrEngine;
 use windows::Storage::Streams::{DataWriter, InMemoryRandomAccessStream};
@@ -159,9 +159,15 @@ pub fn capturer_fenetre(h: isize) -> Result<Vec<u8>, String> {
     Ok(png_octets)
 }
 
-/// Lit le texte d'une image (PNG, JPEG, BMP) avec l'OCR de Windows, agrandie 2 fois comme dans la version AutoHotkey.
+/// Lit le texte d'une image (PNG, JPEG, BMP, WebP) avec l'OCR de Windows, agrandie 2 fois au plus (l'OCR limite la taille).
 /// Les positions des mots sont rendues dans les pixels de l'image d'origine.
 pub fn lire_texte(octets: &[u8]) -> Result<Vec<serde_json::Value>, String> {
+    let mots = lire_mots(octets, 2.0)?;
+    Ok(mots.into_iter().map(|m| json!({ "t": m.t, "x": m.x.round(), "y": m.y.round(), "w": m.w.round(), "h": m.h.round() })).collect())
+}
+
+/// Mots d'une image agrandie (au plus « echelle », dans la limite de l'OCR).
+pub fn lire_mots(octets: &[u8], echelle: f64) -> Result<Vec<Mot>, String> {
     let erreur = |e: windows::core::Error| format!("Lecture automatique impossible : {}", e.message());
     let flux = InMemoryRandomAccessStream::new().map_err(erreur)?;
     let ecrivain = DataWriter::CreateDataWriter(&flux).map_err(erreur)?;
@@ -170,13 +176,45 @@ pub fn lire_texte(octets: &[u8]) -> Result<Vec<serde_json::Value>, String> {
     ecrivain.DetachStream().map_err(erreur)?;
     flux.Seek(0).map_err(erreur)?;
     let decodeur = BitmapDecoder::CreateAsync(&flux).map_err(erreur)?.join().map_err(|_| "Image illisible (format non pris en charge).".to_string())?;
-    let (largeur, hauteur) = (decodeur.PixelWidth().map_err(erreur)?, decodeur.PixelHeight().map_err(erreur)?);
+    let (l, h) = (decodeur.PixelWidth().map_err(erreur)? as f64, decodeur.PixelHeight().map_err(erreur)? as f64);
     let maxi = OcrEngine::MaxImageDimension().map_err(erreur)? as f64;
-    let echelle = 2.0_f64.min(maxi / largeur.max(hauteur).max(1) as f64).max(0.1);
+    let moteur = OcrEngine::TryCreateFromUserProfileLanguages()
+        .map_err(|_| "Aucune langue de reconnaissance de texte installée dans Windows.".to_string())?;
+    let e = echelle.min(maxi / l.max(h).max(1.0)).max(0.1);
+    lire_zone(&decodeur, &moteur, e, (0.0, 0.0, l, h), (0.0, 0.0, l, h), l, h)
+}
+
+pub struct Mot {
+    pub t: String,
+    pub x: f64,
+    pub y: f64,
+    pub w: f64,
+    pub h: f64,
+}
+
+/// Lit une zone (x, y, largeur, hauteur en pixels d'origine) agrandie à « echelle » ; ne rend que les mots dont le centre est dans « coeur ».
+fn lire_zone(
+    decodeur: &BitmapDecoder,
+    moteur: &OcrEngine,
+    echelle: f64,
+    zone: (f64, f64, f64, f64),
+    coeur: (f64, f64, f64, f64),
+    l: f64,
+    h: f64,
+) -> Result<Vec<Mot>, String> {
+    let erreur = |e: windows::core::Error| format!("Lecture automatique impossible : {}", e.message());
     let transformation = BitmapTransform::new().map_err(erreur)?;
-    transformation.SetScaledWidth((largeur as f64 * echelle) as u32).map_err(erreur)?;
-    transformation.SetScaledHeight((hauteur as f64 * echelle) as u32).map_err(erreur)?;
+    transformation.SetScaledWidth((l * echelle).round().max(1.0) as u32).map_err(erreur)?;
+    transformation.SetScaledHeight((h * echelle).round().max(1.0) as u32).map_err(erreur)?;
     transformation.SetInterpolationMode(BitmapInterpolationMode::Fant).map_err(erreur)?;
+    let (bx, by) = ((zone.0 * echelle).floor(), (zone.1 * echelle).floor());
+    let bornes = BitmapBounds {
+        X: bx as u32,
+        Y: by as u32,
+        Width: ((zone.2 * echelle).floor() as u32).min((l * echelle).round() as u32 - bx as u32).max(1),
+        Height: ((zone.3 * echelle).floor() as u32).min((h * echelle).round() as u32 - by as u32).max(1),
+    };
+    transformation.SetBounds(bornes).map_err(erreur)?;
     let image = decodeur
         .GetSoftwareBitmapTransformedAsync(
             BitmapPixelFormat::Bgra8,
@@ -188,32 +226,65 @@ pub fn lire_texte(octets: &[u8]) -> Result<Vec<serde_json::Value>, String> {
         .map_err(erreur)?
         .join()
         .map_err(erreur)?;
-    let moteur = OcrEngine::TryCreateFromUserProfileLanguages()
-        .map_err(|_| "Aucune langue de reconnaissance de texte installée dans Windows.".to_string())?;
     let resultat = moteur.RecognizeAsync(&image).map_err(erreur)?.join().map_err(erreur)?;
     let mut mots = Vec::new();
     for ligne in resultat.Lines().map_err(erreur)? {
         for mot in ligne.Words().map_err(erreur)? {
             let cadre = mot.BoundingRect().map_err(erreur)?;
             let t: HSTRING = mot.Text().map_err(erreur)?;
-            mots.push(json!({
-                "t": t.to_string(),
-                "x": (cadre.X as f64 / echelle).round(),
-                "y": (cadre.Y as f64 / echelle).round(),
-                "w": (cadre.Width as f64 / echelle).round(),
-                "h": (cadre.Height as f64 / echelle).round(),
-            }));
+            let m = Mot {
+                t: t.to_string(),
+                x: (bx + cadre.X as f64) / echelle,
+                y: (by + cadre.Y as f64) / echelle,
+                w: cadre.Width as f64 / echelle,
+                h: cadre.Height as f64 / echelle,
+            };
+            let (cx, cy) = (m.x + m.w / 2.0, m.y + m.h / 2.0);
+            if cx >= coeur.0 && cx < coeur.0 + coeur.2 && cy >= coeur.1 && cy < coeur.1 + coeur.3 {
+                mots.push(m);
+            }
         }
     }
     Ok(mots)
 }
 
-/// Message « capture » pour l'interface : mots lus et image (pour repérer le cadre doré du niveau oméga).
+/// Pixels d'une image (PNG, JPEG, BMP, WebP…), décodée par Windows.
+pub fn decoder_image(octets: &[u8]) -> Result<crate::reconnaissance::Image, String> {
+    let erreur = |e: windows::core::Error| format!("Image illisible : {}", e.message());
+    let flux = InMemoryRandomAccessStream::new().map_err(erreur)?;
+    let ecrivain = DataWriter::CreateDataWriter(&flux).map_err(erreur)?;
+    ecrivain.WriteBytes(octets).map_err(erreur)?;
+    ecrivain.StoreAsync().map_err(erreur)?.join().map_err(erreur)?;
+    ecrivain.DetachStream().map_err(erreur)?;
+    flux.Seek(0).map_err(erreur)?;
+    let decodeur = BitmapDecoder::CreateAsync(&flux).map_err(erreur)?.join().map_err(erreur)?;
+    let donnees = decodeur
+        .GetPixelDataTransformedAsync(
+            BitmapPixelFormat::Rgba8,
+            BitmapAlphaMode::Straight,
+            &BitmapTransform::new().map_err(erreur)?,
+            ExifOrientationMode::IgnoreExifOrientation,
+            ColorManagementMode::DoNotColorManage,
+        )
+        .map_err(erreur)?
+        .join()
+        .map_err(erreur)?;
+    let px = donnees.DetachPixelData().map_err(erreur)?.to_vec();
+    let (w, h) = (decodeur.OrientedPixelWidth().map_err(erreur)? as usize, decodeur.OrientedPixelHeight().map_err(erreur)? as usize);
+    if px.len() < w * h * 4 {
+        return Err("Image illisible".into());
+    }
+    Ok(crate::reconnaissance::Image { w, h, px })
+}
+
+/// Message « capture » pour l'interface : mots lus, lignes du tableau de fin de combat repérées par sa structure
+/// (nom et niveau lus ligne par ligne), et image (pour repérer le cadre doré du niveau oméga si le tableau n'est pas repéré).
 pub fn message_capture(octets: &[u8], mime: &str, auto: bool) -> String {
     match lire_texte(octets) {
         Ok(mots) => {
+            let lignes = decoder_image(octets).map(|i| crate::combat::lire_tableau(&i)).unwrap_or_default();
             let img = if octets.len() < 12_000_000 { base64::engine::general_purpose::STANDARD.encode(octets) } else { String::new() };
-            json!({ "type": "capture", "auto": auto, "mots": mots, "mime": mime, "img": img }).to_string()
+            json!({ "type": "capture", "auto": auto, "mots": mots, "lignes": lignes, "mime": mime, "img": img }).to_string()
         }
         Err(e) => json!({ "type": "capture-erreur", "auto": auto, "message": e }).to_string(),
     }
@@ -253,6 +324,16 @@ mod tests_ocr {
         let mots = super::lire_texte(&std::fs::read(chemin).unwrap()).unwrap();
         println!("{}", serde_json::to_string(&mots).unwrap());
         assert!(!mots.is_empty());
+    }
+
+    /// Test manuel : message complet envoyé à l'interface pour une image (COMPAGNON_IMAGE), écrit dans COMPAGNON_SORTIE.
+    #[test]
+    #[ignore]
+    fn message() {
+        let chemin = std::env::var("COMPAGNON_IMAGE").expect("COMPAGNON_IMAGE");
+        let octets = std::fs::read(&chemin).unwrap();
+        let m = super::message_capture(&octets, super::mime_de(&chemin), false);
+        std::fs::write(std::env::var("COMPAGNON_SORTIE").expect("COMPAGNON_SORTIE"), m).unwrap();
     }
 
     /// Test manuel : capture de la fenêtre au premier plan, puis lecture de son texte.

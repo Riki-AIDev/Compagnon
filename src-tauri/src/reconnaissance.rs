@@ -368,6 +368,22 @@ fn fond_case(img: &Image, x: i32, y: i32, s: i32) -> ([f32; 3], f32) {
     (f, (f[0] + f[1] + f[2]) / 3.0)
 }
 
+/// Luminosité moyenne autour d'une case (anneau à 4 px à l'extérieur du bord).
+fn lum_autour(img: &Image, x: i32, y: i32, s: i32) -> f32 {
+    let (mut t, mut n) = (0f32, 0f32);
+    for k in 0..s {
+        for (xx, yy) in [(x + k, y - 4), (x + k, y + s + 4), (x - 4, y + k), (x + s + 4, y + k)] {
+            if xx < 0 || yy < 0 || xx >= img.w as i32 || yy >= img.h as i32 {
+                continue;
+            }
+            let o = (yy as usize * img.w + xx as usize) * 4;
+            t += (img.px[o] as f32 + img.px[o + 1] as f32 + img.px[o + 2] as f32) / 3.0;
+            n += 1.0;
+        }
+    }
+    t / n.max(1.0)
+}
+
 fn distance(cap: &[f32], ic: &(Vec<f32>, Vec<f32>), fond: &[f32; 3]) -> f32 {
     let mut d = 0f32;
     for k in 0..N * N {
@@ -420,8 +436,9 @@ pub fn reconnaitre(agent: &ureq::Agent, assets: &Path, param: &str, envoyer: &dy
     let mut infos = Vec::new();
     for (nom, x, y) in &toutes {
         let Some(cat) = categorie(nom) else { continue };
+        // case vide : son fond est plus sombre que ce qui l'entoure (case pleine : plus clair), quelles que soient les couleurs de l'interface
         let (fond, lum) = fond_case(&img, *x, *y, s);
-        infos.push((nom.clone(), *x, *y, cat, fond, lum < 46.0));
+        infos.push((nom.clone(), *x, *y, cat, fond, lum < lum_autour(&img, *x, *y, s)));
     }
     // icônes nécessaires : catégories des cases pleines ; les absentes sont téléchargées
     let mut besoin: Vec<&str> = infos.iter().filter(|i| !i.5).map(|i| i.3).collect();
@@ -505,12 +522,16 @@ mod tests {
     #[ignore]
     fn reperage_captures() {
         let Ok(dossier) = std::env::var("COMPAGNON_CAPTURES") else { return };
-        for f in ["6.png", "7.png", "8.png", "9.png", "g6.png", "g8.png"] {
-            let octets = std::fs::read(Path::new(&dossier).join(f)).unwrap();
+        for f in ["6.png", "7.png", "8.png", "9.png", "g6.png", "g8.png", "eq6-brun.png", "eq6-vert.png", "eq6-gris.png", "eq9-brun.png", "eq9-vert.png", "eq9-gris.png"] {
+            let Ok(octets) = std::fs::read(Path::new(&dossier).join(f)) else { continue };
             let img = lire_png(&octets).unwrap();
             let t = std::time::Instant::now();
             let d = reperer(&img);
             println!("{f} {:?} en {} ms", d, t.elapsed().as_millis());
+            if let Some(d) = d {
+                let vides: Vec<String> = cases(&d).iter().filter(|(_, x, y)| fond_case(&img, *x, *y, d.s).1 < lum_autour(&img, *x, *y, d.s)).map(|c| c.0.clone()).collect();
+                println!("   vides : {}", vides.join(" "));
+            }
         }
     }
 }

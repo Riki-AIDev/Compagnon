@@ -142,3 +142,4 @@ body[data-theme] .almanax-contenu .bonus { color: var(--muted, #aab); }
 .confirmation-boite { width: min(420px, 90vw); padding: 20px 22px 16px; }
 .confirmation-boite p { margin: 0 0 16px; font-size: 15px; line-height: 1.4; }
 .confirmation-actions { display: flex; justify-content: flex-end; gap: 10px; }
+.capture-douteux { color: #d08a2c; font-weight: 600; }
