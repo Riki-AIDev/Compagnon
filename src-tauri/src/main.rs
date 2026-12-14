@@ -134,6 +134,11 @@ impl Appli {
             }
         } else if let Some(json) = msg.strip_prefix("recettes-ref:") {
             self.ecrire(fenetre, &c.recettes, json);
+        } else if let Some(json) = msg.strip_prefix("equipements-ref:") {
+            self.ecrire(fenetre, &c.equipements, json);
+        } else if msg == "equipements-lire" {
+            // données de l'onglet Équipement, lues seulement à sa première ouverture (fichier volumineux)
+            self.envoyer(fenetre, format!(r#"{{"type":"equipements","data":{}}}"#, donnees::json_brut(&c.equipements)));
         } else if let Some(texte) = msg.strip_prefix("journal:") {
             self.journaliser(&format!("Interface : {texte}"));
         } else if let Some(valeur) = msg.strip_prefix("reglage-zone:") {

@@ -59,6 +59,7 @@
     <button role="tab" data-page="agenda"><i data-ico="bullseye"></i> Objectifs</button>
     <button role="tab" data-page="encyclopedie"><i data-ico="book"></i> Encyclopédie</button>
     <button role="tab" data-page="metiers"><i data-ico="flask"></i> Atelier</button>
+    <button role="tab" data-page="equipement"><i data-ico="shield"></i> Équipement</button>
   </nav>
 
   <main class="parchemin">
@@ -411,6 +412,15 @@
       </section>
     </section>
 
+    <!-- ÉQUIPEMENT : création de stuffs -->
+    <section id="equipement" class="page">
+      <div class="eq-entete">
+        <p class="note">Glisse les objets dans les emplacements : Compagnon vérifie les conditions et additionne les caractéristiques et les bonus de panoplie. Les stuffs se partagent avec un code à copier.</p>
+        <button id="eq-maj" type="button" class="bouton-petit" title="Télécharger à nouveau les objets depuis DofusDB">Mettre à jour les équipements</button>
+      </div>
+      <div id="eq-contenu"></div>
+    </section>
+
   </main>
   <footer id="liaison" class="liaison"></footer>
 </div>
@@ -457,5 +467,6 @@
 <script src="js/25-sauvegardes.js"></script>
 <script src="js/26-metiers.js"></script>
 <script src="js/27-montee-metiers.js"></script>
+<script src="js/28-equipement.js"></script>
 </body>
 </html>

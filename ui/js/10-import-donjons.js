@@ -43,6 +43,7 @@ function statutImport(texte, occupe) {
   document.getElementById("btn-import").disabled = !!occupe;
 }
 function recevoirImport(msg) {
+  if (equipImport && equipImport.genre === msg.genre) return recevoirImportEquip(msg);
   if (metiersImport && metiersImport.genre === msg.genre) return recevoirImportMetiers(msg);
   if (outilsImport && outilsImport.genre === msg.genre) return recevoirImportOutils(msg);
   avancerImport(msg.genre, msg);
@@ -66,6 +67,7 @@ function recevoirImport(msg) {
   }
 }
 function finImport(genre) {
+  if (equipImport && equipImport.genre === genre) return finImportEquip();
   if (metiersImport && metiersImport.genre === genre) return metiersSuivant();
   if (outilsImport && outilsImport.genre === genre) return outilsSuivant();
   avancerImport(genre, null);
@@ -104,6 +106,7 @@ function finImport(genre) {
   }
 }
 function erreurImport(message) {
+  if (equipImport) { erreurImportEquip(message); return; }
   if (metiersImport) { metiersErreur(message); return; }
   if (outilsImport) { outilsImport = null; outilsStatutTexte = "Échec du téléchargement des noms : " + message; syncOutil(); return; }
   if (importQuetesEnCours) { importQuetesEnCours = false; statutQuetes("Échec de l'import : " + message, false); etapeMajSuivante("quetes"); return; }

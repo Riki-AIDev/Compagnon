@@ -24,6 +24,7 @@ function aller(page) {
     document.querySelectorAll(".sous-page").forEach(p => p.classList.toggle("visible", p.id === sous));
     document.querySelectorAll("#encyclopedie > .sous-onglets button").forEach(b => b.classList.toggle("actif", b.dataset.sous === sous));
   }
+  if (page === "equipement" && typeof ouvrirEquipement === "function") ouvrirEquipement();
   document.querySelector(".parchemin").scrollTop = 0;
 }
 document.querySelectorAll("#encyclopedie > .sous-onglets button").forEach(b => b.addEventListener("click", () => aller(b.dataset.sous)));

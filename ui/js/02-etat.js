@@ -140,6 +140,8 @@ function demarrer(msg) {
       });
       return o;
     })(),
+    stuffs: typeof normaliserStuffs === "function" ? normaliserStuffs(charge.stuffs) : [],   // stuffs de l'onglet Équipement (sans lien avec un personnage)
+    stuffActif: String(charge.stuffActif || "").slice(0, 40),
     monteeExclus: Array.isArray(charge.monteeExclus) ? charge.monteeExclus.filter(Number.isInteger).slice(0, 300) : [],   // ressources écartées du calcul de montée de métier
     imagesAbsentes: charge.imagesAbsentes && typeof charge.imagesAbsentes === "object" ? charge.imagesAbsentes : {},   // images constatées absentes du site (non redemandées avant la prochaine version)
     imagesTypes: charge.imagesTypes && typeof charge.imagesTypes === "object" ? charge.imagesTypes : {},   // types d'objets cochés pour le téléchargement d'images

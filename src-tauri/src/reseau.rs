@@ -201,6 +201,21 @@ fn importer_parametre(agent: &ureq::Agent, param: &str, envoyer: &dyn Fn(String)
         "cobjets" => pages(cle, &format!("{API}/items?{}", &choix(&["id", "typeId", "iconId", "img"])[1..]), 0, 100)?,
         "cbesti" => pages(cle, &format!("{API}/monsters?{}", &choix(&["id", "name", "img", "gfxId", "look", "isBoss", "isMiniBoss"])[1..]), 0, 100)?,
         "cpanotout" => pages(cle, &format!("{API}/item-sets?{}", &choix(&["id", "name", "items", "level"])[1..]), 0, 100)?,
+        // Équipement : objets équipables (types d'objets listés par l'interface), effets, caractéristiques, bonus de panoplies
+        "eobjets" => {
+            let types: String = ids(reste).iter().map(|t| format!("typeId%5B%24in%5D%5B%5D={t}&")).collect();
+            if types.is_empty() {
+                return Err("Aucun type d'objet demandé".into());
+            }
+            let champs = choix(&[
+                "id", "name", "typeId", "level", "img", "iconId", "itemSetId", "criterions", "effects",
+                "apCost", "minRange", "range", "criticalHitProbability", "criticalHitBonus", "twoHanded",
+            ]);
+            pages(cle, &format!("{API}/items?{types}{}", &champs[1..]), 0, 100)?
+        }
+        "eeffets" => pages(cle, &format!("{API}/effects?{}", &choix(&["id", "description", "characteristic", "characteristicOperator", "category"])[1..]), 0, 100)?,
+        "ecarac" => pages(cle, &format!("{API}/characteristics?{}", &choix(&["id", "keyword", "name", "categoryId", "order", "visible"])[1..]), 0, 100)?,
+        "epanos" => pages(cle, &format!("{API}/item-sets?{}", &choix(&["id", "name", "effects", "level"])[1..]), 0, 100)?,
         // listes d'identifiants, interrogées par lots
         "succes" | "defis" | "monstres" | "qsucces" | "quetes" | "qmonstres" | "qpnj" | "qobjets" | "avismon" | "avisss" | "msucces" | "mzones"
         | "crecettes" | "cdrops" | "cmonstres" | "aobjets" => importer_ids(agent, cle, reste, envoyer)?,

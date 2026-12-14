@@ -38,6 +38,7 @@ if (pont) {
     else if (msg.type === "demarrage-etat") { reglages.lancerDemarrage = !!msg.actif; const c = document.getElementById("opt-demarrage"); if (c) c.checked = !!msg.actif; }
     else if (msg.type === "solution-valider") basculerQuete(Number(msg.id), !!msg.fait, listeSolution);
     else if (msg.type === "outil-action") actionOutil(msg.a || {});
+    else if (msg.type === "equipements") recevoirEquipements(msg);
     else if (msg.type === "sauve") etatLiaison("Progression enregistrée à " + new Date().toLocaleTimeString("fr-FR"));
   };
 }
