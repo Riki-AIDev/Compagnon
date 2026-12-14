@@ -208,7 +208,7 @@ function demanderEtatImages() {
 }
 function recevoirEtatImages(msg) {
   const liste = Array.isArray(msg.liste) ? msg.liste : [];
-  const absentes = liste.filter(estAbsente).length;
+  const absentes = liste.filter(u => etat.imagesAbsentes[u]).length;   // connues comme absentes du site, quelle que soit la version
   etatImagesCats[msg.cle] = { total: msg.total, manquantes: Math.max(0, msg.manquantes - absentes), absentes };   // les images connues pour être absentes du site ne comptent pas comme manquantes
   rafraichirCarteImages();
   const suite = suitesEtat[msg.cle];
