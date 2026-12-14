@@ -57,9 +57,18 @@ function ouvrirEquipement() {
   if (!bibliothequeEquip && !equipDemande) { equipDemande = true; envoyer("equipements-lire"); }
   afficherEquipement();
 }
+/* Objets réservés aux MJ et développeurs : « (MJ) » dans le nom, ou condition qui n'est remplie que par un niveau d'administration
+   (PX, ex. « PX=3|PX=5 » du Surpuissant Chacha de Combat). Un objet qui a aussi une condition de joueur (« …|PX=A ») est gardé. */
+function eqReserveMJ(o) {
+  if (/\(MJ\)\s*$/i.test(o.n || "")) return true;
+  const n = o.c ? eqAnalyserCritere(o.c) : null;
+  const queMJ = x => !!x && (x.op === "|" ? queMJ(x.g) && queMJ(x.d) : x.op === "&" ? queMJ(x.g) || queMJ(x.d) : x.code === "PX");
+  return queMJ(n);
+}
 function recevoirEquipements(msg) {
   const d = msg.data;
   bibliothequeEquip = d && d.objets && d.version === EQ_VERSION_DONNEES ? d : null; eqListe = null;
+  if (bibliothequeEquip) Object.keys(bibliothequeEquip.objets).forEach(id => { if (eqReserveMJ(bibliothequeEquip.objets[id])) delete bibliothequeEquip.objets[id]; });
   afficherEquipement();
 }
 function equipLancerImport() {
@@ -98,7 +107,7 @@ function equipAssembler() {
     if (!x || !x.id) return;
     const o = { n: frM(x.name), t: x.typeId, l: Number(x.level) || 1, img: x.img || "", s: Number(x.itemSetId) > 0 ? x.itemSetId : 0, c: x.criterions || "", e: (x.effects || []).map(eqEffet) };
     if (x.apCost) o.a = { pa: x.apCost, po: [Number(x.minRange) || 0, Number(x.range) || 0], cc: Number(x.criticalHitProbability) || 0, bcc: Number(x.criticalHitBonus) || 0, deux: !!x.twoHanded };
-    if (o.n) b.objets[x.id] = o;
+    if (o.n && !eqReserveMJ(o)) b.objets[x.id] = o;
   });
   r.epanos.forEach(x => { if (x && x.id) b.panos[x.id] = { n: frM(x.name), l: Number(x.level) || 0, b: (x.effects || []).map(l => (l || []).map(eqEffet)) }; });
   const utiles = new Set();
