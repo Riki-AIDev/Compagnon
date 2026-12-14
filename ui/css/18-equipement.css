@@ -121,6 +121,35 @@ body.eq-glisse-familier .eq-cat-familier, body.eq-glisse-dofus .eq-cat-dofus { o
 #equipement .eq-recherche { width: 100%; box-sizing: border-box; margin-bottom: 8px; }
 .eq-filtres { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-bottom: 6px; }
 .eq-filtres select { flex: 1 1 100%; }
+/* filtre de caractéristiques : cases à cocher par groupes */
+.eq-car { position: relative; margin-bottom: 6px; }
+.eq-car-bouton { width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 8px; text-align: left; font: inherit; font-size: 13px; padding: 5px 8px; border-radius: 8px; border: 1px solid var(--line, #444); background: var(--field, #1b1b1b); color: var(--ink, #eee); cursor: pointer; }
+.eq-car-bouton > :first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.eq-car-fleche { opacity: .7; font-size: 11px; }
+.eq-car-panneau { position: absolute; z-index: 50; left: 0; right: 0; top: calc(100% + 4px); max-height: 460px; overflow-y: auto; padding: 6px 8px 10px; border-radius: 10px; border: 1px solid var(--line, #444); background: var(--surf, #1d1f24); box-shadow: 0 14px 34px rgba(0,0,0,.4); }
+.eq-car-panneau[hidden] { display: none; }
+.eq-car-titre { width: 100%; display: flex; justify-content: space-between; align-items: center; background: none; border: 0; border-bottom: 1px solid var(--line, rgba(128,128,128,.3)); color: var(--muted, #aaa); font: inherit; font-size: 11px; letter-spacing: .08em; text-transform: uppercase; padding: 8px 2px 5px; cursor: pointer; }
+.eq-car-signe::after { content: "—"; }
+.eq-car-groupe.replie .eq-car-signe::after { content: "+"; }
+.eq-car-groupe.replie ul { display: none; }
+.eq-car-groupe ul { list-style: none; margin: 4px 0 2px; padding: 0; }
+.eq-car-groupe label { display: flex; align-items: center; gap: 7px; padding: 3px 2px; font-size: 13px; cursor: pointer; border-radius: 6px; }
+.eq-car-groupe label:hover { background: var(--hover, rgba(255,255,255,.06)); }
+.eq-car-groupe .eq-ico { font-size: 15px; }
+.eq-car-panneau .eq-lien { display: block; margin: 8px 2px 0 auto; }
+.eq-cible { display: flex; align-items: center; gap: 8px; margin: 2px 0 6px; padding: 6px 8px; border-radius: 8px; font-size: 12px; background: rgba(217,165,43,.14); border: 1px solid var(--accent, #c9972b); }
+.eq-cible[hidden] { display: none; }
+.eq-cible span { flex: 1; }
+.eq-cible-x { background: none; border: 0; color: inherit; cursor: pointer; font-size: 14px; }
+.eq-vals { display: flex; flex-direction: column; align-items: flex-end; gap: 1px; }
+.eq-val .eq-ico { font-size: 12px; }
+.eq-slot.cible { border-color: var(--accent, #c9972b); box-shadow: 0 0 0 2px var(--accent, #c9972b); }
+.eq-objet, .eq-slot { user-select: none; -webkit-user-select: none; }
+.eq-objet img, .eq-slot img { -webkit-user-drag: none; }
+.eq-fantome { position: fixed; z-index: 9800; width: 48px; height: 48px; margin: -24px 0 0 -24px; pointer-events: none; border-radius: 10px; background: var(--surf, #1d1f24); border: 1px solid var(--accent, #c9972b); box-shadow: 0 8px 22px rgba(0,0,0,.45); display: grid; place-items: center; }
+.eq-fantome .mt-icone { width: 40px; height: 40px; }
+body.eq-retrait-possible .eq-liste { outline: 2px dashed rgba(229,96,93,.6); outline-offset: -4px; }
+body[class*="eq-glisse-"] { cursor: grabbing; }
 #equipement .eq-borne { width: 58px; }
 .eq-case { font-size: 12px; opacity: .85; cursor: pointer; white-space: nowrap; }
 .eq-compte { margin: 4px 0 6px; font-size: 11.5px; }

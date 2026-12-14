@@ -59,7 +59,7 @@ function ouvrirEquipement() {
 }
 function recevoirEquipements(msg) {
   const d = msg.data;
-  bibliothequeEquip = d && d.objets && d.version === EQ_VERSION_DONNEES ? d : null;
+  bibliothequeEquip = d && d.objets && d.version === EQ_VERSION_DONNEES ? d : null; eqListe = null;
   afficherEquipement();
 }
 function equipLancerImport() {
@@ -109,7 +109,7 @@ function equipAssembler() {
   equipImport = null;
   const nb = Object.keys(b.objets).length;
   if (!nb) { equipStatut("Aucun objet reçu : réessaie plus tard."); notifImages("Équipement : aucun objet reçu", 100, 6000); afficherEquipement(); return; }
-  bibliothequeEquip = b;
+  bibliothequeEquip = b; eqListe = null;
   envoyer("equipements-ref:" + JSON.stringify(b));
   notifImages("Équipement : " + nb + " objets enregistrés", 100, 4000);
   equipStatut("");
@@ -236,7 +236,7 @@ const EQ_ICO = {
   pv: ["♥", "#e5485f"], 1: ["★", "#46a8ff"], 23: ["◆", "#56c86f"], 19: ["◉", "#2cc6b6"], 26: ["✪", "#e0913c"],
   25: ["ϟ", "#f2c230"], 18: ["❢", "#e5484d"], 44: ["➹", "#b874e0"], 48: ["⌕", "#58a4e6"], 40: ["⚖", "#c9c9c9"], 49: ["✚", "#e5484d"],
   78: ["➜", "#7fd05c"], 27: ["⛨", "#46a8ff"], 28: ["⛨", "#56c86f"], 79: ["✋", "#d8b84a"], 82: ["★", "#2f86d9"], 83: ["◆", "#3fa556"],
-  124: ["⛨", "#e05656"], 121: ["⛨", "#e0a656"], 87: ["⛨", "#e5484d"], 85: ["⛨", "#e0913c"],
+  124: ["⛨", "#e05656"], 141: ["⛨", "#f2c94a"], 142: ["⛨", "#94b6e6"], 69: ["✧", "#d0a050"], 70: ["✧", "#cfcfcf"], 121: ["⛨", "#e0a656"], 87: ["⛨", "#e5484d"], 85: ["⛨", "#e0913c"],
   86: ["✸", "#e8603a"], 84: ["➔", "#f0923a"], 123: ["✦", "#f2c94a"], 122: ["⚔", "#94b6e6"], 125: ["✊", "#e05656"], 120: ["➶", "#e0a656"],
   16: ["✸", "#cfcfcf"], 92: ["●", "#bdbdbd"], 88: ["▲", "#b5803e"], 89: ["✹", "#ee6a2e"], 90: ["●", "#43a1ea"], 91: ["☁", "#55c674"],
   37: ["●", "#bdbdbd"], 33: ["▲", "#b5803e"], 34: ["✹", "#ee6a2e"], 35: ["●", "#43a1ea"], 36: ["☁", "#55c674"],
@@ -248,7 +248,7 @@ const EQ_GROUPES = [
   [[["pv", "Points de vie"], [1, "PA"], [23, "PM"], [19, "Portée"], [26, "Invocations"]],
    [[25, "Puissance"], [18, "% Critique"], [44, "Initiative"], [48, "Prospection"], [40, "Pods"], [49, "Soins"]]],
   [[[78, "Fuite"], [27, "Esquive PA"], [28, "Esquive PM"]], [[79, "Tacle"], [82, "Retrait PA"], [83, "Retrait PM"]]],
-  [[[124, "% Rés. mêlée"], [121, "% Rés. distance"]], [[87, "Rés. critiques"], [85, "Rés. poussée"]]],
+  [[[124, "% Rés. mêlée"], [121, "% Rés. distance"], [141, "% Rés. sorts"], [142, "% Rés. armes"]], [[87, "Rés. critiques"], [85, "Rés. poussée"]]],
   [[[86, "Do critiques"], [84, "Do poussée"], [123, "% Do sorts"], [122, "% Do armes"], [125, "% Do mêlée"], [120, "% Do distance"]],
    [[16, "Dommages"], [92, "Do neutre"], [88, "Do terre"], [89, "Do feu"], [90, "Do eau"], [91, "Do air"]]]
 ];
@@ -289,11 +289,14 @@ function afficherEquipement() {
   }
   const s = stuffActif();
   eqSuivrePerso(s);
+  const page = document.querySelector(".parchemin"), haut = page ? page.scrollTop : 0;
   const statut = el("p", "note eq-statut"); statut.id = "eq-statut"; statut.hidden = true;
   const grille = el("div", "eq-grille");
-  grille.append(panneauCaracs(s), panneauBuild(s), listeObjets(s));
+  if (eqListe) eqListe.remplir(true); else eqListe = listeObjets();      // la liste reste la même carte : recherche et défilement conservés
+  grille.append(panneauCaracs(s), panneauBuild(s), eqListe.carte);
   zone.replaceChildren(barreStuffs(s), statut, grille);
   majStats(s);
+  if (page) page.scrollTop = haut;
 }
 function boutonEq(txt, titre, f, classe) { const b = el("button", classe || "bouton-petit", txt); b.type = "button"; if (titre) b.title = titre; b.addEventListener("click", f); return b; }
 function barreStuffs(s) {
@@ -301,14 +304,14 @@ function barreStuffs(s) {
   const sel = document.createElement("select"); sel.className = "eq-select"; sel.setAttribute("aria-label", "Stuff affiché");
   stuffsListe().forEach(x => { const c = classeDe(x.classe); sel.appendChild(new Option(x.nom + (c ? " · " + c.nom : "") + " · niv. " + x.niveau, x.id)); });
   sel.value = s.id;
-  sel.addEventListener("change", () => { etat.stuffActif = sel.value; sauver(); afficherEquipement(); });
+  sel.addEventListener("change", () => { etat.stuffActif = sel.value; eqSlotCible = ""; sauver(); afficherEquipement(); });
   const jet = document.createElement("select"); jet.className = "eq-jet"; jet.title = "Valeur retenue pour les objets dont les effets varient";
   [["max", "Jets maximum"], ["moy", "Jets moyens"], ["min", "Jets minimum"]].forEach(([v, t]) => jet.appendChild(new Option(t, v)));
   jet.value = s.jet; jet.addEventListener("change", () => { s.jet = jet.value; sauver(); afficherEquipement(); });
   barre.append(el("span", "eq-lbl", "Mes stuffs"), sel,
     boutonEq("Nouveau", "Créer un stuff vide", () => { const n = normaliserStuffs([{ nom: "Nouveau stuff", niveau: s.niveau, classe: s.classe }])[0]; stuffsListe().push(n); etat.stuffActif = n.id; sauver(); afficherEquipement(); }),
     boutonEq("Dupliquer", "Créer une copie de ce stuff", () => { const n = JSON.parse(JSON.stringify(s)); n.id = uid(); n.nom = (s.nom + " (copie)").slice(0, 60); stuffsListe().push(n); etat.stuffActif = n.id; sauver(); afficherEquipement(); }),
-    boutonEq("Supprimer", "Supprimer ce stuff", () => { if (!confirm("Supprimer le stuff « " + s.nom + " » ?")) return; etat.stuffs = stuffsListe().filter(x => x !== s); etat.stuffActif = ""; sauver(); afficherEquipement(); }),
+    boutonEq("Supprimer", "Supprimer ce stuff", () => demanderConfirmation("Supprimer le stuff « " + s.nom + " » ?", "Supprimer").then(ok => { if (!ok) return; etat.stuffs = stuffsListe().filter(x => x !== s); etat.stuffActif = ""; sauver(); afficherEquipement(); })),
     el("span", "eq-sep"), jet,
     boutonEq("Exporter", "Copier un code à partager (Discord, amis…)", () => { copierTexte(codeStuff(s)); equipStatut("Code du stuff copié : colle-le où tu veux pour le partager."); }),
     boutonEq("Importer", "Coller le code d'un stuff partagé", () => equipDemanderTexte("Colle le code du stuff", "", v => importerCodeStuff(v), true)),
@@ -413,7 +416,7 @@ function panneauBuild(s) {
   const infos = el("article", "carte eq-infos");
   infos.appendChild(el("h3", "", "Infos du build"));
   const l1 = el("div", "eq-infos-ligne");
-  const med = el("div", "medaillon eq-medaillon"); remplirMedaillon(med, s.classe);
+  const med = medaillonGarde("eq-medaillon", s.classe);
   const nom = document.createElement("input"); nom.className = "eq-nom-build"; nom.value = s.nom; nom.placeholder = "Nom du build"; nom.maxLength = 60;
   nom.addEventListener("change", () => { s.nom = nom.value.trim().slice(0, 60) || "Stuff"; sauver(); afficherEquipement(); });
   const lie = eqPersoLie(s);
@@ -459,7 +462,7 @@ function panneauBuild(s) {
   EQ_SLOTS_GAUCHE.forEach(id => gauche.appendChild(caseSlot(s, id, pb)));
   EQ_SLOTS_DROITE.forEach(id => droite.appendChild(caseSlot(s, id, pb)));
   const c = classeDe(s.classe);
-  const grand = el("div", "medaillon eq-grand-medaillon"); remplirMedaillon(grand, s.classe);
+  const grand = medaillonGarde("eq-grand-medaillon", s.classe);
   centre.append(grand, el("strong", "eq-scene-nom", c ? c.nom : "Aucune classe"), el("span", "eq-scene-sous", lie ? "lié à " + lie.nom : "niveau " + s.niveau));
   const haut = el("div", "eq-poupee-haut"); haut.append(gauche, centre, droite);
   const dofus = el("div", "eq-dofus");
@@ -491,86 +494,204 @@ function panneauBuild(s) {
 }
 function caseSlot(s, slotId, pb) {
   const e = EQ_EMPLACEMENTS.find(x => x.id === slotId), id = s.objets[slotId], o = id && eqObjet(id), c = EQ_CATEGORIES[e.cat];
-  const b = el("div", "eq-slot eq-cat-" + e.cat + (o ? " plein" : "") + (pb[slotId] ? " probleme" : ""));
-  b.tabIndex = 0;
-  b.title = o ? (pb[slotId] ? "⚠ " + pb[slotId].join("\n⚠ ") + "\n" : "") + "Clic droit : retirer · glisser : déplacer"
-    : c.nom + " : glisse un objet ici, ou clique pour filtrer la liste";
-  if (o) { b.appendChild(iconeObjet(o.img)); b.draggable = true; }
+  const b = el("div", "eq-slot eq-cat-" + e.cat + (o ? " plein" : "") + (pb[slotId] ? " probleme" : "") + (eqSlotCible === slotId ? " cible" : ""));
+  b.tabIndex = 0; b.dataset.slot = slotId;
+  b.title = (o && pb[slotId] ? "⚠ " + pb[slotId].join("\n⚠ ") + "\n" : "") + (o ? "Clic : choisir un autre objet · clic droit : retirer · glisser : déplacer" : c.nom + " : clique pour choisir un objet, ou glisse-en un ici");
+  if (o) b.appendChild(iconeSlot(slotId, o.img));
   else b.appendChild(el("span", "eq-slot-vide", c.nom.split(" /")[0]));
   if (pb[slotId]) b.appendChild(el("span", "eq-alerte", "!"));
-  b.addEventListener("mouseenter", () => { if (o) montrerBulle(s, id, b, false); });
+  b.addEventListener("mouseenter", () => { if (o && !eqDrag) montrerBulle(s, id, b, false); });
   b.addEventListener("mouseleave", masquerBulle);
-  b.addEventListener("click", () => { if (!o) { equipFiltreCat = e.cat; afficherEquipement(); } });
-  b.addEventListener("contextmenu", ev => { ev.preventDefault(); if (o) { delete s.objets[slotId]; sauver(); afficherEquipement(); } });
-  b.addEventListener("dragstart", ev => { masquerBulle(); ev.dataTransfer.setData("text/eq-slot", slotId); ev.dataTransfer.effectAllowed = "move"; });
-  b.addEventListener("dragover", ev => { if (ev.dataTransfer.types.includes("text/eq-objet") || ev.dataTransfer.types.includes("text/eq-slot")) { ev.preventDefault(); b.classList.add("survol"); } });
-  b.addEventListener("dragleave", () => b.classList.remove("survol"));
-  b.addEventListener("drop", ev => {
-    ev.preventDefault(); b.classList.remove("survol");
-    const nouveau = Number(ev.dataTransfer.getData("text/eq-objet")), depuis = ev.dataTransfer.getData("text/eq-slot");
-    if (nouveau) return equiper(s, nouveau, slotId);
-    if (depuis && depuis !== slotId) {
-      const de = EQ_EMPLACEMENTS.find(x => x.id === depuis);
-      if (de.cat !== e.cat) { equipStatut("Cet objet ne va pas dans cet emplacement."); return; }
-      const tmp = s.objets[slotId]; s.objets[slotId] = s.objets[depuis]; if (tmp) s.objets[depuis] = tmp; else delete s.objets[depuis];
-      sauver(); afficherEquipement();
-    }
-  });
+  b.addEventListener("mousedown", ev => { if (o) eqDebutGlisser(ev, { type: "slot", slot: slotId }, o.img, e.cat); });
+  b.addEventListener("click", () => { if (Date.now() - eqFinGlisser < 250) return; choisirSlot(slotId); });
+  b.addEventListener("keydown", ev => { if (ev.key === "Enter") choisirSlot(slotId); if (ev.key === "Delete" && o) retirerSlot(slotId); });
+  b.addEventListener("contextmenu", ev => { ev.preventDefault(); if (o) retirerSlot(slotId); });
   return b;
 }
+// icônes des emplacements gardées d'un affichage à l'autre : pas de rechargement ni de clignotement
+const eqIconesSlots = new Map();
+function iconeSlot(slotId, url) {
+  const cle = slotId + "|" + url;
+  let img = eqIconesSlots.get(cle);
+  if (!img) { img = iconeObjet(url); img.draggable = false; eqIconesSlots.set(cle, img); }
+  return img;
+}
+const eqMedaillons = new Map();
+function medaillonGarde(variante, classe) {
+  const cle = variante + "|" + (classe || "");
+  let n = eqMedaillons.get(cle);
+  if (!n) { n = el("div", "medaillon " + variante); remplirMedaillon(n, classe); eqMedaillons.set(cle, n); }
+  return n;
+}
+function retirerSlot(slotId) { const s = stuffActif(); delete s.objets[slotId]; sauver(); afficherEquipement(); }
+// emplacement choisi : la liste se limite à sa catégorie et un double-clic sur un objet l'y place
+function choisirSlot(slotId) {
+  eqSlotCible = eqSlotCible === slotId ? "" : slotId;
+  const e = EQ_EMPLACEMENTS.find(x => x.id === slotId);
+  equipFiltreCat = eqSlotCible ? e.cat : "";
+  document.querySelectorAll(".eq-slot").forEach(b => b.classList.toggle("cible", b.dataset.slot === eqSlotCible));
+  if (eqListe) eqListe.remplir(true);
+}
+function nomSlot(slotId) {
+  const e = EQ_EMPLACEMENTS.find(x => x.id === slotId), memes = EQ_EMPLACEMENTS.filter(x => x.cat === e.cat);
+  return EQ_CATEGORIES[e.cat].nom.split(" /")[0] + (memes.length > 1 ? " " + (memes.indexOf(e) + 1) : "");
+}
 
-/* Colonne de droite : liste des objets (recherche par nom, filtre par emplacement et par caractéristique, glisser-déposer) */
-const eqFiltres = { texte: "", carac: "", min: 1, max: 200, equipables: true };
-function listeObjets(s) {
+/* Glisser-déposer à la souris (le glisser du navigateur est intercepté par la fenêtre Tauri sous Windows) */
+let eqDrag = null, eqFinGlisser = 0;
+function eqDebutGlisser(ev, source, img, cat) {
+  if (ev.button !== 0) return;
+  ev.preventDefault();                      // pas de sélection de texte ni de glisser d'image du navigateur
+  eqDrag = { source, img, cat, x: ev.clientX, y: ev.clientY, actif: false };
+}
+function eqSousCurseur(ev) {
+  const n = document.elementFromPoint(ev.clientX, ev.clientY);
+  return { slot: n && n.closest(".eq-slot"), liste: n && n.closest(".eq-liste") };
+}
+document.addEventListener("mousemove", ev => {
+  const d = eqDrag;
+  if (!d) return;
+  if (!d.actif) {
+    if (Math.hypot(ev.clientX - d.x, ev.clientY - d.y) < 6) return;
+    d.actif = true;
+    masquerBulle();
+    d.fantome = el("div", "eq-fantome");
+    if (d.img) { const i = iconeObjet(d.img); i.draggable = false; d.fantome.appendChild(i); }
+    document.body.appendChild(d.fantome);
+    document.body.classList.add("eq-glisse-" + d.cat);
+    if (d.source.type === "slot") document.body.classList.add("eq-retrait-possible");
+  }
+  d.fantome.style.left = ev.clientX + "px"; d.fantome.style.top = ev.clientY + "px";
+  const { slot } = eqSousCurseur(ev);
+  document.querySelectorAll(".eq-slot.survol").forEach(b => { if (b !== slot) b.classList.remove("survol"); });
+  if (slot) slot.classList.add("survol");
+});
+function eqArreterGlisser() {
+  const d = eqDrag; eqDrag = null;
+  if (!d || !d.actif) return d;
+  if (d.fantome) d.fantome.remove();
+  document.body.classList.remove("eq-glisse-" + d.cat, "eq-retrait-possible");
+  document.querySelectorAll(".eq-slot.survol").forEach(b => b.classList.remove("survol"));
+  eqFinGlisser = Date.now();
+  return d;
+}
+document.addEventListener("mouseup", ev => {
+  const d = eqArreterGlisser();
+  if (!d || !d.actif) return;
+  const { slot, liste } = eqSousCurseur(ev), s = stuffActif(), vers = slot && slot.dataset.slot;
+  if (d.source.type === "objet") { if (vers) equiper(s, d.source.id, vers); return; }
+  const depuis = d.source.slot;
+  if (vers && vers !== depuis) {
+    const de = EQ_EMPLACEMENTS.find(x => x.id === depuis), a = EQ_EMPLACEMENTS.find(x => x.id === vers);
+    if (de.cat !== a.cat) { equipStatut("Cet objet ne va pas dans cet emplacement (" + EQ_CATEGORIES[a.cat].nom + ")."); return; }
+    const tmp = s.objets[vers]; s.objets[vers] = s.objets[depuis]; if (tmp) s.objets[depuis] = tmp; else delete s.objets[depuis];
+    sauver(); afficherEquipement();
+  } else if (!vers && liste) retirerSlot(depuis);       // déposé sur la liste : retiré du stuff
+});
+window.addEventListener("blur", eqArreterGlisser);
+document.addEventListener("keydown", ev => { if (ev.key === "Escape" && eqDrag) eqArreterGlisser(); });
+
+/* Colonne de droite : liste des objets (recherche par nom, filtre par emplacement et par caractéristiques, glisser-déposer)
+   La carte est gardée d'un affichage à l'autre : la recherche, les filtres et la position dans la liste restent en place. */
+const EQ_FILTRE_GROUPES = [
+  ["Caractéristiques primaires", [[1, "PA"], [23, "PM"], [19, "Portée"], [26, "Invocations"], [11, "Vitalité"], [10, "Force"], [15, "Intelligence"], [13, "Chance"], [14, "Agilité"], [12, "Sagesse"], [25, "Puissance"], [18, "Critique"]]],
+  ["Caractéristiques secondaires", [[79, "Tacle"], [78, "Fuite"], [82, "Retrait PA"], [27, "Esquive PA"], [83, "Retrait PM"], [28, "Esquive PM"], [44, "Initiative"], [49, "Soins"], [48, "Prospection"], [40, "Pods"]]],
+  ["Dommages", [[16, "Dommages"], [92, "Neutre"], [88, "Terre"], [89, "Feu"], [90, "Eau"], [91, "Air"], [86, "Critiques"], [84, "Poussée"], [50, "Renvoi"], [70, "Dommages pièges"], [69, "Puissance pièges"], [123, "Sorts (%)"], [122, "Armes (%)"], [125, "Mêlée (%)"], [120, "Distance (%)"]]],
+  ["Résistances", [[58, "Neutre (fixe)"], [37, "Neutre (%)"], [54, "Terre (fixe)"], [33, "Terre (%)"], [55, "Feu (fixe)"], [34, "Feu (%)"], [56, "Eau (fixe)"], [35, "Eau (%)"], [57, "Air (fixe)"], [36, "Air (%)"], [87, "Critiques (fixe)"], [85, "Poussée (fixe)"], [141, "Sorts (%)"], [142, "Armes (%)"], [124, "Mêlée (%)"], [121, "Distance (%)"]]]
+];
+const eqFiltres = { texte: "", caracs: [], min: 1, max: 200, equipables: true, replies: {} };
+let eqListe = null, eqSlotCible = "";
+function nomFiltreCarac(c) {
+  for (const [titre, l] of EQ_FILTRE_GROUPES) { const x = l.find(y => y[0] === c); if (x) return (titre === "Résistances" ? "Rés. " : titre === "Dommages" && c !== 16 ? "Do " : "") + x[1]; }
+  return eqNomCarac(c);
+}
+function listeObjets() {
   const carte = el("article", "carte eq-liste");
   carte.appendChild(el("h3", "", "Objets"));
-  const champ = document.createElement("input"); champ.type = "search"; champ.placeholder = "Rechercher par nom"; champ.value = eqFiltres.texte; champ.className = "eq-recherche";
+  const champ = document.createElement("input"); champ.type = "search"; champ.placeholder = "Rechercher par nom"; champ.className = "eq-recherche";
   const cat = document.createElement("select"); cat.appendChild(new Option("Tous les emplacements", ""));
-  Object.entries(EQ_CATEGORIES).forEach(([k, c]) => cat.appendChild(new Option(c.nom, k))); cat.value = equipFiltreCat;
-  const car = document.createElement("select"); car.appendChild(new Option("Toutes les caractéristiques", ""));
+  Object.entries(EQ_CATEGORIES).forEach(([k, c]) => cat.appendChild(new Option(c.nom, k)));
+  // caractéristiques à mettre en avant : cases à cocher par groupes repliables
+  const choixCar = el("div", "eq-car");
+  const bouton = boutonEq("", "Afficher seulement les objets qui ont ces caractéristiques, triés par leur valeur", () => { panneau.hidden = !panneau.hidden; }, "eq-car-bouton");
+  const panneau = el("div", "eq-car-panneau"); panneau.hidden = true;
   const presentes = new Set(); Object.values(bibliothequeEquip.objets).forEach(o => o.e.forEach(f => { if (f[4] !== 2 && f[3] >= 0) presentes.add(f[3]); }));
-  [...presentes].map(c => [c, eqNomCarac(c)]).sort((a, b) => a[1].localeCompare(b[1], "fr")).forEach(([c, n]) => car.appendChild(new Option(n, c)));
-  car.value = eqFiltres.carac;
+  const dejaGroupees = new Set(EQ_FILTRE_GROUPES.flatMap(g => g[1].map(x => x[0])));
+  const groupes = EQ_FILTRE_GROUPES.map(([t, l]) => [t, l.filter(x => presentes.has(x[0]))]);
+  const autres = [...presentes].filter(c => !dejaGroupees.has(c)).map(c => [c, eqNomCarac(c)]).sort((a, b) => a[1].localeCompare(b[1], "fr"));
+  if (autres.length) groupes.push(["Autres", autres]);
+  const cases = [];
+  groupes.forEach(([titre, l]) => {
+    const g = el("div", "eq-car-groupe" + (eqFiltres.replies[titre] ? " replie" : ""));
+    const tete = boutonEq("", "Replier ou déplier", () => { eqFiltres.replies[titre] = !eqFiltres.replies[titre]; g.classList.toggle("replie"); }, "eq-car-titre");
+    tete.append(el("span", "", titre), el("span", "eq-car-signe"));
+    const ul = el("ul", "");
+    l.forEach(([c, nom]) => {
+      const li = el("li", ""), lbl = el("label", ""), x = document.createElement("input");
+      x.type = "checkbox"; x.value = c; x.checked = eqFiltres.caracs.includes(c);
+      x.addEventListener("change", () => { eqFiltres.caracs = cases.filter(k => k.checked).map(k => Number(k.value)); remplir(); });
+      cases.push(x);
+      lbl.append(x, icoCarac(c), el("span", "", nom)); li.appendChild(lbl); ul.appendChild(li);
+    });
+    g.append(tete, ul); panneau.appendChild(g);
+  });
+  const vider = boutonEq("Tout décocher", "", () => { cases.forEach(k => { k.checked = false; }); eqFiltres.caracs = []; remplir(); }, "eq-lien");
+  panneau.appendChild(vider);
+  choixCar.append(bouton, panneau);
+  document.addEventListener("mousedown", ev => { if (!panneau.hidden && !choixCar.contains(ev.target)) panneau.hidden = true; });
   const min = document.createElement("input"), max = document.createElement("input");
   [min, max].forEach((x, i) => { x.type = "number"; x.min = 1; x.max = 200; x.value = i ? eqFiltres.max : eqFiltres.min; x.className = "eq-borne"; x.title = i ? "Niveau maximum" : "Niveau minimum"; });
   const eqp = document.createElement("input"); eqp.type = "checkbox"; eqp.checked = eqFiltres.equipables;
   const lblEq = el("label", "eq-case"); lblEq.append(eqp, document.createTextNode(" Jusqu'au niveau du stuff"));
-  const ligne = el("div", "eq-filtres"); ligne.append(cat, car);
   const ligne2 = el("div", "eq-filtres"); ligne2.append(el("span", "eq-lbl", "Niveau"), min, el("span", "eq-lbl", "à"), max, lblEq);
+  const cible = el("div", "eq-cible"); cible.hidden = true;
   const ul = el("ul", "eq-resultats"), compte = el("p", "note eq-compte");
-  const remplir = () => {
-    eqFiltres.texte = champ.value; eqFiltres.carac = car.value; equipFiltreCat = cat.value; eqFiltres.equipables = eqp.checked;
+  const remplir = garderPosition => {
+    const s = stuffActif();
+    cat.value = equipFiltreCat;
+    eqFiltres.texte = champ.value; eqFiltres.equipables = eqp.checked;
     eqFiltres.min = Math.max(1, Number(min.value) || 1); eqFiltres.max = Math.min(200, Number(max.value) || 200);
-    const t = norm(champ.value.trim()), c = car.value === "" ? null : Number(car.value), types = cat.value ? EQ_CATEGORIES[cat.value].types : null;
+    const n = eqFiltres.caracs.length;
+    bouton.replaceChildren(document.createTextNode(n ? "Caractéristiques : " + eqFiltres.caracs.map(nomFiltreCarac).join(", ") : "Toutes les caractéristiques"), el("span", "eq-car-fleche", "▾"));
+    if (eqSlotCible) {
+      cible.hidden = false;
+      const x = boutonEq("✕", "Ne plus cibler cet emplacement", () => choisirSlot(eqSlotCible), "eq-cible-x");
+      cible.replaceChildren(el("span", "", "Emplacement choisi : " + nomSlot(eqSlotCible) + ". Double-clique sur un objet pour l'y mettre."), x);
+    } else cible.hidden = true;
+    const t = norm(champ.value.trim()), types = equipFiltreCat ? EQ_CATEGORIES[equipFiltreCat].types : null;
     const plafond = eqp.checked ? Math.min(eqFiltres.max, s.niveau) : eqFiltres.max;
     let res = Object.entries(bibliothequeEquip.objets).filter(([, o]) => (!types || types.includes(o.t)) && o.l >= eqFiltres.min && o.l <= plafond && (!t || norm(o.n).includes(t)));
-    const valeurCarac = o => o.e.reduce((n, f) => f[3] === c && f[4] !== 2 ? n + eqValeur(f, s.jet) : n, 0);
-    if (c !== null) res = res.filter(([, o]) => valeurCarac(o) > 0).sort((a, b) => valeurCarac(b[1]) - valeurCarac(a[1]) || b[1].l - a[1].l);
-    else res.sort((a, b) => b[1].l - a[1].l || a[1].n.localeCompare(b[1].n, "fr"));
-    compte.textContent = res.length + " objet" + (res.length > 1 ? "s" : "") + (res.length > 150 ? " (150 premiers affichés)" : "") + " · glisse-les sur un emplacement";
-    ul.replaceChildren(...res.slice(0, 150).map(([id, o]) => ligneObjet(Number(id), o, s, c !== null ? valeurCarac(o) : null)));
+    const valeur = (o, c) => o.e.reduce((v, f) => f[3] === c && f[4] !== 2 ? v + eqValeur(f, s.jet) : v, 0);
+    if (n) {
+      res = res.map(([id, o]) => [id, o, eqFiltres.caracs.map(c => [c, valeur(o, c)])]).filter(r => r[2].every(v => v[1] > 0));
+      res.sort((a, b) => b[2].reduce((v, x) => v + x[1], 0) - a[2].reduce((v, x) => v + x[1], 0) || b[1].l - a[1].l);
+    } else res.sort((a, b) => b[1].l - a[1].l || a[1].n.localeCompare(b[1].n, "fr"));
+    compte.textContent = res.length + " objet" + (res.length > 1 ? "s" : "") + (res.length > 150 ? " (150 premiers affichés)" : "") + " · glisse-les sur un emplacement ou double-clique";
+    const pos = ul.scrollTop;
+    ul.replaceChildren(...res.slice(0, 150).map(([id, o, v]) => ligneObjet(Number(id), o, s, v || null)));
+    ul.scrollTop = garderPosition ? pos : 0;
   };
-  [champ, min, max].forEach(x => x.addEventListener("input", remplir));
-  [cat, car, eqp].forEach(x => x.addEventListener("change", remplir));
-  // déposer un objet équipé sur la liste : il est retiré du stuff
-  ul.addEventListener("dragover", ev => { if (ev.dataTransfer.types.includes("text/eq-slot")) ev.preventDefault(); });
-  ul.addEventListener("drop", ev => { const slot = ev.dataTransfer.getData("text/eq-slot"); if (slot) { ev.preventDefault(); delete s.objets[slot]; sauver(); afficherEquipement(); } });
-  carte.append(champ, ligne, ligne2, compte, ul);
+  champ.addEventListener("input", () => remplir());
+  [min, max].forEach(x => x.addEventListener("input", () => remplir()));
+  eqp.addEventListener("change", () => remplir());
+  cat.addEventListener("change", () => { equipFiltreCat = cat.value; if (eqSlotCible && EQ_EMPLACEMENTS.find(e => e.id === eqSlotCible).cat !== cat.value) { eqSlotCible = ""; document.querySelectorAll(".eq-slot.cible").forEach(b => b.classList.remove("cible")); } remplir(); });
+  const ligne = el("div", "eq-filtres"); ligne.append(cat);
+  carte.append(champ, ligne, choixCar, ligne2, cible, compte, ul);
   remplir();
-  return carte;
+  return { carte, remplir };
 }
-function ligneObjet(id, o, s, valeur) {
+function ligneObjet(id, o, s, valeurs) {
   const li = el("li", "eq-objet");
-  li.draggable = true; li.tabIndex = 0;
+  li.tabIndex = 0;
   const nom = el("span", "eq-nom"); nom.append(el("strong", "", o.n), el("small", "", (EQ_CATEGORIES[eqCategorie(o)] || {}).nom + " · niv. " + o.l + (o.l > s.niveau ? " · trop haut" : "")));
-  li.append(iconeObjet(o.img), nom);
-  if (valeur !== null) li.appendChild(el("span", "eq-val", (valeur > 0 ? "+" : "") + valeur));
+  const ico = iconeObjet(o.img); ico.draggable = false;
+  li.append(ico, nom);
+  if (valeurs) { const v = el("span", "eq-vals"); valeurs.forEach(([c, x]) => { const p = el("span", "eq-val"); p.append(icoCarac(c), document.createTextNode((x > 0 ? "+" : "") + x)); v.appendChild(p); }); li.appendChild(v); }
   if (o.l > s.niveau) li.classList.add("trop-haut");
-  li.addEventListener("dragstart", ev => { masquerBulle(); ev.dataTransfer.setData("text/eq-objet", String(id)); ev.dataTransfer.effectAllowed = "copy"; document.body.classList.add("eq-glisse-" + eqCategorie(o)); });
-  li.addEventListener("dragend", () => { document.body.className = document.body.className.replace(/\s?eq-glisse-\w+/g, ""); });
-  li.addEventListener("dblclick", () => equiper(s, id));
-  li.addEventListener("keydown", ev => { if (ev.key === "Enter") equiper(s, id); });
-  li.addEventListener("mouseenter", () => montrerBulle(s, id, li, true));
+  li.addEventListener("mousedown", ev => eqDebutGlisser(ev, { type: "objet", id }, o.img, eqCategorie(o)));
+  li.addEventListener("dblclick", () => equiper(stuffActif(), id));
+  li.addEventListener("keydown", ev => { if (ev.key === "Enter") equiper(stuffActif(), id); });
+  li.addEventListener("mouseenter", () => { if (!eqDrag) montrerBulle(stuffActif(), id, li, true); });
   li.addEventListener("mouseleave", masquerBulle);
   return li;
 }
@@ -581,7 +702,8 @@ function emplacementLibre(s, cat) {
 function equiper(s, id, slot) {
   const o = eqObjet(id); if (!o) return;
   const cat = eqCategorie(o);
-  if (slot) { const e = EQ_EMPLACEMENTS.find(x => x.id === slot); if (!e || e.cat !== cat) { equipStatut("Cet objet ne va pas dans cet emplacement (" + EQ_CATEGORIES[cat].nom + ")."); return; } }
+  if (!slot && eqSlotCible && EQ_EMPLACEMENTS.find(e => e.id === eqSlotCible).cat === cat) slot = eqSlotCible;   // emplacement choisi d'un clic
+  if (slot) { const e = EQ_EMPLACEMENTS.find(x => x.id === slot); if (!e || e.cat !== cat) { equipStatut("Cet objet ne va pas dans cet emplacement (" + EQ_CATEGORIES[e ? e.cat : cat].nom + ")."); return; } }
   slot = slot || emplacementLibre(s, cat);
   if (!slot) return;
   s.objets[slot] = id;

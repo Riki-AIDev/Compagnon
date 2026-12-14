@@ -311,8 +311,10 @@ function afficherGroupe() {
       majAlign(); sauver(); afficherGroupeAccueil();
     });
     rang.querySelector(".suppr-mini").addEventListener("click", () => {
-      if (!confirm("Supprimer " + (perso.nom || "ce personnage") + " ?")) return;
-      etat.groupe.splice(i, 1); afficherGroupe(); sauver();
+      demanderConfirmation("Supprimer " + (perso.nom || "ce personnage") + " ?", "Supprimer").then(ok => {
+        if (!ok) return;
+        etat.groupe.splice(i, 1); afficherGroupe(); sauver();
+      });
     });
     grilleGroupe.appendChild(rang);
   });

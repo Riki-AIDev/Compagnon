@@ -65,5 +65,20 @@ function etatLiaison(texte) {
 /* ═══ Utilitaires ═══ */
 const pad = n => String(n).padStart(2, "0");
 const ymd = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+/* Confirmation dans la fenêtre (les boîtes confirm() du navigateur ne sont pas utilisables dans la version Tauri) */
+function demanderConfirmation(texte, libelleOk) {
+  return new Promise(resoudre => {
+    const fond = el("div", "presentation confirmation-fond"), boite = el("div", "carte confirmation-boite");
+    const non = el("button", "bouton-petit", "Annuler"), oui = el("button", "bouton", libelleOk || "Confirmer");
+    non.type = oui.type = "button";
+    const fermer = v => { fond.remove(); document.removeEventListener("keydown", clavier, true); resoudre(v); };
+    const clavier = ev => { if (ev.key === "Escape") { ev.preventDefault(); fermer(false); } else if (ev.key === "Enter") { ev.preventDefault(); fermer(true); } };
+    non.addEventListener("click", () => fermer(false)); oui.addEventListener("click", () => fermer(true));
+    fond.addEventListener("mousedown", ev => { if (ev.target === fond) fermer(false); });
+    const actions = el("div", "confirmation-actions"); actions.append(non, oui);
+    boite.append(el("p", "", texte), actions); fond.appendChild(boite); document.body.appendChild(fond);
+    document.addEventListener("keydown", clavier, true); oui.focus();
+  });
+}
 const uid = () => Math.random().toString(36).slice(2, 10);
 const heureMin = s => { const [h, m] = String(s).split(":").map(Number); return [h || 0, m || 0]; };
