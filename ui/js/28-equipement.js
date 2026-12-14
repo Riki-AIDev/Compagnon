@@ -269,6 +269,12 @@ function eqCoutTotal(c, n, classe) {
   let t = 0; for (let v = 0; v < n; v++) t += v < 100 ? 1 : v < 200 ? 2 : v < 300 ? 3 : 4;
   return t;
 }
+// valeur la plus haute qu'on obtient avec « pts » points investis dans la caractéristique (le reste n'est pas dépensé)
+function eqValeurPourPoints(c, pts, classe) {
+  let n = 0;
+  while (n < 5000 && eqCoutTotal(c, n + 1, classe) <= pts) n++;
+  return n;
+}
 const eqCoutSuivant = (c, v, classe) => eqCoutTotal(c, v + 1, classe) - eqCoutTotal(c, v, classe);
 const eqPointsTotaux = s => 5 * (Math.min(200, s.niveau) - 1);
 const eqPointsRestants = s => eqPointsTotaux(s) - EQ_BASE.reduce((n, [c]) => n + eqCoutTotal(c, s.base[c] || 0, s.classe), 0);
@@ -369,14 +375,33 @@ function panneauCaracs(s) {
   // coût du prochain point dans chaque caractéristique
   tete.appendChild(cellule("eq-bg-lbl", el("small", "", "coût")));
   EQ_BASE.forEach(([c, nom]) => { const k = eqCoutSuivant(c, s.base[c] || 0, s.classe), d = cellule("eq-bg-cout", el("span", "", k ? k + " pt" + (k > 1 ? "s" : "") : "offert")); d.title = nom + " : " + eqRegleCout(c, s.classe) + " (investi : " + eqCoutTotal(c, s.base[c] || 0, s.classe) + " points)"; tete.appendChild(d); });
+  // points investis : on saisit des points, la caractéristique obtenue est calculée palier par palier, le surplus reste à répartir
+  const pts = cellule("eq-bg-lbl eq-bg-pts" + (restants < 0 ? " ko" : ""), [el("strong", "", String(restants)), el("small", "", " pts")]);
+  pts.title = (restants < 0 ? "Trop de points répartis pour ce niveau. " : "Points restant à répartir : saisis à droite les points à investir dans chaque caractéristique. ") + "5 points par niveau gagné : " + eqPointsTotaux(s) + " au niveau " + s.niveau + ".";
+  tete.appendChild(pts);
+  EQ_BASE.forEach(([c, nom]) => {
+    const investi = eqCoutTotal(c, s.base[c] || 0, s.classe);
+    const x = document.createElement("input"); x.type = "number"; x.min = 0; x.value = investi; x.className = "eq-bg-champ eq-bg-investi";
+    x.title = nom + " : points de caractéristiques à investir. La valeur obtenue est calculée automatiquement (" + eqRegleCout(c, s.classe) + ") ; ce qui ne suffit pas pour une unité de plus reste à répartir ailleurs.";
+    x.addEventListener("change", () => {
+      const dispo = eqPointsRestants(s) + investi;
+      const voulu = Math.max(0, Math.floor(Number(x.value) || 0)), pts = Math.min(voulu, Math.max(0, dispo));
+      const v = eqValeurPourPoints(c, pts, s.classe);
+      if (v) s.base[c] = v; else delete s.base[c];
+      sauver(); afficherEquipement();
+      const utilise = eqCoutTotal(c, v, s.classe);
+      equipStatut(nom + " : " + v + " pour " + utilise + " point" + (utilise > 1 ? "s" : "") + (voulu > pts ? " (seulement " + pts + " disponibles)" : "") +
+        (pts > utilise ? " · " + (pts - utilise) + " point" + (pts - utilise > 1 ? "s" : "") + " de surplus laissé" + (pts - utilise > 1 ? "s" : "") + " à répartir" : "") + " · " + eqPointsRestants(s) + " restant" + (eqPointsRestants(s) > 1 ? "s" : "") + ".");
+    });
+    tete.appendChild(cellule("", x));
+  });
   const champ = (o, c, plafond, titre) => {
     const x = document.createElement("input"); x.type = "number"; x.min = 0; x.max = plafond; x.value = o[c] || 0; x.className = "eq-bg-champ"; x.title = titre;
     x.addEventListener("change", () => { const n = Math.max(0, Math.min(plafond, Math.floor(Number(x.value) || 0))); if (n) o[c] = n; else delete o[c]; sauver(); afficherEquipement(); });
     return x;
   };
-  const pts = cellule("eq-bg-lbl eq-bg-pts" + (restants < 0 ? " ko" : ""), [el("strong", "", String(restants)), el("small", "", " pts")]);
-  pts.title = (restants < 0 ? "Trop de points répartis pour ce niveau. " : "Points restant à répartir. ") + "5 points par niveau gagné : " + eqPointsTotaux(s) + " au niveau " + s.niveau + ".";
-  tete.appendChild(pts);
+  const base = cellule("eq-bg-lbl", el("small", "", "base")); base.title = "Valeur de base obtenue (modifiable directement)";
+  tete.appendChild(base);
   EQ_BASE.forEach(([c, nom]) => tete.appendChild(cellule("", champ(s.base, c, 2000, nom + " : valeur investie avec les points de caractéristiques"))));
   const parcho = cellule("eq-bg-lbl", el("span", "eq-ico eq-parcho", "📜")); parcho.title = "Parchemins de caractéristiques (100 au maximum)";
   tete.appendChild(parcho);

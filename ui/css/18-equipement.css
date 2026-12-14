@@ -211,3 +211,4 @@ textarea.eq-modale-champ { min-height: 110px; font-family: Consolas, monospace; 
 .eq-import-ligne.sur .eq-import-etat { color: #5fd07c; opacity: 1; }
 .eq-import-ligne.incertain .eq-import-etat { color: #e0a656; opacity: 1; }
 .eq-import-bas { display: flex; justify-content: flex-end; margin-top: 14px; }
+#equipement .eq-bg-investi { border-color: color-mix(in srgb, var(--accent) 55%, var(--line)); font-weight: 500; }
