@@ -107,7 +107,7 @@ button.drop-monstre:hover .icone-donjon { border-color: #fff; }
 .titre-fragment { margin: 12px 0 6px; font-size: 1.05em; color: var(--or, #c9a227); }
 .separateur-fragment { border: 0; border-top: 1px solid rgba(128,128,128,.35); margin: 10px 0; }
 .bloc-fragment .grille-drops { margin-top: 6px; }
-.bouton-capture { width: 215px; white-space: nowrap; }
+.bouton-capture { width: auto; min-width: 215px; white-space: nowrap; }
 
 /* v22.5 : fiche d'avis compacte — fragments côte à côte, séparés par un trait vertical */
 #fiche-avis h4 { margin: 10px 0 4px; padding-top: 6px; }

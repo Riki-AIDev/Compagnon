@@ -29,7 +29,7 @@ function aller(page) {
 document.querySelectorAll("#encyclopedie > .sous-onglets button").forEach(b => b.addEventListener("click", () => aller(b.dataset.sous)));
 // chasse au trésor : s'ouvre dans sa propre fenêtre (gérée par AutoHotkey)
 document.getElementById("btn-chasse").addEventListener("click", () => {
-  if (!pont) { etatLiaison("la fenêtre de chasse nécessite la liaison AutoHotkey"); return; }
+  if (!pont) { etatLiaison("Cette fenêtre ne s'ouvre que depuis Compagnon lancé normalement"); return; }
   envoyer("detacher-chasse:" + (document.body.dataset.theme || "ardoise"));
 });
 document.getElementById("btn-dopeuls").addEventListener("click", () => ouvrirOutil("dopeuls"));

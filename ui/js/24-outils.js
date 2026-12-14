@@ -39,7 +39,7 @@ function outilsCharge(onglet) {
   return charge;
 }
 function ouvrirOutil(onglet) {
-  if (!pont) { etatLiaison("les outils nécessitent la liaison AutoHotkey"); return; }
+  if (!pont) { etatLiaison("Cette fenêtre ne s'ouvre que depuis Compagnon lancé normalement"); return; }
   if (outilsVerifierJour()) sauver();
   outilsOuverts[onglet] = true;
   envoyer(onglet + "-ouvrir:" + JSON.stringify(outilsCharge(onglet)));

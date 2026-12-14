@@ -99,8 +99,8 @@ afficherGroupe();
 afficherReglagesRappels();
 ["quotidien", "hebdo"].forEach(afficherListe);
 afficherBibliotheque();
-etatLiaison(pont ? "liaison AutoHotkey : en attente de réponse…" : "liaison AutoHotkey absente");
+etatLiaison(pont ? "Chargement de ta progression…" : "Ouvre Compagnon depuis son raccourci : cette page seule ne peut rien enregistrer");
 setTimeout(() => {
-  if (!initRecu) etatLiaison(pont ? "AutoHotkey ne répond pas (aucune donnée reçue)" : "liaison AutoHotkey absente");
+  if (!initRecu) etatLiaison(pont ? "Compagnon ne répond pas : relance-le si rien ne s'affiche" : "Ouvre Compagnon depuis son raccourci : cette page seule ne peut rien enregistrer");
 }, 3000);
 envoyer("charger");

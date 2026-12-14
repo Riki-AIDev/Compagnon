@@ -129,7 +129,7 @@ body[data-theme] .theme-tuile.actif { outline: 0; border-color: var(--accent); b
 /* Thèmes : champs spécifiques et filet du bandeau */
 body[data-theme] { --parchemin-clair: var(--field); --encre: var(--ink); }
 body[data-theme] .bandeau::after { display: none; }
-body[data-theme] #recherche-donjon, body[data-theme] #filtre-donjon, body[data-theme] #recherche-quete, body[data-theme] #filtre-region, body[data-theme] #filtre-quete, body[data-theme] #recherche-rep, body[data-theme] #filtre-rep, body[data-theme] #recherche-explo, body[data-theme] #filtre-explo, body[data-theme] #filtre-explo-region, body[data-theme] .reference select, body[data-theme] .perso-carte input[type=text], body[data-theme] .perso-carte input[type=number], body[data-theme] .perso-carte select {
+body[data-theme] #recherche-donjon, body[data-theme] #filtre-donjon, body[data-theme] #recherche-quete, body[data-theme] #filtre-region, body[data-theme] #cat-monstres, body[data-theme] #filtre-quete, body[data-theme] #recherche-rep, body[data-theme] #filtre-rep, body[data-theme] #recherche-explo, body[data-theme] #filtre-explo, body[data-theme] #filtre-explo-region, body[data-theme] .reference select, body[data-theme] .perso-carte input[type=text], body[data-theme] .perso-carte input[type=number], body[data-theme] .perso-carte select {
   background: var(--field); color: var(--ink); border: 1.5px solid var(--line); border-radius: 8px; box-shadow: none; }
 
 /* Thèmes : neutralise les rubans et ombres de la version féerique */

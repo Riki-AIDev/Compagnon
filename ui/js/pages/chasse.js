@@ -21,7 +21,7 @@
     const y = parseInt(document.getElementById("chasse-y").value, 10);
     const boussole = document.getElementById("chasse-boussole");
     if (!Number.isFinite(x) || !Number.isFinite(y)) { statutChasse("Saisis d'abord la position de départ (X et Y), puis clique sur la direction.", false); return; }
-    if (!pont) { statutChasse("Liaison AutoHotkey absente : la recherche passe par AutoHotkey.", false); return; }
+    if (!pont) { statutChasse("Cette fenêtre ne fonctionne qu'ouverte depuis Compagnon.", false); return; }
     boussole.classList.remove("en-attente");
     boussole.querySelectorAll("[data-dir]").forEach(o => o.classList.toggle("actif", o === b));
     statutChasse("Recherche en cours…", true);

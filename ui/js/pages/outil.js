@@ -244,7 +244,7 @@
     rendre();
   });
   rendre();
-  if (!pont) document.getElementById("ou-statut").textContent = "Cette page doit être ouverte depuis Compagnon (liaison AutoHotkey absente).";
+  if (!pont) document.getElementById("ou-statut").textContent = "Cette page doit être ouverte depuis Compagnon.";
   else {
     document.getElementById("ou-statut").textContent = "En attente des données de Compagnon…";
     // sans réponse au bout de 2 s, on redemande une fois, puis on l'écrit clairement dans la fenêtre

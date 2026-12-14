@@ -35,6 +35,7 @@ function afficherExclus() {
   document.getElementById("exclus-titre").textContent = "Donjons écartés de la liste (" + ex.length + ")";
   bloc.replaceChildren(...(ex.length ? ex.map(x => el("li", "", x.nom + " : " + x.raison)) : [el("li", "vide", "Aucun.")]));
 }
+function libelleNiveauDonjon(d) { return estAventure(d) ? "tous niveaux" : "niv. " + (niveauTrancheDonjon(d) || "?"); }
 // Niveau servant au classement par tranche, comme dans le jeu : niveau du succès (le plus élevé du donjon), sinon niveau minimum du donjon
 function niveauTrancheDonjon(d) {
   const niveaux = (d.succes || []).map(s => Number(s.niveau) || 0).filter(n => n > 0);
@@ -60,7 +61,11 @@ function afficherBibliotheque() {
   const filtre = document.getElementById("filtre-donjon").value;
   const bt = document.querySelector("#tranches-donjon button.actif");
   const tMin = bt ? Number(bt.dataset.min) : 0, tMax = bt ? Number(bt.dataset.max) : 999;
-  referentiel.donjons.forEach(d => {
+  const vus = new Set();
+  const ordonnes = [...referentiel.donjons].sort((a, b) => (estAventure(a) - estAventure(b)) || (niveauTrancheDonjon(a) - niveauTrancheDonjon(b)) || a.nom.localeCompare(b.nom, "fr"));
+  ordonnes.forEach(d => {
+    const cle = d.nom + "|" + (d.succes || []).map(s => s.id).join(",");   // anciens imports : doublons identiques masqués
+    if (vus.has(cle)) return; vus.add(cle);
     const p = progressionDonjon(d);
     if (terme && !norm(d.nom).includes(terme)) return;
     if (tMin > 0) { const n = niveauTrancheDonjon(d); if (n < tMin || n > tMax) return; }
@@ -72,7 +77,7 @@ function afficherBibliotheque() {
     const b = document.createElement("button");
     b.className = "ligne-donjon" + (d.id === donjonSelectionne ? " actif" : "");
     const nom = document.createElement("span");
-    nom.textContent = d.nom;
+    nom.textContent = d.nom + " · " + libelleNiveauDonjon(d);
     const badge = document.createElement("span");
     badge.className = "badge " + classeEtat(p);
     badge.textContent = libelleEtat(p);
@@ -101,6 +106,10 @@ function ficheVide() {
 
 function afficherFiche() {
   const fiche = document.getElementById("fiche-donjon");
+  if (donjonSelectionne == null && referentiel) {          // rien de choisi : on ouvre le donjon conseillé par l'Assistant
+    const c = objectifDonjons(calculerDonjons());
+    if (c) { donjonSelectionne = c.d.id; afficherBibliotheque(); return; }   // nouveau rendu pour surligner aussi la ligne dans la liste
+  }
   const d = referentiel && referentiel.donjons.find(x => x.id === donjonSelectionne);
   if (!d) { fiche.replaceChildren(ficheVide()); return; }
   const p = progressionDonjon(d);

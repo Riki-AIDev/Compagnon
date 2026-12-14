@@ -121,7 +121,7 @@ function afficherPresentation() {
     SECTIONS_PARAM.forEach((s, i) => {
       const b = el("button", "pg-menu-item" + (i === n ? " actif" : ""));
       b.type = "button";
-      b.append(el("span", "pg-num", String(i + 1)), el("span", "pg-libelle", s.titre));
+      b.append(el("span", "pg-libelle", s.titre));          // pas de numéro : ce sont des réglages indépendants, pas des étapes
       if (i === n) b.setAttribute("aria-current", "page");
       b.addEventListener("click", () => { presentation.etape = i; afficherPresentation(); });
       menu.appendChild(b);

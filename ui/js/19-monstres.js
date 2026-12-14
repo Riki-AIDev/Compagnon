@@ -76,16 +76,10 @@ function afficherMonstres() {
   document.getElementById("monstres-valeur").textContent = tous.length ? faits + " succès de monstres validés sur " + tous.length : "Importe les quêtes dans les Paramètres pour récupérer les succès de monstres.";
   const menu = document.getElementById("cat-monstres");
   if (monstresCategorie && !cats.some(c => String(c.id) === monstresCategorie)) monstresCategorie = "";
-  menu.replaceChildren();
-  const puce = (id, nom, f, t) => {
-    const b = el("button", "puce-cat" + (monstresCategorie === id ? " actif" : ""));
-    b.type = "button";
-    b.append(el("span", "puce-nom", nom), el("span", "puce-compte", f + "/" + t));
-    b.addEventListener("click", () => { monstresCategorie = id; afficherMonstres(); });
-    menu.appendChild(b);
-  };
-  puce("", "Toutes", faits, tous.length);
-  cats.forEach(c => puce(String(c.id), c.nom, c.succes.filter(successMonstresFait).length, c.succes.length));
+  // liste déroulante des régions, comme pour les quêtes (avancement entre parenthèses)
+  menu.replaceChildren(new Option("Toutes les régions (" + faits + "/" + tous.length + ")", ""),
+    ...cats.map(c => new Option(c.nom + " (" + c.succes.filter(successMonstresFait).length + "/" + c.succes.length + ")", String(c.id))));
+  menu.value = monstresCategorie;
   const champ = document.getElementById("recherche-monstres");
   document.getElementById("effacer-monstres").hidden = !champ.value;
   liste.replaceChildren();
@@ -114,10 +108,16 @@ function afficherMonstres() {
   });
   document.getElementById("compte-monstres").textContent = visibles + " / " + total + " succès";
   if (!visibles) liste.appendChild(el("li", "vide", "Aucun succès ne correspond."));
+  if (!monstreSuccesSelectionne) {                       // rien de choisi : le succès proposé par l'Assistant, sinon le premier à faire à la portée du personnage
+    const mini = niveauReference(), actif = tous.find(x => x.id === etat.conseiller.actif.Monstres && !successMonstresFait(x));
+    const c = actif || tous.filter(x => !successMonstresFait(x) && (!mini || x.niveau <= mini)).sort((a, b) => a.niveau - b.niveau)[0];
+    if (c) { monstreSuccesSelectionne = c.id; afficherMonstres(); return; }
+  }
   const s = tous.find(x => x.id === monstreSuccesSelectionne);
   fiche.replaceChildren(...(s ? construireFicheMonstreSucces(s) : [el("p", "vide", "Sélectionne un succès pour voir ses monstres.")]));
 }
 document.getElementById("recherche-monstres").addEventListener("input", afficherMonstres);
+document.getElementById("cat-monstres").addEventListener("change", e => { monstresCategorie = e.target.value; afficherMonstres(); });
 document.querySelectorAll("#filtre-monstres button").forEach(b => b.addEventListener("click", () => { document.querySelectorAll("#filtre-monstres button").forEach(x => x.classList.toggle("actif", x === b)); afficherMonstres(); }));
 document.getElementById("effacer-monstres").addEventListener("click", () => { const c = document.getElementById("recherche-monstres"); c.value = ""; c.focus(); afficherMonstres(); });
 

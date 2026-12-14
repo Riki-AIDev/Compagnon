@@ -68,7 +68,7 @@ function metiersSuivant() {
     return;
   }
   t.genre = prochain[0] === "crexact" ? "crecherche" : prochain[0] === "cpanoexact" ? "cpanoplies" : prochain[0];
-  t.minuteur = setTimeout(() => metiersErreur("aucune réponse de Compagnon (AutoHotkey) au bout de 45 secondes"), 45000);
+  t.minuteur = setTimeout(() => metiersErreur("aucune réponse au bout de 45 secondes"), 45000);
   envoyer("importer:" + prochain[0] + ":" + prochain[1]);
 }
 function metiersErreur(message) {

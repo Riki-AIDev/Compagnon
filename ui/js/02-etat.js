@@ -108,7 +108,7 @@ function noterInstantaneProgression() {
 let initRecu = false;
 function demarrer(msg) {
   initRecu = true;
-  etatLiaison("liaison OK · " + (msg.etat ? "sauvegarde retrouvée" : "aucune sauvegarde (première utilisation)"));
+  etatLiaison(msg.etat ? "Progression chargée" : "Première utilisation : aucune progression enregistrée");
   reglages = Object.assign(reglages, msg.reglages || {});
   const caseZone = document.getElementById("opt-zone");
   if (caseZone) caseZone.checked = !!reglages.reduireZone;
@@ -183,7 +183,10 @@ function demarrer(msg) {
   majAccueilObjectifs();
   if (typeof afficherMetiers === "function") afficherMetiers();
   demanderAlmanax();
-  if (!majAutoEnCours) { etapeSplash(100, "Prêt"); fermerSplash(); planifierPropositionImages(); planifierPropositionBestiaire(); planifierRangementImages(); setTimeout(verifierGroupe, 3200); lancerPresentationSiBesoin(); majEtatReseau(); }   // sinon l'écran reste jusqu'à la fin de la mise à jour automatique
+  // l'appli s'ouvre tout de suite ; une mise à jour automatique des données se fait en arrière-plan (progression dans la notification)
+  etapeSplash(100, "Prêt"); fermerSplash(); majEtatReseau();
+  if (!majAutoEnCours) { planifierPropositionImages(); planifierPropositionBestiaire(); planifierRangementImages(); setTimeout(verifierGroupe, 3200); lancerPresentationSiBesoin(); }
+  else notifImages("Mise à jour des données du jeu pour la version " + VERSION + "…", 0);
 }
 
 /* Quêtes : affichage et état après chargement des données au démarrage */
@@ -192,25 +195,25 @@ function majQuetesAuDemarrage() {
   afficherRepetables();
   statutQuetes(referentielQuetes
     ? "Quêtes chargées : " + bilanQuetes().nbSucces + " succès, " + bilanQuetes().nbQuetes + " quêtes (import du " + new Date(referentielQuetes.date).toLocaleDateString("fr-FR") + ")."
-    : "Aucune donnée de quêtes enregistrée (fichier data\\quetes.json absent ou vide).", false);
+    : "Aucune donnée de quêtes enregistrée pour le moment.", false);
   miseAJourAuto();
 }
 /* Réimport automatique des données du jeu quand la version de Compagnon change (majeur ou mineur, pas correctif) */
 let quetesApresDonjons = false;
-/* Pendant une mise à jour automatique, la progression s'affiche sur l'écran d'ouverture (et non sur l'écran de blocage des imports manuels) */
+/* Pendant une mise à jour automatique, l'appli reste utilisable : la progression s'affiche dans la notification (et non sur l'écran de blocage des imports manuels) */
 let majAutoEnCours = false, phaseMaj = "", phasesMaj = [], minuteurMaj = null;
 const POIDS_PHASES = { donjons: 15, quetes: 55, recettes: 30 };
 let recettesApres = false;                 // la synchronisation des recettes de l'Atelier suit la phase en cours
 /* Mise à jour automatique au démarrage : les phases (donjons → quêtes → recettes) s'enchaînent uniquement quand la précédente se déclare terminée
-   (etapeMajSuivante), jamais en devinant d'après les messages d'état ; l'écran d'ouverture ne se ferme qu'à la fin de la dernière. */
+   (etapeMajSuivante), jamais en devinant d'après les messages d'état. */
 function suiviMajAuto(texte, occupe) {
   if (!occupe) return;                                    // message d'information isolé : ne change ni la barre ni le déroulé
   clearTimeout(minuteurMaj);
   const total = phasesMaj.reduce((n, p) => n + POIDS_PHASES[p], 0) || 1;
   const avant = phasesMaj.slice(0, Math.max(0, phasesMaj.indexOf(phaseMaj))).reduce((n, p) => n + POIDS_PHASES[p], 0);
-  const pct = 25 + 75 * (avant + (POIDS_PHASES[phaseMaj] || 0) * Math.min(1, fractionBlocage)) / total;
-  etapeSplash(pct, texte);
-  minuteurMaj = setTimeout(() => { journaliser("Mise à jour automatique : plus d'activité depuis 90 s pendant « " + phaseMaj + " », l'écran d'ouverture est libéré"); finMajAuto(); }, 90000);
+  const pct = 100 * (avant + (POIDS_PHASES[phaseMaj] || 0) * Math.min(1, fractionBlocage)) / total;
+  if (!majAppliEnCours) notifImages("Mise à jour des données du jeu · " + Math.round(pct) + " %", pct);
+  minuteurMaj = setTimeout(() => { journaliser("Mise à jour automatique : plus d'activité depuis 90 s pendant « " + phaseMaj + " », arrêt du suivi"); finMajAuto(); }, 90000);
 }
 function lancerPhaseMaj(phase) {
   phaseMaj = phase; fractionBlocage = 0;
@@ -231,10 +234,10 @@ function etapeMajSuivante(finie) {                         // appelée à la fin
 function finMajAuto() {
   clearTimeout(minuteurMaj);
   majAutoEnCours = false; quetesApresDonjons = false; recettesApres = false;
-  etapeSplash(100, "Prêt");
   fermerSplash();
+  if (!majAppliEnCours) notifImages("Données du jeu à jour", 100, 3000);
   lancerPresentationSiBesoin();
-  planifierPropositionBestiaire(); planifierRangementImages();
+  planifierPropositionImages(); planifierPropositionBestiaire(); planifierRangementImages(); setTimeout(verifierGroupe, 3200);
 }
 function miseAJourAuto() {
   if (majAutoEnCours) { journaliser("Mise à jour automatique : appel ignoré (déjà en cours)"); return; }   // jamais deux lancements en parallèle

@@ -46,6 +46,10 @@
     <div id="bouftou" class="bouftou" aria-hidden="true">
       <img src="../assets/bouftou.png" alt="" onerror="this.replaceWith(bouftouParDefaut())">
     </div>
+    <div class="perso-actif" id="perso-actif" hidden>
+      <label for="select-perso-actif">Tu joues avec</label>
+      <select id="select-perso-actif" title="L'Assistant et l'Encyclopédie suivent la progression et le niveau de ce personnage"></select>
+    </div>
     <button class="bouton-petit bouton-param" data-aller="parametres"><i data-ico="gear"></i> Paramètres</button>
   </header>
 
@@ -62,10 +66,11 @@
     <!-- ACCUEIL -->
     <section id="accueil" class="page visible">
       <article class="carte large groupe-accueil">
-        <div class="entete"><h2>Mon groupe</h2></div>
+        <div class="entete"><h2>Mon groupe</h2><span class="note entete-aide">Clique sur un personnage pour jouer avec lui</span></div>
         <div id="grille-groupe-accueil" class="grille-groupe lecture"></div>
         <p class="note" id="acc-groupe-vide" hidden>Aucun personnage pour le moment. Ajoute-les dans Paramètres, section « Mon groupe ».</p>
       </article>
+      <p class="note acc-pour" id="acc-pour" hidden></p>
       <div class="grille quatre accueil-suivi">
         <article class="carte"><h2>Objectifs du jour</h2><div class="jauge"><span id="acc-obj-barre" style="width:0%"></span></div><p class="valeur" id="acc-obj-valeur"></p></article>
         <article class="carte"><h2>Objectifs hebdo</h2><div class="jauge"><span id="acc-hebdo-barre" style="width:0%"></span></div><p class="valeur" id="acc-hebdo-valeur"></p></article>
@@ -74,7 +79,7 @@
         <article class="carte"><h2>Monstres</h2><div class="jauge"><span id="acc-monstres-barre" style="width:0%"></span></div><p class="valeur" id="acc-monstres-valeur">Importe les quêtes dans les Paramètres</p></article>
       </div>
       <section class="outils" aria-labelledby="titre-outils">
-        <h2 class="titre-section" id="titre-outils">Outils</h2>
+        <h2 class="titre-section" id="titre-outils">Outils <span class="note titre-aide">⧉ = s'ouvre dans une fenêtre séparée, à garder à côté du jeu</span></h2>
         <div class="grille quatre raccourcis">
           <button id="btn-chasse" type="button" title="Ouvre la chasse au trésor dans une fenêtre séparée, au premier plan"><i data-ico="map-location-dot"></i> Chasse au trésor ⧉</button>
           <button id="btn-dopeuls" type="button" title="Ouvre la chasse aux Dopeuls (trajet entre les temples) dans une fenêtre séparée"><i data-ico="dragon"></i> Chasse aux Dopeuls ⧉</button>
@@ -241,7 +246,7 @@
     <section id="metiers" class="page">
       <article class="carte large">
         <h2>Atelier</h2>
-        <p class="note">Cherche un objet à fabriquer : les suggestions apparaissent au fil de la frappe et un clic l'ajoute à ta liste. Compagnon calcule les ressources à rassembler, selon ce que tu indiques avoir. Tout se saisit à la main : rien n'est lu dans le jeu. Dans « À fabriquer » et « Étapes de fabrication », un clic droit (ou le bouton ⧉) copie le nom d'un objet : il ne reste qu'à le coller dans la recherche du jeu.</p>
+        <p class="note">Ajoute les objets à fabriquer : Compagnon calcule les ressources à rassembler. <span class="aide-survol" title="Les suggestions apparaissent au fil de la frappe et un clic ajoute l'objet à ta liste. Clique sur une ressource pour indiquer ce que tu as déjà. Tout se saisit à la main : rien n'est lu dans le jeu. Dans « À fabriquer » et « Étapes de fabrication », un clic droit (ou le bouton ⧉) copie le nom d'un objet, à coller dans la recherche du jeu.">Comment ça marche ?</span></p>
         <div class="mt-recherche">
           <input id="metiers-recherche" type="search" autocomplete="off" placeholder="Objet ou panoplie (ex. Parure de Ninma, Souvenirs de Ninma) ou identifiant DofusDB" aria-label="Objet à fabriquer">
           <button id="metiers-chercher" class="bouton" type="button" title="Télécharge les objets et panoplies correspondants depuis DofusDB (une seule fois : elles restent ensuite sur ton ordinateur)">Chercher en ligne</button>
@@ -331,7 +336,7 @@
             <button type="button" data-filtre="tous" class="actif">Tous</button>
             <button type="button" data-filtre="afaire">À faire</button>
             <button type="button" data-filtre="encours">En cours</button>
-            <button type="button" data-filtre="termines">Terminé</button>
+            <button type="button" data-filtre="termines">Terminés</button>
           </div>
           <ul class="liste-donjons" id="liste-succes-quetes"></ul>
         </article>
@@ -368,12 +373,12 @@
               <input id="recherche-monstres" type="search" placeholder="Rechercher un succès ou un monstre" aria-label="Rechercher un succès de monstres" autocomplete="off">
               <button type="button" id="effacer-monstres" class="effacer" hidden aria-label="Effacer la recherche">✕</button>
             </div>
-            <div id="cat-monstres" class="puces-cat" role="group" aria-label="Catégories de succès de monstres"></div>
+            <select id="cat-monstres" class="select-cat" aria-label="Filtrer par région"></select>
             <div class="ligne-filtre">
               <div class="choix choix-filtre" id="filtre-monstres" role="group" aria-label="Filtrer les succès">
                 <button type="button" data-filtre="tous" class="actif">Tous</button>
                 <button type="button" data-filtre="afaire">À faire</button>
-                <button type="button" data-filtre="fait">Validés</button>
+                <button type="button" data-filtre="fait">Terminés</button>
               </div>
               <span id="compte-monstres" class="compte"></span>
             </div>
@@ -394,8 +399,8 @@
             <div class="ligne-filtre">
               <div class="choix choix-filtre" id="filtre-avis" role="group" aria-label="Filtrer les monstres">
                 <button type="button" data-filtre="tous" class="actif">Tous</button>
-                <button type="button" data-filtre="afaire">À capturer</button>
-                <button type="button" data-filtre="fait">Capturés</button>
+                <button type="button" data-filtre="afaire">À faire</button>
+                <button type="button" data-filtre="fait">Terminés</button>
               </div>
               <span id="compte-avis" class="compte"></span>
             </div>

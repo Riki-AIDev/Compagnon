@@ -14,7 +14,7 @@ document.getElementById("btn-capture").addEventListener("click", () => {
   envoyer("capture");
   minuteurCapture = setTimeout(() => {
     if (!captureEnCours) return;
-    statutSynchro("AutoHotkey ne répond pas à la lecture de capture : remplace aussi Journal.ahk par celui de l'archive.");
+    statutSynchro("La lecture de la capture n'a pas répondu : relance Compagnon puis réessaie.");
     arreterCapture();
   }, 120000);
 });

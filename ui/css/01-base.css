@@ -175,7 +175,7 @@ button:focus-visible, input:focus-visible { outline: 3px solid var(--or-clair); 
 .liaison { padding: 4px 14px 0; font-size: 12px; color: #c9b27a; text-align: right; }
 
 /* ── Phase 3 : donjons ── */
-#filtre-donjon, #filtre-region, #filtre-quete, #filtre-rep, #filtre-explo, #filtre-explo-region {
+#filtre-donjon, #filtre-region, #cat-monstres, #filtre-quete, #filtre-rep, #filtre-explo, #filtre-explo-region {
   width: 100%; font: inherit; padding: 8px 10px; margin-bottom: 10px;
   background: var(--parchemin-clair); border: 1px solid #8a6d36; border-radius: 6px; color: var(--encre);
 }

@@ -76,7 +76,7 @@ function progressionSuccesQuetes(s) {
 /* Fenêtre détachée « Solution » (gérée par AutoHotkey, comme la chasse au trésor) : on lui envoie le succès, ses quêtes et leur état */
 let listeSolution = [], solutionOuverte = false, derniereSynchro = "";
 function ouvrirSolution(q, succes, liste) {
-  if (!pont) { etatLiaison("la fenêtre de solution nécessite la liaison AutoHotkey"); return; }
+  if (!pont) { etatLiaison("Cette fenêtre ne s'ouvre que depuis Compagnon lancé normalement"); return; }
   listeSolution = succes ? quetesDuSucces(succes) : liste;
   if (!listeSolution.some(x => x.id === q.id)) listeSolution = liste;
   solutionOuverte = true;
@@ -345,6 +345,11 @@ function afficherQuetes() {
   });
   if (!liste.children.length) liste.appendChild(el("li", "vide", "Aucun succès ne correspond."));
   if (masques && isFinite(mini)) liste.appendChild(el("li", "note", masques + " succès masqués : ils contiennent des quêtes au-dessus du niveau " + mini + " (niveau du personnage sélectionné)."));
+  if (succesQuetesSelectionne == null) {                 // rien de choisi : on ouvre le succès conseillé par l'Assistant
+    const cands = candidatsQuetes(), actif = etat.conseiller.actif.Quetes;
+    const c = cands.find(x => x.s.id === actif) || cands[0];
+    if (c) { succesQuetesSelectionne = c.s.id; afficherQuetes(); return; }
+  }
   let trouve = null, regionTrouvee = null;
   referentielQuetes.regions.forEach(r => r.succes.forEach(s => { if (s.id === succesQuetesSelectionne) { trouve = s; regionTrouvee = r; } }));
   if (!trouve) { fiche.replaceChildren(el("p", "vide", "Sélectionne un succès pour voir ses quêtes.")); return; }

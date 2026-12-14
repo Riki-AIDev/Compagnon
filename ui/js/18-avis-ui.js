@@ -44,7 +44,7 @@ function construireFicheAvis(e, entrees, ouvrir) {
   const texte = el("span", "succes-texte");
   texte.appendChild(el("span", "", s.nom));
   texte.appendChild(el("small", "", s.points ? s.points + " pts" : ""));
-  const bouton = el("button", "bouton-capture" + (faitE ? " fait" : ""), faitE ? "✓ Capturé" : "Passer en capturé");
+  const bouton = el("button", "bouton-capture" + (faitE ? " fait" : ""), faitE ? "✓ Capturé" : "Marquer comme capturé");
   bouton.type = "button";
   bouton.title = faitE ? "Cliquer pour repasser en « à faire »" : "Marquer cet avis comme capturé";
   bouton.addEventListener("click", () => { e.quetes.forEach(q => { if (faitE) delete fq[q.id]; else fq[q.id] = true; }); sauverMaintenant(); afficherAvis(); afficherConseiller(); });
@@ -146,6 +146,11 @@ function afficherAvis() {
   });
   if (!visibles.length) liste.appendChild(el("li", "vide", "Aucun monstre ne correspond."));
 
+  if (avisSelectionne == null) {                         // rien de choisi : l'avis proposé par l'Assistant, sinon le premier à faire à la portée du personnage
+    const mini = niveauReference(), niv = x => Math.max(0, ...x.quetes.map(q => q.niveau || 0));
+    const c = entrees.find(x => x.cle === etat.conseiller.actif.Exploration) || entrees.find(x => !entreeFaite(x) && (!mini || niv(x) <= mini));
+    if (c) { avisSelectionne = c.cle; afficherAvis(); return; }
+  }
   const e = entrees.find(x => x.cle === avisSelectionne);
   if (!e) { fiche.replaceChildren(el("p", "vide", "Sélectionne un monstre pour voir son avis.")); return; }
   fiche.replaceChildren(...construireFicheAvis(e, entrees, cle => { avisSelectionne = cle; afficherAvis(); }));

@@ -180,7 +180,7 @@ function carteSauvegardes() {
   const taille = el("p", "note"); taille.id = "journal-taille";
   c.append(
     el("h3", "sous-titre", "Sauvegardes et diagnostic"),
-    el("p", "note", "Compagnon garde une copie de ta progression au premier lancement de chaque jour (14 jours conservés) dans le dossier data\\sauvegardes. Tu peux aussi exporter ta progression dans un fichier, par exemple avant de changer d'ordinateur. Avant toute restauration, l'état actuel est lui-même mis de côté."),
+    el("p", "note", "Compagnon garde une copie de ta progression au premier lancement de chaque jour (14 jours conservés) dans son dossier de sauvegardes. Tu peux aussi exporter ta progression dans un fichier, par exemple avant de changer d'ordinateur. Avant toute restauration, l'état actuel est lui-même mis de côté."),
     barre1, confirm, statut, liste,
     el("p", "note", "Le journal d'erreurs liste les problèmes rencontrés par Compagnon (dossier data). En cas de bug, ouvre-le ou copie-le pour le transmettre."),
     barre2, taille

@@ -29,9 +29,9 @@
 @media (prefers-reduced-motion: reduce) { .splash, .splash-logo, .splash-titre, .splash-barre, .splash-texte { animation: none; transition: none; } }
 
 /* v1.2.1 : notification de téléchargement en arrière-plan (haut à droite) */
-.notif { position: fixed; top: 14px; right: 18px; z-index: 9000; width: 210px; padding: 9px 12px 10px; border-radius: 10px;
+.notif { position: fixed; bottom: 40px; right: 18px; z-index: 9000; width: 260px; padding: 9px 12px 10px; border-radius: 10px;
   background: var(--surf-bg, var(--surf, #1b2029)); color: var(--ink, #eee); border: 1px solid color-mix(in srgb, var(--accent, #c9972b) 55%, transparent);
-  box-shadow: 0 6px 20px rgba(0, 0, 0, .4); opacity: 0; transform: translateY(-8px); transition: opacity .4s ease, transform .4s ease; pointer-events: none; }
+  box-shadow: 0 6px 20px rgba(0, 0, 0, .4); opacity: 0; transform: translateY(8px); transition: opacity .4s ease, transform .4s ease; pointer-events: none; }
 .notif.visible { opacity: 1; transform: none; }
 .notif-texte { font-size: 12px; margin-bottom: 7px; opacity: .85; }
 .notif-barre { height: 3px; border-radius: 2px; background: rgba(255, 255, 255, .14); overflow: hidden; }
@@ -121,3 +121,19 @@
 
 /* Mention « Beta » à côté du titre (tous les thèmes) */
 .bandeau h1 .badge-beta { display: inline-block; margin-left: 10px; padding: 1px 6px; vertical-align: super; font-family: "Segoe UI", system-ui, sans-serif; font-size: 11px; font-weight: 700; line-height: 1.4; letter-spacing: .08em; text-transform: uppercase; border: 1px solid currentColor; border-radius: 5px; color: var(--accent, #c9972b); -webkit-text-fill-color: currentColor; background: none; text-shadow: none; opacity: .9; }
+
+/* Personnage avec lequel on joue (bandeau) et rappel sur l'accueil */
+.bandeau .perso-actif { position: absolute; right: 190px; top: 50%; transform: translateY(-50%); display: flex; align-items: center; gap: 8px; z-index: 3; font-size: 12px; }
+.bandeau .perso-actif[hidden] { display: none; }
+.bandeau .perso-actif label { opacity: .75; white-space: nowrap; }
+.bandeau .perso-actif select { font: inherit; font-size: 13px; font-weight: 600; max-width: 230px; padding: 5px 8px; border-radius: 8px; border: 1px solid var(--accent, #c9972b); background: var(--field, #1b1b1b); color: var(--ink, #eee); cursor: pointer; }
+.acc-pour { margin: 16px 2px 8px; line-height: 1.4; opacity: .75; }
+.groupe-accueil .entete { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+.groupe-accueil .entete-aide { margin: 0; opacity: .6; font-size: 12px; }
+
+/* Almanax : description du bonus lisible dans les thèmes sombres */
+body[data-theme] .almanax-contenu .bonus { color: var(--muted, #aab); }
+
+/* Aides discrètes : outils (⧉) et Atelier */
+.titre-section .titre-aide { margin-left: 10px; font-size: 11px; font-weight: 400; letter-spacing: 0; text-transform: none; opacity: .75; }
+.aide-survol { color: var(--accent, #c9972b); text-decoration: underline dotted; cursor: help; white-space: nowrap; }

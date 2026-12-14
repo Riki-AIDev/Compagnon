@@ -80,3 +80,7 @@ button.mt-tuile:hover, button.mt-tuile:focus-visible { border-color: var(--accen
 .mt-moyen .mt-tuile-nom { display: none; }
 .mt-moyen.sans-img .mt-tuile-nom { display: block; position: absolute; inset: 3px 3px 16px; font-size: 9px; line-height: 1.1; }
 .mt-moyen .mt-tuile-qte { right: 2px; bottom: 1px; font-size: 10px; padding: 0 3px; }
+
+/* Noms d'objets lisibles : tuiles un peu plus larges, trois lignes au plus terminées par « … » (nom complet au survol) */
+.mt-tuile:not(.mt-mini):not(.mt-moyen) { width: 96px; height: 104px; }
+.mt-tuile:not(.mt-mini):not(.mt-moyen) .mt-tuile-nom { max-height: none; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; line-clamp: 3; word-break: normal; overflow-wrap: anywhere; }
