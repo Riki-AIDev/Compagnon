@@ -258,10 +258,26 @@ const EQ_SLOTS_GAUCHE = ["chapeau", "cape", "arme", "bouclier", "familier"], EQ_
 const EQ_EXOS = [[1, "+1 PA"], [23, "+1 PM"], [19, "+1 Portée"]];
 const icoCarac = c => { const i = EQ_ICO[c] || ["•", "var(--muted)"]; const s = el("span", "eq-ico", i[0]); s.style.color = i[1]; return s; };
 
-/* points de caractéristiques : 5 par niveau ; Vitalité 1 pour 1, Sagesse 3 pour 1, les autres 1 à 4 points selon le palier de 100 */
-const eqCoutPoint = (c, v) => c === 11 ? 1 : c === 12 ? 3 : v < 100 ? 1 : v < 200 ? 2 : v < 300 ? 3 : 4;
-const eqCoutTotal = (c, n) => { let t = 0; for (let v = 0; v < n; v++) t += eqCoutPoint(c, v); return t; };
-const eqPointsRestants = s => 5 * (s.niveau - 1) - EQ_BASE.reduce((n, [c]) => n + eqCoutTotal(c, s.base[c] || 0), 0);
+/* Points de caractéristiques : 5 par niveau gagné jusqu'au niveau 200 (995 au niveau 200), et la conversion n'est pas 1 pour 1 :
+   - Vitalité : 1 point = 1 Vitalité (Sacrieur : 1 point = 2 Vitalité) ;
+   - Sagesse : 3 points = 1 Sagesse ;
+   - Force, Intelligence, Chance, Agilité : 1 point par unité jusqu'à 100, 2 jusqu'à 200, 3 jusqu'à 300, 4 au-delà (Sacrieur : 3 points dès le départ). */
+const EQ_ELEMENTS = [10, 15, 13, 14];
+function eqCoutTotal(c, n, classe) {
+  if (c === 11) return classe === "sacrieur" ? Math.ceil(n / 2) : n;
+  if (c === 12 || (classe === "sacrieur" && EQ_ELEMENTS.includes(c))) return 3 * n;
+  let t = 0; for (let v = 0; v < n; v++) t += v < 100 ? 1 : v < 200 ? 2 : v < 300 ? 3 : 4;
+  return t;
+}
+const eqCoutSuivant = (c, v, classe) => eqCoutTotal(c, v + 1, classe) - eqCoutTotal(c, v, classe);
+const eqPointsTotaux = s => 5 * (Math.min(200, s.niveau) - 1);
+const eqPointsRestants = s => eqPointsTotaux(s) - EQ_BASE.reduce((n, [c]) => n + eqCoutTotal(c, s.base[c] || 0, s.classe), 0);
+function eqRegleCout(c, classe) {
+  if (c === 11) return classe === "sacrieur" ? "1 point = 2 Vitalité (Sacrieur)" : "1 point = 1 Vitalité";
+  if (c === 12) return "3 points = 1 Sagesse";
+  if (classe === "sacrieur") return "3 points = 1 (Sacrieur)";
+  return "1 point par unité jusqu'à 100, 2 jusqu'à 200, 3 jusqu'à 300, 4 au-delà";
+}
 
 function eqPersoLie(s) { return s.perso ? (etat.groupe || []).find(p => p.id === s.perso) || null : null; }
 function eqSuivrePerso(s) {             // un stuff lié à un personnage du groupe reprend sa classe et son niveau
@@ -340,22 +356,25 @@ function panneauCaracs(s) {
       let n = ev && ev.shiftKey ? 10 : 1, v = s.base[c] || 0;
       while (n-- > 0) {
         if (sens < 0) { if (v <= 0) break; v--; }
-        else { if (eqPointsRestants(Object.assign({}, s, { base: Object.assign({}, s.base, { [c]: v }) })) < eqCoutPoint(c, v)) break; v++; }
+        else { if (eqPointsRestants(Object.assign({}, s, { base: Object.assign({}, s.base, { [c]: v }) })) < eqCoutSuivant(c, v, s.classe)) break; v++; }
       }
       if (v) s.base[c] = v; else delete s.base[c];
       sauver(); afficherEquipement();
     };
     const moins = boutonEq("−", "Retirer un point en " + nom + " (Maj : 10)", ev => changer(-1, ev), "eq-pas");
-    const plus = boutonEq("+", "Ajouter un point en " + nom + " (coût actuel : " + eqCoutPoint(c, s.base[c] || 0) + " point(s) ; Maj : 10)", ev => changer(1, ev), "eq-pas");
+    const plus = boutonEq("+", "Ajouter 1 en " + nom + " : coûte " + eqCoutSuivant(c, s.base[c] || 0, s.classe) + " point(s) · " + eqRegleCout(c, s.classe) + " (Maj : 10 d'un coup)", ev => changer(1, ev), "eq-pas");
     d.append(moins, plus); tete.appendChild(d);
   });
+  // coût du prochain point dans chaque caractéristique
+  tete.appendChild(cellule("eq-bg-lbl", el("small", "", "coût")));
+  EQ_BASE.forEach(([c, nom]) => { const k = eqCoutSuivant(c, s.base[c] || 0, s.classe), d = cellule("eq-bg-cout", el("span", "", k ? k + " pt" + (k > 1 ? "s" : "") : "offert")); d.title = nom + " : " + eqRegleCout(c, s.classe) + " (investi : " + eqCoutTotal(c, s.base[c] || 0, s.classe) + " points)"; tete.appendChild(d); });
   const champ = (o, c, plafond, titre) => {
     const x = document.createElement("input"); x.type = "number"; x.min = 0; x.max = plafond; x.value = o[c] || 0; x.className = "eq-bg-champ"; x.title = titre;
     x.addEventListener("change", () => { const n = Math.max(0, Math.min(plafond, Math.floor(Number(x.value) || 0))); if (n) o[c] = n; else delete o[c]; sauver(); afficherEquipement(); });
     return x;
   };
   const pts = cellule("eq-bg-lbl eq-bg-pts" + (restants < 0 ? " ko" : ""), [el("strong", "", String(restants)), el("small", "", " pts")]);
-  pts.title = restants < 0 ? "Trop de points répartis pour ce niveau" : "Points de caractéristiques restant à répartir (5 par niveau)";
+  pts.title = (restants < 0 ? "Trop de points répartis pour ce niveau. " : "Points restant à répartir. ") + "5 points par niveau gagné : " + eqPointsTotaux(s) + " au niveau " + s.niveau + ".";
   tete.appendChild(pts);
   EQ_BASE.forEach(([c, nom]) => tete.appendChild(cellule("", champ(s.base, c, 2000, nom + " : valeur investie avec les points de caractéristiques"))));
   const parcho = cellule("eq-bg-lbl", el("span", "eq-ico eq-parcho", "📜")); parcho.title = "Parchemins de caractéristiques (100 au maximum)";
@@ -365,7 +384,8 @@ function panneauCaracs(s) {
   raccourcis.append(
     boutonEq("Parchotter tout (100)", "Met 100 en parchemins dans les six caractéristiques", () => { EQ_BASE.forEach(([c]) => { s.parcho[c] = 100; }); sauver(); afficherEquipement(); }, "eq-lien"),
     boutonEq("Remettre les points à zéro", "Efface la répartition des points de caractéristiques", () => { s.base = {}; sauver(); afficherEquipement(); }, "eq-lien"));
-  carte.append(tete, raccourcis);
+  const regle = el("p", "eq-regle", "5 points par niveau gagné (" + eqPointsTotaux(s) + " au niveau " + s.niveau + ") · Vitalité " + (s.classe === "sacrieur" ? "1 → 2" : "1 → 1") + " · Sagesse 3 → 1 · " + (s.classe === "sacrieur" ? "Force, Intelligence, Chance, Agilité 3 → 1 (Sacrieur)" : "Force, Intelligence, Chance, Agilité : 1, 2, 3 puis 4 points par palier de 100") + " · PA : 6, +1 au niveau 100.");
+  carte.append(tete, raccourcis, regle);
   const stats = el("div", "eq-stats-corps"); stats.id = "eq-stats-corps";
   carte.appendChild(stats);
   return carte;

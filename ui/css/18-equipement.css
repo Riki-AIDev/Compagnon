@@ -35,6 +35,8 @@
 .eq-pas:hover { background: var(--hover, rgba(255,255,255,.08)); border-color: var(--accent, #c9972b); }
 #equipement .eq-bg-champ { width: 100%; box-sizing: border-box; text-align: center; padding: 3px 2px; font-weight: 600; }
 .eq-bg-champ::-webkit-inner-spin-button { display: none; }
+.eq-bg-cout { font-size: 11px; opacity: .6; }
+.eq-regle { font-size: 11px; opacity: .6; margin: 2px 0 8px; line-height: 1.35; }
 .eq-parcho { font-size: 16px; font-family: "Segoe UI Emoji", sans-serif; }
 .eq-bg-raccourcis { display: flex; justify-content: flex-end; gap: 14px; margin: 6px 0 4px; }
 .eq-lien { background: none; border: 0; padding: 0; color: var(--muted, #999); font: inherit; font-size: 11.5px; cursor: pointer; text-decoration: underline dotted; }
