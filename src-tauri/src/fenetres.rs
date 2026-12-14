@@ -377,6 +377,33 @@ pub fn capturer_pour_mise_a_jour(app: &AppHandle) {
     appli.envoyer("main", message);
 }
 
+/// Capture de la fiche d'équipement pour l'onglet Équipement : l'image est renvoyée telle quelle à l'interface.
+pub fn capturer_pour_stuff(app: &AppHandle) {
+    let appli = app.state::<Appli>();
+    let jeu = match crate::capture::fenetre_a_capturer() {
+        Ok(h) => h,
+        Err(e) => {
+            appli.envoyer("main", json!({ "type": "equip-image", "ok": false, "message": e }).to_string());
+            return;
+        }
+    };
+    let pastille = app.get_webview_window("pastille");
+    if let Some(f) = &pastille {
+        let _ = f.hide();
+    }
+    std::thread::sleep(Duration::from_millis(150));
+    let image = crate::capture::capturer_fenetre(jeu);
+    if let Some(f) = &pastille {
+        montrer_sans_focus(f);
+    }
+    use base64::Engine;
+    let message = match image {
+        Ok(png) => json!({ "type": "equip-image", "ok": true, "img": base64::engine::general_purpose::STANDARD.encode(png) }).to_string(),
+        Err(e) => json!({ "type": "equip-image", "ok": false, "message": e }).to_string(),
+    };
+    appli.envoyer("main", message);
+}
+
 // ── Confirmation des changements du groupe ───────────────
 
 /// « changements§remarques » (lignes séparées par « | ») : petite fenêtre Appliquer / Annuler qui ne vole pas le focus au jeu.

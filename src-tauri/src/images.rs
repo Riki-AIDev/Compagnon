@@ -95,6 +95,27 @@ fn telecharger(agent: &ureq::Agent, it: &ATelecharger, forcer: bool) -> Resultat
     }
 }
 
+/// Vrai si l'image « catégorie/…/nom » est déjà dans assets\images.
+pub fn image_locale_existe(assets: &Path, rel: &str) -> bool {
+    chemin_relatif_valide(rel) && image_valide(&fichier_image(assets, rel))
+}
+
+/// Contenu d'une image gardée dans assets\images (chemin relatif validé).
+pub fn lire_image_locale(assets: &Path, rel: &str) -> Option<Vec<u8>> {
+    if !chemin_relatif_valide(rel) {
+        return None;
+    }
+    fs::read(fichier_image(assets, rel)).ok()
+}
+
+/// Télécharge une seule image DofusDB vers assets\images (adresse et chemin validés comme pour « images: »).
+pub fn telecharger_une(agent: &ureq::Agent, assets: &Path, rel: &str, url: &str) -> bool {
+    let ligne = format!("{rel}={url}");
+    let Some((rel, url)) = lire_ligne(&ligne) else { return false };
+    let it = ATelecharger { url: url.to_string(), cible: fichier_image(assets, rel) };
+    matches!(telecharger(agent, &it, false), Resultat::Nouvelle | Resultat::Inchangee)
+}
+
 fn httpdate(t: std::time::SystemTime) -> String {
     chrono::DateTime::<chrono::Utc>::from(t).format("%a, %d %b %Y %H:%M:%S GMT").to_string()
 }

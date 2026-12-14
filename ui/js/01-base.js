@@ -39,6 +39,9 @@ if (pont) {
     else if (msg.type === "solution-valider") basculerQuete(Number(msg.id), !!msg.fait, listeSolution);
     else if (msg.type === "outil-action") actionOutil(msg.a || {});
     else if (msg.type === "equipements") recevoirEquipements(msg);
+    else if (msg.type === "equip-image") recevoirImageStuff(msg);
+    else if (msg.type === "equip-reco-etape") recevoirEtapeReco(msg);
+    else if (msg.type === "equip-reco") recevoirReco(msg);
     else if (msg.type === "sauve") etatLiaison("Progression enregistrée à " + new Date().toLocaleTimeString("fr-FR"));
   };
 }

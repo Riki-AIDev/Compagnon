@@ -24,6 +24,10 @@ rust-ini = "0.21"
 chrono = "0.4"
 ureq = "2.12"
 
+# la reconnaissance d'images (onglet Équipement) est trop lente sans optimisation, même pendant le développement
+[profile.dev.package.compagnon]
+opt-level = 2
+
 [profile.release]
 codegen-units = 1
 lto = true

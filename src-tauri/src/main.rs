@@ -11,6 +11,7 @@ mod fenetres;
 mod fichiers;
 mod images;
 mod mise_a_jour;
+mod reconnaissance;
 mod reseau;
 
 use std::collections::HashMap;
@@ -39,6 +40,8 @@ pub struct Appli {
     prevenu_zone: AtomicBool,
     /// suivi de la fenêtre active en cours (tant que la pastille est ouverte)
     suivi_actif: AtomicBool,
+    /// la prochaine capture de la pastille est pour l'import d'un stuff (onglet Équipement)
+    capture_stuff: AtomicBool,
     handle: AppHandle,
 }
 
@@ -255,6 +258,17 @@ impl Appli {
         // ── pastille, capture et confirmation du groupe ──
         } else if let Some(valeur) = msg.strip_prefix("pastille:") {
             fenetres::regler_pastille(app, valeur == "1");
+        } else if let Some(param) = msg.strip_prefix("equip-reconnaitre:") {
+            // reconnaissance d'un stuff sur une capture de la fiche d'équipement (image fournie par le joueur)
+            let param = param.to_string();
+            en_fond(app, fenetre, move |a, f| {
+                let depart = std::time::Instant::now();
+                let rep = reconnaissance::reconnaitre(&a.http, &a.assets, &param, &|t| a.envoyer(f, t));
+                a.journaliser(&format!("Reconnaissance d'un stuff : {} ms", depart.elapsed().as_millis()));
+                a.envoyer(f, rep);
+            });
+        } else if let Some(v) = msg.strip_prefix("equip-capture-armer:") {
+            self.capture_stuff.store(v == "1", Ordering::SeqCst);
         } else if msg == "capture" {
             en_fond(app, fenetre, |a, f| fichiers::lire_capture_choisie(&a.app(), a, f));
         } else if let Some(param) = msg.strip_prefix("confirmer:") {
@@ -305,7 +319,13 @@ impl Appli {
                         fenetres::memoriser_position_pastille(&app);
                     });
                 }
-                "pastille-capturer" => en_fond(app, fenetre, |a, _| fenetres::capturer_pour_mise_a_jour(&a.app())),
+                "pastille-capturer" => {
+                    if self.capture_stuff.swap(false, Ordering::SeqCst) {
+                        en_fond(app, fenetre, |a, _| fenetres::capturer_pour_stuff(&a.app()));
+                    } else {
+                        en_fond(app, fenetre, |a, _| fenetres::capturer_pour_mise_a_jour(&a.app()));
+                    }
+                }
                 "pastille-fermer" => fenetres::fermer_pastille(app, true),
                 _ => {}
             }
@@ -467,6 +487,7 @@ fn main() {
                 compteur_notifs: AtomicUsize::new(0),
                 prevenu_zone: AtomicBool::new(false),
                 suivi_actif: AtomicBool::new(false),
+                capture_stuff: AtomicBool::new(false),
                 handle: app.handle().clone(),
             });
             fenetres::creer_icone_zone(app.handle())?;

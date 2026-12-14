@@ -188,3 +188,26 @@ textarea.eq-modale-champ { min-height: 110px; font-family: Consolas, monospace; 
   .eq-liste { grid-column: 1 / -1; position: static; }
   .eq-resultats { max-height: 480px; }
 }
+
+/* Import d'un stuff depuis le jeu */
+.eq-import { position: relative; width: min(680px, 92vw); max-height: 88vh; overflow-y: auto; padding: 20px 24px; }
+.eq-import h2 { margin-top: 0; }
+.eq-import-fermer { position: absolute; top: 12px; right: 14px; background: none; border: 0; color: inherit; font-size: 18px; cursor: pointer; opacity: .7; }
+.eq-import-etapes { margin: 0 0 14px; padding-left: 20px; font-size: 13.5px; line-height: 1.6; }
+.eq-import-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.eq-import-coller { flex: 1; font-size: 12.5px; padding: 8px 10px; border: 1px dashed var(--line, #555); border-radius: 8px; opacity: .8; }
+.eq-import-statut { margin: 12px 0 8px; min-height: 1.2em; }
+.eq-import-statut.ko { color: #e5605d; }
+.eq-import-liste { display: flex; flex-direction: column; gap: 4px; }
+.eq-import-ligne { display: grid; grid-template-columns: 92px 44px 16px 40px 1fr 74px; align-items: center; gap: 8px; padding: 3px 6px; border-radius: 8px; font-size: 13px; }
+.eq-import-ligne.incertain { background: rgba(224,166,86,.12); }
+.eq-import-ligne.vide { opacity: .6; }
+.eq-import-apercu { width: 44px; height: 44px; border-radius: 6px; }
+.eq-import-icone { width: 40px; height: 40px; display: grid; place-items: center; opacity: .9; }
+.eq-import-icone .mt-icone { width: 38px; height: 38px; }
+.eq-import-fleche { opacity: .5; text-align: center; }
+#equipement .eq-import-select, .eq-import-select { min-width: 0; font: inherit; font-size: 13px; padding: 4px 6px; border-radius: 7px; border: 1px solid var(--line, #444); background: var(--field, #1b1b1b); color: var(--ink, #eee); }
+.eq-import-etat { font-size: 11px; text-align: right; opacity: .75; }
+.eq-import-ligne.sur .eq-import-etat { color: #5fd07c; opacity: 1; }
+.eq-import-ligne.incertain .eq-import-etat { color: #e0a656; opacity: 1; }
+.eq-import-bas { display: flex; justify-content: flex-end; margin-top: 14px; }
