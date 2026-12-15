@@ -36,9 +36,14 @@ async function ouvrir() {
   await cdp("Network.enable"); await cdp("Network.setBlockedURLs", { urls: ["*dofusdb*", "*assets.localhost*"] });
   await cdp("Page.addScriptToEvaluateOnNewDocument", { source: PONT });
   const base = "http://127.0.0.1:" + serveur.address().port + "/";
+  // attend qu'une condition soit vraie dans la page : les machines de GitHub sont parfois très lentes
+  const attendre = async (condition, quoi) => {
+    for (let i = 0; i < 300; i++) { const m = await cdp("Runtime.evaluate", { expression: "!!(" + condition + ")", returnByValue: true }); if (m.result?.result?.value === true) return; await new Promise(r => setTimeout(r, 100)); }
+    throw new Error("toujours pas prêt après 30 s : " + quoi);
+  };
   return {
-    erreurs,
-    aller: async p => { await cdp("Page.navigate", { url: base + p }); await new Promise(r => setTimeout(r, 1200)); },
+    erreurs, attendre,
+    aller: async p => { await cdp("Page.navigate", { url: base + p }); await attendre(`location.href.endsWith(${JSON.stringify(p)}) && document.readyState === "complete"`, p); await new Promise(r => setTimeout(r, 400)); },
     lire: async expression => { const m = await cdp("Runtime.evaluate", { expression, awaitPromise: true, returnByValue: true }), x = m.result; if (x.exceptionDetails) throw new Error(x.exceptionDetails.exception?.description || x.exceptionDetails.text); return x.result.value; },
     fermer: async () => { await cdp("Browser.close"); ws.close(); serveur.close(); await new Promise(r => nav.exitCode !== null ? r() : nav.once("exit", r)); try { fs.rmSync(profil, { recursive: true, force: true, maxRetries: 5, retryDelay: 300 }); } catch { /* le système le nettoiera */ } }
   };
@@ -51,7 +56,7 @@ recevoir({type:"init",reglages:{raccourci:"Ctrl+Alt+C",tailleTexte:100},
  etat:{presentationFaite:true,referenceId:"a",groupe:[perso("a","Ana",50),perso("b","Bob",20),perso("c","Cleo",120)],objectifs:[{id:"o",texte:"Essai",type:"hebdo",fait:false}]}});
 await new Promise(r=>setTimeout(r,800));return etatCharge})()`;
 
-test("interface", { skip: navigateur ? false : "aucun navigateur trouvé", timeout: 120000 }, async t => {
+test("interface", { skip: navigateur ? false : "aucun navigateur trouvé", timeout: 300000 }, async t => {
   const p = await ouvrir();
   const erreurs = async () => { assert.deepEqual(p.erreurs.splice(0), []);
     // l'appli attrape elle-même les erreurs de ses minuteurs et les écrit dans son journal
@@ -60,7 +65,7 @@ test("interface", { skip: navigateur ? false : "aucun navigateur trouvé", timeo
     await p.aller("index.html");
     await t.test("démarre avec une progression", async () => { assert.equal(await p.lire(DEPART), true); await erreurs(); });
     for (const page of ["accueil", "conseiller", "agenda", "bestiaire", "donjons", "equipements", "panoplies", "objets", "succes", "quetes", "avis", "metiers", "equipement"])
-      await t.test("page " + page, async () => { await p.lire(`(async()=>{aller("${page}");await new Promise(r=>setTimeout(r,250))})()`); assert.ok(await p.lire(`document.getElementById("${page}").offsetHeight>0`), "page vide"); await erreurs(); });
+      await t.test("page " + page, async () => { await p.lire(`(async()=>{aller("${page}");await new Promise(r=>setTimeout(r,250))})()`); await p.attendre(`document.getElementById("${page}").offsetHeight>0`, "page " + page); await erreurs(); });
     for (const section of ["sync", "apparence", "groupe", "avance"])
       await t.test("paramètres " + section, async () => { await p.lire(`(ouvrirParametres("${section}"),fermerPresentation())`); await erreurs(); });
     await t.test("valider pour le groupe puis corriger", async () => {

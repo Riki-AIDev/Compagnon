@@ -1,0 +1,22 @@
+# Vérifie chaque envoi sur la branche principale, sans rien publier.
+name: Vérifier
+
+on:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  tests:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: lts/*
+      - name: Tests de l'interface et des calculs
+        shell: bash
+        run: |
+          npm test 2>&1 | tee tests.txt || { grep -E "✖|Error" tests.txt | sort -u | head -8 | sed 's/^ */::error::/'; exit 1; }

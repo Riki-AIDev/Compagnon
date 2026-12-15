@@ -36,7 +36,10 @@ jobs:
       - run: npm ci
 
       # Rien n'est publié si une vérification échoue (versions, calculs, chaque page de l'interface).
-      - run: npm test
+      - name: Tests de l'interface et des calculs
+        shell: bash
+        run: |
+          npm test 2>&1 | tee tests.txt || { grep -E "✖|Error" tests.txt | sort -u | head -8 | sed 's/^ */::error::/'; exit 1; }
       - run: cargo test --manifest-path src-tauri/Cargo.toml
 
       # Notes de version : l'entrée de HISTORIQUE (ui/js/version.js) qui correspond au repère.
