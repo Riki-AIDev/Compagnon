@@ -75,6 +75,41 @@ test("interface", { skip: navigateur ? false : "aucun navigateur trouvé", timeo
         return [auto,etats(),!!document.querySelector(".presents")]})()`);
       assert.deepEqual(r, ["true,false,true", "true,true,false", false]); await erreurs();
     });
+    await t.test("les succès liés se valident ensemble", async () => {
+      const r = await p.lire(`(()=>{etat.presents=null;const ach=i=>"https://exemple/img/achievements/"+i+".png",mo=(id,ms)=>({id,nom:"M"+id,description:"",niveau:1,points:1,ordre:1,img:"",monstres:ms});
+        referentielQuetes.monstres=[{id:9,nom:"Essai",succes:[mo(50,[{id:51,nom:"M51",img:ach(51),zones:[],qte:1},{id:52,nom:"M52",img:ach(52),zones:[],qte:1}]),mo(51,[{id:700,nom:"x",img:"",zones:[],qte:1}]),mo(52,[{id:701,nom:"y",img:"",zones:[],qte:1}])]}];
+        const s=(n,k)=>({n,d:"",c:1,l:1,p:1,o:1,i:"",k});
+        recevoir({type:"encyclopedie",donnees:null});ency={version:ENCY_VERSION,versionApp:VERSION,conditions:true,entrees:{1:[0,0]},types:{},objets:{},monstres:{},races:{},zones:{},aires:{},cats:{1:["Exploration",0,1]},
+          succes:{40:s("Global",[["(OA=41)","A"],["(OA=42)","B"],["(OA=12)","Hardi"]]),41:s("A"),42:s("B"),43:s("Plus haut",[["OA=40","Global"]]),50:s("Monstres",[["OA=51",""],["OA=52",""]])}};encyIndex=null;
+        const x=i=>encyRenvois().succes.get(i),f=(...l)=>l.map(i=>+succesFait(x(i))).join(""),o=[];
+        basculerSucces(x(41));o.push(f(40,41,42,12,43));
+        basculerSucces(x(43));o.push(f(40,41,42,12,43),progressionDe("c").succes[42]===true);
+        basculerSucces(x(43));o.push(f(40,41,42,12,43),!!progressionDe("c").succes[42]);
+        basculerSucces(x(42));basculerSucces(x(12));o.push(f(40,43));
+        basculerSucces(x(42));o.push(f(40,43));
+        basculerMonstreSucces(x(51).monstre,700);o.push(f(50,51,52),!!cochesSucces(x(50).monstre)[51]);
+        validerSuccesMonstre(x(52).monstre);o.push(f(50,51,52));
+        validerSuccesMonstre(x(52).monstre);o.push(f(50,51,52));
+        basculerSucces(x(50));o.push(f(50,51,52));basculerSucces(x(50));o.push(f(50,51,52));
+        return o})()`);
+      assert.deepEqual(r, ["01000", "11111", true, "01000", false, "11", "00", "010", true, "111", "010", "111", "010"]); await erreurs();
+    });
+    await t.test("les succès de niveaux se déduisent et s'entraînent", async () => {
+      const r = await p.lire(`(()=>{const s=(n,d)=>({n,d,c:1,l:1,p:1,o:1,i:""});
+        Object.assign(ency.succes,{61:s("N50","Atteindre le niveau 50."),62:s("N60","Atteindre le niveau 60."),63:s("M10","Atteindre le niveau 10 dans un métier."),64:s("M200","Atteindre le niveau 200 dans un métier."),65:s("M200x2","Atteindre le niveau 200 dans 2 métiers."),66:s("A10","Atteindre le niveau 10 d'un alignement."),67:s("A40","Atteindre le niveau 40 d'un alignement."),68:s("Classe","Atteindre le niveau 50 avec la classe Crâ.")});encyIndex=null;
+        const x=i=>encyRenvois().succes.get(i),f=(...l)=>l.map(i=>+succesFait(x(i))).join(""),o=[f(61,62,68)];
+        basculerSucces(x(64));o.push(f(63,64,65),!!progressionDe("c").succes[64]);
+        basculerSucces(x(65));o.push(f(63,64,65));basculerSucces(x(65));o.push(f(63,64,65));
+        const p=persoReference();p.alignement="bontarien";p.niveauAlignement=20;o.push(f(66,67));
+        // points : 41 et 42 rapportent 100 chacun, les autres 0
+        Object.values(ency.succes).forEach(s=>{s.p=0});ency.succes[41].p=ency.succes[42].p=100;
+        Object.assign(ency.succes,{71:s("P100","Obtenir 100 points de Succès."),72:s("P200","Obtenir 200 points de Succès."),73:s("P1000","Obtenir 1 000 points de Succès.")});[71,72,73].forEach(i=>{ency.succes[i].p=0});encyIndex=null;referentielQuetes.monstres=[];
+        [41,42].forEach(i=>{if(succesFait(x(i)))basculerSucces(x(i))});o.push(f(71,72,73));
+        basculerSucces(x(41));o.push(f(71,72,73));basculerSucces(x(42));o.push(f(71,72,73));basculerSucces(x(42));o.push(f(71,72,73));
+        basculerSucces(x(73));o.push(f(71,72,73),!!progressionDe("c").succes[73]);
+        return o})()`);
+      assert.deepEqual(r, ["101", "110", false, "111", "110", "10", "000", "100", "110", "100", "111", false]); await erreurs();
+    });
     await t.test("l'enregistrement garde tous les réglages", async () => {
       const r = await p.lire(`(()=>{etat.presents=["a","b"];sauverMaintenant();const s=JSON.parse(ENV.filter(m=>m.startsWith("sauver:")).at(-1).slice(7));return [s.presents,s.groupe.length,Object.keys(s.progression).length]})()`);
       assert.deepEqual(r, [["a", "b"], 3, 3]);

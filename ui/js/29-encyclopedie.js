@@ -204,8 +204,9 @@ function encySucces() {
   return res;
 }
 /* « Atteindre le niveau 100. » : se déduit du niveau du personnage */
-function niveauDemande(s) { const n = String(s.desc || "").match(/^Atteindre le niveau (\d+)\.?$/); return n ? Number(n[1]) : 0; }
-function succesFait(s, vus) {
+function niveauDemande(s) { const n = succesNiveau(s); return n && n.genre === "perso" ? n.niv : 0; }
+function succesFait(s, vus) { return succesFaitSeul(s, vus) || liesComplets(s.id); }      // un succès global se déduit de ceux qu'il demande
+function succesFaitSeul(s, vus) {
   if (s.monstre) return successMonstresFait(s.monstre);
   if (s.quete) return progressionSuccesQuetes(s.quete).termine;
   if (s.donjons) return s.donjons.some(([d, x]) => ((progActive().donjons[d.id] || {}).succes || []).includes(x.id));
@@ -214,15 +215,17 @@ function succesFait(s, vus) {
     const qs = quetesDuSucces(s.avis), en = (s.avis.enfants || []).filter(i => !deja.has(i));
     return qs.length + en.length > 0 && qs.every(q => f[q.id]) && en.every(i => tous.has(i) && succesFait(tous.get(i), deja));
   }
-  return !!progActive().succes[s.id] || (niveauDemande(s) > 0 && niveauReference() >= niveauDemande(s));
+  return !!progActive().succes[s.id] || niveauAtteint(s);
 }
 /* les succès de quêtes et d'avis se déduisent des quêtes cochées : ils ne se basculent pas directement */
 function basculerSucces(s) {
+  if (entraineDe(s.id).length) { if (succesFait(s)) annulerGlobal(s.id); else validerGlobal(s.id); return; }
   if (s.monstre) { validerSuccesMonstre(s.monstre); return; }
   const fait = !succesFait(s);
   if (s.donjons) s.donjons.forEach(([d, x]) => { const p = progEcriture(d.id); p.succes = p.succes.filter(i => i !== x.id); if (fait) p.succes.push(x.id); });
   else if (fait) progActive().succes[s.id] = true;
   else delete progActive().succes[s.id];
+  if (!fait) oublierGlobaux(s.id);
   sauverMaintenant();
   if (s.donjons) afficherBibliotheque();
   afficherEncyVisible();
@@ -413,13 +416,19 @@ function ficheSuccesEncy(id) {
   const x = encyRenvois(), s = x.succes.get(id), fait = succesFait(s);
   if (s.monstre) {
     const f = construireFicheMonstreSucces(s.monstre), liste = f[f.length - 1], li = liste.children;
+    if (monstresSontSucces(s.monstre)) {                     // ce succès en demande d'autres, pas des monstres
+      const b = f[0].querySelector(".ency-actions");
+      b.lastElementChild.remove(); b.append(...boutonsGlobal(id));
+      return [f[0], ...blocsLies(id)];
+    }
+    f.push(...blocsLies(id));
     if (ency) s.monstre.monstres.forEach((m, i) => { if (ency.monstres[m.id] && li[i]) li[i].appendChild(boutonEncy("Fiche", () => ouvrirFicheEncy("bestiaire", m.id), "bouton-petit", "Ouvrir la fiche du monstre")); });
     liste.classList.add("avec-fiches");
     return f;
   }
-  const auto = !!(s.quete || s.avis || niveauDemande(s));
+  const auto = !!(s.quete || s.avis || niveauDemande(s) || niveauAtteint(s));
   const out = [enteteEncy(iconeSucces(s, "grande"), s.nom, [s.groupe === s.sous ? s.sous : s.groupe + " › " + s.sous, s.niv ? "niveau " + s.niv : "", s.points ? pluriel(s.points, "point") : ""].filter(Boolean).join(" · "),
-    auto ? [el("span", "badge " + (fait ? "termine" : ""), fait ? "Validé" : "À faire"), ...(s.quete ? [boutonFaire("quete:" + s.id)].filter(Boolean) : [])] : [...(s.donjons ? [boutonFaire("donjon:" + s.donjons[0][0].id)].filter(Boolean) : []), boutonEncy(fait ? "Annuler la validation" : "Valider le succès", () => basculerSucces(s), fait ? "bouton-petit" : "bouton")])];
+    auto ? [el("span", "badge " + (fait ? "termine" : ""), fait ? "Validé" : "À faire"), ...(s.quete ? [boutonFaire("quete:" + s.id)].filter(Boolean) : [])] : [...(s.donjons ? [boutonFaire("donjon:" + s.donjons[0][0].id)].filter(Boolean) : []), ...(entraineDe(s.id).length ? boutonsGlobal(s.id) : [boutonEncy(fait ? "Annuler la validation" : "Valider le succès", () => basculerSucces(s), fait ? "bouton-petit" : "bouton")])])];
   if (s.desc) out.push(el("p", "ency-desc", s.desc));
   if (s.donjons) {
     const z = el("div", "ency-zones");
@@ -441,6 +450,7 @@ function ficheSuccesEncy(id) {
   }
   const enfants = s.avis ? (s.avis.enfants || []).filter(i => x.succes.has(i)) : [];
   if (enfants.length) out.push(blocEncy("Succès à obtenir", listeLiensSucces(enfants)));
+  out.push(...blocsLies(id));
   return out;
 }
 

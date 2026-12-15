@@ -106,10 +106,11 @@ function propagerProgression() {
   const ids = new Set(etat.groupe.map(p => p.id));
   Object.keys(etat.progression).forEach(id => { if (!ids.has(id) && id !== ID_SANS_GROUPE) delete etat.progression[id]; });   // personnage supprimé
   const source = instantaneProgression.id;
+  if (source && etat.progression[source] && typeof lierMonstres === "function") lierMonstres(JSON.parse(instantaneProgression.json || "{}"), etat.progression[source]);
   if (source && ids.has(source) && etat.progression[source]) {
     const json = JSON.stringify(etat.progression[source]);
     if (json !== instantaneProgression.json) {
-      const ajouts = nouveautesProgression(JSON.parse(instantaneProgression.json || "{}"), etat.progression[source], [], []);
+      const ajouts = nouveautesProgression(JSON.parse(instantaneProgression.json || "{}"), etat.progression[source], [], []).filter(n => !(n.chemin[0] === "succes" && typeof succesPersonnel === "function" && succesPersonnel(n.chemin[1])));
       const perso = etat.groupe.find(p => p.id === source), poses = {};
       if (ajouts.length) {
         etat.groupe.filter(p => recoitValidation(perso, p)).forEach(p => { poses[p.id] = ajouts.filter(n => appliquerNouveaute(progressionDe(p.id), n)); });
@@ -120,7 +121,9 @@ function propagerProgression() {
   noterInstantaneProgression();
 }
 function noterInstantaneProgression() {
+  if (typeof oublierPoints === "function") oublierPoints();
   const r = typeof persoReference === "function" ? persoReference() : null;
+  if (r && typeof lierMonstres === "function") lierMonstres(progressionDe(r.id), progressionDe(r.id));      // reprise de ce qui était déjà validé
   instantaneProgression = r ? { id: r.id, json: JSON.stringify(progressionDe(r.id)) } : { id: "", json: "" };
 }
 

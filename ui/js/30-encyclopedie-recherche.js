@@ -101,7 +101,7 @@ function boutonFaire(cle) {
   if (!perso || !referentiel || !referentielQuetes) return null;
   let reste = false;
   if (genre === "donjon") { const d = referentiel.donjons.find(x => x.id === id), p = d && progressionDonjon(d); reste = !!p && p.total > 0 && !p.termine; }
-  else if (genre === "monstre") reste = !etatMonstres().faits[id] && (referentielQuetes.monstres || []).some(c => c.succes.some(s => s.id === id && s.monstres.length));
+  else if (genre === "monstre") reste = !etatMonstres().faits[id] && (referentielQuetes.monstres || []).some(c => c.succes.some(s => s.id === id && s.monstres.length && !monstresSontSucces(s)));
   else { const s = referentielQuetes.regions.flatMap(r => r.succes).find(x => x.id === id); reste = !!s && !progressionSuccesQuetes(s).termine; }
   return reste ? boutonEncy("Faire maintenant", () => guideFaire(cle), "bouton-petit", "En faire l'objectif de " + (perso.nom || "ce personnage") + " dans l'Assistant") : null;
 }

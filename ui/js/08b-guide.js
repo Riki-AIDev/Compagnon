@@ -179,7 +179,7 @@ function guideObjectifs() {
   });
   ((referentielQuetes && referentielQuetes.monstres) || []).forEach(c => c.succes.forEach(s => {
     const voulu = force === "monstre:" + s.id;
-    if (successMonstresFait(s) || (!voulu && (s.niveau || 0) > niveau) || !s.monstres.length) return;
+    if (successMonstresFait(s) || monstresSontSucces(s) || (!voulu && (s.niveau || 0) > niveau) || !s.monstres.length) return;
     if (!voulu && monstresSeulementEnDonjon(s).some(x => x.donjons.every(y => donjonTrop(y.id)))) return;
     const coches = etatMonstres().coches[s.id] || {}, restants = s.monstres.filter(m => !coches[m.id]);
     const tous = monstresParZone(s.monstres, derniere), range = tous.filter(x => !coches[x.m.id]), compte = {};
@@ -227,7 +227,7 @@ function guideAuPassage(g, etapeSeule) {
   zones.delete(""); zones.delete(undefined);
   const ici = m => o.genre === "donjon" ? (m.donjons || []).some(z => z.id === o.d.id) : m.zones.some(z => zones.has(z));
   ((referentielQuetes && referentielQuetes.monstres) || []).forEach(c => c.succes.forEach(s => {
-    if ((o.genre === "monstre" && s.id === o.s.id) || successMonstresFait(s) || (s.niveau || 0) > niveau) return;
+    if ((o.genre === "monstre" && s.id === o.s.id) || successMonstresFait(s) || monstresSontSucces(s) || (s.niveau || 0) > niveau) return;
     const faits = coches[s.id] || {}, reste = s.monstres.filter(m => !faits[m.id]);
     reste.forEach(m => {
       if (!ici(m)) return;

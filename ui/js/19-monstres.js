@@ -29,6 +29,42 @@ function alerteDonjon(s) {
   return a;
 }
 function successMonstresFait(s) { return !!etatMonstres().faits[s.id]; }
+/* « Sans froid ni loi » : ses « monstres » sont en fait d'autres succès de monstres (mêmes numéros) */
+const monstresSontSucces = s => s.monstres.length > 0 && s.monstres.every(m => /\/achievements\//.test(m.img || ""));
+let monstresLies = null;                                     // { src, parId, globaux }
+function indexMonstresLies() {
+  const src = referentielQuetes && referentielQuetes.monstres;
+  if (monstresLies && monstresLies.src === src) return monstresLies;
+  const parId = new Map();
+  (src || []).forEach(c => c.succes.forEach(s => parId.set(s.id, s)));
+  return monstresLies = { src, parId, globaux: [...parId.values()].filter(monstresSontSucces) };
+}
+function poserSuccesMonstre(s, m) {
+  const e = m || etatMonstres(), c = e.coches[s.id] || (e.coches[s.id] = {});
+  e.faits[s.id] = true;
+  s.monstres.forEach(x => { c[x.id] = true; });
+}
+/* Accorde les succès globaux de monstres et ceux qu'ils demandent, d'où que vienne la case cochée ou décochée (avant = état précédent) */
+function lierMonstres(avant, apres) {
+  const x = indexMonstresLies(), a = avant.monstresSucces || { faits: {}, coches: {} }, e = apres.monstresSucces;
+  x.globaux.forEach(g => {
+    const ac = a.coches[g.id] || {}, c = e.coches[g.id] || {};
+    let retire = false;
+    g.monstres.forEach(m => {
+      const s = x.parId.get(m.id);
+      if (!s) return;
+      if (c[m.id] && !e.faits[m.id]) {
+        if (!ac[m.id]) poserSuccesMonstre(s, e);             // coché dans le global : le succès demandé est validé
+        else if (a.faits[m.id]) { delete c[m.id]; retire = true; }
+      } else if (!c[m.id] && e.faits[m.id]) {
+        if (ac[m.id] && a.faits[m.id]) { delete e.faits[m.id]; delete e.coches[m.id]; retire = true; }
+        else c[m.id] = true;
+      }
+    });
+    if (Object.keys(c).length) e.coches[g.id] = c;
+    if (g.monstres.every(m => c[m.id])) e.faits[g.id] = true; else if (retire) delete e.faits[g.id];
+  });
+}
 function cochesSucces(s) { const c = etatMonstres().coches; return c[s.id] || (c[s.id] = {}); }
 function rafraichirMonstres() { afficherEncyVisible(); afficherConseiller(); majAccueilMonstres(); }
 function basculerMonstreSucces(s, mid) {
