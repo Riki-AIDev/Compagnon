@@ -144,6 +144,8 @@ function ligneQuete(q, liste, succes) {
     sol.addEventListener("click", () => ouvrirSolution(q, succes, liste));
     rangee.appendChild(sol);
   }
+  const outil = boutonOutilQuete(q.id);
+  if (outil) rangee.appendChild(outil);
   li.appendChild(rangee);
   return li;
 }

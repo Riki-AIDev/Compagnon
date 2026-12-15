@@ -234,7 +234,7 @@ impl Appli {
                 Ok(false) => {}
                 Err(e) => self.journaliser(&format!("Impossible d'ouvrir la fenêtre de chasse : {e}")),
             }
-        } else if let Some((annexe, json)) = [&fenetres::SOLUTION, &fenetres::DOPEULS, &fenetres::MOISSON]
+        } else if let Some((annexe, json)) = [&fenetres::SOLUTION, &fenetres::DOPEULS, &fenetres::MOISSON, &fenetres::AME]
             .iter()
             .find_map(|a| msg.strip_prefix(&format!("{}-ouvrir:", a.label)).map(|j| (*a, j)))
         {

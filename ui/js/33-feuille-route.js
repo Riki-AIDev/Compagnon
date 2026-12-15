@@ -8,7 +8,7 @@ const ROUTE_ETAPES = { 5285: 835 };                         // condition portant
 const ROUTE_TYPE_DOFUS = 23;
 /* quêtes demandées mais absentes des succès de quêtes */
 const ROUTE_HORS = [
-  { id: 439, nom: "L'éternelle moisson", niveau: 40, critere: "PL>39", lieu: "Otomaï", dofus: 7754, longue: true, note: "Très longue (capturer tous les monstres demandés) : à commencer tôt", outil: "moisson" },
+  { id: 439, nom: "L'éternelle moisson", niveau: 40, critere: "PL>39", lieu: "Otomaï", dofus: 7754, longue: true, note: "Très longue (capturer tous les monstres demandés) : à commencer tôt" },
   { id: 1665, nom: "L'ombre et la proie", niveau: 140, critere: "(Qa=1656&Qo>9997)|Qf=1656", lieu: "Île de Moon" }];
 const ROUTE_KALIPTUS = { dofus: 8072, succes: 69 };          // offert en sortant vainqueur du Repaire de Skeunk (guide Millenium, rien dans DofusDB)
 const ROUTE_TRANCHES = [[1, 30], [31, 60], [61, 100], [101, 150], [151, 189], [190, 200]];
@@ -408,7 +408,8 @@ function routeBloc(b, ici, faits, niveau, r, choisi) {
     et.append(coche([n], n.q.nom, n.q.nom), t);
     rang.appendChild(et);
     if (n.q.etapes && n.q.etapes.length) rang.appendChild(routeBouton("bouton-solution", "Solution", () => ouvrirSolution(n.q, s, tous)));
-    if (n.q.hors && n.q.hors.outil) rang.appendChild(routeBouton("bouton-solution", "Ouvrir le suivi", () => ouvrirOutil(n.q.hors.outil)));
+    const outil = boutonOutilQuete(n.q.id);
+    if (outil) rang.appendChild(outil);
     corps.appendChild(rang);
   });
   const pied = el("div", "rt-pied");

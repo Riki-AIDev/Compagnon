@@ -27,9 +27,10 @@ pub const CHASSE: Annexe = Annexe { label: "chasse", page: "chasse.html", titre:
 pub const SOLUTION: Annexe = Annexe { label: "solution", page: "solution.html", titre: "Compagnon - Solution de quête", largeur: 560.0, hauteur: 840.0, minimum: (420.0, 480.0), marge_droite: 60.0, haut: 50.0 };
 pub const DOPEULS: Annexe = Annexe { label: "dopeuls", page: "outil.html?outil=dopeuls", titre: "Compagnon - Chasse aux Dopeuls", largeur: 470.0, hauteur: 235.0, minimum: (420.0, 200.0), marge_droite: 40.0, haut: 50.0 };
 pub const MOISSON: Annexe = Annexe { label: "moisson", page: "outil.html?outil=moisson", titre: "Compagnon - Éternelle moisson", largeur: 520.0, hauteur: 820.0, minimum: (400.0, 460.0), marge_droite: 110.0, haut: 80.0 };
+pub const AME: Annexe = Annexe { label: "ame", page: "ame.html", titre: "Compagnon - Une âme en peine", largeur: 480.0, hauteur: 800.0, minimum: (400.0, 480.0), marge_droite: 40.0, haut: 50.0 };
 
 pub fn est_annexe(label: &str) -> bool {
-    matches!(label, "chasse" | "solution" | "dopeuls" | "moisson" | "guide")
+    matches!(label, "chasse" | "solution" | "dopeuls" | "moisson" | "ame" | "guide")
 }
 
 /// Zone de travail de l'écran principal (sans la barre des tâches), en points logiques : (gauche, haut, largeur, hauteur).

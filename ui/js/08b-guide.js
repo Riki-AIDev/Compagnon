@@ -568,6 +568,8 @@ function afficherConseiller() {
     boutonEncy("⧉ Garder sur le jeu", ouvrirGuide, "bouton-petit", "Affiche l'étape en cours dans une petite fenêtre par-dessus le jeu"));
   if (o.genre === "donjon" && o.d.trousseau !== false) actions.append(boutonEncy("Fait cette semaine", () => { progEcriture(o.d.id).semaine = true; delete guideEtat().force[guidePerso()]; sauver(); afficherBibliotheque(); }, "bouton-petit", "Le donjon reviendra après la remise à zéro hebdomadaire"));
   if (e.quete) actions.append(boutonEncy("Solution détaillée", () => ouvrirSolution(e.quete, o.s, [e.quete]), "bouton-petit", "Ouvre la solution complète de la quête, avec les cartes"));
+  const outil = e.quete && boutonOutilQuete(e.quete.id, "bouton-petit");
+  if (outil) actions.append(outil);
   actions.append(boutonEncy("Voir la fiche", () => ouvrirFicheObjectif(o), "as-lien", "Ouvrir dans l'Encyclopédie"));
   // le reste, replié
   const noms = [...new Set(g.etapes.map(x => x.groupe))], contenu = [...(g.niveauFini ? [blocNiveau()] : []), tete, ...infos, cases ? grille : etape, actions, ...(passage.length ? [blocPassage] : [])];

@@ -46,6 +46,20 @@ function ouvrirOutil(onglet) {
   // les noms ne sont téléchargés qu'une fois la fenêtre affichée (message « pret » de la fenêtre) :
   // un téléchargement lancé tout de suite bloquerait la création de la fenêtre
 }
+/* Outil propre à une quête : bouton proposé à côté de « Solution » et dans l'Assistant */
+const OUTILS_QUETES = { 439: ["moisson", "Ouvrir le suivi"], 1528: ["ame", "Aide au combat"] };
+function ouvrirAme() {              // combat tactique « Une âme en peine » : la fenêtre calcule et retient tout elle-même
+  if (!pont) { etatLiaison("Cette fenêtre ne s'ouvre que depuis Compagnon lancé normalement"); return; }
+  envoyer("ame-ouvrir:" + JSON.stringify({ type: "ame-etat", theme: document.body.dataset.theme || "ardoise" }));
+}
+function boutonOutilQuete(id, classe) {
+  const o = OUTILS_QUETES[id];
+  if (!o) return null;
+  const b = el("button", classe || "bouton-solution", o[1]);
+  b.type = "button";
+  b.addEventListener("click", () => o[0] === "ame" ? ouvrirAme() : ouvrirOutil(o[0]));
+  return b;
+}
 function syncOutil() {
   if (!pont) return;
   const charge = JSON.stringify(outilsCharge(null));
