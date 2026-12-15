@@ -305,7 +305,6 @@ function afficherRecolte(zone, res) {
 
 function afficherMontee(zone, res, ajouter) {
   zone.textContent = "";
-  const bib = bibliothequeRecettes;
   const estimes = res.segments.filter(s => !(s.r.cx > 0)).length;
   const stats = el("div", "montee-stats");
   stats.append(tuileStat(fmtN(res.xpTotal), "XP à gagner"), tuileStat(fmtN(res.crafts), "crafts"), tuileStat(fmtN(res.bruts), "ressources brutes"));

@@ -61,7 +61,19 @@ function classesDuGroupe() {
   return ids;
 }
 // une quête réservée à une classe n'est affichée que si c'est la classe du personnage de référence (si elle n'est pas renseignée, tout reste affiché)
+/* Quêtes qui s'excluent selon l'alignement (La destinée / La fatalité / La rivalité) : une seule est demandée, celle déjà faite ou celle du camp du personnage */
+function queteDeMonCamp(q) {
+  const c = String(q.critere || "");
+  if (!/Qf!/.test(c) || !/Ps[=!]/.test(c)) return true;
+  const f = quetesFaites(), ref = persoReference();
+  if (f[q.id]) return true;
+  if ([...c.matchAll(/Qf!(\d+)/g)].some(m => f[m[1]])) return false;
+  if (!ref) return true;
+  const camp = { bontarien: 1, brakmarien: 2 }[ref.alignement] || 0, voulu = c.match(/Ps=(\d)/);
+  return voulu ? Number(voulu[1]) === camp : !camp;
+}
 function quetePertinente(q, groupe) {
+  if (!queteDeMonCamp(q)) return false;
   const g = groupe || classesDuGroupe();
   return !q.classes || !q.classes.length || !g.size || q.classes.some(c => g.has(c));
 }
@@ -73,7 +85,7 @@ function progressionSuccesQuetes(s) {
   const nb = qs.filter(q => f[q.id]).length;
   return { nb, total: qs.length, termine: nb === qs.length, restantes: qs.filter(q => !f[q.id]) };
 }
-/* Fenêtre détachée « Solution » (gérée par AutoHotkey, comme la chasse au trésor) : on lui envoie le succès, ses quêtes et leur état */
+/* Fenêtre détachée « Solution » (gérée par Rust, comme la chasse au trésor) : on lui envoie le succès, ses quêtes et leur état */
 let listeSolution = [], solutionOuverte = false, derniereSynchro = "";
 function ouvrirSolution(q, succes, liste) {
   if (!pont) { etatLiaison("Cette fenêtre ne s'ouvre que depuis Compagnon lancé normalement"); return; }
@@ -89,7 +101,7 @@ function ouvrirSolution(q, succes, liste) {
     faits: Object.fromEntries(listeSolution.filter(x => faits[x.id]).map(x => [x.id, true]))
   };
   derniereSynchro = JSON.stringify(charge.faits);
-  envoyer("solution-ouvrir:" + JSON.stringify(charge));
+  envoyer("solution-ouvrir:" + JSON.stringify(charge, (k, v) => v && typeof v === "object" && typeof v.img === "string" && v.img ? { ...v, src: sourcesImage(v.img) } : v));
 }
 function synchroSolution() {
   if (!solutionOuverte || !pont) return;
@@ -107,7 +119,7 @@ function basculerQuete(id, fait, liste) {
     const i = (liste || []).findIndex(x => x.id === id);
     if (i > 0) liste.slice(0, i).forEach(x => { f[x.id] = true; });
   } else delete f[id];
-  sauverMaintenant(); afficherQuetes(); afficherAvis(); afficherConseiller();
+  sauverMaintenant(); afficherQuetes(); afficherAvis(); afficherEncyVisible(); afficherConseiller();
   synchroSolution();
 }
 function ligneQuete(q, liste, succes) {
@@ -182,84 +194,6 @@ function vignetteObjet(o) {
   if (o.qte && o.qte > 1) v.appendChild(el("span", "qte", String(o.qte)));
   return v;
 }
-function solutionQuete(q) {
-  const d = document.createElement("details");
-  d.className = "solution";
-  d.appendChild(el("summary", "", "Solution (" + q.etapes.length + " étape" + (q.etapes.length > 1 ? "s" : "") + ")"));
-  const corps = el("div", "solution-corps");
-  const detaille = etat.vueDetaillee !== false;
-  const interrupteur = el("label", "vue-detaillee");
-  const coche = document.createElement("input");
-  coche.type = "checkbox"; coche.checked = etat.vueDetaillee !== false;
-  coche.addEventListener("change", () => {
-    etat.vueDetaillee = coche.checked; sauver();
-    corps.querySelectorAll(".carte-objectif").forEach(c => c.hidden = !coche.checked);
-    corps.querySelectorAll(".oeil").forEach(b => b.classList.toggle("actif", coche.checked));
-  });
-  interrupteur.append(coche, " Vue détaillée (images des cartes)");
-  corps.appendChild(interrupteur);
-
-  let depart = null;
-  for (const e of q.etapes) { depart = (e.objectifs || []).find(o => o.x !== null && o.x !== undefined); if (depart) break; }
-  if (depart) {
-    const ligneDepart = el("div", "point-depart");
-    ligneDepart.append(el("strong", "", "Point de départ : "), depart.carte ? depart.carte + " " : "", boutonCoord(depart.x, depart.y));
-    corps.appendChild(ligneDepart);
-  }
-  if (q.besoin && q.besoin.length) {
-    const bloc = el("div", "solution-besoin");
-    bloc.appendChild(el("h4", "", "Vous aurez besoin de"));
-    const ligne = el("div", "vignettes");
-    q.besoin.forEach(o => ligne.appendChild(vignetteObjet(o)));
-    bloc.appendChild(ligne);
-    corps.appendChild(bloc);
-  }
-  q.etapes.forEach((e, i) => {
-    const etape = el("div", "solution-etape");
-    const titre = el("div", "etape-titre");
-    titre.appendChild(el("strong", "", "Étape " + (i + 1) + (e.nom ? " - " + e.nom : "")));
-    const r = e.recompenses;
-    if (r && r.objets && r.objets.length) {
-      const rec = el("span", "vignettes recompenses");
-      r.objets.forEach(o => rec.appendChild(vignetteObjet(o)));
-      titre.appendChild(rec);
-    }
-    etape.appendChild(titre);
-    if (e.description) etape.appendChild(el("p", "note", e.description));
-    const ul = document.createElement("ul");
-    e.objectifs.forEach(o => {
-      const li = document.createElement("li");
-      const ligne = el("div", "objectif-ligne");
-      texteGras(ligne, o.texte);
-      const aPosition = o.x !== null && o.x !== undefined;
-      if (aPosition) ligne.append(" ", boutonCoord(o.x, o.y));
-      let carte = null;
-      if (o.carteId) {
-        const oeil = el("button", "oeil" + (detaille ? " actif" : ""), "👁");
-        oeil.type = "button"; oeil.title = o.carte ? "Afficher / masquer la carte : " + o.carte : "Afficher / masquer la carte";
-        oeil.addEventListener("click", () => { carte.hidden = !carte.hidden; oeil.classList.toggle("actif", !carte.hidden); });
-        ligne.append(" ", oeil);
-        carte = el("div", "carte-objectif");
-        carte.hidden = !detaille;
-        const img = document.createElement("img");
-        img.alt = o.carte || "Carte"; img.loading = "lazy";
-        img.addEventListener("error", () => { carte.replaceChildren(el("p", "note", "Image de la carte indisponible.")); });
-        img.src = urlCarte(o.carteId);
-        carte.appendChild(img);
-        if (aPosition) { const pastille = boutonCoord(o.x, o.y); pastille.classList.add("sur-image"); carte.appendChild(pastille); }
-        if (o.carte) carte.appendChild(el("span", "nom-carte", o.carte));
-      }
-      li.appendChild(ligne);
-      if (carte) li.appendChild(carte);
-      ul.appendChild(li);
-    });
-    etape.appendChild(ul);
-    corps.appendChild(etape);
-  });
-  d.appendChild(corps);
-  return d;
-}
-
 function bilanQuetes() {
   const regions = (referentielQuetes && referentielQuetes.regions) || [];
   const f = quetesFaites();
@@ -268,122 +202,7 @@ function bilanQuetes() {
   return { nbSucces: succes.length, succesFinis: succes.filter(s => progressionSuccesQuetes(s).termine).length, nbQuetes: ids.size, quetesFaites: [...ids].filter(id => f[id]).length };
 }
 function afficherQuetes() {
-  const liste = document.getElementById("liste-succes-quetes");
-  if (!liste) return;
-  const fiche = document.getElementById("fiche-succes-quetes");
   majAccueilQuetes();
   majAccueilMonstres();
-  const b = bilanQuetes();
-  const maj = (idBarre, idValeur, fait, total, mot) => {
-    document.getElementById(idBarre).style.width = total ? (100 * fait / total) + "%" : "0%";
-    document.getElementById(idValeur).textContent = referentielQuetes ? fait + " " + mot + " sur " + total : "Importe les quêtes dans les Paramètres";
-  };
-  maj("q-barre-succes", "q-valeur-succes", b.succesFinis, b.nbSucces, "terminés");
-  maj("q-barre-quetes", "q-valeur-quetes", b.quetesFaites, b.nbQuetes, "faites");
-  liste.replaceChildren();
-  if (!referentielQuetes) {
-    liste.appendChild(el("li", "vide", "Les quêtes n'ont pas encore été importées. Lance l'import depuis les Paramètres ."));
-    fiche.replaceChildren(el("p", "vide", "Sélectionne un succès pour voir ses quêtes."));
-    return;
-  }
-  const selRegion = document.getElementById("filtre-region");
-  if (selRegion.options.length !== referentielQuetes.regions.length + 1) {
-    const courant = selRegion.value;
-    selRegion.replaceChildren(new Option("Toutes les régions", ""), ...referentielQuetes.regions.map(r => new Option(r.nom, String(r.id))));
-    selRegion.value = courant;
-  }
-  const terme = norm(document.getElementById("recherche-quete").value);
-  const bq = document.querySelector("#filtre-quete button.actif");
-  const filtre = bq ? bq.dataset.filtre : "tous";
-  const region = selRegion.value;
-  if (!etat.regionsOuvertes || typeof etat.regionsOuvertes !== "object") etat.regionsOuvertes = {};
-  // même condition que le conseiller : un succès dont une quête restante dépasse le niveau du personnage sélectionné est masqué
-  const mini = etat.groupe.length ? niveauReference() : Infinity;
-  let masques = 0;
-  const accessible = s => { const p = progressionSuccesQuetes(s); return p.termine || !p.restantes.some(q => (q.niveau || 0) > mini); };
-  referentielQuetes.regions.forEach(r => {
-    if (region && String(r.id) !== region) return;
-    const lignes = [];
-    r.succes.forEach(s => {
-      if (!accessible(s)) { masques++; return; }
-      const p = progressionSuccesQuetes(s);
-      if (terme && !norm(s.nom).includes(terme) && !norm(r.nom).includes(terme) && !quetesDuSucces(s).some(q => norm(q.nom).includes(terme))) return;
-      if (filtre === "afaire" && (p.termine || p.nb)) return;
-      if (filtre === "encours" && (p.termine || !p.nb)) return;
-      if (filtre === "termines" && !p.termine) return;
-      const li = document.createElement("li");
-      const bouton = document.createElement("button");
-      bouton.className = "ligne-donjon" + (s.id === succesQuetesSelectionne ? " actif" : "");
-      const nom = el("span", "nom-region");
-      nom.append(s.nom);
-      const badge = el("span", "badge " + (p.termine ? "termine" : p.nb ? "semaine" : ""), p.termine ? "Terminé" : p.nb ? "En cours" : "À faire");
-      bouton.append(iconeSucces(s, "petite"), nom, badge);
-      bouton.addEventListener("click", () => { succesQuetesSelectionne = s.id; etat.regionsOuvertes[r.id] = true; sauver(); afficherQuetes(); });
-      li.appendChild(bouton);
-      lignes.push(li);
-    });
-    if (!lignes.length) return;
-    // en-tête de zone repliable (ouverte d'office pendant une recherche ou pour une zone choisie)
-    const ouvert = !!terme || !!region || !!etat.regionsOuvertes[r.id];
-    const visibles = r.succes.filter(accessible);
-    const fait = visibles.filter(x => progressionSuccesQuetes(x).termine).length;
-    const tete = document.createElement("li");
-    tete.className = "tete-zone";
-    const bt = document.createElement("button");
-    bt.type = "button";
-    bt.className = "groupe-zone" + (ouvert ? " ouvert" : "");
-    bt.setAttribute("aria-expanded", String(ouvert));
-    bt.append(el("span", "fleche", ouvert ? "▾" : "▸"), el("span", "zone-nom", r.nom), el("span", "zone-compte", fait + " / " + visibles.length));
-    bt.addEventListener("click", () => {
-      if (terme || region) return;
-      etat.regionsOuvertes[r.id] = !etat.regionsOuvertes[r.id];
-      sauver(); afficherQuetes();
-    });
-    tete.appendChild(bt);
-    liste.appendChild(tete);
-    if (ouvert) lignes.forEach(li => liste.appendChild(li));
-  });
-  if (!liste.children.length) liste.appendChild(el("li", "vide", "Aucun succès ne correspond."));
-  if (masques && isFinite(mini)) liste.appendChild(el("li", "note", masques + " succès masqués : ils contiennent des quêtes au-dessus du niveau " + mini + " (niveau du personnage sélectionné)."));
-  if (succesQuetesSelectionne == null) {                 // rien de choisi : on ouvre le succès conseillé par l'Assistant
-    const cands = candidatsQuetes(), actif = etat.conseiller.actif.Quetes;
-    const c = cands.find(x => x.s.id === actif) || cands[0];
-    if (c) { succesQuetesSelectionne = c.s.id; afficherQuetes(); return; }
-  }
-  let trouve = null, regionTrouvee = null;
-  referentielQuetes.regions.forEach(r => r.succes.forEach(s => { if (s.id === succesQuetesSelectionne) { trouve = s; regionTrouvee = r; } }));
-  if (!trouve) { fiche.replaceChildren(el("p", "vide", "Sélectionne un succès pour voir ses quêtes.")); return; }
-  const p = progressionSuccesQuetes(trouve);
-  const entete = el("div", "reco-entete");
-  const titre = el("div", "reco-titre");
-  titre.appendChild(el("h3", "", trouve.nom));
-  titre.appendChild(el("small", "", regionTrouvee.nom + " · " + p.nb + " quête(s) faite(s) sur " + p.total));
-  entete.append(iconeSucces(trouve, "grande"), titre);
-  const tout = el("button", "bouton reco-fait", p.termine ? "Tout décocher" : "Tout cocher");
-  tout.addEventListener("click", () => {
-    const f = quetesFaites();
-    quetesDuSucces(trouve).forEach(q => { if (p.termine) delete f[q.id]; else f[q.id] = true; });
-    sauverMaintenant(); afficherQuetes(); afficherConseiller();
-    synchroSolution();
-  });
-  entete.appendChild(tout);
-  const jauge = el("div", "jauge"); const barre = document.createElement("span");
-  barre.style.width = (100 * p.nb / p.total) + "%"; jauge.appendChild(barre);
-  const ul = el("ul", "liste-succes");
-  const listeQuetes = quetesDuSucces(trouve);
-  listeQuetes.forEach(q => ul.appendChild(ligneQuete(q, listeQuetes, trouve)));
-  const blocs = [entete, jauge];
-  if (trouve.description) blocs.push(el("p", "note", trouve.description));
-  const recompenses = blocRecompensesSucces(trouve);
-  if (recompenses) blocs.push(recompenses);
-  blocs.push(ul);
-  fiche.replaceChildren(...blocs);
+  if (typeof afficherRoute === "function") afficherRoute();
 }
-document.querySelectorAll("#filtre-quete button").forEach(b => b.addEventListener("click", () => {
-  document.querySelectorAll("#filtre-quete button").forEach(x => x.classList.toggle("actif", x === b));
-  afficherQuetes();
-}));
-["recherche-quete", "filtre-region"].forEach(id => {
-  const n = document.getElementById(id);
-  n.addEventListener(id === "recherche-quete" ? "input" : "change", afficherQuetes);
-});

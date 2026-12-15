@@ -99,11 +99,6 @@ function detailLigneDonnees(i) {
   const b = typeof bibliothequeRecettes !== "undefined" ? bibliothequeRecettes : null;
   return b && b.syncVersion ? Object.keys(b.recettes).length + " recettes" : "";
 }
-function carteVerification() {                    // (nom conservé : appelée par les mêmes endroits qu'avant)
-  const c = document.getElementById("donnees-contenu");
-  if (c) remplirVerification(c);
-  return el("span", "");
-}
 function rafraichirVerification() {
   const c = document.getElementById("donnees-contenu");
   if (c) remplirVerification(c);

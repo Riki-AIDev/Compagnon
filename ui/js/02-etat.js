@@ -11,7 +11,6 @@ function etatParDefaut() {
     resets: { quotidien: "", hebdo: "" },
     progression: {},            // progression de chaque personnage (donjons, quêtes, monstres, avis), par identifiant
     referenceId: "",
-    derniereSynchro: "",
     theme: "ardoise",
     conseiller: { categorie: "", actif: {} },
     presentationFaite: false,
@@ -23,9 +22,12 @@ let minuteurSauvegarde = null;
 function sauver() {
   clearTimeout(minuteurSauvegarde);
   minuteurSauvegarde = setTimeout(sauverMaintenant, 300);
+  if (typeof majAccueil === "function") majAccueil();          // l'accueil résume tout le reste
 }
+let etatCharge = false;                  // rien n'est enregistré tant que la progression n'a pas été lue : un démarrage raté n'écrase jamais le journal
 function sauverMaintenant() {
   clearTimeout(minuteurSauvegarde);
+  if (!etatCharge) return;
   if (typeof noterGroupe === "function") noterGroupe();
   propagerProgression();
   envoyer("sauver:" + JSON.stringify(etat));
@@ -41,7 +43,7 @@ const MAX_PERSOS = 8;
 const objetSimple = x => x && typeof x === "object" && !Array.isArray(x) ? x : {};
 function nettoyerProgression(p) {
   const o = objetSimple(p), m = objetSimple(o.monstresSucces);
-  return { donjons: objetSimple(o.donjons), quetes: objetSimple(o.quetes), monstresSucces: { faits: objetSimple(m.faits), coches: objetSimple(m.coches) }, fragmentsFaits: objetSimple(o.fragmentsFaits) };
+  return { donjons: objetSimple(o.donjons), quetes: objetSimple(o.quetes), monstresSucces: { faits: objetSimple(m.faits), coches: objetSimple(m.coches) }, fragmentsFaits: objetSimple(o.fragmentsFaits), succes: objetSimple(o.succes) };
 }
 function lireProgression(charge) {
   const res = {};
@@ -125,9 +127,11 @@ function demarrer(msg) {
     almanax: Object.assign(base.almanax, charge.almanax || {}),
     resets: Object.assign(base.resets, charge.resets || {}),
     referenceId: charge.referenceId || "",
-    derniereSynchro: charge.derniereSynchro || "",
     theme: typeof charge.theme === "string" ? charge.theme : "ardoise",
-    conseiller: Object.assign({ categorie: "", actif: {} }, charge.conseiller || {}),
+    conseiller: (() => {      // Assistant : objectif retenu, région et avancement des quêtes par personnage, objectifs passés dans la journée
+      const c = charge.conseiller && typeof charge.conseiller === "object" ? charge.conseiller : {};
+      return { envie: ["donjon", "monstre", "quete"].includes(c.envie) ? c.envie : "", objectifs: objetSimple(c.objectifs), zones: objetSimple(c.zones), pas: objetSimple(c.pas), niveaux: objetSimple(c.niveaux), force: objetSimple(c.force), exclus: objetSimple(c.exclus), passes: c.passes && c.passes.liste ? c.passes : null };
+    })(),
     outils: charge.outils && typeof charge.outils === "object" ? charge.outils : {},   // outils (Dopeuls, Éternelle moisson) : cases cochées, noms téléchargés
     rapportImport: charge.rapportImport && typeof charge.rapportImport === "object" ? charge.rapportImport : {},   // ce que chaque import a reçu ou raté (écran « Vérification des données »)
     metiers: charge.metiers && typeof charge.metiers === "object" ? charge.metiers : {},   // liste de courses de craft : cibles, stock saisi, recettes téléchargées
@@ -144,24 +148,22 @@ function demarrer(msg) {
     stuffActif: String(charge.stuffActif || "").slice(0, 40),
     monteeExclus: Array.isArray(charge.monteeExclus) ? charge.monteeExclus.filter(Number.isInteger).slice(0, 300) : [],   // ressources écartées du calcul de montée de métier
     imagesAbsentes: charge.imagesAbsentes && typeof charge.imagesAbsentes === "object" ? charge.imagesAbsentes : {},   // images constatées absentes du site (non redemandées avant la prochaine version)
-    imagesTypes: charge.imagesTypes && typeof charge.imagesTypes === "object" ? charge.imagesTypes : {},   // types d'objets cochés pour le téléchargement d'images
-    imagesFaites: charge.imagesFaites && typeof charge.imagesFaites === "object" ? charge.imagesFaites : {},   // catégories d'images téléchargées : version de Compagnon
     imagesRangees: String(charge.imagesRangees || ""),                                                       // anciennes images déjà déplacées dans assets\images
-    imagesVersion: String(charge.imagesVersion || ""),   // version de Compagnon pour laquelle les images de monstres ont été téléchargées
+    imagesMode: ["ligne", "fil", "tout"].includes(charge.imagesMode) ? charge.imagesMode : charge.imagesTout ? "tout" : "fil",   // d'où viennent les images (32-images-completes.js)
+    imagesTout: String(charge.imagesTout || "").slice(0, 20),   // mode « tout » : "encours" ou version pour laquelle tout est téléchargé
     presentationFaite: !!charge.presentationFaite,        // présentation de l'Assistant d'Otomaï déjà vue
     notifications: (() => { const n = charge.notifications && typeof charge.notifications === "object" ? charge.notifications : {};
       return { actif: n.actif !== false, recapHebdo: Object.assign({ actif: false, jour: 1, heure: "18:00" }, n.recapHebdo || {}), envoyes: n.envoyes && typeof n.envoyes === "object" ? n.envoyes : {} }; })(),
-    vueDetaillee: charge.vueDetaillee !== false,
-    regionsOuvertes: charge.regionsOuvertes && typeof charge.regionsOuvertes === "object" ? charge.regionsOuvertes : {},
+    route: charge.route && typeof charge.route === "object" ? { filtre: String(charge.route.filtre || "tout"), masquer: !!charge.route.masquer } : { filtre: "tout", masquer: false },   // feuille de route des quêtes
     donneesQuetes: charge.donneesQuetes && Array.isArray(charge.donneesQuetes.regions) ? charge.donneesQuetes : null
   };
-  if (!etat.conseiller.actif || typeof etat.conseiller.actif !== "object") etat.conseiller.actif = {};
   // l'ancien type « sur déclencheur » n'existe plus : ces objectifs deviennent hebdomadaires
   etat.objectifs.forEach(o => { if (o.type === "declencheur") { o.type = "hebdo"; o.fait = false; o.faitLe = ""; delete o.delaiHeures; delete o.rappelDispo; } });
   etat.groupe.forEach(p => { if (!p.id) p.id = uid(); });
   if (etat.groupe.length > MAX_PERSOS) etat.groupe = etat.groupe.slice(0, MAX_PERSOS);
   etat.progression = lireProgression(charge);
   noterInstantaneProgression();
+  etatCharge = true;
   referentiel = msg.donjons && Array.isArray(msg.donjons.donjons) ? msg.donjons : null;
   if (referentiel) {
     referentiel.donjons.forEach(d => d.succes.forEach(s => { if (ESTBONUS.test(s.nom || "")) s.duo = true; }));
@@ -171,6 +173,7 @@ function demarrer(msg) {
   }
   // liste des quêtes : fichier quetes.json, sinon copie gardée dans la sauvegarde principale
   referentielQuetes = msg.quetes && Array.isArray(msg.quetes.regions) ? msg.quetes : etat.donneesQuetes;
+  if (referentielQuetes === msg.quetes) etat.donneesQuetes = null;      // copie de secours inutile (3 Mo réécrits à chaque validation) quand quetes.json est lisible
   if (typeof chargerBibliothequeRecettes === "function") chargerBibliothequeRecettes(msg.recettes);   // recettes de l'Atelier (data\recettes.json)
   if (!etat.almanax.cache) etat.almanax.cache = {};
   if (!etat.almanax.icones) etat.almanax.icones = {};
@@ -187,14 +190,13 @@ function demarrer(msg) {
   demanderAlmanax();
   // l'appli s'ouvre tout de suite ; une mise à jour automatique des données se fait en arrière-plan (progression dans la notification)
   etapeSplash(100, "Prêt"); fermerSplash(); majEtatReseau();
-  if (!majAutoEnCours) { planifierPropositionImages(); planifierPropositionBestiaire(); planifierRangementImages(); setTimeout(verifierGroupe, 3200); lancerPresentationSiBesoin(); }
+  if (!majAutoEnCours) { planifierRangementImages(); setTimeout(verifierGroupe, 3200); lancerPresentationSiBesoin(); }
   else notifImages("Mise à jour des données du jeu pour la version " + VERSION + "…", 0);
 }
 
 /* Quêtes : affichage et état après chargement des données au démarrage */
 function majQuetesAuDemarrage() {
   afficherQuetes();
-  afficherRepetables();
   statutQuetes(referentielQuetes
     ? "Quêtes chargées : " + bilanQuetes().nbSucces + " succès, " + bilanQuetes().nbQuetes + " quêtes (import du " + new Date(referentielQuetes.date).toLocaleDateString("fr-FR") + ")."
     : "Aucune donnée de quêtes enregistrée pour le moment.", false);
@@ -239,7 +241,7 @@ function finMajAuto() {
   fermerSplash();
   if (!majAppliEnCours) notifImages("Données du jeu à jour", 100, 3000);
   lancerPresentationSiBesoin();
-  planifierPropositionImages(); planifierPropositionBestiaire(); planifierRangementImages(); setTimeout(verifierGroupe, 3200);
+  planifierRangementImages(); setTimeout(verifierGroupe, 3200);
 }
 function miseAJourAuto() {
   if (majAutoEnCours) { journaliser("Mise à jour automatique : appel ignoré (déjà en cours)"); return; }   // jamais deux lancements en parallèle

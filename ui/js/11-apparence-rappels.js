@@ -30,13 +30,13 @@ function appliquerTheme() {
 
 
 /* ═══ Notifications et rappels ═══
-   Un rappel s'affiche dans l'application et, via AutoHotkey, comme notification Windows (visible même quand la fenêtre est réduite). */
+   Un rappel s'affiche dans l'application et, via Rust, comme notification Windows (visible même quand la fenêtre est réduite). */
 const JOURS_SEMAINE = ["Dimanche", "Lundi", "Mardi", "Mercredi", "Jeudi", "Vendredi", "Samedi"];
 const JOURS_COURTS = ["Dim", "Lun", "Mar", "Mer", "Jeu", "Ven", "Sam"];
 function notifier(titre, texte, forcer) {
   if (!forcer && !etat.notifications.actif) return false;
   const t = String(titre).replace(/\|/g, "/").slice(0, 60), x = String(texte).replace(/\|/g, "/").slice(0, 240);
-  envoyer("notif:" + t + "|" + x);          // AutoHotkey affiche la notification dans sa propre petite fenêtre, hors de l'application
+  envoyer("notif:" + t + "|" + x);          // Rust affiche la notification dans sa propre petite fenêtre, hors de l'application
   return true;
 }
 const cleJour = d => d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");

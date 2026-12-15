@@ -1,6 +1,6 @@
 /* Fenêtre détachée « Outils » : chasse aux Dopeuls (trajet entre les temples) et guide de l'Éternelle moisson.
    Les données de quêtes viennent de donnees-outils.js ; l'état (cases cochées, noms) arrive de la fenêtre principale
-   via AutoHotkey, et chaque action lui est renvoyée. Rien n'est lu dans le jeu. */
+   via Rust, et chaque action lui est renvoyée. Rien n'est lu dans le jeu. */
 (function () {
   "use strict";
   const pont = window.pontCompagnon || (window.chrome && window.chrome.webview);
@@ -24,21 +24,12 @@
   const faitsM = () => S.moisson[S.perso] || (S.moisson[S.perso] = {});
   const faitsD = () => S.dop[S.perso] || (S.dop[S.perso] = {});
   const nomMonstre = id => (S.noms.m[id] && S.noms.m[id].nom) || ("Monstre n°" + id);
-  // images de monstres : uniquement la copie locale (dossier assets\monstres), téléchargée une fois par Compagnon
-  function empreinte(u) {
-    let h = 2166136261;
-    for (let i = 0; i < u.length; i++) { h ^= u.charCodeAt(i); h = Math.imul(h, 16777619) >>> 0; }
-    return h.toString(16).padStart(8, "0");
-  }
-  const srcLocale = m => (m && m.img) ? RACINE_ASSETS + "monstres/" + empreinte(m.img) + ".png?v=" + (S.imgv || 0) : "";
-
   function vignette(m) {
     const v = el("span", "ou-vignette");
     if (m && m.img) {
       const img = document.createElement("img");
       img.alt = ""; img.loading = "lazy";
-      img.addEventListener("error", () => { img.remove(); });
-      img.src = srcLocale(m);
+      chargerSources(img, m.src, () => { img.remove(); });
       v.appendChild(img);
     }
     return v;
@@ -92,8 +83,7 @@
       icone.title = (dop && dop.nom) || "Dopeul à affronter";
       if (dop && dop.img) {
         const img = document.createElement("img");
-        img.alt = ""; img.addEventListener("error", () => { img.remove(); });
-        img.src = srcLocale(dop);
+        img.alt = ""; chargerSources(img, dop.src, () => { img.remove(); });
         icone.appendChild(img);
       }
       carte.appendChild(icone);

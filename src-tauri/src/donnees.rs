@@ -17,6 +17,7 @@ pub struct Chemins {
     pub quetes: PathBuf,
     pub recettes: PathBuf,
     pub equipements: PathBuf,
+    pub encyclopedie: PathBuf,
     pub sauvegardes: PathBuf,
     pub journal_erreurs: PathBuf,
 }
@@ -30,6 +31,7 @@ impl Chemins {
             quetes: data.join("quetes.json"),
             recettes: data.join("recettes.json"),
             equipements: data.join("equipements.json"),
+            encyclopedie: data.join("encyclopedie.json"),
             sauvegardes: data.join("sauvegardes"),
             journal_erreurs: data.join("journal-erreurs.log"),
             data,

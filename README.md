@@ -42,7 +42,6 @@ Compagnon vérifie au démarrage si une nouvelle version est publiée et te prop
 ```
 src-tauri/    programme (Rust, Tauri) : fenêtres, fichiers, téléchargements, capture et lecture de texte
 ui/           interface (HTML, CSS, JavaScript)
-Journal.ahk   ancienne version (AutoHotkey), gardée pour référence
 ```
 
 Pour compiler soi-même : [Rust](https://rustup.rs), [Node.js](https://nodejs.org) et les outils C++ de Visual Studio, puis `npm install` et `npm run build`.
@@ -54,8 +53,6 @@ Une question, un bug, une idée ? Rejoins le [Discord de Compagnon](https://disc
 ## Crédits
 
 - [Tauri](https://tauri.app)
-- [WebView2.ahk, Promise.ahk, ComVar.ahk](https://github.com/thqby/ahk2_lib) par thqby (ancienne version)
-- [OCR.ahk](https://github.com/Descolada/OCR) par Descolada (ancienne version)
 - Données du jeu : [DofusDB](https://dofusdb.fr)
 - Univers, noms, illustrations des classes et visuels du jeu : © [Ankama](https://www.ankama.com). Les visuels visibles sur la capture d'écran appartiennent à Ankama.
 

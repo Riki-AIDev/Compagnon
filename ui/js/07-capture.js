@@ -160,7 +160,7 @@ function appliquerNiveauLu(perso, lu) {
   else { perso.niveau = lu; if (lu < 200) perso.omega = 0; }
 }
 
-/* Capture envoyée par la pastille : les niveaux lus sont comparés au groupe, puis une fenêtre de confirmation (AutoHotkey, hors de l'application)
+/* Capture envoyée par la pastille : les niveaux lus sont comparés au groupe, puis une fenêtre de confirmation (gérée par Rust, hors de l'application)
    demande si on les applique. Rien n'est modifié sans réponse « Appliquer ».
    Garde-fou : un niveau lu plus bas que l'actuel est ignoré (un niveau ne baisse pas : c'est une erreur de lecture). Les personnages inconnus ne sont pas ajoutés. */
 let captureEnAttente = null;

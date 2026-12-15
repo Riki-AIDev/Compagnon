@@ -1,4 +1,4 @@
-/* ── Import depuis la base communautaire (via AutoHotkey) ── */
+/* ── Import depuis la base communautaire (via Rust) ── */
 /* Blocage de l'interface pendant une mise à jour des données (import) */
 let minuteurBlocage = null;
 let fractionBlocage = 0;                     // avancement de l'import, 0 à 1 (ne recule jamais)
@@ -43,6 +43,7 @@ function statutImport(texte, occupe) {
   document.getElementById("btn-import").disabled = !!occupe;
 }
 function recevoirImport(msg) {
+  if (encyImport && encyImport.genre === msg.genre) return recevoirImportEncy(msg);
   if (equipImport && equipImport.genre === msg.genre) return recevoirImportEquip(msg);
   if (metiersImport && metiersImport.genre === msg.genre) return recevoirImportMetiers(msg);
   if (outilsImport && outilsImport.genre === msg.genre) return recevoirImportOutils(msg);
@@ -67,6 +68,7 @@ function recevoirImport(msg) {
   }
 }
 function finImport(genre) {
+  if (encyImport && encyImport.genre === genre) return encyEtapeFinie();
   if (equipImport && equipImport.genre === genre) return finImportEquip();
   if (metiersImport && metiersImport.genre === genre) return metiersSuivant();
   if (outilsImport && outilsImport.genre === genre) return outilsSuivant();
@@ -75,7 +77,6 @@ function finImport(genre) {
   if (genre === "donjons") {
     const parId = new Map(importDonjons.map(d => [d.id, d]));
     const tous = [...parId.values()];
-    const trousseau = tous.filter(d => d.availableOnKeyring);
     donjonsGardes = tous;                                      // tous les donjons, trousseau ou non
     exclusImport = [];
     const ids = new Set();
@@ -106,6 +107,7 @@ function finImport(genre) {
   }
 }
 function erreurImport(message) {
+  if (encyImport) { erreurImportEncy(message); return; }
   if (equipImport) { erreurImportEquip(message); return; }
   if (metiersImport) { metiersErreur(message); return; }
   if (outilsImport) { outilsImport = null; outilsStatutTexte = "Échec du téléchargement des noms : " + message; syncOutil(); return; }

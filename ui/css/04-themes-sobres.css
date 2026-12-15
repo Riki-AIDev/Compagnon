@@ -30,7 +30,6 @@ body[data-theme] .cadre { background: var(--bg); padding: 0; }
 body[data-theme] .bandeau { min-height: 84px; padding: 16px 36px; background: var(--head); border: 0; border-bottom: 1px solid var(--line); border-radius: 0; box-shadow: none; }
 body[data-theme] .bandeau::before { display: none; }
 body[data-theme] .bandeau h1 { font-family: var(--titre); font-size: 28px; font-weight: 300; letter-spacing: 6px; text-transform: uppercase; background: none; -webkit-background-clip: initial; background-clip: initial; color: var(--ink); -webkit-text-stroke: 0; filter: none; padding-left: 16px; border-left: 4px solid var(--accent); }
-body[data-theme] .bouftou { display: none; }
 
 body[data-theme] .onglets { background: var(--head); padding: 0 28px; gap: 6px; border: 0; border-bottom: 1px solid var(--line); box-shadow: none; }
 body[data-theme] .onglets button { flex-direction: row; min-height: 54px; padding: 0 10px; background: transparent; border: 0; border-bottom: 3px solid transparent; border-radius: 0; box-shadow: none; text-shadow: none;
@@ -103,7 +102,6 @@ body[data-theme] .ligne-donjon:hover { background: var(--hover); }
 body[data-theme] .ligne-donjon.actif { background: var(--active); box-shadow: inset 3px 0 0 var(--accent); }
 body[data-theme] .icone-donjon { background: var(--chip); border: 2px solid var(--line2); border-radius: 10px; box-shadow: none; }
 body[data-theme] .icone-donjon.grande { border-radius: 14px; }
-body[data-theme] .reco-objectif { background: var(--surf-bg); border: 1px solid var(--line2); border-left: 4px solid var(--accent); border-radius: 12px; box-shadow: none; }
 body[data-theme] .icone { background: var(--chip); border: 2px solid var(--line2); border-radius: 12px; box-shadow: none; }
 body[data-theme] .capture-resultat { background: var(--surf-bg); border: 1px solid var(--a2); border-radius: 12px; }
 body[data-theme] .capture-resultat th, body[data-theme] .capture-resultat td { border-bottom: 1px solid var(--line); }
@@ -115,7 +113,7 @@ body[data-theme] .perso-carte::before { height: 3px; background: linear-gradient
 body[data-theme] .perso-carte.est-reference { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent); }
 body[data-theme] .perso-ref { background: var(--accent); color: var(--on); border: 0; border-radius: 4px; }
 body[data-theme] .perso-carte input.nom-perso { font-family: var(--police); color: var(--ink); font-weight: 600; }
-body[data-theme] .perso-slot, body[data-theme] .omega, body[data-theme] .perso-ligne label { color: var(--muted); }
+body[data-theme] .omega { color: var(--muted); }
 body[data-theme] .medaillon { border: 2px solid var(--accent); box-shadow: 0 0 0 4px var(--surf), 0 3px 10px rgba(0, 0, 0, .3); }
 
 /* Divers */
@@ -129,7 +127,7 @@ body[data-theme] .theme-tuile.actif { outline: 0; border-color: var(--accent); b
 /* Thèmes : champs spécifiques et filet du bandeau */
 body[data-theme] { --parchemin-clair: var(--field); --encre: var(--ink); }
 body[data-theme] .bandeau::after { display: none; }
-body[data-theme] #recherche-donjon, body[data-theme] #filtre-donjon, body[data-theme] #recherche-quete, body[data-theme] #filtre-region, body[data-theme] #cat-monstres, body[data-theme] #filtre-quete, body[data-theme] #recherche-rep, body[data-theme] #filtre-rep, body[data-theme] #recherche-explo, body[data-theme] #filtre-explo, body[data-theme] #filtre-explo-region, body[data-theme] .reference select, body[data-theme] .perso-carte input[type=text], body[data-theme] .perso-carte input[type=number], body[data-theme] .perso-carte select {
+body[data-theme] #recherche-donjon, body[data-theme] #filtre-donjon, body[data-theme] .reference select, body[data-theme] .perso-carte input[type=text], body[data-theme] .perso-carte input[type=number], body[data-theme] .perso-carte select {
   background: var(--field); color: var(--ink); border: 1.5px solid var(--line); border-radius: 8px; box-shadow: none; }
 
 /* Thèmes : neutralise les rubans et ombres de la version féerique */

@@ -10,6 +10,14 @@ function el(balise, classe, texte) {
 const norm = s => String(s || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
 const THEMES_PAGE = ["ardoise", "emeraude", "turquoise", "pourpre", "ivoire", "ebene"];
 const appliquerThemePage = id => { document.body.dataset.theme = THEMES_PAGE.includes(id) ? id : "ardoise"; };
+/* Essaie chaque adresse dans l'ordre (copie locale, puis DofusDB) ; echec() si aucune ne répond */
+function chargerSources(img, sources, echec) {
+  const l = [].concat(sources || []).filter(Boolean);
+  let k = 0;
+  const suite = () => { if (k < l.length) img.src = l[k++]; else echec(); };
+  img.addEventListener("error", suite);
+  suite();
+}
 function copierSecours(texte) {
   const t = document.createElement("textarea");
   t.value = texte; t.style.position = "fixed"; t.style.opacity = "0";

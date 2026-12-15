@@ -1,3 +1,0 @@
-Place ici le fichier WebView2.ahk de la bibliothèque thqby/ahk2_lib
-(dossier "WebView2" du dépôt GitHub : WebView2.ahk et WebView2Loader.dll).
-Le runtime Microsoft Edge WebView2 est déjà présent sur Windows 10/11 à jour.

@@ -1,34 +1,30 @@
 /* ═══ Navigation entre les onglets ═══ */
-const SOUS_PAGES = ["donjons", "quetes", "repetables", "monstres", "avis"];
+const SOUS_PAGES = ["bestiaire", "donjons", "equipements", "panoplies", "objets", "succes", "quetes", "avis"];
 let derniereSousPage = "donjons";
-function voletQuetes(volet, section) {
-  const racine = document.getElementById(section || "quetes");
-  racine.querySelectorAll(".volet").forEach(v => v.classList.toggle("visible", v.id === "volet-" + volet || v.id === volet));
-  racine.querySelectorAll(".niveau2 button").forEach(b => b.classList.toggle("actif", b.dataset.volet === volet));
-}
-document.querySelectorAll("#quetes .niveau2 button").forEach(b => b.addEventListener("click", () => voletQuetes(b.dataset.volet, "quetes")));
 function aller(page) {
   if (page === "parametres") { ouvrirParametres(); return; }       // les paramètres s'ouvrent dans la fenêtre guidée
   let sous = null;
-  if (page === "repetables") { voletQuetes("repetables"); page = "quetes"; }
   if (SOUS_PAGES.includes(page)) { sous = page; page = "encyclopedie"; }
   else if (page === "encyclopedie") sous = derniereSousPage;
-  if (page === "conseiller" && !document.getElementById("conseiller").classList.contains("visible")) { nouvelleReplique(); majReplique(); }
+  const versAssistant = page === "conseiller" && !document.getElementById("conseiller").classList.contains("visible");
   document.querySelectorAll(".page").forEach(p => p.classList.toggle("visible", p.id === page));
   document.querySelectorAll(".onglets button").forEach(b => b.classList.toggle("actif", b.dataset.page === page));
   if (sous) {
     derniereSousPage = sous;
     if (sous === "quetes" && typeof afficherQuetes === "function") afficherQuetes();
     if (sous === "avis" && typeof afficherAvis === "function") afficherAvis();
-    if (sous === "monstres" && typeof afficherMonstres === "function") afficherMonstres();
     document.querySelectorAll(".sous-page").forEach(p => p.classList.toggle("visible", p.id === sous));
     document.querySelectorAll("#encyclopedie > .sous-onglets button").forEach(b => b.classList.toggle("actif", b.dataset.sous === sous));
+    if (typeof ouvrirEncyclopedie === "function") ouvrirEncyclopedie(sous);
+    if (sous === "quetes") afficherRoute();
   }
+  if (versAssistant) { nouvelleReplique(); ouvrirAssistant(); }
+  if (page === "accueil") majAccueil();
   if (page === "equipement" && typeof ouvrirEquipement === "function") ouvrirEquipement();
   document.querySelector(".parchemin").scrollTop = 0;
 }
 document.querySelectorAll("#encyclopedie > .sous-onglets button").forEach(b => b.addEventListener("click", () => aller(b.dataset.sous)));
-// chasse au trésor : s'ouvre dans sa propre fenêtre (gérée par AutoHotkey)
+// chasse au trésor : s'ouvre dans sa propre fenêtre (gérée par Rust)
 document.getElementById("btn-chasse").addEventListener("click", () => {
   if (!pont) { etatLiaison("Cette fenêtre ne s'ouvre que depuis Compagnon lancé normalement"); return; }
   envoyer("detacher-chasse:" + (document.body.dataset.theme || "ardoise"));

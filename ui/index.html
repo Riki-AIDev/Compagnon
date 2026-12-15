@@ -43,9 +43,6 @@
       </svg>
       <h1>Compagnon<span class="badge-beta" title="Version bêta : merci de signaler les bugs sur le Discord">Beta</span></h1>
     </div>
-    <div id="bouftou" class="bouftou" aria-hidden="true">
-      <img src="../assets/bouftou.png" alt="" onerror="this.replaceWith(bouftouParDefaut())">
-    </div>
     <div class="perso-actif" id="perso-actif" hidden>
       <label for="select-perso-actif">Tu joues avec</label>
       <select id="select-perso-actif" title="L'Assistant et l'Encyclopédie suivent la progression et le niveau de ce personnage"></select>
@@ -71,21 +68,28 @@
         <div id="grille-groupe-accueil" class="grille-groupe lecture"></div>
         <p class="note" id="acc-groupe-vide" hidden>Aucun personnage pour le moment. Ajoute-les dans Paramètres, section « Mon groupe ».</p>
       </article>
+      <div class="acc-blocs">
+        <article class="carte acc-carte-journee"><div class="entete"><h2>Ma journée</h2><button class="lien" data-aller="agenda" type="button">Objectifs</button></div><div id="acc-journee" class="acc-corps"></div></article>
+        <article class="carte"><div class="entete"><h2>Objectif en cours</h2><button class="lien" data-aller="conseiller" type="button">Assistant</button></div><div id="acc-objectif" class="acc-corps"></div></article>
+        <article class="carte"><div class="entete"><h2>Atelier</h2><button class="lien" data-aller="metiers" type="button">Atelier</button></div><div id="acc-atelier" class="acc-corps"></div></article>
+        <article class="carte" id="acc-presque-carte" hidden>
+          <div class="entete"><h2>Presque terminés</h2><span class="note entete-aide">Plus qu'une ou deux choses à faire</span></div>
+          <div id="acc-presque" class="acc-presque-liste"></div>
+        </article>
+      </div>
       <p class="note acc-pour" id="acc-pour" hidden></p>
       <div class="grille quatre accueil-suivi">
-        <article class="carte"><h2>Objectifs du jour</h2><div class="jauge"><span id="acc-obj-barre" style="width:0%"></span></div><p class="valeur" id="acc-obj-valeur"></p></article>
-        <article class="carte"><h2>Objectifs hebdo</h2><div class="jauge"><span id="acc-hebdo-barre" style="width:0%"></span></div><p class="valeur" id="acc-hebdo-valeur"></p></article>
         <article class="carte"><h2>Donjons</h2><div class="jauge"><span id="acc-donjons-barre" style="width:0%"></span></div><p class="valeur" id="acc-donjons-valeur">Importe la liste dans les Paramètres</p></article>
         <article class="carte"><h2>Quêtes</h2><div class="jauge"><span id="acc-quetes-barre" style="width:0%"></span></div><p class="valeur" id="acc-quetes-valeur">Importe les quêtes dans les Paramètres</p></article>
         <article class="carte"><h2>Monstres</h2><div class="jauge"><span id="acc-monstres-barre" style="width:0%"></span></div><p class="valeur" id="acc-monstres-valeur">Importe les quêtes dans les Paramètres</p></article>
+        <article class="carte" id="acc-succes-carte" hidden><h2>Tous les succès</h2><div class="jauge"><span id="acc-succes-barre" style="width:0%"></span></div><p class="valeur" id="acc-succes-valeur"></p></article>
       </div>
       <section class="outils" aria-labelledby="titre-outils">
         <h2 class="titre-section" id="titre-outils">Outils <span class="note titre-aide">⧉ = s'ouvre dans une fenêtre séparée, à garder à côté du jeu</span></h2>
-        <div class="grille quatre raccourcis">
+        <div class="grille trois raccourcis">
           <button id="btn-chasse" type="button" title="Ouvre la chasse au trésor dans une fenêtre séparée, au premier plan"><i data-ico="map-location-dot"></i> Chasse au trésor ⧉</button>
           <button id="btn-dopeuls" type="button" title="Ouvre la chasse aux Dopeuls (trajet entre les temples) dans une fenêtre séparée"><i data-ico="dragon"></i> Chasse aux Dopeuls ⧉</button>
           <button id="btn-moisson" type="button" title="Ouvre le guide de l'Éternelle moisson dans une fenêtre séparée"><i data-ico="arrows-rotate"></i> Éternelle moisson ⧉</button>
-          <button id="btn-montee" type="button" title="Calcule les crafts ou les récoltes nécessaires pour monter un métier"><i data-ico="flask"></i> Montée de métier</button>
         </div>
       </section>
     </section>
@@ -168,10 +172,8 @@
         <div id="donnees-contenu"></div>
         <div hidden>
           <button id="btn-import" class="bouton">Importer ou mettre à jour les donjons</button>
-          <button id="btn-icones" class="bouton">Télécharger les icônes des challenges</button>
           <p class="note" id="import-statut"></p>
           <button id="btn-import-quetes" class="bouton">Importer ou mettre à jour les quêtes</button>
-          <button id="btn-images-monstres" class="bouton">Télécharger ou mettre à jour les images</button>
           <p class="note" id="import-quetes-statut"></p>
         </div>
       </article>
@@ -223,30 +225,26 @@
 
     <!-- CONSEILLER -->
     <section id="conseiller" class="page">
-      <article class="carte large" aria-label="Quelle catégorie veux-tu travailler ?">
+      <article class="carte large assistant-carte">
         <div class="assistant-ligne">
           <div class="assistant-photo" title="L'Assistant d'Otomaï">
             <img alt="L'Assistant d'Otomaï">
           </div>
           <div class="assistant-bulle" id="assistant-bulle" role="status">
-            <div class="assistant-nom">Assistant d'Otomaï</div>
             <div class="assistant-texte" id="assistant-texte">…</div>
           </div>
         </div>
-        <div class="choix" id="choix-categorie">
-          <button data-cat="Donjons"><i data-ico="dungeon"></i> Donjons</button>
-          <button data-cat="Monstres"><i data-ico="dragon"></i> Monstres</button>
-          <button data-cat="Quêtes"><i data-ico="scroll"></i> Quêtes</button>
-          <button data-cat="Exploration"><i data-ico="compass"></i> Exploration</button>
-        </div>
+        <div id="reco"></div>
       </article>
-      <article class="carte large" id="reco"></article>
     </section>
 
     <!-- ATELIER : liste de courses de craft -->
     <section id="metiers" class="page">
       <article class="carte large">
-        <h2>Atelier</h2>
+        <div class="atelier-entete">
+          <h2>Atelier</h2>
+          <button id="btn-montee" class="bouton" type="button" title="Calcule les crafts ou les récoltes nécessaires pour monter un métier"><i data-ico="flask"></i> Montée de métier</button>
+        </div>
         <p class="note">Ajoute les objets à fabriquer : Compagnon calcule les ressources à rassembler. <span class="aide-survol" title="Les suggestions apparaissent au fil de la frappe et un clic ajoute l'objet à ta liste. Clique sur une ressource pour indiquer ce que tu as déjà. Tout se saisit à la main : rien n'est lu dans le jeu. Dans « À fabriquer » et « Étapes de fabrication », un clic droit (ou le bouton ⧉) copie le nom d'un objet, à coller dans la recherche du jeu.">Comment ça marche ?</span></p>
         <div class="mt-recherche">
           <input id="metiers-recherche" type="search" autocomplete="off" placeholder="Objet ou panoplie (ex. Parure de Ninma, Souvenirs de Ninma) ou identifiant DofusDB" aria-label="Objet à fabriquer">
@@ -261,8 +259,8 @@
       <article class="carte">
         <h2>À fabriquer</h2>
         <div class="barre-groupe">
-          <button id="metiers-exporter" class="bouton-petit" type="button" title="Enregistre ta liste (avec ses recettes) dans un fichier, pour la garder ou la partager">Exporter la liste…</button>
-          <button id="metiers-importer" class="bouton-petit" type="button" title="Charge une liste exportée depuis Compagnon">Importer une liste…</button>
+          <button id="metiers-exporter" class="bouton-petit" type="button" title="Copie ta liste sous forme d'une ligne de texte, à envoyer ou à garder">Exporter</button>
+          <button id="metiers-importer" class="bouton-petit" type="button" title="Colle le code d'une liste partagée">Importer</button>
         </div>
         <p class="pres-etat" id="metiers-statut-liste" hidden></p>
         <div class="effacer-confirm" id="metiers-import-confirm" hidden></div>
@@ -283,10 +281,21 @@
 
     <!-- ENCYCLOPÉDIE -->
     <section id="encyclopedie" class="page">
+      <div class="ency-partout" id="ency-partout" role="search">
+        <div class="barre-recherche">
+          <span class="loupe" aria-hidden="true">🔍</span>
+          <input type="search" id="ency-partout-champ" placeholder="Chercher partout : monstre, donjon, objet, panoplie, succès, quête…" aria-label="Chercher dans toute l'Encyclopédie" autocomplete="off">
+        </div>
+        <div class="ency-resultats" id="ency-resultats" hidden></div>
+      </div>
       <nav class="sous-onglets" aria-label="Encyclopédie">
+        <button data-sous="bestiaire"><i data-ico="dragon"></i> Monstres</button>
         <button data-sous="donjons" class="actif"><i data-ico="dungeon"></i> Donjons</button>
+        <button data-sous="equipements"><i data-ico="shield"></i> Équipement</button>
+        <button data-sous="panoplies"><i data-ico="layer-group"></i> Panoplies</button>
+        <button data-sous="objets"><i data-ico="gem"></i> Objets</button>
+        <button data-sous="succes"><i data-ico="trophy"></i> Succès</button>
         <button data-sous="quetes"><i data-ico="scroll"></i> Quêtes</button>
-        <button data-sous="monstres"><i data-ico="dragon"></i> Monstres</button>
         <button data-sous="avis"><i data-ico="magnifying-glass"></i> Avis de recherche</button>
       </nav>
       <hr class="separateur-chasse">
@@ -319,75 +328,17 @@
     
       <!-- QUETES -->
     <section id="quetes" class="sous-page">
-      <nav class="sous-onglets niveau2" aria-label="Quêtes">
-        <button data-volet="succes" class="actif"><i data-ico="trophy"></i> Succès</button>
-        <button data-volet="repetables"><i data-ico="arrows-rotate"></i> Quêtes répétables</button>
-      </nav>
-      <hr class="separateur-chasse">
-      <div id="volet-succes" class="volet visible">
-      <div class="grille deux">
-        <article class="carte"><h2>Succès de quêtes</h2><div class="jauge"><span id="q-barre-succes" style="width:0%"></span></div><p class="valeur" id="q-valeur-succes"></p></article>
-        <article class="carte"><h2>Quêtes</h2><div class="jauge"><span id="q-barre-quetes" style="width:0%"></span></div><p class="valeur" id="q-valeur-quetes"></p></article>
-      </div>
-      <div class="deux-colonnes">
-        <article class="carte">
-          <input id="recherche-quete" type="search" placeholder="Rechercher un succès ou une quête" aria-label="Rechercher une quête">
-          <select id="filtre-region" aria-label="Filtrer par région"><option value="">Toutes les régions</option></select>
-          <div class="choix choix-filtre choix-avancement" id="filtre-quete" role="group" aria-label="Filtrer par avancement">
-            <button type="button" data-filtre="tous" class="actif">Tous</button>
-            <button type="button" data-filtre="afaire">À faire</button>
-            <button type="button" data-filtre="encours">En cours</button>
-            <button type="button" data-filtre="termines">Terminés</button>
-          </div>
-          <ul class="liste-donjons" id="liste-succes-quetes"></ul>
-        </article>
-        <article class="carte" id="fiche-succes-quetes"></article>
-      </div>
-    </div>
-      <!-- QUÊTES RÉPÉTABLES -->
-      <section id="repetables" class="volet">
-        <div class="deux-colonnes">
-          <article class="carte">
-            <input id="recherche-rep" type="search" placeholder="Rechercher une quête répétable" aria-label="Rechercher une quête répétable">
-            <select id="filtre-rep" aria-label="Filtrer par fréquence">
-              <option value="tous">Toutes</option>
-              <option value="1">Quotidiennes</option>
-              <option value="2">Hebdomadaires</option>
-              <option value="autres">Autres répétables</option>
-            </select>
-            <label class="case"><input type="checkbox" id="rep-evenements"> Afficher les quêtes d'événement</label>
-            <ul class="liste-donjons" id="liste-rep"></ul>
-          </article>
-          <article class="carte" id="fiche-rep"></article>
-        </div>
-      </section>
-
-      </section>
+      <!-- FEUILLE DE ROUTE (33-feuille-route.js) -->
+      <div id="volet-route"></div>
+    </section>
 
   
-<section id="monstres" class="sous-page">
-        <article class="carte large"><h2>Succès de monstres</h2><div class="jauge"><span id="monstres-barre" style="width:0%"></span></div><p class="valeur" id="monstres-valeur"></p></article>
-        <div class="deux-colonnes">
-          <article class="carte">
-            <div class="barre-recherche">
-              <span class="loupe" aria-hidden="true">🔍</span>
-              <input id="recherche-monstres" type="search" placeholder="Rechercher un succès ou un monstre" aria-label="Rechercher un succès de monstres" autocomplete="off">
-              <button type="button" id="effacer-monstres" class="effacer" hidden aria-label="Effacer la recherche">✕</button>
-            </div>
-            <select id="cat-monstres" class="select-cat" aria-label="Filtrer par région"></select>
-            <div class="ligne-filtre">
-              <div class="choix choix-filtre" id="filtre-monstres" role="group" aria-label="Filtrer les succès">
-                <button type="button" data-filtre="tous" class="actif">Tous</button>
-                <button type="button" data-filtre="afaire">À faire</button>
-                <button type="button" data-filtre="fait">Terminés</button>
-              </div>
-              <span id="compte-monstres" class="compte"></span>
-            </div>
-            <ul class="liste-donjons" id="liste-monstres"></ul>
-          </article>
-          <article class="carte" id="fiche-monstres"></article>
-        </div>
-      </section>
+      <!-- pages construites par 29-encyclopedie.js -->
+      <section id="bestiaire" class="sous-page"></section>
+      <section id="equipements" class="sous-page"></section>
+      <section id="panoplies" class="sous-page"></section>
+      <section id="objets" class="sous-page"></section>
+      <section id="succes" class="sous-page"></section>
       <section id="avis" class="sous-page">
         <article class="carte large"><h2>Avis de recherche</h2><div class="jauge"><span id="avis-barre" style="width:0%"></span></div><p class="valeur" id="avis-valeur"></p></article>
         <div class="deux-colonnes">
@@ -448,6 +399,7 @@
 <script src="js/06-groupe.js"></script>
 <script src="js/07-capture.js"></script>
 <script src="js/08-assistant.js"></script>
+<script src="js/08b-guide.js"></script>
 <script src="js/09-donjons.js"></script>
 <script src="js/10-import-donjons.js"></script>
 <script src="js/11-apparence-rappels.js"></script>
@@ -459,7 +411,6 @@
 <script src="js/17-images-monstres.js"></script>
 <script src="js/18-avis-ui.js"></script>
 <script src="js/19-monstres.js"></script>
-<script src="js/20-repetables.js"></script>
 <script src="js/21-ouverture.js"></script>
 <script src="js/22-parametres-guides.js"></script>
 <script src="js/23-effacer.js"></script>
@@ -468,5 +419,10 @@
 <script src="js/26-metiers.js"></script>
 <script src="js/27-montee-metiers.js"></script>
 <script src="js/28-equipement.js"></script>
+<script src="js/29-encyclopedie.js"></script>
+<script src="js/30-encyclopedie-recherche.js"></script>
+<script src="js/31-accueil.js"></script>
+<script src="js/32-images-completes.js"></script>
+<script src="js/33-feuille-route.js"></script>
 </body>
 </html>

@@ -1,22 +1,11 @@
 /* Présentation de l'Assistant d'Otomaï (1.8.0) */
 .presentation { position: fixed; inset: 0; z-index: 9500; display: flex; align-items: center; justify-content: center; padding: 16px; background: rgba(8, 10, 14, .74); backdrop-filter: blur(3px); }
-.pres-carte { width: min(680px, 100%); max-height: calc(100vh - 32px); overflow: auto; padding: 22px 26px 20px; border-radius: 16px; background: var(--surf, #f6edd5); color: var(--ink, #33220f); border: 1px solid var(--line, #c9a227); box-shadow: 0 18px 50px rgba(0, 0, 0, .55); }
-.pres-carte .assistant-ligne { margin: 0 0 14px; }
-.pres-corps { display: flex; flex-direction: column; gap: 10px; }
 .pres-texte { margin: 0; line-height: 1.5; }
 .pres-liste { margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 7px; line-height: 1.45; }
 .pres-etat { margin: 0; padding: 8px 12px; border-radius: 8px; background: rgba(128, 128, 128, .14); font-size: 14px; }
 .pres-etat.ok { border-left: 3px solid #4cae3a; }
 .pres-etat.ko { border-left: 3px solid #d9822b; }
-.pres-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 4px; }
-.pres-pied { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 18px; padding-top: 14px; border-top: 1px dashed rgba(128, 128, 128, .4); }
 .pres-nav { display: flex; gap: 8px; }
-.pres-points { display: flex; gap: 7px; }
-.pres-point { width: 9px; height: 9px; border-radius: 50%; background: rgba(128, 128, 128, .4); }
-.pres-point.fait { background: var(--accent, #c9972b); opacity: .6; }
-.pres-point.actif { background: var(--accent, #c9972b); transform: scale(1.3); }
-.presentation-reprise { position: fixed; right: 18px; bottom: 44px; z-index: 9400; box-shadow: 0 6px 18px rgba(0, 0, 0, .45); }
-@media (max-width: 560px) { .pres-pied { flex-wrap: wrap; justify-content: center; } .pres-carte .assistant-photo { width: 72px; height: 72px; } }
 
 /* Effacer les données (1.8.1) */
 .bouton-danger, body[data-theme] .bouton.bouton-danger { background: transparent; color: var(--bad, #c0392b); border: 1.5px solid var(--bad, #c0392b); }
@@ -25,60 +14,6 @@ body[data-theme] .bouton.bouton-danger:hover { background: var(--bad, #c0392b); 
 .effacer-confirm p { margin: 0 0 10px; line-height: 1.45; }
 
 /* Présentation : fenêtre de taille fixe, explications dans la bulle (1.8.2) */
-.pres-carte { height: min(620px, calc(100vh - 32px)); display: flex; flex-direction: column; overflow: hidden; }
-.pres-carte .assistant-ligne { flex: 1 1 auto; min-height: 0; align-items: stretch; margin: 0 0 12px; }
-.pres-carte .assistant-photo { align-self: flex-start; }
-.pres-carte .assistant-bulle { align-self: stretch; justify-content: flex-start; gap: 8px; overflow-y: auto; padding: 16px 20px; }
-.pres-carte .assistant-bulle::before { top: 40px; }
-.pres-carte .assistant-texte { font-size: 16px; }
-.pres-carte .pres-texte { font-size: 14.5px; opacity: .92; }
-.pres-carte .pres-liste { font-size: 14.5px; gap: 6px; }
-.pres-carte .pres-etat { width: 100%; box-sizing: border-box; }
-.pres-zone-actions { flex: none; height: 98px; overflow: auto; display: flex; align-items: flex-start; }
-.pres-zone-actions .pres-actions { width: 100%; margin-top: 0; }
-.pres-themes { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
-.pres-themes .theme-tuile { min-width: 0; padding: 7px 10px; flex-direction: row; align-items: center; gap: 8px; }
-.pres-pied { flex: none; margin-top: 4px; }
-.presentation-reprise { animation: presBrille 1.8s ease-in-out infinite; }
-@keyframes presBrille {
-  0%, 100% { filter: brightness(1) drop-shadow(0 0 4px rgba(255, 215, 110, .5)); }
-  50% { filter: brightness(1.2) drop-shadow(0 0 16px rgba(255, 215, 110, 1)) drop-shadow(0 0 30px rgba(255, 190, 60, .8)); }
-}
-@media (prefers-reduced-motion: reduce) { .presentation-reprise { animation: none; filter: drop-shadow(0 0 14px rgba(255, 215, 110, .9)); } }
-
-/* Éditeur du groupe dans la présentation (1.8.3) */
-.pres-zone-actions.grande { height: 310px; }
-.pres-groupe { height: 100%; overflow-y: auto; display: flex; flex-direction: column; gap: 6px; padding-right: 4px; box-sizing: border-box; }
-.pres-perso { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; padding: 6px 8px; border: 1px solid rgba(128,128,128,.35); border-radius: 10px; background: rgba(128,128,128,.07); flex: none; }
-.pres-perso .medaillon { flex: none; width: 34px; height: 34px; border-width: 2px; box-shadow: none; font-size: 16px; }
-.pres-perso input, .pres-perso select { font: inherit; font-size: 13.5px; padding: 4px 6px; margin: 0; border-radius: 6px; min-width: 0; }
-.pres-perso .p-nom { flex: 1 1 110px; font-weight: 600; }
-.pres-perso .p-classe { flex: 1 1 110px; }
-.pres-perso .p-align { flex: 1 1 90px; }
-.pres-perso .p-niv { width: 54px; }
-.pres-perso .p-mini { display: inline-flex; align-items: center; gap: 4px; font-size: 12px; opacity: .85; white-space: nowrap; }
-.pres-perso .p-grade { font-size: 12px; font-weight: 700; color: var(--accent, #8a6a1a); min-width: 44px; }
-.pres-perso .p-couronne { width: 28px; height: 22px; padding: 0; border: 0; background: none; cursor: pointer; opacity: .3; filter: grayscale(1); flex: none; }
-.pres-perso .p-couronne:hover { opacity: .75; }
-.pres-perso .p-couronne.actif { opacity: 1; filter: drop-shadow(0 1px 3px rgba(0,0,0,.5)); }
-.pres-perso .p-couronne svg { width: 100%; height: 100%; display: block; }
-.pres-groupe .p-ajout { align-self: flex-start; flex: none; }
-
-.pres-zone-actions.grande { height: 290px; }
-.pres-groupe { overflow-x: hidden; }
-.pres-perso { flex-wrap: nowrap; gap: 5px; padding: 5px 7px; }
-.pres-perso .p-nom { flex: 1 1 70px; }
-.pres-perso .p-classe { flex: 1 1 80px; }
-.pres-perso .p-align { flex: 0 1 92px; }
-.pres-perso .p-niv { width: 48px; padding: 4px; }
-.pres-perso input, .pres-perso select { font-size: 13px; }
-.pres-perso > * { min-width: 0; }
-.pres-perso .p-nom { flex: 1.2 1 0; width: 0; }
-.pres-perso .p-classe { flex: 1 1 0; width: 0; }
-.pres-perso .p-align { flex: 0 0 92px; width: 92px; }
-.pres-perso .p-mini { flex: none; }
-.pres-perso .p-couronne, .pres-perso .suppr-mini { flex: none; }
-.pres-groupe { flex-wrap: nowrap; }
 
 /* Paramètres guidés (1.9.0) : menu des étapes à gauche, Assistant en haut, contenu à droite — fenêtre de taille fixe */
 .pg-fenetre { display: flex; width: min(980px, 100%); height: min(660px, calc(100vh - 32px)); overflow: hidden; border-radius: 16px; background: var(--surf, #f6edd5); color: var(--ink, #33220f); border: 1px solid var(--line, #c9a227); box-shadow: 0 18px 50px rgba(0, 0, 0, .55); }
@@ -87,8 +22,6 @@ body[data-theme] .bouton.bouton-danger:hover { background: var(--bad, #c0392b); 
 .pg-menu-item { display: flex; align-items: center; gap: 10px; width: 100%; padding: 9px 10px; border: 1px solid transparent; border-radius: 9px; background: none; color: inherit; font: inherit; font-size: 14px; text-align: left; cursor: pointer; opacity: .82; }
 .pg-menu-item:hover { opacity: 1; background: rgba(128, 128, 128, .13); }
 .pg-menu-item.actif { opacity: 1; font-weight: 700; background: rgba(128, 128, 128, .16); border-color: var(--accent, #c9972b); }
-.pg-num { flex: none; width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center; font-size: 12px; font-weight: 700; background: rgba(128, 128, 128, .28); }
-.pg-menu-item.actif .pg-num { background: var(--accent, #c9972b); color: var(--on, #20160a); }
 .pg-droite { flex: 1; min-width: 0; display: flex; flex-direction: column; padding: 18px 22px 16px; gap: 12px; }
 .pg-ligne { flex: 0 1 auto; max-height: 250px; margin: 0; align-items: stretch; }
 .pg-ligne .assistant-photo { align-self: flex-start; width: 88px; height: 88px; }
@@ -99,7 +32,6 @@ body[data-theme] .bouton.bouton-danger:hover { background: var(--bad, #c0392b); 
 .pg-ligne .pres-liste { gap: 5px; }
 .pg-ligne .pres-etat { width: 100%; box-sizing: border-box; }
 .pg-contenu { flex: 1 1 0; min-height: 0; overflow-y: auto; padding-right: 4px; display: flex; flex-direction: column; gap: 10px; }
-.pg-titre { margin: 0; font-size: 15px; }
 .pg-contenu .carte { background: transparent; border: 0; box-shadow: none; padding: 0; margin: 0; }
 .pg-contenu .carte > h2 { font-size: 16px; margin: 0 0 4px; }
 .pg-contenu .liste-groupe { grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); }

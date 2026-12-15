@@ -7,7 +7,6 @@ let referentielQuetes = null;               // données importées (quetes.json)
 const nouvelImportQuetes = () => ({ cats: [], succes: [], quetes: [], noms: { qmonstres: new Map(), qpnj: new Map(), qobjets: new Map() }, file: [], repetables: [], repQuetes: [], avis: { maps: [], frags: [], mons: new Map(), ss: new Map(), bounty: new Map(), liste: [] }, mon: { cats: [], succes: [], zones: new Map() } });
 let importQuetes = nouvelImportQuetes();
 let importQuetesEnCours = false;
-let succesQuetesSelectionne = null;
 
 function statutQuetes(texte, occupe) {
   blocage(texte, !!occupe);
@@ -418,7 +417,7 @@ function assemblerQuetes() {
   const listeRepetables = importQuetes.repetables.filter(q => q.nom && !vusRep.has(q.id) && vusRep.add(q.id)).map(q => ({ ...q, quete: repParId.get(q.id) ? assemblerUneQuete(repParId.get(q.id)) : null })).sort((x, y) => x.nom.localeCompare(y.nom, "fr"));
   referentielQuetes = { version: 23, versionApp: VERSION, date: new Date().toISOString(), regions, avis: avisNoeuds, repetables: listeRepetables, monstres: assemblerMonstresSucces() };
   envoyer("quetes-ref:" + JSON.stringify(referentielQuetes));
-  etat.donneesQuetes = referentielQuetes;        // copie dans la sauvegarde principale (même chemin que ta progression)
+  etat.donneesQuetes = referentielQuetes;        // copie de secours dans la sauvegarde principale, retirée dès que quetes.json est bien écrit (« quetes-ecrit »)
   sauverMaintenant();
   const nbSucces = regions.reduce((n, r) => n + r.succes.length, 0);
   const nbQuetes = new Set(regions.flatMap(r => r.succes.flatMap(s => s.quetes.map(q => q.id)))).size;
@@ -429,11 +428,9 @@ function assemblerQuetes() {
   importQuetesEnCours = false;
   statutQuetes(nbSucces + " succès de quêtes et " + nbQuetes + " quêtes importés (" + regions.length + " régions) et " + listeRepetables.length + " quêtes répétables. Écartées des succès : " + repetables + " répétables, " + evenements + " d'événement" + (sansQuete ? "; " + sansQuete + " succès sans quête exploitable" : "") + (introuvables ? "; " + introuvables + " quêtes non reçues" : "") + ". " + nbClasse + " quêtes réservées à une classe. (" + new Date().toLocaleDateString("fr-FR") + ")" + diagAvis, false);
   afficherQuetes();
-  afficherRepetables();
   afficherAvis();
-  afficherMonstres();
+  afficherEncyVisible();
   afficherConseiller();
-  planifierPropositionImages();
   etapeMajSuivante("quetes");
   if (!majAutoEnCours && recettesApres) { recettesApres = false; setTimeout(lancerSyncRecettes, 800); }   // mise à jour manuelle complète : les recettes suivent les quêtes
 }

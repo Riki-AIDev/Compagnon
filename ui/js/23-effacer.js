@@ -1,8 +1,8 @@
 /* ═══ Effacer les données de l'utilisateur (avancement, groupe, objectifs…) ═══ */
 function effacerDonneesUtilisateur() {
-  const gardees = { theme: etat.theme, imagesVersion: etat.imagesVersion, donneesQuetes: etat.donneesQuetes, rapportImport: etat.rapportImport, presentationFaite: etat.presentationFaite };
+  const gardees = { theme: etat.theme, imagesMode: etat.imagesMode, imagesTout: etat.imagesTout, imagesAbsentes: etat.imagesAbsentes, donneesQuetes: etat.donneesQuetes, rapportImport: etat.rapportImport, presentationFaite: etat.presentationFaite };
   etat = Object.assign(etatParDefaut(), {
-    progression: {}, regionsOuvertes: {}, vueDetaillee: true,
+    progression: {},
     groupeSuivi: { signature: "", date: "", rappel: "" }
   }, gardees);
   etat.groupe = []; etat.referenceId = "";        // plus aucun personnage : le groupe est à recréer
@@ -15,7 +15,6 @@ function effacerDonneesUtilisateur() {
   afficherAlmanax();
   afficherBibliotheque();
   afficherQuetes();
-  afficherRepetables();
   afficherAvis();
   if (typeof afficherMetiers === "function") afficherMetiers();
   majAccueilObjectifs();

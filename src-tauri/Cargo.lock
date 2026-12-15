@@ -385,7 +385,6 @@ dependencies = [
  "chrono",
  "png",
  "rust-ini",
- "serde",
  "serde_json",
  "tauri",
  "tauri-build",

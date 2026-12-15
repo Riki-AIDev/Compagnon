@@ -59,7 +59,22 @@ function demanderIconesAlmanax() {                  // numéro d'icône des offr
   };
   setTimeout(essai, 1500);
 }
+function iconeAlmanax(info) {
+  let icone;
+  const urlIcone = /^https:\/\/api\.dofusdb\.fr\//.test(info.image || "") ? info.image : (info.idObjet ? etat.almanax.icones[info.idObjet] : "");
+  if (urlIcone) {                                   // icône de l'objet d'après DofusDB : même dossier que les autres objets, téléchargée une seule fois
+    icone = document.createElement("img");
+    icone.alt = "";
+    chargerImage(icone, urlIcone, () => icone.replaceWith(Object.assign(document.createElement("div"), { className: "icone" })));
+  } else {
+    if (info.idObjet) demanderIconesAlmanax();
+    icone = document.createElement("div");
+  }
+  icone.classList.add("icone");
+  return icone;
+}
 function afficherAlmanax() {
+  if (typeof majAccueil === "function") majAccueil();
   const jour = dateAlmanax(0), demain = dateAlmanax(1);
   const cache = etat.almanax.cache;
   const manquant = !cache[jour] || !cache[demain];
@@ -83,17 +98,7 @@ function afficherAlmanax() {
     }
     const objet = document.createElement("div");
     objet.className = "objet";
-    let icone;
-    const urlIcone = /^https:\/\/api\.dofusdb\.fr\//.test(info.image || "") ? info.image : (info.idObjet ? etat.almanax.icones[info.idObjet] : "");
-    if (urlIcone) {                                 // icône de l'objet d'après DofusDB : même dossier que les autres objets, téléchargée une seule fois
-      icone = document.createElement("img");
-      icone.alt = "";
-      chargerImage(icone, urlIcone, () => icone.replaceWith(Object.assign(document.createElement("div"), { className: "icone" })));
-    } else {
-      if (info.idObjet) demanderIconesAlmanax();
-      icone = document.createElement("div");
-    }
-    icone.classList.add("icone");
+    const icone = iconeAlmanax(info);
     const texte = document.createElement("div");
     const nom = document.createElement("strong"); nom.textContent = info.nom;
     texte.append(nom, document.createElement("br"), "Quantité : " + info.quantite);

@@ -1,15 +1,15 @@
 "use strict";
 
-/* ═══ Pont avec AutoHotkey ═══ */
+/* ═══ Pont avec l'application (Rust) ═══ */
 const pont = window.pontCompagnon || (window.chrome && window.chrome.webview);
 function envoyer(texte) { if (pont) { if (typeof noterEnvoi === "function") noterEnvoi(texte); pont.postMessage(texte); } }
 if (pont) {
   pont.addEventListener("message", e => {   // toute erreur de traitement est journalisée avec sa trace (le message du navigateur seul est parfois vide)
     let type = "?";
     try { type = JSON.parse(e.data).type; } catch (_) { /* ignoré */ }
-    try { traiterMessageAHK(e); } catch (err) { journaliser("Erreur (message " + type + ") : " + (err && err.stack ? err.stack : err)); }
+    try { traiterMessage(e); } catch (err) { journaliser("Erreur (message " + type + ") : " + (err && err.stack ? err.stack : err)); }
   });
-  const traiterMessageAHK = e => {
+  const traiterMessage = e => {
     let msg;
     try { msg = JSON.parse(e.data); } catch (_) { return; }
     if (msg.type === "init") { etapeSplash(25, "Chargement des données…"); demarrer(msg); }
@@ -23,22 +23,21 @@ if (pont) {
     else if (msg.type === "capture-erreur" && msg.auto) notifier("Capture impossible", msg.message, true);
     else if (msg.type === "capture-erreur") { arreterCapture(); recevoirCapture([], "Lecture automatique impossible (" + msg.message + "). Tu peux saisir les niveaux à la main ci-dessous."); }
     else if (msg.type === "capture-annule") arreterCapture();
-    else if (msg.type === "icones") recevoirIcones(msg);
     else if (msg.type === "images-monstres") recevoirImagesMonstres(msg);
     else if (msg.type === "images-etat") recevoirEtatImages(msg);
-    else if (msg.type === "quetes-ecrit") { const p = document.getElementById("import-quetes-statut"); if (p) p.textContent = (p.textContent || "") + " Enregistré dans data\\quetes.json (" + Math.round(msg.octets / 1024) + " Ko)."; }   // simple texte : ne doit jamais toucher à l'écran d'ouverture ni au blocage
+    else if (msg.type === "quetes-ecrit") { etat.donneesQuetes = null; const p = document.getElementById("import-quetes-statut"); if (p) p.textContent = (p.textContent || "") + " Enregistré dans data\\quetes.json (" + Math.round(msg.octets / 1024) + " Ko)."; }   // simple texte : ne doit jamais toucher à l'écran d'ouverture ni au blocage
     else if (msg.type === "import") { noterImport(msg); recevoirImport(msg); }
     else if (msg.type === "import-fin") { noterImport(msg); finImport(msg.genre); }
     else if (msg.type === "import-erreur") { noterImport(msg); erreurImport(msg.message); }
     else if (msg.type === "sauvegardes") recevoirListeSauvegardes(msg);
     else if (msg.type === "restauration") recevoirRestauration(msg);
-    else if (msg.type === "liste-import") atelierRecevoirListe(msg);
-    else if (msg.type === "atelier-info") statutListe(msg.message, !msg.ok);
     else if (msg.type === "info-sauvegarde") statutSauvegarde(msg.message, !msg.ok);
     else if (msg.type === "demarrage-etat") { reglages.lancerDemarrage = !!msg.actif; const c = document.getElementById("opt-demarrage"); if (c) c.checked = !!msg.actif; }
     else if (msg.type === "solution-valider") basculerQuete(Number(msg.id), !!msg.fait, listeSolution);
     else if (msg.type === "outil-action") actionOutil(msg.a || {});
+    else if (msg.type === "guide-action") actionGuide(msg.a);
     else if (msg.type === "equipements") recevoirEquipements(msg);
+    else if (msg.type === "encyclopedie") recevoirEncyclopedie(msg);
     else if (msg.type === "equip-image") recevoirImageStuff(msg);
     else if (msg.type === "equip-reco-etape") recevoirEtapeReco(msg);
     else if (msg.type === "equip-reco") recevoirReco(msg);

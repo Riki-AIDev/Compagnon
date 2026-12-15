@@ -43,9 +43,8 @@
 .notif-actions button:hover { filter: brightness(1.15); }
 
 /* v1.2.3 : boutons de l'Encyclopédie plus plats, sur une seule ligne */
-.sous-onglets button, .sous-onglets.niveau2 button { width: auto; min-width: 130px; white-space: nowrap; padding: 6px 18px; border-radius: 10px; }
-.sous-onglets.niveau2 button { min-width: 120px; padding: 5px 16px; }
-@media (max-width: 560px) { .sous-onglets button, .sous-onglets.niveau2 button { width: auto; min-width: 0; flex: 1 1 auto; } }
+.sous-onglets button { width: auto; min-width: 130px; white-space: nowrap; padding: 6px 18px; border-radius: 10px; }
+@media (max-width: 560px) { .sous-onglets button { width: auto; min-width: 0; flex: 1 1 auto; } }
 .notif-actions[hidden] { display: none; }
 /* v1.2.7 : boutons de la notification plus compacts */
 .notif-actions { gap: 6px; margin-top: 8px; }
@@ -90,13 +89,8 @@
 .splash-titre { position: static; }
 .splash-version { position: static; margin: -10px 0 0; padding-left: .08em; font-size: 12px; font-weight: 400; letter-spacing: .08em; text-align: center; opacity: .55; color: var(--accent, #c9972b); animation: splash-texte .8s .7s ease both; }
 
-
 /* v1.7.6 : tranches de niveau des donjons */
 .choix.choix-tranches { grid-template-columns: repeat(3, 1fr); margin: 8px 0; }
-
-/* v1.8.0 : filtre d'avancement des quêtes en 4 boutons */
-.choix.choix-avancement { grid-template-columns: repeat(4, 1fr); gap: 8px; margin: 8px 0; }
-.choix-avancement button { padding: 6px 4px; font-size: 13px; white-space: nowrap; }
 
 /* v1.8.0 : cases à cocher des lignes à deux lignes de texte (titre + niveau) : même hauteur que le texte */
 .case:has(.succes-texte) input[type=checkbox] {

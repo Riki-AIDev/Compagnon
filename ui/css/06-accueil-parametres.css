@@ -3,7 +3,6 @@
 .perso-lecture { display: flex; flex-direction: column; align-items: center; gap: 6px; text-align: center; padding-bottom: 16px; }
 .perso-lecture .nom-lu { font-size: 18px; }
 .perso-lecture .classe-lue { opacity: .75; font-size: 14px; }
-.perso-lecture .niveau-lu { font-weight: 700; font-size: 16px; }
 .perso-lecture .omega:empty { display: none; }
 .groupe-accueil .entete { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; flex-wrap: wrap; }
 .sommaire-param { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0; }
@@ -20,7 +19,6 @@
 .grille-groupe.lecture .medaillon { width: 56px; height: 56px; margin: 2px auto; font-size: 26px; }
 .grille-groupe.lecture .nom-lu { font-size: 15px; overflow-wrap: anywhere; }
 .grille-groupe.lecture .classe-lue { font-size: 12.5px; }
-.grille-groupe.lecture .niveau-lu { font-size: 14px; }
 .grille-groupe.lecture .omega { font-size: 11.5px; }
 .grille-groupe.lecture .perso-ref { font-size: 11px; padding: 1px 6px; }
 
@@ -31,15 +29,12 @@
 .sous-onglets button { font: inherit; font-weight: 600; padding: 8px 16px; border-radius: 999px; cursor: pointer; border: 1px solid rgba(128,128,128,.55); background: transparent; color: inherit; opacity: .8; }
 .sous-onglets button:hover { opacity: 1; }
 .sous-onglets button.actif { opacity: 1; background: var(--accent, #c9972b); color: var(--on, #2a1707); border-color: transparent; }
-.fiche-rep-entete { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; flex-wrap: wrap; margin-bottom: 8px; }
-.fiche-rep-entete h3 { margin: 0; }
 
 /* v9.7 : typographie uniforme dans les solutions de quête */
 .solution .solution-corps, .solution .solution-corps * { font-family: inherit; }
 .solution .solution-corps { font-size: 14px; line-height: 1.5; font-style: normal; }
 .solution .solution-corps p, .solution .solution-corps li, .solution .solution-corps .note,
-.solution .solution-corps .objectif-ligne, .solution .solution-corps .point-depart,
-.solution .solution-corps .vue-detaillee { font-size: 14px; font-style: normal; font-weight: 400; color: inherit; opacity: 1; line-height: 1.5; }
+.solution .solution-corps .objectif-ligne, .solution .solution-corps .point-depart { font-size: 14px; font-style: normal; font-weight: 400; color: inherit; opacity: 1; line-height: 1.5; }
 .solution .solution-corps .etape-titre strong, .solution .solution-corps .solution-besoin h4, .solution .solution-corps .point-depart strong {
   font-size: 14px; font-weight: 700; color: var(--accent, #c9972b); text-transform: none; letter-spacing: 0; margin: 0; }
 .solution .solution-corps .objectif-ligne strong { font-weight: 700; color: inherit; font-size: 14px; }

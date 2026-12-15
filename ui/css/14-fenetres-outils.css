@@ -3,10 +3,6 @@ body[data-fenetre="outil"] { margin: 0; height: 100vh; overflow: hidden; backgro
 .ou-tete { align-items: center; }
 .ou-perso { display: flex; flex-direction: column; gap: 2px; font-size: 12px; color: var(--muted); }
 .ou-perso select { font: inherit; font-size: 14px; padding: 5px 8px; border-radius: 6px; border: 1px solid var(--line2); background: var(--field, var(--surf)); color: var(--ink); max-width: 200px; }
-.ou-onglets { display: flex; gap: 0; background: var(--head, var(--surf)); border-bottom: 1px solid var(--line); }
-.ou-onglets button { flex: 1; font: inherit; font-size: 14px; font-weight: 600; padding: 10px 12px; cursor: pointer; border: 0; border-bottom: 3px solid transparent; background: transparent; color: var(--muted); }
-.ou-onglets button:hover { color: var(--ink); }
-.ou-onglets button.actif { color: var(--accent); border-bottom-color: var(--accent); }
 .ou-carte { padding: 14px 16px; margin-bottom: 14px; border: 1px solid var(--line2); border-left: 4px solid var(--accent); border-radius: 10px; background: var(--surf); }
 .ou-carte h2 { margin: 4px 0 6px; font-size: 18px; font-weight: 600; }
 .ou-carte h2.ou-grand { font-size: 22px; }
@@ -16,17 +12,12 @@ body[data-fenetre="outil"] { margin: 0; height: 100vh; overflow: hidden; backgro
 .ou-ligne-titre h3 { margin: 0; font-size: 14px; color: var(--muted); font-weight: 600; }
 .ou-petit { font: inherit; font-size: 12.5px; padding: 3px 10px; border-radius: 6px; cursor: pointer; border: 1px solid var(--line2); background: transparent; color: var(--ink); }
 .ou-petit:hover { border-color: var(--accent); color: var(--accent); }
-.ou-liste, .ou-monstres { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; }
+.ou-monstres { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; }
 .ou-ligne { display: flex; align-items: center; gap: 8px; padding: 6px 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--surf); }
-.ou-ligne.courant { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
-.ou-ligne.fait .ou-nom, .ou-ligne.fait .ou-num { text-decoration: line-through; opacity: .55; }
+.ou-ligne.fait .ou-nom { text-decoration: line-through; opacity: .55; }
 .ou-case { flex: 1; min-width: 0; display: flex; align-items: center; gap: 8px; cursor: pointer; }
 .ou-case input { flex: none; width: 17px; height: 17px; accent-color: var(--accent); }
-.ou-num { flex: none; width: 22px; color: var(--muted); font-size: 12.5px; text-align: right; }
 .ou-nom { min-width: 0; overflow-wrap: anywhere; }
-.ou-detail { color: var(--muted); font-size: 12px; }
-.ou-saisie { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
-.ou-xy { width: 58px; font: inherit; font-size: 13px; padding: 3px 6px; border-radius: 6px; border: 1px solid var(--line2); background: var(--field, var(--surf)); color: var(--ink); }
 .ou-vignette { flex: none; width: 30px; height: 30px; display: inline-flex; align-items: center; justify-content: center; border-radius: 6px; background: var(--chip, rgba(128,128,128,.15)); overflow: hidden; }
 .ou-vignette img { max-width: 100%; max-height: 100%; object-fit: contain; }
 .ou-etape { margin-bottom: 8px; border: 1px solid var(--line2); border-radius: 10px; background: var(--surf); padding: 0 10px 10px; }

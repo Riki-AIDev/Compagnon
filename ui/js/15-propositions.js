@@ -8,7 +8,7 @@ function proposer(texte, libelleOui, onOui, onNon, options) {
 function suivantProposition() {
   if (propositionAffichee || !filePropositions.length) return;
   if (presentationActive()) { setTimeout(suivantProposition, 3000); return; }   // la présentation passe d'abord
-  if (majAutoEnCours || majAppliEnCours || document.getElementById("btn-images-monstres").disabled) { setTimeout(suivantProposition, 3000); return; }   // on attend la fin du travail en cours
+  if (majAutoEnCours || majAppliEnCours) { setTimeout(suivantProposition, 3000); return; }   // on attend la fin du travail en cours
   const p = filePropositions.shift();
   propositionAffichee = true;
   const n = document.getElementById("notif-images");

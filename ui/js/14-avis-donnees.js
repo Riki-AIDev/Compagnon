@@ -12,7 +12,6 @@ function avisFait(n, idx, vus) {
   }
   return n.quetes && n.quetes.length ? progressionSuccesQuetes(n).termine : false;
 }
-function fragmentsFaits() { return progActive().fragmentsFaits; }   // fragments du personnage sélectionné
 // construit le bestiaire à partir des succès d'avis importés
 function bestiaireAvis() {
   const idx = avisIndex();

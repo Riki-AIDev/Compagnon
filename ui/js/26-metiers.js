@@ -48,7 +48,7 @@ function statutMetiers(texte, occupe, ko) {
 }
 
 /* ── Téléchargements (mêmes échanges que les imports, sans toucher à leur état) ── */
-function metiersOccupe() { return !!(metiersImport || outilsImport || importQuetesEnCours || majAutoEnCours || (typeof equipImport !== "undefined" && equipImport)); }
+function metiersOccupe() { return !!(metiersImport || outilsImport || importQuetesEnCours || majAutoEnCours || (typeof equipImport !== "undefined" && equipImport) || (typeof encyImport !== "undefined" && encyImport)); }
 function metiersLancer(file, apres, force) {
   if (!force && metiersOccupe()) { statutMetiers("Un autre téléchargement est en cours : réessaie dans un instant.", false, true); return false; }
   metiersImport = { file: file.slice(), genre: "", minuteur: null, apres };
@@ -76,7 +76,6 @@ function metiersErreur(message) {
   if (!t) return;
   clearTimeout(t.minuteur);
   journaliser("Atelier : échec (" + t.genre + ") : " + message);
-  if (t.genre === "cotypes" || t.genre === "cobjets") { metiersImport = null; echecListeObjets(message); return; }
   if (metiersSync) {                                              // synchronisation complète : les panoplies sont un plus, les recettes non
     if (t.genre === "cpanotout") { metiersSync.panoOk = false; metiersSuivant(); return; }
     if (t.genre === "cbesti") { metiersSync.bestiOk = false; metiersSuivant(); return; }
@@ -200,7 +199,7 @@ function finSyncRecettes() {
   statutMetiers(Object.keys(s.recettes).length + " recettes et " + Object.keys(s.panoplies).length + " panoplies enregistrées sur ton ordinateur (" + new Date().toLocaleDateString("fr-FR") + ").", false);
   blocage("Recettes à jour", false);
   sauver(); afficherMetiers();
-  rafraichirCarteImages(); planifierPropositionBestiaire();
+  rafraichirCarteImages();
   etapeMajSuivante("recettes");
 }
 
@@ -237,19 +236,6 @@ function recevoirImportMetiers(msg) {
         mo.taux[cible] = p > 0 ? { p: Math.round(p * 1000) / 1000, c: d.hasCriterions ? 1 : 0 } : null;
       });
     });
-  } else if (msg.genre === "cotypes") {                         // types d'objets : nom du type et de sa catégorie (Arme, Équipement, Ressource…)
-    lignes.forEach(x => { if (x && x.id) bib.typesObjets[x.id] = { nom: frM(x.name), sup: frM(x.superType && x.superType.name) }; });
-    metiersProgressionImages(msg, 0, 0.05, "types d'objets");
-  } else if (msg.genre === "cobjets") {                         // une icône par objet : on ne garde que les numéros d'icône, par type
-    lignes.forEach(x => {
-      metiersLus++;
-      const m = x && typeof x.img === "string" && x.img.match(/\/img\/items\/(\d+)\.png/);
-      const ic = m ? Number(m[1]) : (x && Number.isInteger(x.iconId) ? x.iconId : 0);
-      const tid = x && (Number.isInteger(x.typeId) ? x.typeId : x.type && x.type.id);
-      if (!ic || !Number.isInteger(tid)) { metiersIgnores++; return; }
-      (metiersIcones[tid] = metiersIcones[tid] || new Set()).add(ic);
-    });
-    metiersProgressionImages(msg, 0.05, 1, "objets");
   } else if (msg.genre === "crecettes") {
     metiersIngererRecettes(lignes, bib);
   } else if (msg.genre === "crtout" && metiersSync) {                 // synchronisation complète : on remplit une copie, remplacée seulement si tout s'est bien passé
@@ -420,13 +406,6 @@ function metiersFinRecherche() {
   statutMetiers(n ? detail + " trouvé(s) et enregistré(s) sur ton ordinateur." + (metiersPanoEchec ? " (La recherche de panoplies n'a pas abouti.)" : "")
     : "Aucun résultat pour « " + metiersTexteEnLigne + " ». Essaie le nom exact, ou saisis l'identifiant de l'objet (le nombre à la fin de l'adresse de sa fiche DofusDB).", false, !n);
   afficherMetiers();
-}
-function metiersRafraichir() {
-  const m = metiersEtat(), bib = bibliothequeRecettes;
-  if (metiersOccupe()) return;
-  const ids = m.liste.map(c => c.id);
-  bib.recettes = {}; bib.objets = {}; bib.sansRecette = [];
-  metiersCharger(ids, () => { statutMetiers("Recettes mises à jour.", false); sauver(); sauverBibliotheque(); afficherMetiers(); });
 }
 
 /* ── Affichage ── */
@@ -647,52 +626,49 @@ document.getElementById("metiers-recherche").addEventListener("keydown", ev => {
   if (/^\d+$/.test(t) || !resultatsLocaux(t).length) metiersChercherEnLigne(t);   // sinon : les résultats sont déjà affichés, un clic suffit
 });
 
-/* ── Export / import d'une liste de courses ──
-   Le fichier (.json) contient la liste, le stock saisi et les recettes nécessaires : il s'importe donc même hors connexion. */
+/* ── Partage d'une liste de courses : une ligne de texte à copier-coller, comme pour les stuffs ──
+   Le code contient la liste et le stock saisi ; les recettes viennent des données déjà sur l'ordinateur (celles qui manquent sont téléchargées une fois). */
+const PREFIXE_ATELIER = "COMPAGNON-ATELIER:";
 function statutListe(texte, ko) {
   const s = document.getElementById("metiers-statut-liste");
   if (!s) return;
   s.textContent = texte || ""; s.hidden = !texte; s.className = "pres-etat" + (ko ? " ko" : " ok");
 }
-function atelierExporter() {
+function codeAtelier() {
   const m = metiersEtat(), bib = bibliothequeRecettes;
-  if (!m.liste.length) { statutListe("La liste est vide : rien à exporter.", true); return; }
-  const vus = new Set(), recettes = {}, objets = {}, pile = m.liste.map(c => c.id);
-  while (pile.length) {                                     // les recettes atteintes depuis la liste, et seulement elles
+  const vus = new Set(), pile = m.liste.map(c => c.id);
+  while (pile.length) {                                     // le stock partagé se limite aux ressources de cette liste
     const id = pile.pop();
     if (vus.has(id)) continue;
     vus.add(id);
-    if (bib.objets[id]) objets[id] = bib.objets[id];
-    const r = bib.recettes[id];
-    if (r) { recettes[id] = r; r.ing.forEach(([i]) => pile.push(i)); }
+    if (bib.recettes[id]) bib.recettes[id].ing.forEach(([i]) => pile.push(i));
   }
-  const stock = {};
-  Object.keys(m.stock).forEach(k => { if (vus.has(Number(k)) && Number(m.stock[k]) > 0) stock[k] = m.stock[k]; });
-  statutListe("");
-  envoyer("liste-export:" + JSON.stringify({ type: "compagnon-atelier", version: 1, date: new Date().toISOString(), liste: m.liste, stock, recettes, objets }));
+  const s = Object.keys(m.stock).filter(k => vus.has(Number(k)) && Number(m.stock[k]) > 0).map(k => [Number(k), Number(m.stock[k])]);
+  return PREFIXE_ATELIER + btoa(JSON.stringify({ v: 1, l: m.liste.map(c => [c.id, c.qte]), s }));      // uniquement des nombres : pas d'accent à encoder
+}
+function atelierExporter() {
+  if (!metiersEtat().liste.length) { statutListe("La liste est vide : rien à exporter.", true); return; }
+  copierTexte(codeAtelier()).then(() => statutListe("Code de la liste copié : colle-le où tu veux pour la partager."));
 }
 let listeEnAttente = null;
-function atelierRecevoirListe(msg) {
+function importerCodeAtelier(texte) {
   let o = null;
-  try { o = JSON.parse(msg.contenu); } catch (_) { /* testé juste après */ }
-  const entier = (v, max) => { v = Math.floor(Number(v)); return Number.isFinite(v) && v >= 0 && v <= max ? v : null; };
-  if (!o || o.type !== "compagnon-atelier" || !Array.isArray(o.liste)) { statutListe("Ce fichier n'est pas une liste de l'Atelier : rien n'a été modifié.", true); return; }
-  // on ne garde que ce qui a la bonne forme : le fichier peut venir de n'importe qui
-  const liste = o.liste.slice(0, 200).map(c => ({ id: entier(c && c.id, 1e9), qte: entier(c && c.qte, 99999) })).filter(c => c.id && c.qte);
+  const brut = String(texte || "").trim();
+  try {
+    if (brut[0] === "{") {                                  // contenu d'un fichier exporté par une version précédente
+      const f = JSON.parse(brut);
+      if (f.type === "compagnon-atelier" && Array.isArray(f.liste)) o = { l: f.liste.map(c => [c && c.id, c && c.qte]), s: Object.entries(f.stock || {}) };
+    } else o = JSON.parse(atob(brut.replace(/^COMPAGNON-ATELIER:/i, "").replace(/\s+/g, "")));
+  } catch (_) { /* testé juste après */ }
+  if (!o || !Array.isArray(o.l)) { statutListe("Ce code n'est pas une liste de l'Atelier : rien n'a été modifié.", true); return; }
+  // on ne garde que ce qui a la bonne forme : le code peut venir de n'importe qui
+  const entier = (v, max) => { v = Math.floor(Number(v)); return Number.isFinite(v) && v > 0 && v <= max ? v : 0; };
+  const paires = (l, max) => (Array.isArray(l) ? l : []).slice(0, 2000).filter(Array.isArray).map(c => [entier(c[0], 1e9), entier(c[1], max)]).filter(c => c[0] && c[1]);
+  const parObjet = new Map();
+  paires(o.l, 99999).slice(0, 200).forEach(([id, q]) => parObjet.set(id, Math.min(99999, (parObjet.get(id) || 0) + q)));
+  const liste = [...parObjet].map(([id, qte]) => ({ id, qte }));
   if (!liste.length) { statutListe("Cette liste ne contient aucun objet exploitable : rien n'a été modifié.", true); return; }
-  const stock = {};
-  Object.keys(o.stock && typeof o.stock === "object" ? o.stock : {}).forEach(k => { const v = entier(o.stock[k], 1e9); if (v !== null && /^\d+$/.test(k)) stock[k] = v; });
-  const recettes = {}, objets = {};
-  Object.entries(o.recettes && typeof o.recettes === "object" ? o.recettes : {}).forEach(([id, r]) => {
-    if (!/^\d+$/.test(id) || !r || typeof r.nom !== "string" || !Array.isArray(r.ing)) return;
-    const ing = r.ing.slice(0, 40).map(x => [entier(x && x[0], 1e9), entier(x && x[1], 99999)]).filter(x => x[0] && x[1]);
-    recettes[id] = { nom: r.nom.slice(0, 120), niv: entier(r.niv, 1000) || 0, img: typeof r.img === "string" && /^https:\/\/api\.dofusdb\.fr\//.test(r.img) ? r.img : "", job: typeof r.job === "string" ? r.job.slice(0, 60) : "", ing, ...(r.cx !== undefined && r.cx !== null && Number(r.cx) >= 0 && Number(r.cx) <= 1000 ? { cx: Number(r.cx) } : {}), ...(r.cd ? { cd: 1 } : {}) };
-  });
-  Object.entries(o.objets && typeof o.objets === "object" ? o.objets : {}).forEach(([id, x]) => {
-    if (!/^\d+$/.test(id) || !x || typeof x.nom !== "string") return;
-    objets[id] = { nom: x.nom.slice(0, 120), img: typeof x.img === "string" && /^https:\/\/api\.dofusdb\.fr\//.test(x.img) ? x.img : "", niv: entier(x.niv, 1000) || 0, rec: !!x.rec };
-  });
-  listeEnAttente = { liste, stock, recettes, objets, nom: msg.nom || "ce fichier" };
+  listeEnAttente = { liste, stock: Object.fromEntries(paires(o.s, 1e9)) };
   const m = metiersEtat(), zone = document.getElementById("metiers-import-confirm");
   statutListe("");
   if (!m.liste.length) { atelierAppliquerListe("remplacer"); return; }           // rien à écraser : on charge directement
@@ -702,7 +678,7 @@ function atelierRecevoirListe(msg) {
     b.addEventListener("click", () => mode ? atelierAppliquerListe(mode) : (listeEnAttente = null, zone.hidden = true));
     barre.appendChild(b);
   });
-  zone.replaceChildren(el("p", "", "« " + listeEnAttente.nom + " » contient " + liste.length + " objet(s) à fabriquer. Que veux-tu faire de ta liste actuelle (" + m.liste.length + " objet(s)) ?"), barre);
+  zone.replaceChildren(el("p", "", "Cette liste contient " + liste.length + " objet(s) à fabriquer. Que veux-tu faire de ta liste actuelle (" + m.liste.length + " objet(s)) ?"), barre);
   zone.hidden = false;
 }
 function atelierAppliquerListe(mode) {
@@ -710,18 +686,20 @@ function atelierAppliquerListe(mode) {
   if (!a) return;
   listeEnAttente = null;
   document.getElementById("metiers-import-confirm").hidden = true;
-  Object.entries(a.recettes).forEach(([id, r]) => { if (!bib.recettes[id]) { bib.recettes[id] = r; bib.sansRecette = bib.sansRecette.filter(x => x !== Number(id)); } if (!bib.catalogue[id]) bib.catalogue[id] = { nom: r.nom, niv: r.niv, job: r.job }; });
-  Object.entries(a.objets).forEach(([id, x]) => { if (!bib.objets[id]) bib.objets[id] = x; });
-  if (mode === "remplacer") { m.liste = a.liste.map(c => ({ id: c.id, qte: c.qte })); m.stock = Object.assign({}, a.stock); }
+  if (mode === "remplacer") { m.liste = a.liste; m.stock = a.stock; }
   else {
-    a.liste.forEach(c => { const e = m.liste.find(x => x.id === c.id); if (e) e.qte += c.qte; else m.liste.push({ id: c.id, qte: c.qte }); });
+    a.liste.forEach(c => { const e = m.liste.find(x => x.id === c.id); if (e) e.qte += c.qte; else m.liste.push(c); });
     Object.keys(a.stock).forEach(k => { m.stock[k] = (Number(m.stock[k]) || 0) + a.stock[k]; });
   }
-  sauver(); sauverBibliotheque(); afficherMetiers();
-  const manquants = [...new Set(m.liste.map(c => c.id))].filter(id => !bib.recettes[id] && !bib.sansRecette.includes(id));
-  const fini = () => { statutListe("Liste importée (" + a.liste.length + " objet(s))."); sauver(); sauverBibliotheque(); afficherMetiers(); };
+  sauver(); afficherMetiers();
+  const manquants = a.liste.map(c => c.id).filter(id => !bib.recettes[id] && !bib.sansRecette.includes(id));
+  const fini = () => {
+    const sans = a.liste.filter(c => !bib.recettes[c.id]).length;
+    statutListe("Liste importée : " + a.liste.length + " objet(s)" + (sans ? ", dont " + sans + " sans recette connue" : "") + ".");
+    sauver(); afficherMetiers();
+  };
   if (!manquants.length || metiersOccupe()) { fini(); return; }
-  metiersCharger(manquants, fini);                          // recettes absentes du fichier : téléchargées une fois
+  metiersCharger(manquants, () => { sauverBibliotheque(); fini(); });             // recettes absentes de cet ordinateur : téléchargées une fois
 }
 document.getElementById("metiers-exporter").addEventListener("click", atelierExporter);
-document.getElementById("metiers-importer").addEventListener("click", () => { statutListe(""); envoyer("liste-import"); });
+document.getElementById("metiers-importer").addEventListener("click", () => { statutListe(""); equipDemanderTexte("Colle le code de la liste", "", importerCodeAtelier, true); });

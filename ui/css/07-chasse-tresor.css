@@ -18,7 +18,6 @@
 .boussole button { font: inherit; font-size: 22px; line-height: 1; border-radius: 10px; border: 1px solid var(--line, #888); background: var(--surf2, rgba(127,127,127,.14)); color: inherit; cursor: pointer; }
 .boussole button:hover { border-color: var(--accent, #c9972b); }
 .boussole button.actif { background: var(--accent, #c9972b); color: var(--on, #1a1a1a); border-color: transparent; }
-.boussole-centre { display: flex; align-items: center; justify-content: center; opacity: .5; font-size: 18px; }
 .boussole.occupee { opacity: .55; pointer-events: none; }
 .boussole.en-attente button { animation: attente-boussole 1.2s ease-in-out infinite; }
 @keyframes attente-boussole { 50% { box-shadow: 0 0 0 3px var(--accent, #c9972b); } }
@@ -42,7 +41,6 @@
 /* v11.0 : chasse détachée */
 .chasse-entete { display: flex; align-items: center; justify-content: center; gap: 14px; flex-wrap: wrap; }
 .chasse-entete h2 { margin: 0; }
-.chasse-top { display: flex; align-items: center; gap: 6px; font-size: 13px; cursor: pointer; }
 body[data-fenetre=chasse] .cadre { min-height: 100vh; }
 body[data-fenetre=chasse] #chasse .carte { max-width: none; border: 0; box-shadow: none; }
 
@@ -61,7 +59,6 @@ body[data-fenetre=chasse] #chasse .carte { max-width: none; border: 0; box-shado
 #chasse .chasse-entete h2 { margin: 0 !important; display: flex; align-items: center; height: 37px; line-height: 1; font-size: 24px; letter-spacing: 0; white-space: nowrap;
   border: 0 !important; border-left: 4px solid var(--accent, #c9972b) !important; padding: 0 0 0 10px !important; background: none !important; box-shadow: none !important; }
 #chasse .chasse-entete h2::before { display: none !important; }
-.chasse-entete .chasse-top { flex-basis: 100%; justify-content: center; }
 
 /* v12.3 : boussole en quartiers de cercle et séparateurs */
 #chasse .boussole { display: block; width: 168px; height: 168px; grid-template-columns: none; gap: 0; filter: drop-shadow(0 3px 6px rgba(0,0,0,.35)); }

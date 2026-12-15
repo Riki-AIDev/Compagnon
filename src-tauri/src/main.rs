@@ -1,5 +1,5 @@
-// Compagnon, version Tauri : remplace Journal.ahk en gardant le même dialogue par messages texte avec l'interface (ui\).
-// JS → Rust : commande « message » avec le même texte que celui envoyé à AutoHotkey (« sauver:… », « charger »…).
+// Compagnon : dialogue par messages texte avec l'interface (ui\).
+// JS → Rust : commande « message » (« sauver:… », « charger »…).
 // Rust → JS : texte JSON {type: …} envoyé par le canal que chaque fenêtre ouvre au démarrage (commande « connecter »).
 // Les images gardées sur le PC (dossier assets) sont servies à l'interface à l'adresse http://assets.localhost/….
 
@@ -51,7 +51,7 @@ impl Appli {
         self.handle.clone()
     }
 
-    /// Envoie un message à l'interface d'une fenêtre (équivalent de Envoyer() dans Journal.ahk).
+    /// Envoie un message à l'interface d'une fenêtre.
     fn envoyer(&self, fenetre: &str, texte: impl Into<String>) {
         let canaux = self.canaux.lock().unwrap();
         if let Some(canal) = canaux.get(fenetre) {
@@ -100,7 +100,7 @@ impl Appli {
         filtrer(&reglage(&ini, "almanax", "langue", "fr"), |ch| ch.is_ascii_lowercase())
     }
 
-    /// Écrit un fichier de données et prévient l'interface, comme EcrireAtomique() dans Journal.ahk.
+    /// Écrit un fichier de données et prévient l'interface.
     fn ecrire(&self, fenetre: &str, chemin: &std::path::Path, contenu: &str) -> bool {
         match donnees::ecrire_atomique(chemin, contenu) {
             Ok(()) => {
@@ -114,7 +114,7 @@ impl Appli {
         }
     }
 
-    /// Aiguillage des commandes de l'interface (équivalent de MessageRecu() dans Journal.ahk).
+    /// Aiguillage des commandes de l'interface.
     /// Tout ce qui passe par internet tourne dans un fil à part : l'appli reste fluide pendant ce temps.
     fn traiter(&self, app: &AppHandle, fenetre: &str, msg: &str) {
         let c = &self.chemins;
@@ -143,6 +143,11 @@ impl Appli {
         } else if msg == "equipements-lire" {
             // données de l'onglet Équipement, lues seulement à sa première ouverture (fichier volumineux)
             self.envoyer(fenetre, format!(r#"{{"type":"equipements","data":{}}}"#, donnees::json_brut(&c.equipements)));
+        } else if let Some(json) = msg.strip_prefix("encyclopedie-ref:") {
+            self.ecrire(fenetre, &c.encyclopedie, json);
+        } else if msg == "encyclopedie-lire" {
+            // objets, monstres et succès du jeu, lus à la première ouverture de l'Encyclopédie (fichier volumineux)
+            self.envoyer(fenetre, format!(r#"{{"type":"encyclopedie","data":{}}}"#, donnees::json_brut(&c.encyclopedie)));
         } else if let Some(texte) = msg.strip_prefix("journal:") {
             self.journaliser(&format!("Interface : {texte}"));
         } else if let Some(valeur) = msg.strip_prefix("reglage-zone:") {
@@ -198,28 +203,24 @@ impl Appli {
         } else if let Some(param) = msg.strip_prefix("chasse:") {
             let param = param.to_string();
             en_fond(app, fenetre, move |a, f| a.envoyer(f, reseau::chasse(&a.http, &param)));
-        } else if let Some(param) = msg.strip_prefix("icones:") {
-            let param = param.to_string();
-            en_fond(app, fenetre, move |a, f| images::telecharger_icones(&a.http, &a.assets, &param, &|t| a.envoyer(f, t)));
-        } else if let Some((param, forcer)) = msg.strip_prefix("images:").map(|p| (p, false)).or_else(|| msg.strip_prefix("images-force:").map(|p| (p, true))) {
+        } else if let Some(param) = msg.strip_prefix("images:") {
             if self.images_en_cours.swap(true, Ordering::SeqCst) {
                 return;
             }
             let param = param.to_string();
             en_fond(app, fenetre, move |a, f| {
-                images::telecharger_images(&a.http, &a.assets, &param, forcer, &|t| a.envoyer(f, t), &|t| a.journaliser(t));
+                images::telecharger_images(&a.http, &a.assets, &param, &|t| a.envoyer(f, t), &|t| a.journaliser(t));
                 a.images_en_cours.store(false, Ordering::SeqCst);
             });
         } else if let Some(param) = msg.strip_prefix("images-etat:") {
-            if let Some(reponse) = images::etat_images(&self.assets, param) {
-                self.envoyer(fenetre, reponse);
-            }
+            let param = param.to_string();
+            en_fond(app, fenetre, move |a, f| {
+                if let Some(reponse) = images::etat_images(&a.assets, &param) {
+                    a.envoyer(f, reponse);
+                }
+            });
         } else if let Some(param) = msg.strip_prefix("images-ranger:") {
             if let Some(info) = images::ranger_anciennes(&self.assets, param) {
-                self.journaliser(&info);
-            }
-        } else if let Some(param) = msg.strip_prefix("images-sousrep:") {
-            if let Some(info) = images::ranger_par_type(&self.assets, param) {
                 self.journaliser(&info);
             }
         // ── fenêtres, notifications, réglages de Windows ──
@@ -248,7 +249,20 @@ impl Appli {
                 Ok(_) => {}
                 Err(e) => self.journaliser(&format!("Impossible d'ouvrir la fenêtre {} : {e}", annexe.label)),
             }
-        } else if let Some((label, json)) = ["solution", "dopeuls", "moisson"]
+        } else if let Some(json) = msg.strip_prefix("guide-ouvrir:") {
+            // étape en cours de l'Assistant, par-dessus le jeu
+            let pret = {
+                let mut annexes = self.annexes.lock().unwrap();
+                let entree = annexes.entry("guide".to_string()).or_insert((String::new(), false));
+                entree.0 = json.to_string();
+                entree.1
+            };
+            match fenetres::ouvrir_guide(app, &fenetres::theme_de(json)) {
+                Ok(true) if pret => self.envoyer("guide", json),
+                Ok(_) => {}
+                Err(e) => self.journaliser(&format!("Impossible d'ouvrir le guide de l'Assistant : {e}")),
+            }
+        } else if let Some((label, json)) = ["solution", "dopeuls", "moisson", "guide"]
             .iter()
             .find_map(|l| msg.strip_prefix(&format!("{l}-sync:")).map(|j| (*l, j)))
         {
@@ -291,14 +305,9 @@ impl Appli {
             en_fond(app, fenetre, |a, f| fichiers::exporter_donnees(&a.app(), a, f));
         } else if msg == "import-donnees" {
             en_fond(app, fenetre, |a, f| fichiers::importer_donnees(&a.app(), a, f));
-        } else if let Some(contenu) = msg.strip_prefix("liste-export:") {
-            let contenu = contenu.to_string();
-            en_fond(app, fenetre, move |a, f| fichiers::exporter_liste(&a.app(), a, f, &contenu));
-        } else if msg == "liste-import" {
-            en_fond(app, fenetre, |a, f| fichiers::importer_liste(&a.app(), a, f));
         } else {
-            // pas encore porté depuis Journal.ahk : on le note pour savoir ce qui manque
-            self.journaliser(&format!("Version Tauri : commande pas encore disponible « {} »", debut(msg, 40)));
+            // commande inconnue : on la note dans le journal
+            self.journaliser(&format!("Commande inconnue « {} »", debut(msg, 40)));
         }
     }
 
@@ -317,7 +326,7 @@ impl Appli {
                     let app = app.clone();
                     std::thread::spawn(move || {
                         std::thread::sleep(std::time::Duration::from_millis(1500));
-                        fenetres::memoriser_position_pastille(&app);
+                        fenetres::memoriser_position(&app, "pastille");
                     });
                 }
                 "pastille-capturer" => {
@@ -330,13 +339,33 @@ impl Appli {
                 "pastille-fermer" => fenetres::fermer_pastille(app, true),
                 _ => {}
             }
+        } else if fenetre == "guide" && msg != "guide-pret" {
+            if msg == "guide-deplacer" {
+                if let Some(f) = fenetres::fenetre(app, "guide") {
+                    let _ = f.start_dragging();
+                }
+                let app = app.clone();
+                std::thread::spawn(move || {
+                    std::thread::sleep(std::time::Duration::from_millis(1500));
+                    fenetres::memoriser_position(&app, "guide");
+                });
+            } else if msg == "guide-fermer" {
+                fenetres::memoriser_position(app, "guide");
+                if let Some(f) = fenetres::fenetre(app, "guide") {
+                    fenetres::cacher(&f);
+                }
+                self.envoyer("main", r#"{"type":"guide-action","a":"ferme"}"#);
+            } else if let Some(h) = msg.strip_prefix("guide-hauteur:").and_then(|h| h.parse::<f64>().ok()) {
+                fenetres::hauteur_guide(app, h);
+            } else if let Some(a) = msg.strip_prefix("guide-action:").filter(|a| matches!(*a, "fait" | "prec" | "suiv" | "autre" | "annuler" | "niveau") || a.strip_prefix("coche:").or_else(|| a.strip_prefix("passage:")).is_some_and(|n| !n.is_empty() && n.chars().all(|c| c.is_ascii_digit()))) {
+                if a == "niveau" {
+                    fenetres::restaurer_principale(app);
+                }
+                self.envoyer("main", format!(r#"{{"type":"guide-action","a":"{a}"}}"#));
+            }
         } else if let Some(v) = msg.strip_prefix("confirmer-reponse:") {
             fenetres::repondre_confirmation(app, v == "1");
-        } else if let Some(v) = msg.strip_prefix("chasse-top") {
-            if let Some(f) = fenetres::fenetre(app, fenetre) {
-                let _ = f.set_always_on_top(v.trim_start_matches(':') == "1");
-            }
-        } else if msg == "solution-pret" || msg == "outil-pret" {
+        } else if msg == "solution-pret" || msg == "outil-pret" || msg == "guide-pret" {
             let charge = {
                 let mut annexes = self.annexes.lock().unwrap();
                 let entree = annexes.entry(fenetre.to_string()).or_insert((String::new(), false));
@@ -444,6 +473,13 @@ fn percent_decode(s: &str) -> String {
 }
 
 fn main() {
+    // La fenêtre principale fait le travail de la petite fenêtre posée sur le jeu : sans ces options, WebView2 la ralentit
+    // dès que le jeu la recouvre ou qu'elle est réduite.
+    let options = std::env::var("WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS").unwrap_or_default();
+    std::env::set_var(
+        "WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS",
+        format!("{options} --disable-renderer-backgrounding --disable-backgrounding-occluded-windows --disable-background-timer-throttling").trim(),
+    );
     tauri::Builder::default()
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_clipboard_manager::init())

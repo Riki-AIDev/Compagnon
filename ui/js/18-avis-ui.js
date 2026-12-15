@@ -146,9 +146,9 @@ function afficherAvis() {
   });
   if (!visibles.length) liste.appendChild(el("li", "vide", "Aucun monstre ne correspond."));
 
-  if (avisSelectionne == null) {                         // rien de choisi : l'avis proposé par l'Assistant, sinon le premier à faire à la portée du personnage
+  if (avisSelectionne == null) {                         // rien de choisi : le premier avis à faire à la portée du personnage
     const mini = niveauReference(), niv = x => Math.max(0, ...x.quetes.map(q => q.niveau || 0));
-    const c = entrees.find(x => x.cle === etat.conseiller.actif.Exploration) || entrees.find(x => !entreeFaite(x) && (!mini || niv(x) <= mini));
+    const c = entrees.find(x => !entreeFaite(x) && (!mini || niv(x) <= mini));
     if (c) { avisSelectionne = c.cle; afficherAvis(); return; }
   }
   const e = entrees.find(x => x.cle === avisSelectionne);

@@ -28,13 +28,6 @@ function progEcriture(id) {
 const libelleEtat = p => p.termine ? (p.duoRestants ? "Bonus restant" : "Terminé") : p.semaine ? "Fait cette semaine" : "Disponible";
 const classeEtat = p => p.termine ? (p.duoRestants ? "duo" : "termine") : p.semaine ? "semaine" : "";
 
-function afficherExclus() {
-  const bloc = document.getElementById("exclus-liste");
-  if (!bloc) return;
-  const ex = (referentiel && referentiel.exclus) || [];
-  document.getElementById("exclus-titre").textContent = "Donjons écartés de la liste (" + ex.length + ")";
-  bloc.replaceChildren(...(ex.length ? ex.map(x => el("li", "", x.nom + " : " + x.raison)) : [el("li", "vide", "Aucun.")]));
-}
 function libelleNiveauDonjon(d) { return estAventure(d) ? "tous niveaux" : "niv. " + (niveauTrancheDonjon(d) || "?"); }
 // Niveau servant au classement par tranche, comme dans le jeu : niveau du succès (le plus élevé du donjon), sinon niveau minimum du donjon
 function niveauTrancheDonjon(d) {
@@ -42,7 +35,6 @@ function niveauTrancheDonjon(d) {
   return niveaux.length ? Math.max(...niveaux) : (Number(d.niveauMin) || 0);
 }
 function afficherBibliotheque() {
-  afficherExclus();
   const parchemin = document.querySelector(".parchemin");
   const y = parchemin.scrollTop;
   const ul = document.getElementById("liste-donjons");
@@ -82,7 +74,7 @@ function afficherBibliotheque() {
     badge.className = "badge " + classeEtat(p);
     badge.textContent = libelleEtat(p);
     b.append(iconeDonjon(d, "petite"), nom, badge);
-    b.addEventListener("click", () => { donjonSelectionne = d.id; afficherBibliotheque(); });
+    b.addEventListener("click", () => { encyHistorique = []; donjonSelectionne = d.id; afficherBibliotheque(); });
     li.appendChild(b);
     ul.appendChild(li);
   });
@@ -107,13 +99,15 @@ function ficheVide() {
 function afficherFiche() {
   const fiche = document.getElementById("fiche-donjon");
   if (donjonSelectionne == null && referentiel) {          // rien de choisi : on ouvre le donjon conseillé par l'Assistant
-    const c = objectifDonjons(calculerDonjons());
+    const choisi = Number(objectifAssistant("donjon")), possibles = calculerDonjons().immediats, c = possibles.find(x => x.d.id === choisi) || possibles[0];
     if (c) { donjonSelectionne = c.d.id; afficherBibliotheque(); return; }   // nouveau rendu pour surligner aussi la ligne dans la liste
   }
   const d = referentiel && referentiel.donjons.find(x => x.id === donjonSelectionne);
   if (!d) { fiche.replaceChildren(ficheVide()); return; }
   const p = progressionDonjon(d);
   const contenu = [];
+  const retour = typeof boutonRetourEncy === "function" ? boutonRetourEncy() : null;
+  if (retour) contenu.push(retour);
 
   const enteteFiche = el("div", "reco-entete");
   enteteFiche.append(iconeDonjon(d, "grande"), el("h2", "", d.nom));
@@ -123,6 +117,12 @@ function afficherFiche() {
   infos.className = "note";
   infos.replaceChildren(...infosDonjon(d).childNodes);
   contenu.push(infos);
+
+  const entree = ency && ency.entrees && ency.entrees[d.id], faire = boutonFaire("donjon:" + d.id);
+  if (Array.isArray(entree)) infos.append(" · Entrée ", boutonCoord(entree[0], entree[1]));
+  if (faire) { const a = el("div", "ency-actions"); a.append(faire); enteteFiche.append(a); }
+  const elements = blocElements(d);
+  if (elements) contenu.push(elements);
 
   const jauge = document.createElement("div");
   jauge.className = "jauge"; jauge.style.marginTop = "10px";
@@ -196,6 +196,8 @@ function afficherFiche() {
     ul.appendChild(li);
   });
   contenu.push(ul);
+  const habitants = typeof blocMonstresDonjon === "function" ? blocMonstresDonjon(d) : null;
+  if (habitants) contenu.push(habitants);
   fiche.replaceChildren(...contenu);
 }
 

@@ -65,13 +65,6 @@
 .montee-recette .montee-sub { margin-left: 0; }
 .montee-action { text-align: right; width: 1%; }
 
-.montee-ingr { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 8px; }
-.montee-tuile { display: flex; align-items: center; gap: 10px; padding: 6px 10px; border-radius: 10px; background: var(--field, rgba(128, 128, 128, .1)); border: 1px solid var(--line, rgba(128, 128, 128, .3)); min-width: 0; }
-.montee-tuile .mt-icone { width: 28px; height: 28px; flex: 0 0 auto; }
-.montee-tuile > div { display: flex; flex-direction: column; line-height: 1.2; min-width: 0; }
-.montee-tuile strong { font-size: 14px; font-variant-numeric: tabular-nums; }
-.montee-tuile span { font-size: 11px; opacity: .8; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-
 .montee-toast { position: sticky; bottom: 0; margin-top: 14px; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 14px; border-radius: 10px; background: var(--surf, #222); border: 1px solid var(--accent, #c9972b); box-shadow: 0 6px 18px rgba(0, 0, 0, .35); font-size: 13px; }
 .montee-toast[hidden] { display: none; }
 .montee-lien { background: none; border: 0; color: var(--accent, #c9972b); font: inherit; font-weight: 700; cursor: pointer; text-decoration: underline; white-space: nowrap; }

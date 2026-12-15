@@ -1,13 +1,11 @@
 //! Images DofusDB gardées sur le PC (dossier assets\images\<catégorie>\<nom>.png) : téléchargement en parallèle,
-//! état d'une catégorie, rangement des anciennes images. Équivalent de TelechargerIcones, TelechargerImagesMonstres,
-//! CompterImagesManquantes, RangerAnciennesImages, RangerImagesParType et RangerDossierChallenges dans Journal.ahk.
+//! état d'une catégorie, rangement des anciennes images.
 
 use std::fs;
 use std::io::Read;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::Mutex;
-use std::time::Duration;
 
 use serde_json::json;
 
@@ -54,43 +52,29 @@ struct ATelecharger {
     cible: PathBuf,
 }
 
-enum Resultat {
-    Nouvelle,
-    Inchangee,
-    Echec(String),
-}
-
 /// Télécharge une image dans un fichier temporaire, et ne remplace l'ancienne que si la nouvelle est un vrai PNG.
-/// Avec `forcer`, une image déjà présente n'est retéléchargée que si le site la signale plus récente.
-fn telecharger(agent: &ureq::Agent, it: &ATelecharger, forcer: bool) -> Resultat {
-    let mut requete = agent.get(&it.url);
-    if forcer {
-        if let Ok(date) = fs::metadata(&it.cible).and_then(|m| m.modified()) {
-            requete = requete.set("If-Modified-Since", &httpdate(date));
-        }
-    }
-    let reponse = match requete.call() {
-        Ok(r) if r.status() == 304 => return Resultat::Inchangee,
+fn telecharger(agent: &ureq::Agent, it: &ATelecharger) -> Result<(), String> {
+    let reponse = match agent.get(&it.url).call() {
         Ok(r) => r,
-        Err(ureq::Error::Status(code, _)) => return Resultat::Echec(format!("HTTP {code}")),
-        Err(e) => return Resultat::Echec(e.to_string()),
+        Err(ureq::Error::Status(code, _)) => return Err(format!("HTTP {code}")),
+        Err(e) => return Err(e.to_string()),
     };
     let mut octets = Vec::new();
     if let Err(e) = reponse.into_reader().take(20_000_000).read_to_end(&mut octets) {
-        return Resultat::Echec(e.to_string());
+        return Err(e.to_string());
     }
     if !octets.starts_with(&[0x89, b'P', b'N', b'G']) {
-        return Resultat::Echec("image absente du site DofusDB (ou format inattendu)".into());
+        return Err("image absente du site DofusDB (ou format inattendu)".into());
     }
     if let Some(dossier) = it.cible.parent() {
         let _ = fs::create_dir_all(dossier);
     }
     let temp = it.cible.with_extension("png.tmp");
     match fs::write(&temp, &octets).and_then(|_| fs::rename(&temp, &it.cible)) {
-        Ok(()) => Resultat::Nouvelle,
+        Ok(()) => Ok(()),
         Err(e) => {
             let _ = fs::remove_file(&temp);
-            Resultat::Echec(e.to_string())
+            Err(e.to_string())
         }
     }
 }
@@ -113,20 +97,16 @@ pub fn telecharger_une(agent: &ureq::Agent, assets: &Path, rel: &str, url: &str)
     let ligne = format!("{rel}={url}");
     let Some((rel, url)) = lire_ligne(&ligne) else { return false };
     let it = ATelecharger { url: url.to_string(), cible: fichier_image(assets, rel) };
-    matches!(telecharger(agent, &it, false), Resultat::Nouvelle | Resultat::Inchangee)
+    telecharger(agent, &it).is_ok()
 }
 
-fn httpdate(t: std::time::SystemTime) -> String {
-    chrono::DateTime::<chrono::Utc>::from(t).format("%a, %d %b %Y %H:%M:%S GMT").to_string()
-}
-
-/// « images: » / « images-force: » : toutes les images de la liste, 8 à la fois. `envoyer` reçoit la progression.
-pub fn telecharger_images(agent: &ureq::Agent, assets: &Path, param: &str, forcer: bool, envoyer: &(dyn Fn(String) + Sync), journaliser: &(dyn Fn(&str) + Sync)) {
+/// « images: » : toutes les images de la liste, 8 à la fois. `envoyer` reçoit la progression.
+pub fn telecharger_images(agent: &ureq::Agent, assets: &Path, param: &str, envoyer: &(dyn Fn(String) + Sync), journaliser: &(dyn Fn(&str) + Sync)) {
     let lot: Vec<ATelecharger> = param
         .split('|')
         .filter_map(lire_ligne)
         .map(|(rel, url)| ATelecharger { url: url.to_string(), cible: fichier_image(assets, rel) })
-        .filter(|it| forcer || !image_valide(&it.cible))
+        .filter(|it| !image_valide(&it.cible))
         .collect();
     let total = lot.len();
     if total == 0 {
@@ -136,7 +116,6 @@ pub fn telecharger_images(agent: &ureq::Agent, assets: &Path, param: &str, force
     let suivant = AtomicUsize::new(0);
     let fait = AtomicUsize::new(0);
     let nouveaux = AtomicUsize::new(0);
-    let inchangees = AtomicUsize::new(0);
     let echecs: Mutex<Vec<String>> = Mutex::new(Vec::new());
     let introuvables: Mutex<Vec<String>> = Mutex::new(Vec::new()); // le site répond « n'existe pas » (404, 410) : ce n'est pas une panne
     std::thread::scope(|s| {
@@ -144,25 +123,18 @@ pub fn telecharger_images(agent: &ureq::Agent, assets: &Path, param: &str, force
             s.spawn(|| loop {
                 let i = suivant.fetch_add(1, Ordering::SeqCst);
                 let Some(it) = lot.get(i) else { break };
-                match telecharger(agent, it, forcer && it.cible.exists()) {
-                    Resultat::Nouvelle => {
+                match telecharger(agent, it) {
+                    Ok(()) => {
                         nouveaux.fetch_add(1, Ordering::SeqCst);
                     }
-                    Resultat::Inchangee => {
-                        inchangees.fetch_add(1, Ordering::SeqCst);
-                    }
-                    Resultat::Echec(raison) => {
-                        if forcer && it.cible.exists() {
-                            inchangees.fetch_add(1, Ordering::SeqCst); // site injoignable : on garde l'image locale
-                        } else {
-                            let mut e = echecs.lock().unwrap();
-                            if e.len() < 20 {
-                                journaliser(&format!("Image non reçue : {} ({raison})", it.url));
-                            }
-                            e.push(it.url.clone());
-                            if raison == "HTTP 404" || raison == "HTTP 410" {
-                                introuvables.lock().unwrap().push(it.url.clone());
-                            }
+                    Err(raison) => {
+                        let mut e = echecs.lock().unwrap();
+                        if e.len() < 20 {
+                            journaliser(&format!("Image non reçue : {} ({raison})", it.url));
+                        }
+                        e.push(it.url.clone());
+                        if raison == "HTTP 404" || raison == "HTTP 410" {
+                            introuvables.lock().unwrap().push(it.url.clone());
                         }
                     }
                 }
@@ -174,11 +146,8 @@ pub fn telecharger_images(agent: &ureq::Agent, assets: &Path, param: &str, force
         }
     });
     let echecs = echecs.into_inner().unwrap();
-    let (nouveaux, inchangees) = (nouveaux.into_inner(), inchangees.into_inner());
+    let nouveaux = nouveaux.into_inner();
     let mut message = format!("{nouveaux} image(s) téléchargée(s) ou mise(s) à jour dans assets\\images.");
-    if inchangees > 0 {
-        message += &format!(" {inchangees} déjà à jour.");
-    }
     if !echecs.is_empty() {
         message += &format!(" Échec pour {} image(s).", echecs.len());
     }
@@ -186,49 +155,6 @@ pub fn telecharger_images(agent: &ureq::Agent, assets: &Path, param: &str, force
     let absentes: Vec<&String> = introuvables.iter().take(300).collect();
     let reseau = echecs.len() - introuvables.len();
     envoyer(json!({ "type": "images-monstres", "fin": true, "echecs": echecs.len(), "reseau": reseau, "nouveaux": nouveaux, "absentes": absentes, "message": message }).to_string());
-}
-
-/// « icones:<base>|<id>,<id>… » : icônes de challenges dans assets\images\challenges, une à la fois.
-pub fn telecharger_icones(agent: &ureq::Agent, assets: &Path, param: &str, envoyer: &dyn Fn(String)) {
-    let Some((base, liste)) = param.split_once('|') else { return };
-    if !base.starts_with("https://api.dofusdb.fr/") {
-        return;
-    }
-    let ids: Vec<String> = liste.split(',').map(|s| s.chars().filter(char::is_ascii_digit).collect()).collect();
-    let total = ids.len();
-    let (mut fait, mut nouveaux, mut presentes, mut echecs, mut consecutifs) = (0, 0, 0, 0, 0);
-    let mut derniere_erreur = String::new();
-    for id in ids.iter().filter(|s| !s.is_empty()) {
-        let it = ATelecharger { url: format!("{base}{id}.png"), cible: fichier_image(assets, &format!("challenges/{id}")) };
-        if image_valide(&it.cible) {
-            presentes += 1;
-        } else {
-            match telecharger(agent, &it, false) {
-                Resultat::Echec(e) => {
-                    echecs += 1;
-                    consecutifs += 1;
-                    derniere_erreur = e;
-                }
-                _ => {
-                    nouveaux += 1;
-                    consecutifs = 0;
-                }
-            }
-            std::thread::sleep(Duration::from_millis(250));
-        }
-        fait += 1;
-        if fait % 5 == 0 {
-            envoyer(json!({ "type": "icones", "fin": false, "fait": fait, "total": total }).to_string());
-        }
-        if consecutifs >= 3 {
-            break;
-        }
-    }
-    let mut message = format!("{nouveaux} icône(s) téléchargée(s) dans assets\\images\\challenges ({presentes} déjà présente(s)).");
-    if echecs > 0 {
-        message += &format!(" Échec pour {echecs} : {derniere_erreur}. Tu peux aussi enregistrer les images toi-même dans ce dossier (assets\\images\\challenges), nommées <numéro>.png.");
-    }
-    envoyer(json!({ "type": "icones", "fin": true, "message": message }).to_string());
 }
 
 /// « images-etat:<clé>:<chemin>=<adresse>|… » : combien d'images d'une catégorie manquent sur l'ordinateur.
@@ -280,21 +206,6 @@ pub fn ranger_anciennes(assets: &Path, param: &str) -> Option<String> {
     }
     let _ = fs::remove_dir(assets.join("monstres")); // seulement s'il est vide
     (deplacees + doublons > 0).then(|| format!("Images rangées par catégorie : {deplacees} déplacée(s), {doublons} doublon(s) retiré(s)"))
-}
-
-/// « images-sousrep:ancien>nouveau|… » : objets rangés par type (chemins relatifs à assets\images).
-pub fn ranger_par_type(assets: &Path, param: &str) -> Option<String> {
-    let (mut deplacees, mut doublons) = (0, 0);
-    for ligne in param.split('|') {
-        let Some((ancien, nouveau)) = ligne.split_once('>') else { continue };
-        if !chemin_relatif_valide(ancien) || !chemin_relatif_valide(nouveau) {
-            continue;
-        }
-        let (d, x) = deplacer(&fichier_image(assets, ancien), &fichier_image(assets, nouveau));
-        deplacees += d as u32;
-        doublons += x as u32;
-    }
-    (deplacees + doublons > 0).then(|| format!("Images d'objets rangées par type : {deplacees} déplacée(s), {doublons} doublon(s) retiré(s)"))
 }
 
 /// Ancien dossier assets\challenges → assets\images\challenges (sans effet une fois fait).

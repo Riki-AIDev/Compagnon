@@ -1,5 +1,4 @@
 //! Accès en ligne : Almanax, imports depuis l'API DofusDB (page par page), chasse au trésor.
-//! Équivalent de TraiterAlmanax, Importer, ImporterPages, HttpGet et ChercherChasse dans Journal.ahk.
 
 use std::time::Duration;
 
@@ -191,14 +190,12 @@ fn importer_parametre(agent: &ureq::Agent, param: &str, envoyer: &dyn Fn(String)
         }
         // Atelier : listes complètes, par grandes pages
         "crtout" => pages(cle, &format!("{API}/recipes"), 0, 100)?,
-        "cotypes" => pages(cle, &format!("{API}/item-types?{}", &choix(&["id", "name", "superTypeId"])[1..]), 0, 100)?,
         "cprotect" => {
             let races: String = (62..=66).map(|r| format!("race%5B%24in%5D%5B%5D={r}&")).collect();
             pages(cle, &format!("{API}/monsters?{races}{}&lang=fr", &choix(&["id", "name", "race", "drops"])[1..]), 0, 100)?
         }
         "cjobs" => pages(cle, &format!("{API}/jobs"), 0, 100)?,
         "cskills" => pages(cle, &format!("{API}/skills"), 0, 100)?,
-        "cobjets" => pages(cle, &format!("{API}/items?{}", &choix(&["id", "typeId", "iconId", "img"])[1..]), 0, 100)?,
         "cbesti" => pages(cle, &format!("{API}/monsters?{}", &choix(&["id", "name", "img", "gfxId", "look", "isBoss", "isMiniBoss"])[1..]), 0, 100)?,
         "cpanotout" => pages(cle, &format!("{API}/item-sets?{}", &choix(&["id", "name", "items", "level"])[1..]), 0, 100)?,
         // Équipement : objets équipables (types d'objets listés par l'interface), effets, caractéristiques, bonus de panoplies
@@ -216,6 +213,49 @@ fn importer_parametre(agent: &ureq::Agent, param: &str, envoyer: &dyn Fn(String)
         "eeffets" => pages(cle, &format!("{API}/effects?{}", &choix(&["id", "description", "characteristic", "characteristicOperator", "category"])[1..]), 0, 100)?,
         "ecarac" => pages(cle, &format!("{API}/characteristics?{}", &choix(&["id", "keyword", "name", "categoryId", "order", "visible"])[1..]), 0, 100)?,
         "epanos" => pages(cle, &format!("{API}/item-sets?{}", &choix(&["id", "name", "effects", "level"])[1..]), 0, 100)?,
+        // Encyclopédie : listes complètes (objets, monstres, zones, succès), par grandes pages
+        "gtypes" => pages(cle, &format!("{API}/item-types?{}", &choix(&["id", "name", "superTypeId"])[1..]), 0, 100)?,
+        "gobjets" => {
+            let champs = choix(&["id", "name", "typeId", "level", "iconId", "img", "description", "criterions"]);
+            pages(cle, &format!("{API}/items?{}&lang=fr", &champs[1..]), 0, 100)?
+        }
+        "gmonstres" => {
+            let champs = choix(&["id", "name", "race", "grades", "drops", "subareas", "gfxId", "isBoss", "isMiniBoss"]);
+            pages(cle, &format!("{API}/monsters?{}&lang=fr", &champs[1..]), 0, 100)?
+        }
+        "graces" => pages(cle, &format!("{API}/monster-races?{}&lang=fr", &choix(&["id", "name"])[1..]), 0, 100)?,
+        "gzones" => pages(cle, &format!("{API}/subareas?{}&lang=fr", &choix(&["id", "name", "dungeonId", "areaId", "level"])[1..]), 0, 100)?,
+        "gaires" => pages(cle, &format!("{API}/areas?{}&lang=fr", &choix(&["id", "name"])[1..]), 0, 100)?,
+        // entrée des donjons : leur carte d'entrée, puis les coordonnées de ces cartes (ids envoyés par l'interface)
+        "gdonjons" => pages(cle, &format!("{API}/dungeons?{}&lang=fr", &choix(&["id", "entranceMapId", "exitMapId", "mapIds"])[1..]), 0, 50)?,
+        // conditions de quelques succès (réponse lourde : petits lots)
+        "gconditions" => {
+            let champs = choix(&["id", "objectiveIds", "objectives"]);
+            let lire = |lot: &[&str]| {
+                let filtre: Vec<String> = lot.iter().map(|id| format!("id%5B%24in%5D%5B%5D={id}")).collect();
+                importer_pages(agent, cle, &format!("{API}/achievements?{}{champs}", filtre.join("&")), 0, 15, envoyer)
+            };
+            // DofusDB échoue sur certains succès : le lot est alors repris un par un, sans ceux-là
+            for lot in ids(reste).chunks(15) {
+                if lire(lot).is_err() {
+                    let recus = lot.iter().filter(|id| lire(std::slice::from_ref(*id)).is_ok()).count();
+                    if recus == 0 {
+                        return Err("conditions des succès illisibles".into());
+                    }
+                }
+            }
+        }
+        "gcartes" => {
+            for lot in ids(reste).chunks(40) {
+                let filtre: String = lot.iter().map(|id| format!("id%5B%24in%5D%5B%5D={id}&")).collect();
+                pages(cle, &format!("{API}/map-positions?{filtre}{}", &choix(&["id", "posX", "posY", "subAreaId", "worldMap"])[1..]), 200, 50)?;
+            }
+        }
+        "gcats" => pages(cle, &format!("{API}/achievement-categories?{}&lang=fr", &choix(&["id", "name", "parentId", "order"])[1..]), 0, 100)?,
+        "gsucces" => {
+            let champs = choix(&["id", "name", "description", "categoryId", "level", "points", "order", "iconId", "img", "rewardIds", "rewards"]);
+            pages(cle, &format!("{API}/achievements?{}&lang=fr", &champs[1..]), 0, 100)?
+        }
         // listes d'identifiants, interrogées par lots
         "succes" | "defis" | "monstres" | "qsucces" | "quetes" | "qmonstres" | "qpnj" | "qobjets" | "avismon" | "avisss" | "msucces" | "mzones"
         | "crecettes" | "cdrops" | "cmonstres" | "aobjets" => importer_ids(agent, cle, reste, envoyer)?,

@@ -1,0 +1,72 @@
+/* ═══ Feuille de route des quêtes ═══ */
+.rt-tete { display: flex; flex-direction: column; gap: 14px; }
+.rt-vues { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.rt-vue, .rt-oeuf, .rt-tranche, .rt-bloc-tete { font: inherit; color: var(--ink); cursor: pointer; text-align: left; border: 1px solid var(--line); border-radius: 10px; background: var(--field); }
+.rt-vue { display: grid; grid-template-columns: 1fr auto; align-items: baseline; gap: 8px; padding: 12px 14px; }
+.rt-vue .jauge { grid-column: 1 / -1; margin: 0; }
+.rt-vue small, .rt-oeuf small, .rt-tranche small, .rt-texte small, .rt-mini small { color: var(--muted); font-size: 12.5px; }
+.rt-vue:hover, .rt-oeuf:hover, .rt-tranche:hover, .rt-bloc-tete:hover { background: var(--hover); }
+.rt-vue.actif, .rt-oeuf.actif { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
+.rt-dofus { display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 8px; }
+.rt-oeuf { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 8px 4px; text-align: center; font-size: 13px; line-height: 1.2; min-width: 0; }
+.rt-oeuf > span { overflow-wrap: anywhere; }
+.rt-oeuf .mt-icone { width: 44px; height: 44px; object-fit: contain; }
+.rt-oeuf small { margin-top: auto; }
+.rt-oeuf.fini small { color: var(--accent); font-weight: 600; }
+
+.rt-fil { margin-top: 18px; }
+.rt-barre { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 20px; margin-bottom: 14px; }
+.rt-titre h2 { margin: 0; }
+.rt-titre .note { margin: 4px 0 0; }
+.rt-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; }
+.rt-actions .bouton-petit { margin: 0; }
+.rt-annuler { margin: 0 0 12px; }
+.rt-tranche { display: grid; grid-template-columns: auto auto 1fr auto 140px; align-items: center; gap: 12px; width: 100%; padding: 10px 14px; margin-top: 8px; }
+.rt-tranche strong { font-size: 16px; }
+.rt-tranche .jauge { margin: 0; }
+.rt-chevron { display: inline-block; width: 12px; text-align: center; font-size: 20px; line-height: 1; color: var(--muted); transition: transform .15s; }
+.rt-tranche.ouverte .rt-chevron, .rt-chevron.ouvert { transform: rotate(90deg); }
+.rt-mini { display: flex; align-items: center; gap: 4px; min-width: 0; flex-wrap: wrap; }
+.rt-mini-oeuf.mt-icone { width: 26px; height: 26px; object-fit: contain; }
+.rt-tranche .rt-mini-oeuf:not(.obtenu) { opacity: .55; }
+
+/* le fil : une ligne verticale, une pastille par étape */
+.rt-liste { list-style: none; margin: 10px 0 18px; padding: 0 0 0 34px; position: relative; display: flex; flex-direction: column; gap: 8px; }
+.rt-liste::before { content: ""; position: absolute; left: 14px; top: 8px; bottom: 8px; width: 2px; background: var(--line2, var(--line)); }
+.rt-bloc { position: relative; min-width: 0; }
+.rt-bloc::before { content: ""; position: absolute; left: -26px; top: 22px; width: 10px; height: 10px; border-radius: 50%; border: 2px solid var(--muted); background: var(--surf); }
+.rt-bloc.fini::before { background: var(--accent); border-color: var(--accent); }
+.rt-bloc.ici::before { border-color: var(--accent); box-shadow: 0 0 0 4px var(--active); }
+.rt-bloc-tete { display: flex; align-items: center; gap: 12px; width: 100%; padding: 9px 12px; }
+.rt-bloc.ici > .rt-bloc-tete { border-color: var(--accent); }
+.rt-bloc.fini > .rt-bloc-tete .rt-texte, .rt-bloc.loin > .rt-bloc-tete { opacity: .62; }
+.rt-texte { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.rt-texte strong { font-weight: 600; overflow-wrap: anywhere; }
+.rt-ici { font-size: 12.5px; font-weight: 600; color: var(--accent); }
+.rt-histoire { display: inline-block; padding: 0 7px; border: 1px solid var(--line2, var(--line)); border-radius: 20px; font-size: 11.5px; font-weight: 600; color: var(--muted); vertical-align: 1px; }
+.rt-nb { flex: none; min-width: 46px; text-align: right; font-size: 14px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.rt-bloc.fini .rt-nb { color: var(--accent); font-weight: 700; }
+.rt-quetes { padding: 6px 12px 10px 14px; }
+.rt-quetes .ligne-quete { padding: 6px 0; border-bottom: 1px solid var(--line); }
+.rt-pied { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; padding-top: 10px; }
+.rt-pied > * { margin: 0; }
+.rt-arrivee { padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--field); }
+.rt-bloc.rt-b-dofus .rt-arrivee { display: flex; border-color: var(--accent); }
+.rt-bloc.rt-b-dofus .mt-icone { width: 46px; height: 46px; object-fit: contain; flex: none; }
+.rt-bloc.rt-b-dofus .succes-texte > span { font-weight: 700; font-size: 17px; }
+@media (max-width: 760px) {
+  .rt-tranche { grid-template-columns: auto 1fr auto; }
+  .rt-tranche .rt-mini, .rt-tranche .jauge { grid-column: 1 / -1; }
+  .rt-liste { padding-left: 24px; }
+  .rt-liste::before { left: 8px; } .rt-bloc::before { left: -21px; }
+  .rt-bloc-tete .rt-mini { display: none; }
+}
+/* étapes finies : une seule ligne */
+.rt-bloc.fini:not(.rt-b-dofus) > .rt-bloc-tete { padding: 4px 12px; }
+.rt-bloc.fini .rt-bloc-tete .rt-texte { flex-direction: row; flex-wrap: wrap; align-items: baseline; gap: 2px 10px; }
+.rt-bloc.fini .rt-bloc-tete .icone-donjon { width: 26px; height: 26px; }
+.rt-bloc.fini:not(.rt-b-dofus)::before { top: 13px; }
+.rt-liste:has(.fini) { gap: 6px; }
+.rt-masquer.case { font-size: 14px; gap: 8px; }
+.succes-texte small.rt-note { color: var(--accent); }
+#volet-route .case:has(input:checked), #volet-route .case input:checked + *, #volet-route .case:has(input:checked) .succes-texte > span { color: var(--ink); }

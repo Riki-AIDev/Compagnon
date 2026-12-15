@@ -90,21 +90,11 @@
   }
   document.getElementById("chasse-indice").addEventListener("input", afficherChasse);
 
-  // messages d'AutoHotkey
+  // messages de l'application
   if (pont) pont.addEventListener("message", e => {
     let msg; try { msg = JSON.parse(e.data); } catch (_) { return; }
     if (msg.type === "chasse") recevoirChasse(msg);
     else if (msg.type === "chasse-erreur") statutChasse("Recherche impossible : " + msg.message, false);
     else if (msg.type === "theme" && detachee) appliquerThemePage(msg.id);
   });
-
-  // détacher (fenêtre principale) / garder au premier plan (fenêtre détachée)
-  const btnDetacher = document.getElementById("chasse-detacher");
-  if (btnDetacher) {
-    if (detachee) btnDetacher.hidden = true;
-    else btnDetacher.addEventListener("click", () => {
-      const theme = document.body.dataset.theme || "ardoise";
-      envoyer("detacher-chasse:" + theme);
-    });
-  }
 })();

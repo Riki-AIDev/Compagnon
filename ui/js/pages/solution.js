@@ -1,5 +1,5 @@
 /* Fenêtre détachée « Solution de quête » : affiche la solution complète d'une quête, permet de passer à la quête suivante
-   du succès et de la valider. Les données arrivent de la fenêtre principale (via AutoHotkey) ; rien n'est lu dans le jeu. */
+   du succès et de la valider. Les données arrivent de la fenêtre principale (via Rust) ; rien n'est lu dans le jeu. */
 (function () {
   "use strict";
   const pont = window.pontCompagnon || (window.chrome && window.chrome.webview);
@@ -14,8 +14,7 @@
     if (o.img) {
       const img = document.createElement("img");
       img.alt = o.nom || ""; img.loading = "lazy";
-      img.addEventListener("error", () => { img.replaceWith(el("span", "secours", "🎁")); });
-      img.src = o.img;
+      chargerSources(img, o.src || o.img, () => { img.replaceWith(el("span", "secours", "🎁")); });
       v.appendChild(img);
     } else v.appendChild(el("span", "secours", "🎁"));
     if (o.qte && o.qte > 1) v.appendChild(el("span", "qte", String(o.qte)));
@@ -93,7 +92,7 @@
     infos.push(fait ? "Validée ✓" : "À faire");
     document.getElementById("sol-infos").textContent = infos.join(" · ");
     document.title = "Solution – " + q.nom;
-    envoyer("solution-titre:" + q.nom);   // AutoHotkey l'ajoute au titre de la fenêtre
+    envoyer("solution-titre:" + q.nom);   // Rust l'ajoute au titre de la fenêtre
     const corps = document.getElementById("sol-corps");
     corps.replaceChildren(corpsQuete(q));
     corps.scrollTop = 0;

@@ -22,7 +22,6 @@ body[data-theme] .liste-succes .icone-succes, body[data-theme] .liste-succes .ic
 .icone-succes .icone-secours { font-size: 24px; }
 
 /* Bouton « Donjon fait cette semaine » en face du nom du donjon */
-.reco-entete .reco-fait { margin-left: auto; flex: none; align-self: center; }
 .reco-entete .reco-titre { min-width: 0; }
 
 /* Page Quêtes : champs de filtre pleine largeur */
@@ -48,7 +47,6 @@ body[data-theme] .liste-succes .icone-succes, body[data-theme] .liste-succes .ic
 
 /* Solution d'une quête : mise en page proche de DofusDB */
 .solution-corps { margin-top: 8px; }
-.vue-detaillee { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; opacity: .85; margin-bottom: 8px; cursor: pointer; }
 .solution-besoin { margin: 6px 0 10px; padding: 8px 10px; border-left: 3px solid var(--accent, #c9972b); background: rgba(127,127,127,.08); border-radius: 0 8px 8px 0; }
 .solution-besoin h4 { margin: 0 0 6px; font-size: 14px; font-weight: 600; color: var(--accent, #c9972b); }
 .vignettes { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
@@ -59,8 +57,6 @@ body[data-theme] .liste-succes .icone-succes, body[data-theme] .liste-succes .ic
 .etape-titre { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
 .etape-titre strong { color: var(--accent, #c9972b); }
 .objectif-ligne strong { color: var(--ink, inherit); }
-.oeil { font-size: 13px; padding: 0 6px; border-radius: 999px; border: 1px solid var(--line2, #555); background: transparent; color: inherit; cursor: pointer; opacity: .55; }
-.oeil.actif { opacity: 1; border-color: var(--accent, #c9972b); }
 .carte-objectif { position: relative; margin: 6px 0 10px; max-width: 600px; }
 .carte-objectif[hidden] { display: none; }
 .carte-objectif img { display: block; width: 100%; height: auto; border-radius: 6px; border: 1px solid var(--line2, #555); }
@@ -81,15 +77,6 @@ body[data-theme] .liste-succes .icone-succes, body[data-theme] .liste-succes .ic
 .blocage-carte p { margin: 6px 0; }
 .blocage-rond { width: 38px; height: 38px; margin: 0 auto; border-radius: 50%; border: 4px solid rgba(127,127,127,.35); border-top-color: var(--accent, #c9972b); animation: blocage-tour 0.9s linear infinite; }
 @keyframes blocage-tour { to { transform: rotate(360deg); } }
-
-/* Liste des succès de quêtes condensée par zones */
-.tete-zone { list-style: none; margin: 6px 0 2px; }
-.groupe-zone { display: flex; align-items: center; gap: 8px; width: 100%; padding: 8px 10px; border: 0; border-radius: 8px; cursor: pointer; font: inherit; font-weight: 700; font-size: 15px; text-align: left; color: var(--ink, inherit); background: rgba(127,127,127,.14); }
-.groupe-zone:hover { background: rgba(127,127,127,.24); }
-.groupe-zone .fleche { width: 14px; color: var(--accent, #c9972b); }
-.groupe-zone .zone-nom { flex: 1; }
-.groupe-zone .zone-compte { font-size: 13px; font-weight: 600; opacity: .75; }
-.groupe-zone.ouvert { box-shadow: inset 3px 0 0 var(--accent, #c9972b); }
 
 /* Choix d'un objectif dans la liste des quêtes répétables */
 .choix-quete { list-style: none; margin-top: 8px; padding: 8px 10px; border-left: 3px solid var(--accent, #c9972b); background: rgba(127,127,127,.08); border-radius: 0 8px 8px 0; }

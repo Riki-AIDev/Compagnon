@@ -1,0 +1,82 @@
+/* ═══ Encyclopédie : listes filtrables et fiches reliées ═══ */
+#encyclopedie > .sous-onglets { gap: 8px; }
+#encyclopedie > .sous-onglets button { width: auto; min-width: 128px; padding: 9px 14px; }
+.ency-liste { display: flex; flex-direction: column; min-width: 0; }
+.ency-filtres { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.ency-filtres select, .ency-filtres input { width: 100%; min-width: 0; box-sizing: border-box; margin: 0; }
+#encyclopedie .ency-filtres select, #encyclopedie .ency-filtres input { font-size: 14px; padding: 7px 8px; border-radius: 8px; }
+.ency-niveaux { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.ency-compte { margin: 10px 0 4px; font-size: 13px; opacity: .75; }
+.ency-liste .ligne-donjon .nom-region { flex: 1; text-align: left; }
+.ency-suite { text-align: center; padding: 10px 0; border: 0 !important; }
+.ency-pied { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+.ency-pied .ency-statut { flex-basis: 100%; margin: 0; }
+.ency-fiche { min-width: 0; align-self: start; }
+.ency-retour { margin-bottom: 10px; }
+.ency-actions { margin-left: auto; display: flex; flex-wrap: wrap; gap: 6px; justify-content: flex-end; align-self: center; }
+.ency-desc { margin: 10px 0; line-height: 1.5; white-space: pre-line; max-width: 75ch; }
+.ency-bloc { margin-top: 18px; }
+.ency-bloc > h3 { margin: 0 0 8px; font-size: 15px; }
+.ency-bloc .mt-tuile { font: inherit; color: inherit; text-align: center; }
+.ency-plus { align-self: center; }
+.ency-defile { overflow-x: auto; }
+.ency-table { border-collapse: collapse; width: 100%; font-variant-numeric: tabular-nums; font-size: 14px; }
+.ency-table th, .ency-table td { padding: 5px 8px; text-align: right; border-bottom: 1px solid var(--line, #444); white-space: nowrap; }
+.ency-table th { font-size: 12px; opacity: .75; font-weight: 600; }
+.ency-table .res-plus { color: var(--good, #6fbf73); }
+.ency-table .res-moins { color: #e5706c; }
+.ency-zones { display: flex; flex-wrap: wrap; gap: 6px; }
+.pastille-zone.pastille-lien { font: inherit; font-size: .9em; color: inherit; cursor: pointer; }
+.pastille-zone.pastille-lien:hover, .pastille-zone.pastille-lien:focus-visible { border-color: var(--accent, #c9972b); outline: none; }
+.ency-liens { list-style: none; margin: 0; padding: 0; }
+.ency-liens .nom-region { flex: 1; text-align: left; }
+#encyclopedie .ency-paliers { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }
+#encyclopedie .ency-paliers button { flex: 0 0 auto; width: auto; padding: 5px 12px; }
+.ency-absent { max-width: 640px; margin: 0 auto; }
+.ency-progression { margin-bottom: 18px; }
+.liste-monstres-succes.avec-fiches li { display: flex; align-items: center; gap: 8px; }
+.liste-monstres-succes.avec-fiches li > label { flex: 1; }
+@media (max-width: 900px) { .ency-filtres { grid-template-columns: 1fr; } }
+
+/* Succès : menu des catégories du jeu, liste, fiche */
+#succes .trois-colonnes { grid-template-columns: 250px minmax(300px, 1fr) 1.6fr; }
+@media (max-width: 1250px) { #succes .trois-colonnes { grid-template-columns: 215px minmax(260px, 1fr) 1.2fr; gap: 14px; } }
+.ency-arbre { align-self: start; display: flex; flex-direction: column; gap: 2px; padding: 12px 10px !important; max-height: 74vh; overflow-y: auto; }
+.ency-arbre button { flex: none; display: flex; align-items: center; gap: 8px; width: 100%; padding: 7px 8px; font: inherit; font-size: 14.5px; text-align: left; cursor: pointer; border: 0; border-left: 3px solid transparent; border-radius: 6px; background: transparent; color: var(--ink); }
+.ency-arbre button:hover, .ency-arbre button:focus-visible { background: var(--hover); outline: none; }
+.ency-arbre button.actif { background: var(--hover); border-left-color: var(--accent); color: var(--accent); font-weight: 600; }
+.ency-arbre .arbre-sous { padding-left: 22px; padding-right: 26px; font-size: 13.5px; }
+.arbre-nom { flex: 1; min-width: 0; }
+.arbre-compte { flex: none; font-size: 12px; font-weight: 400; color: var(--muted); font-variant-numeric: tabular-nums; }
+.arbre-compte.complet { color: var(--good); }
+.arbre-fleche { flex: none; width: 10px; color: var(--muted); }
+.ency-tete { padding: 12px 4px 6px !important; font-size: 13px; font-weight: 600; color: var(--accent); }
+
+/* Recherche dans toutes les catégories */
+.ency-partout { position: relative; max-width: 720px; margin: 0 auto 16px; z-index: 20; }
+.ency-partout .barre-recherche { margin: 0; }
+.ency-resultats { position: absolute; top: calc(100% + 6px); left: 50%; transform: translateX(-50%); width: min(980px, 92vw); max-height: 66vh; overflow-y: auto; box-sizing: border-box; padding: 14px 16px; display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 14px 20px; background: var(--surf); border: 1px solid var(--accent); border-radius: 12px; box-shadow: 0 14px 40px rgba(0, 0, 0, .45); }
+.ency-resultats[hidden] { display: none; }
+.ency-resultats > p { grid-column: 1 / -1; margin: 0; }
+.ency-groupe { min-width: 0; }
+.ency-groupe-tete { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; padding-bottom: 4px; border-bottom: 1px solid var(--line); }
+.ency-resultat { display: flex; align-items: center; gap: 10px; width: 100%; padding: 5px 6px; font: inherit; font-size: 14.5px; text-align: left; color: var(--ink); cursor: pointer; border: 0; border-radius: 8px; background: transparent; }
+.ency-resultat:hover, .ency-resultat:focus-visible { background: var(--hover); outline: none; }
+.ency-resultat .nom-region { flex: 1; min-width: 0; }
+
+/* Où chercher une ressource, éléments des boss */
+.ency-farm { list-style: none; margin: 8px 0; padding: 0; }
+.ency-farm li { display: flex; align-items: center; justify-content: space-between; gap: 14px; padding: 8px 2px; border-bottom: 1px solid var(--line); }
+.ency-farm-texte { min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.ency-farm-texte small, .boss-texte small { color: var(--muted); font-size: 13px; }
+.ency-farm-icones { flex: none; display: flex; gap: 4px; }
+.ency-farm-icone { padding: 0; border: 0; background: transparent; cursor: pointer; }
+.boss-elements { display: flex; flex-direction: column; gap: 10px; margin: 14px 0; }
+.boss-ligne { display: flex; align-items: center; flex-wrap: wrap; gap: 10px 14px; }
+.boss-texte { flex: 1 1 220px; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.boss-puces { display: flex; flex-wrap: wrap; gap: 6px; }
+.boss-puce { padding: 2px 9px; font-size: 13px; white-space: nowrap; border: 1px solid var(--line2); border-radius: 999px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.boss-puce.faible { border-color: var(--good); color: var(--good); font-weight: 600; }
+.boss-puce.fort { border-color: #e5706c; color: #e5706c; }
+.ency-resultat .region-succes { display: block; margin: 0; font-size: 12.5px; color: var(--muted); }
+.ency-table .ency-col-groupe { text-align: left; font-weight: 600; color: var(--accent); }

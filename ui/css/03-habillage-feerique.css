@@ -1,8 +1,7 @@
 /* ═════════ REFONTE v6 : univers coloré et féerique ═════════ */
 :root {
   --bois-fonce: #2e1a0c; --bois: #5a3416; --bois-clair: #8a5424; --bois-noir: #1d1007;
-  --or: #ffb81c; --or-clair: #ffd95a;
-  --orange: #ff7a1a; --turquoise: #12b3ad; --vert: #4cae3a; --violet: #8a52d6; --rubis: #e0453a; --ciel: #2f9fe0;
+  --or: #ffb81c; --or-clair: #ffd95a; --vert: #4cae3a;
   --parchemin: #fbf0cf; --parchemin-clair: #fff8e0; --encre: #3a230d;
   --police: "Trebuchet MS", "Segoe UI", Verdana, sans-serif;
   --titre: "Cooper Black", "Bookman Old Style", "Palatino Linotype", Georgia, serif;
@@ -28,7 +27,7 @@ body { font-family: var(--police); background: #123a4a; }
   animation: nuages 140s linear infinite;
 }
 @keyframes nuages { from { background-position-x: 0; } to { background-position-x: -1600px; } }
-.bandeau h1, .bandeau .bouftou { position: relative; z-index: 1; }
+.bandeau h1 { position: relative; z-index: 1; }
 .bandeau h1 {
   font-family: var(--titre); font-size: 46px; font-weight: 900; letter-spacing: 1px;
   background: linear-gradient(#fff6b8 10%, #ffc72c 50%, #ff8a14 92%);
@@ -36,7 +35,6 @@ body { font-family: var(--police); background: #123a4a; }
   -webkit-text-stroke: 2px #6b2f08; paint-order: stroke fill; text-shadow: none;
   filter: drop-shadow(0 4px 0 #6b2f08) drop-shadow(0 8px 6px rgba(0, 0, 0, .35));
 }
-.bouftou { width: 96px; height: 84px; margin-top: 18px; filter: drop-shadow(0 4px 3px rgba(0, 0, 0, .4)); }
 
 /* Onglets : chacun sa couleur et son emblème */
 .onglets {
@@ -142,7 +140,6 @@ body { font-family: var(--police); background: #123a4a; }
 .bouton-petit { font-size: 14px; border-radius: 11px; box-shadow: 0 3px 0 #7a3d08, inset 0 2px 0 rgba(255, 255, 255, .55); }
 .suppr { background: linear-gradient(#ff8f7a, #e0453a 55%, #b92c22); border-color: #6b1409; box-shadow: 0 3px 0 #6b1409, inset 0 2px 0 rgba(255, 255, 255, .5); }
 .bouton:disabled { filter: grayscale(.7) brightness(1.05); opacity: .75; }
-.parametres-lien { margin-top: 18px; }
 
 /* Champs */
 input[type=text], input[type=number], input[type=search], select, .saisie {
@@ -172,7 +169,6 @@ input:focus, select:focus { outline: 3px solid rgba(255, 184, 28, .6); border-co
 .icone-donjon.grande { border-width: 4px; border-radius: 18px; }
 .liste-succes li, .liste li { border-bottom: 2px dotted #e0b768; }
 .detail-defi { color: #7a4a14; }
-.reco-objectif { border: 3px solid #ffb81c; border-radius: 16px; background: linear-gradient(#fffbe8, #fff0c4); box-shadow: inset 0 0 0 3px rgba(255, 255, 255, .8), 0 3px 0 #d8a24c; }
 
 /* Cartes de personnage */
 .perso-carte {

@@ -16,7 +16,6 @@ const indexSection = id => Math.max(0, SECTIONS_PARAM.findIndex(s => s.id === id
 function lancerPresentationSiBesoin() {
   if (etat.presentationFaite || presentation.demarree) return;
   presentation.demarree = true;
-  propositionImagesFaite = true;                 // au premier démarrage, c'est la fenêtre qui propose les images
   setTimeout(() => ouvrirPresentation(0, true), 900);
 }
 function rendreCartesParametres() {              // les cartes retournent dans la page cachée
@@ -36,7 +35,6 @@ function fermerPresentation() {                  // ferme la fenêtre (et consid
   presentation.ouverte = false; presentation.reduite = false;
   if (!etat.presentationFaite) { etat.presentationFaite = true; sauver(); }
   const fond = document.getElementById("presentation"); if (fond) fond.remove();
-  const reprise = document.getElementById("presentation-reprise"); if (reprise) reprise.remove();
 }
 document.addEventListener("keydown", ev => { if (ev.key === "Escape" && presentation.ouverte) fermerPresentation(); });
 function nomAventurier() {
@@ -58,19 +56,12 @@ function contenuSection(id, guide) {
     const etatSync = el("p", "pres-etat " + (ok ? "ok" : "ko"), ok
       ? "Données du jeu synchronisées : " + nbDonjons + " donjons, " + bq.nbSucces + " succès de quêtes, " + bq.nbQuetes + " quêtes."
       : "La synchronisation n'a pas pu se terminer (connexion ?). Elle sera retentée au prochain lancement, ou tout de suite avec le bouton ci-dessous.");
-    const n = referentielQuetes ? adressesImagesMonstres().length : 0;
-    const deja = etat.imagesVersion && donneesAJour(etat.imagesVersion);
-    const etatImg = el("p", "pres-etat " + (deja ? "ok" : ""), deja ? "Les images de monstres sont déjà téléchargées." : "À télécharger : les icônes des challenges" + (n ? " et environ " + n + " images de monstres." : " et les images de monstres."));
-    const tout = bouton(deja ? "Tout retélécharger (challenges et monstres)" : "Télécharger les images manquantes", () => {
-      chaineImages = true; lancerIcones(); etatImg.textContent = "Téléchargement lancé : il continue en arrière-plan (suivi en haut à droite).";
-      tout.disabled = true;
-    }, !deja);
     const resync = bouton("Resynchroniser les données du jeu", () => { fermerPresentation(); quetesApresDonjons = true; recettesApres = true; lancerImportDonjons(); }, !ok);
     if (!guide) { rafraichirVerification(); return { voix: "", texte: [], controles: [], apres: [carteImages()] }; }
     return {
       voix: "Bienvenue, " + nom_() + " ! Je suis l'assistant du maître Otomaï. Je prépare ton carnet en trois étapes rapides.",
-      texte: [p("D'abord les données du jeu, qui se synchronisent seules, et les images."), etatSync, etatImg],
-      controles: [barre(resync, tout)]
+      texte: [p("D'abord les données du jeu, qui se synchronisent seules, puis les images : à toi de choisir où elles sont gardées. Tu pourras changer d'avis dans les Paramètres."), etatSync],
+      controles: [carteModesImages(), ...(ok ? [] : [barre(resync)])]
     };
   }
   if (!guide) return { voix: "", texte: [], controles: [], apres: id === "avance" ? [carteSauvegardes()] : [] };
@@ -92,7 +83,6 @@ function afficherPresentation() {
     fond.addEventListener("mousedown", ev => { if (ev.target === fond && etat.presentationFaite) fermerPresentation(); });
     document.body.appendChild(fond);
   }
-  const reprise = document.getElementById("presentation-reprise"); if (reprise) reprise.remove();
   rendreCartesParametres();                       // les cartes de l'étape précédente repartent dans la page
   const guide = presentation.guide, n = presentation.etape;
   const section = guide ? SECTIONS_PARAM[indexSection(ETAPES_GUIDE[n])] : SECTIONS_PARAM[n];

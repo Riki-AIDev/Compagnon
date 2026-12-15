@@ -1,6 +1,5 @@
 //! Fenêtres de Compagnon : fenêtres détachées (chasse au trésor, solution de quête, Dopeuls, Éternelle moisson),
 //! notifications en bas à droite de l'écran, icône de la zone de notification et lancement avec Windows.
-//! Équivalent de OuvrirChasse/Solution/Dopeuls/Moisson, AfficherPopup, A_TrayMenu et ReglerDemarrage dans Journal.ahk.
 
 use std::sync::atomic::Ordering;
 use std::time::Duration;
@@ -30,7 +29,7 @@ pub const DOPEULS: Annexe = Annexe { label: "dopeuls", page: "outil.html?outil=d
 pub const MOISSON: Annexe = Annexe { label: "moisson", page: "outil.html?outil=moisson", titre: "Compagnon - Éternelle moisson", largeur: 520.0, hauteur: 820.0, minimum: (400.0, 460.0), marge_droite: 110.0, haut: 80.0 };
 
 pub fn est_annexe(label: &str) -> bool {
-    matches!(label, "chasse" | "solution" | "dopeuls" | "moisson")
+    matches!(label, "chasse" | "solution" | "dopeuls" | "moisson" | "guide")
 }
 
 /// Zone de travail de l'écran principal (sans la barre des tâches), en points logiques : (gauche, haut, largeur, hauteur).
@@ -78,6 +77,53 @@ pub fn ouvrir_annexe(app: &AppHandle, a: &Annexe, theme: &str) -> Result<bool, S
         .build()
         .map(|_| false)
         .map_err(|e| e.to_string())
+}
+
+// ── Guide de l'Assistant ─────────────────────────────────
+// Petite fenêtre sans bordure, déplaçable, toujours au premier plan : l'étape en cours de l'objectif. Elle ne lit rien dans le jeu.
+
+const LARGEUR_GUIDE: f64 = 360.0;
+
+/// Ouvre le guide à sa dernière position (ou en haut à droite). Renvoie vrai s'il existait déjà.
+pub fn ouvrir_guide(app: &AppHandle, theme: &str) -> Result<bool, String> {
+    if let Some(f) = app.get_webview_window("guide") {
+        montrer_sans_focus(&f);
+        return Ok(true);
+    }
+    let ini = crate::donnees::lire_reglages(&app.state::<Appli>().chemins);
+    let lire = |cle: &str| crate::donnees::reglage(&ini, "guide", cle, "").parse::<i32>().ok();
+    let f = WebviewWindowBuilder::new(app, "guide", WebviewUrl::App(format!("guide.html?theme={theme}").into()))
+        .title("Compagnon - Guide")
+        .inner_size(LARGEUR_GUIDE, 150.0)
+        .decorations(false)
+        .resizable(false)
+        .always_on_top(true)
+        .skip_taskbar(true)
+        .focused(false)
+        .visible(false)
+        .build()
+        .map_err(|e| e.to_string())?;
+    let visible = |x: i32, y: i32| {
+        f.available_monitors().unwrap_or_default().iter().any(|m| {
+            let (p, t) = (m.position(), m.size());
+            x >= p.x && y >= p.y && x < p.x + t.width as i32 - 60 && y < p.y + t.height as i32 - 40
+        })
+    };
+    let _ = match (lire("x"), lire("y")) {
+        (Some(x), Some(y)) if visible(x, y) => f.set_position(tauri::PhysicalPosition::new(x, y)),
+        _ => {
+            let (gauche, haut, largeur, _) = zone_ecran(app);
+            f.set_position(LogicalPosition::new(gauche + largeur - LARGEUR_GUIDE - 40.0, haut + 90.0))
+        }
+    };
+    montrer_sans_focus(&f);
+    Ok(false)
+}
+
+pub fn hauteur_guide(app: &AppHandle, hauteur: f64) {
+    if let Some(f) = app.get_webview_window("guide") {
+        let _ = f.set_size(LogicalSize::new(LARGEUR_GUIDE, hauteur.clamp(60.0, 420.0)));
+    }
 }
 
 /// Ramène la fenêtre principale.
@@ -189,7 +235,14 @@ pub fn fermeture_demandee(fenetre: &tauri::Window, api: &tauri::CloseRequestApi)
     let app = fenetre.app_handle();
     if est_annexe(label) {
         api.prevent_close();
-        let _ = fenetre.hide();
+        if label == "guide" {
+            if let Some(f) = app.get_webview_window("guide") {
+                cacher(&f);
+            }
+            app.state::<Appli>().envoyer("main", r#"{"type":"guide-action","a":"ferme"}"#);
+        } else {
+            let _ = fenetre.hide();
+        }
     } else if label == "confirm" {
         api.prevent_close();
         repondre_confirmation(app, false);
@@ -259,6 +312,16 @@ pub fn montrer_sans_focus(f: &WebviewWindow) {
     }
 }
 
+/// Cache une fenêtre affichée par `montrer_sans_focus` : Tauri la croit déjà cachée et son propre hide() ne fait rien.
+pub fn cacher(f: &WebviewWindow) {
+    if let Ok(h) = f.hwnd() {
+        let h = windows::Win32::Foundation::HWND(h.0 as *mut core::ffi::c_void);
+        unsafe {
+            let _ = windows::Win32::UI::WindowsAndMessaging::ShowWindow(h, windows::Win32::UI::WindowsAndMessaging::SW_HIDE);
+        }
+    }
+}
+
 pub fn ouvrir_pastille(app: &AppHandle) {
     let appli = app.state::<Appli>();
     if let Some(f) = app.get_webview_window("pastille") {
@@ -310,17 +373,18 @@ pub fn ouvrir_pastille(app: &AppHandle) {
     }
 }
 
-pub fn memoriser_position_pastille(app: &AppHandle) {
-    let Some(f) = app.get_webview_window("pastille") else { return };
+/// Retient la position d'une petite fenêtre (« pastille » ou « guide ») dans la section du même nom des réglages.
+pub fn memoriser_position(app: &AppHandle, label: &str) {
+    let Some(f) = app.get_webview_window(label) else { return };
     if let Ok(p) = f.outer_position() {
         let appli = app.state::<Appli>();
-        let _ = crate::donnees::ecrire_reglage(&appli.chemins, "pastille", "x", &p.x.to_string());
-        let _ = crate::donnees::ecrire_reglage(&appli.chemins, "pastille", "y", &p.y.to_string());
+        let _ = crate::donnees::ecrire_reglage(&appli.chemins, label, "x", &p.x.to_string());
+        let _ = crate::donnees::ecrire_reglage(&appli.chemins, label, "y", &p.y.to_string());
     }
 }
 
 pub fn fermer_pastille(app: &AppHandle, prevenir: bool) {
-    memoriser_position_pastille(app);
+    memoriser_position(app, "pastille");
     if let Some(f) = app.get_webview_window("pastille") {
         let _ = f.destroy();
     }
@@ -363,7 +427,7 @@ pub fn capturer_pour_mise_a_jour(app: &AppHandle) {
     };
     let pastille = app.get_webview_window("pastille");
     if let Some(f) = &pastille {
-        let _ = f.hide(); // la pastille ne doit pas figurer sur l'image
+        cacher(f); // la pastille ne doit pas figurer sur l'image
     }
     std::thread::sleep(Duration::from_millis(150));
     let image = crate::capture::capturer_fenetre(jeu);
@@ -389,7 +453,7 @@ pub fn capturer_pour_stuff(app: &AppHandle) {
     };
     let pastille = app.get_webview_window("pastille");
     if let Some(f) = &pastille {
-        let _ = f.hide();
+        cacher(f);
     }
     std::thread::sleep(Duration::from_millis(150));
     let image = crate::capture::capturer_fenetre(jeu);

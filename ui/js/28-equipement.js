@@ -22,12 +22,11 @@ const EQ_EMPLACEMENTS = [
 ].map(([id, cat]) => ({ id, cat }));
 // caractéristiques de base (identifiants DofusDB) : points répartis et parchemins
 const EQ_BASE = [[11, "Vitalité"], [12, "Sagesse"], [10, "Force"], [15, "Intelligence"], [13, "Chance"], [14, "Agilité"]];
-const EQ_PRINCIPALES = [1, 23, 19, 44, 26, 18, 48, 11, 12, 10, 15, 13, 14, 25, 49];
 const EQ_NOMS_SECOURS = { 1: "PA", 23: "PM", 19: "Portée", 44: "Initiative", 26: "Invocations", 18: "% Critique", 48: "Prospection", 11: "Vitalité", 12: "Sagesse", 10: "Force", 15: "Intelligence", 13: "Chance", 14: "Agilité", 25: "Puissance", 49: "Soins" };
 const EQ_EXOS_IDS = [1, 23, 19];
 const EQ_CRITERES = { S: [10, "Force"], I: [15, "Intelligence"], C: [13, "Chance"], A: [14, "Agilité"], W: [12, "Sagesse"], V: [11, "Vitalité"], P: [1, "PA"], M: [23, "PM"] };
 
-let bibliothequeEquip = null, equipDemande = false, equipImport = null, equipFiltreCat = "", equipSurvol = null;
+let bibliothequeEquip = null, equipDemande = false, equipLu = false, equipImport = null, equipFiltreCat = "", equipSurvol = null;
 
 /* ── État : stuffs enregistrés ── */
 function normaliserStuffs(liste) {
@@ -67,9 +66,10 @@ function eqReserveMJ(o) {
 }
 function recevoirEquipements(msg) {
   const d = msg.data;
+  equipLu = true;
   bibliothequeEquip = d && d.objets && d.version === EQ_VERSION_DONNEES ? d : null; eqListe = null;
   if (bibliothequeEquip) Object.keys(bibliothequeEquip.objets).forEach(id => { if (eqReserveMJ(bibliothequeEquip.objets[id])) delete bibliothequeEquip.objets[id]; });
-  afficherEquipement();
+  afficherEquipement(); afficherEncyVisible();
 }
 function equipLancerImport() {
   if (equipImport) return;
@@ -98,7 +98,7 @@ function erreurImportEquip(message) {
   equipImport = null;
   equipStatut("Échec du téléchargement : " + message);
   notifImages("Équipement : échec du téléchargement", 100, 6000);
-  afficherEquipement();
+  afficherEquipement(); afficherEncyVisible();
 }
 const eqEffet = f => [f.effectId, Number(f.from) || 0, Number(f.to) || 0, f.characteristic, f.category];
 function equipAssembler() {
@@ -122,7 +122,7 @@ function equipAssembler() {
   envoyer("equipements-ref:" + JSON.stringify(b));
   notifImages("Équipement : " + nb + " objets enregistrés", 100, 4000);
   equipStatut("");
-  afficherEquipement();
+  afficherEquipement(); afficherEncyVisible();
 }
 function equipStatut(texte) { const p = document.getElementById("eq-statut"); if (p) { p.textContent = texte; p.hidden = !texte; } }
 
@@ -170,7 +170,7 @@ function eqNomCarac(c) {
   const x = bibliothequeEquip && bibliothequeEquip.carac[c];
   return (x && x.n) || EQ_NOMS_SECOURS[c] || "Caractéristique " + c;
 }
-function texteEffet(f, jet) {
+function texteEffet(f) {
   const def = bibliothequeEquip.effets[f[0]];
   const a = f[1], b = f[2], plage = b && b !== a;
   let t = def && def.d ? def.d : "#1{{~1~2 à }}#2 " + eqNomCarac(f[3]);
@@ -768,6 +768,12 @@ function equiper(s, id, slot) {
 }
 
 /* Bulle d'objet (au survol de la liste ou d'un emplacement) ; depuis la liste, les statistiques montrent aussi la différence */
+function eqListeEffets(effets, arme) {
+  const ul = el("ul", "eq-effets");
+  if (arme) ul.appendChild(el("li", "eq-arme", arme.pa + " PA · portée " + arme.po[0] + "–" + arme.po[1] + (arme.cc ? " · critique " + arme.cc + " % (+" + arme.bcc + ")" : "") + (arme.deux ? " · deux mains" : "")));
+  effets.forEach(f => { const li = el("li", f[4] === 2 ? "eq-degats" : eqValeur(f, "max") < 0 ? "negatif" : ""); if (f[4] !== 2) li.appendChild(icoCarac(f[3])); li.appendChild(document.createTextNode(" " + texteEffet(f))); ul.appendChild(li); });
+  return ul;
+}
 function montrerBulle(s, id, ancre, comparer) {
   const o = eqObjet(id);
   if (!o) return;
@@ -776,10 +782,7 @@ function montrerBulle(s, id, ancre, comparer) {
   const tete = el("div", "eq-fiche-tete"), titre = el("div", "");
   titre.append(el("strong", "", o.n), el("small", "", (EQ_CATEGORIES[eqCategorie(o)] || {}).nom + " · niveau " + o.l + (o.s && bibliothequeEquip.panos[o.s] ? " · " + bibliothequeEquip.panos[o.s].n : "")));
   tete.append(iconeObjet(o.img), titre);
-  const ul = el("ul", "eq-effets");
-  if (o.a) ul.appendChild(el("li", "eq-arme", o.a.pa + " PA · portée " + o.a.po[0] + "–" + o.a.po[1] + (o.a.cc ? " · critique " + o.a.cc + " % (+" + o.a.bcc + ")" : "") + (o.a.deux ? " · deux mains" : "")));
-  o.e.forEach(f => { const li = el("li", f[4] === 2 ? "eq-degats" : eqValeur(f, "max") < 0 ? "negatif" : ""); if (f[4] !== 2) li.appendChild(icoCarac(f[3])); li.appendChild(document.createTextNode(" " + texteEffet(f))); ul.appendChild(li); });
-  bulle.replaceChildren(tete, ul);
+  bulle.replaceChildren(tete, eqListeEffets(o.e, o.a));
   if (o.c) { const r = eqEvaluer(eqAnalyserCritere(o.c), s, eqTotaux(s)); bulle.appendChild(el("p", "eq-condition" + (r.ok === false ? " ko" : ""), "Condition : " + r.texte)); }
   if (comparer) bulle.appendChild(el("p", "eq-bulle-aide", "Double-clic ou glisser pour l'équiper · différence affichée dans les caractéristiques"));
   bulle.hidden = false;

@@ -1,9 +1,9 @@
-/* ═══ Fenêtre détachée « Outils » : chasse aux Dopeuls et Éternelle moisson (outil.html, gérée par AutoHotkey) ═══
+/* ═══ Fenêtre détachée « Outils » : chasse aux Dopeuls et Éternelle moisson (outil.html, gérée par Rust) ═══
    L'état (cases cochées par personnage, noms téléchargés) est gardé ici ; la fenêtre affiche et renvoie chaque action. */
 let outilsImport = null;            // téléchargement des noms en cours : { file: [[genre, ids]], genre }
 let outilsStatutTexte = "";
 const outilsImagesVoulues = new Set();     // fenêtres ouvertes dont les images de monstres doivent exister en local
-const outilsImagesFaites = new Set();      // adresses déjà demandées à AutoHotkey pendant cette session
+const outilsImagesFaites = new Set();      // adresses déjà demandées à Rust pendant cette session
 const outilsOuverts = {};          // fenêtres ouvertes : { dopeuls: true, moisson: true }
 function outilsEtat() {
   if (!etat.outils) etat.outils = {};
@@ -34,7 +34,7 @@ function outilsCharge(onglet) {
   const o = outilsEtat();
   const persos = etat.groupe.filter(p => p.nom && p.nom.trim()).map(p => ({ id: p.id, nom: p.nom.trim() }));
   const perso = persos.some(p => p.id === o.perso) ? o.perso : (persos[0] ? persos[0].id : "");
-  const charge = { type: "outil-etat", theme: document.body.dataset.theme || "ardoise", persos, perso, noms: o.noms, moisson: o.moisson, dop: o.dop, manuel: o.manuel, sens: !!o.sens, imgv: versionImagesMonstres, statut: outilsStatutTexte };
+  const charge = { type: "outil-etat", theme: document.body.dataset.theme || "ardoise", persos, perso, noms: { ...o.noms, m: Object.fromEntries(Object.entries(o.noms.m).map(([i, x]) => [i, { ...x, src: sourcesImage(x.img) }])) }, moisson: o.moisson, dop: o.dop, manuel: o.manuel, sens: !!o.sens, imgv: versionImagesMonstres, statut: outilsStatutTexte };
   if (onglet) charge.onglet = onglet;
   return charge;
 }
@@ -112,7 +112,7 @@ function recevoirImportOutils(msg) {
   });
 }
 
-// images des monstres des fenêtres ouvertes : téléchargées une seule fois dans assets\images (comme celles des quêtes), jamais lues à distance
+// images des monstres des fenêtres ouvertes : téléchargées une seule fois dans assets\images (comme celles des quêtes)
 function outilsLancerImages() {
   if (outilsImport || !outilsImagesVoulues.size) return;      // noms en cours de téléchargement : on reviendra à la fin
   const o = outilsEtat(), D = window.OUTILS_DONNEES;
@@ -121,8 +121,8 @@ function outilsLancerImages() {
   if (outilsImagesVoulues.has("moisson")) D.moisson.etapes.forEach(e => e.mon.forEach(id => ids.push(id)));
   const urls = [...new Set(ids.map(id => o.noms.m[id] && o.noms.m[id].img).filter(u => u && estImageMonstre(u) && !outilsImagesFaites.has(u)))];
   if (!urls.length) return;
-  if (!enLigne()) return;
-  if (demandeImagesEnCours || document.getElementById("btn-images-monstres").disabled) { setTimeout(outilsLancerImages, 2000); return; }
+  if (!enLigne() || etat.imagesMode === "ligne") return;
+  if (demandeImagesEnCours) { setTimeout(outilsLancerImages, 2000); return; }
   const lot = urls.slice(0, 80);
   lot.forEach(u => outilsImagesFaites.add(u));
   demandeImagesEnCours = "outil";

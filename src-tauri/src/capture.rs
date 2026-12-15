@@ -1,5 +1,4 @@
 //! Capture de la fenêtre de Dofus (sur clic de la pastille uniquement) et lecture du texte avec l'OCR intégré à Windows.
-//! Équivalent de SuivreFenetreActive, EstFenetreDofus, CapturerFenetre et LireCapture (bibliothèque OCR.ahk) dans Journal.ahk.
 //! Rien n'est lu dans le jeu : seule l'image affichée à l'écran est copiée, et seulement quand l'utilisateur le demande.
 
 use std::sync::atomic::{AtomicIsize, Ordering};

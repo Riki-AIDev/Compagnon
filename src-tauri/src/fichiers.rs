@@ -1,6 +1,5 @@
-//! Fichiers choisis par l'utilisateur (export et import de la progression, listes de l'Atelier) et journal des erreurs.
-//! Équivalent de ExporterDonnees, ImporterDonnees, ExporterListeAtelier, ImporterListeAtelier,
-//! OuvrirJournalErreurs et CopierJournalErreurs dans Journal.ahk. Les boîtes de dialogue bloquent : à appeler hors du fil principal.
+//! Fichiers choisis par l'utilisateur (export et import de la progression) et journal des erreurs.
+//! Les boîtes de dialogue bloquent : à appeler hors du fil principal.
 
 use std::path::PathBuf;
 
@@ -87,30 +86,6 @@ pub fn importer_donnees(app: &AppHandle, a: &Appli, f: &str) {
         Err(e) => {
             a.journaliser(&format!("Import d'une sauvegarde impossible : {e}"));
             a.info_sauvegarde(f, false, &format!("Import impossible : {e}"));
-        }
-    }
-}
-
-pub fn exporter_liste(app: &AppHandle, a: &Appli, f: &str, contenu: &str) {
-    let nom = format!("Atelier-liste-{}.json", Local::now().format("%Y-%m-%d"));
-    let Some(dest) = choisir_destination(app, "Exporter ma liste de courses", "Liste Atelier Compagnon", nom) else { return };
-    let (ok, message) = match std::fs::write(&dest, contenu) {
-        Ok(()) => (true, format!("Liste exportée : {}", dest.display())),
-        Err(e) => {
-            a.journaliser(&format!("Export de la liste impossible : {e}"));
-            (false, format!("Export impossible : {e}"))
-        }
-    };
-    a.envoyer(f, json!({ "type": "atelier-info", "ok": ok, "message": message }).to_string());
-}
-
-pub fn importer_liste(app: &AppHandle, a: &Appli, f: &str) {
-    let Some(fichier) = choisir_fichier(app, "Choisis une liste de courses de l'Atelier", "Liste Atelier Compagnon") else { return };
-    match lire_json(&fichier, 20_000_000, "Ce fichier n'est pas une liste de l'Atelier.") {
-        Ok(contenu) => a.envoyer(f, json!({ "type": "liste-import", "nom": nom_de(&fichier), "contenu": contenu }).to_string()),
-        Err(e) => {
-            a.journaliser(&format!("Import de la liste impossible : {e}"));
-            a.envoyer(f, json!({ "type": "atelier-info", "ok": false, "message": format!("Import impossible : {e}") }).to_string());
         }
     }
 }
