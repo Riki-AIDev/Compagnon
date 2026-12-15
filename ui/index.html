@@ -46,6 +46,7 @@
     <div class="perso-actif" id="perso-actif" hidden>
       <label for="select-perso-actif">Tu joues avec</label>
       <select id="select-perso-actif" title="L'Assistant et l'Encyclopédie suivent la progression et le niveau de ce personnage"></select>
+      <button type="button" id="btn-presents" class="bouton-petit" title="Choisir les personnages pour qui tes validations comptent aussi" hidden>avec : <strong></strong></button>
     </div>
     <button class="bouton-petit bouton-param" data-aller="parametres"><i data-ico="gear"></i> Paramètres</button>
   </header>
@@ -63,17 +64,23 @@
 
     <!-- ACCUEIL -->
     <section id="accueil" class="page visible">
-      <article class="carte large groupe-accueil">
-        <div class="entete"><h2>Mon groupe</h2><span class="note entete-aide">Clique sur un personnage pour jouer avec lui</span></div>
+      <article class="carte large groupe-accueil" aria-label="Mon groupe">
         <div id="grille-groupe-accueil" class="grille-groupe lecture"></div>
         <p class="note" id="acc-groupe-vide" hidden>Aucun personnage pour le moment. Ajoute-les dans Paramètres, section « Mon groupe ».</p>
       </article>
+      <nav class="acc-outils" aria-label="Outils">
+        <button id="btn-barre" type="button"><i data-ico="compass"></i> Barre sur le jeu</button>
+        <button id="btn-chasse" type="button" title="Chasse au trésor, dans une fenêtre au-dessus du jeu"><i data-ico="map-location-dot"></i> Chasse au trésor</button>
+        <button id="btn-dopeuls" type="button" title="Trajet entre les temples, dans une fenêtre au-dessus du jeu"><i data-ico="dragon"></i> Dopeuls</button>
+        <button id="btn-moisson" type="button" title="Guide de l'Éternelle moisson, dans une fenêtre au-dessus du jeu"><i data-ico="arrows-rotate"></i> Éternelle moisson</button>
+        <button id="btn-trous" type="button" title="Affiche le bon chemin par-dessus le jeu dans les salles où l'on peut tomber"><i data-ico="layer-group"></i> Salles à trous</button>
+      </nav>
       <div class="acc-blocs">
         <article class="carte acc-carte-journee"><div class="entete"><h2>Ma journée</h2><button class="lien" data-aller="agenda" type="button">Objectifs</button></div><div id="acc-journee" class="acc-corps"></div></article>
         <article class="carte"><div class="entete"><h2>Objectif en cours</h2><button class="lien" data-aller="conseiller" type="button">Assistant</button></div><div id="acc-objectif" class="acc-corps"></div></article>
-        <article class="carte"><div class="entete"><h2>Atelier</h2><button class="lien" data-aller="metiers" type="button">Atelier</button></div><div id="acc-atelier" class="acc-corps"></div></article>
+        <article class="carte" id="acc-atelier-carte"><div class="entete"><h2>Atelier</h2><button class="lien" data-aller="metiers" type="button">Atelier</button></div><div id="acc-atelier" class="acc-corps"></div></article>
         <article class="carte" id="acc-presque-carte" hidden>
-          <div class="entete"><h2>Presque terminés</h2><span class="note entete-aide">Plus qu'une ou deux choses à faire</span></div>
+          <div class="entete"><h2 title="Plus qu'une ou deux choses à faire">Presque terminés</h2></div>
           <div id="acc-presque" class="acc-presque-liste"></div>
         </article>
       </div>
@@ -84,15 +91,6 @@
         <article class="carte"><h2>Monstres</h2><div class="jauge"><span id="acc-monstres-barre" style="width:0%"></span></div><p class="valeur" id="acc-monstres-valeur">Importe les quêtes dans les Paramètres</p></article>
         <article class="carte" id="acc-succes-carte" hidden><h2>Tous les succès</h2><div class="jauge"><span id="acc-succes-barre" style="width:0%"></span></div><p class="valeur" id="acc-succes-valeur"></p></article>
       </div>
-      <section class="outils" aria-labelledby="titre-outils">
-        <h2 class="titre-section" id="titre-outils">Outils <span class="note titre-aide">⧉ = s'ouvre dans une fenêtre séparée, à garder à côté du jeu</span></h2>
-        <div class="grille quatre raccourcis">
-          <button id="btn-chasse" type="button" title="Ouvre la chasse au trésor dans une fenêtre séparée, au premier plan"><i data-ico="map-location-dot"></i> Chasse au trésor ⧉</button>
-          <button id="btn-dopeuls" type="button" title="Ouvre la chasse aux Dopeuls (trajet entre les temples) dans une fenêtre séparée"><i data-ico="dragon"></i> Chasse aux Dopeuls ⧉</button>
-          <button id="btn-moisson" type="button" title="Ouvre le guide de l'Éternelle moisson dans une fenêtre séparée"><i data-ico="arrows-rotate"></i> Éternelle moisson ⧉</button>
-          <button id="btn-trous" type="button" title="Affiche le bon chemin par-dessus le jeu dans les salles où l'on peut tomber"><i data-ico="layer-group"></i> Salles à trous ⧉</button>
-        </div>
-      </section>
     </section>
 
     <!-- AGENDA : une seule page, aucun sous-onglet -->
@@ -183,6 +181,8 @@
         <h2>Fenêtre et démarrage</h2>
         <label class="case"><input type="checkbox" id="opt-demarrage"> Lancer Compagnon au démarrage de Windows</label>
         <label class="case"><input type="checkbox" id="opt-zone"> Réduire dans la zone de notification quand je ferme la fenêtre</label>
+        <label class="case"><input type="checkbox" id="opt-barre"> Afficher la barre d'outils au-dessus du jeu</label>
+        <div class="raccourci-ligne"><label for="opt-raccourci">Raccourci pour l'afficher ou la masquer</label> <input id="opt-raccourci" class="saisie" type="text" readonly title="Clique ici puis appuie sur les touches voulues"> <button type="button" id="raccourci-aucun" class="bouton-petit">Aucun</button> <span class="note" id="raccourci-statut" role="status"></span></div>
         <label class="case"><input type="checkbox" id="opt-pastille"> Afficher la pastille de capture au-dessus du jeu</label>
         <p class="note">Une petite fenêtre déplaçable reste au premier plan, à côté du jeu. Un clic de ta part capture la fenêtre du jeu et l'envoie à Compagnon pour mettre à jour les niveaux de ton groupe. Elle ne fait jamais rien toute seule et ne touche pas au jeu.</p>
         <p class="note">Le bouton de fermeture met Compagnon en veille près de l'horloge de Windows au lieu de quitter. Un clic sur son icône le rouvre ; « Quitter » dans son menu l'arrête vraiment.</p>
@@ -221,6 +221,9 @@
         <h2>Apparence</h2>
         <p class="note">Choisis l'ambiance de l'application. Le choix est retenu.</p>
         <div id="choix-theme" class="choix-theme"></div>
+        <h3 class="sous-titre">Taille du texte</h3>
+        <p class="note">Agrandit toutes les fenêtres de Compagnon, sauf le chemin posé sur le jeu.</p>
+        <div id="choix-taille" class="choix-taille" role="group" aria-label="Taille du texte"></div>
       </article>
     </section>
 
@@ -421,5 +424,7 @@
 <script src="js/31-accueil.js"></script>
 <script src="js/32-images-completes.js"></script>
 <script src="js/33-feuille-route.js"></script>
+<script src="js/34-groupe-present.js"></script>
+<script src="js/35-barre-taille.js"></script>
 </body>
 </html>

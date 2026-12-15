@@ -34,6 +34,12 @@ pub fn est_annexe(label: &str) -> bool {
     matches!(label, "chasse" | "solution" | "dopeuls" | "moisson" | "ame" | "trous" | "guide")
 }
 
+/// Taille du texte choisie dans les Paramètres (1 = normale).
+pub fn taille_texte(app: &AppHandle) -> f64 {
+    let ini = crate::donnees::lire_reglages(&app.state::<Appli>().chemins);
+    crate::donnees::reglage(&ini, "fenetre", "taille_texte", "100").parse::<f64>().unwrap_or(100.0).clamp(90.0, 150.0) / 100.0
+}
+
 /// Zone de travail de l'écran principal (sans la barre des tâches), en points logiques : (gauche, haut, largeur, hauteur).
 fn zone_ecran(app: &AppHandle) -> (f64, f64, f64, f64) {
     let ecran = app.primary_monitor().ok().flatten();
@@ -68,13 +74,14 @@ pub fn ouvrir_annexe(app: &AppHandle, a: &Annexe, theme: &str) -> Result<bool, S
         return Ok(true);
     }
     let (gauche, haut, largeur_ecran, hauteur_ecran) = zone_ecran(app);
-    let hauteur = a.hauteur.min(hauteur_ecran - 120.0).max(a.minimum.1);
+    let zoom = taille_texte(app);
+    let (largeur, hauteur) = ((a.largeur * zoom).min(largeur_ecran), (a.hauteur * zoom).min(hauteur_ecran - 120.0).max(a.minimum.1));
     let sep = if a.page.contains('?') { '&' } else { '?' };
     WebviewWindowBuilder::new(app, a.label, WebviewUrl::App(format!("{}{sep}theme={theme}", a.page).into()))
         .title(a.titre)
-        .inner_size(a.largeur, hauteur)
+        .inner_size(largeur, hauteur)
         .min_inner_size(a.minimum.0, a.minimum.1)
-        .position(gauche + (largeur_ecran - a.largeur - a.marge_droite).max(0.0), haut + a.haut)
+        .position(gauche + (largeur_ecran - largeur - a.marge_droite).max(0.0), haut + a.haut)
         .always_on_top(true)
         .build()
         .map(|_| false)
@@ -96,7 +103,7 @@ pub fn ouvrir_guide(app: &AppHandle, theme: &str) -> Result<bool, String> {
     let lire = |cle: &str| crate::donnees::reglage(&ini, "guide", cle, "").parse::<i32>().ok();
     let f = WebviewWindowBuilder::new(app, "guide", WebviewUrl::App(format!("guide.html?theme={theme}").into()))
         .title("Compagnon - Guide")
-        .inner_size(LARGEUR_GUIDE, 150.0)
+        .inner_size(LARGEUR_GUIDE * taille_texte(app), 150.0)
         .decorations(false)
         .resizable(false)
         .always_on_top(true)
@@ -124,7 +131,7 @@ pub fn ouvrir_guide(app: &AppHandle, theme: &str) -> Result<bool, String> {
 
 pub fn hauteur_guide(app: &AppHandle, hauteur: f64) {
     if let Some(f) = app.get_webview_window("guide") {
-        let _ = f.set_size(LogicalSize::new(LARGEUR_GUIDE, hauteur.clamp(60.0, 420.0)));
+        let _ = f.set_size(LogicalSize::new(LARGEUR_GUIDE * taille_texte(app), (hauteur * taille_texte(app)).clamp(60.0, 620.0)));
     }
 }
 
@@ -230,6 +237,31 @@ pub fn creer_icone_zone(app: &AppHandle) -> tauri::Result<()> {
     Ok(())
 }
 
+/// Masque une fenêtre détachée (croix de la fenêtre ou bouton de la barre d'outils).
+pub fn masquer_annexe(app: &AppHandle, label: &str) {
+    let Some(f) = app.get_webview_window(label) else { return };
+    if label == "guide" {
+        memoriser_position(app, "guide");
+        cacher(&f);
+        app.state::<Appli>().envoyer("main", r#"{"type":"guide-action","a":"ferme"}"#);
+        return;
+    }
+    let _ = f.hide();
+    if label == "trous" {
+        crate::hud::masquer(app); // sans sa fenêtre de réglage, le chemin ne pourrait plus être retiré
+        app.state::<Appli>().envoyer("trous", r#"{"type":"hud-ferme"}"#);
+    }
+}
+
+/// Vrai si la fenêtre est à l'écran (ni masquée, ni réduite).
+pub fn est_affichee(f: &WebviewWindow) -> bool {
+    use windows::Win32::UI::WindowsAndMessaging::{IsIconic, IsWindowVisible};
+    f.hwnd().is_ok_and(|h| {
+        let h = windows::Win32::Foundation::HWND(h.0 as *mut core::ffi::c_void);
+        unsafe { IsWindowVisible(h).as_bool() && !IsIconic(h).as_bool() }
+    })
+}
+
 /// Fermeture d'une fenêtre : les fenêtres détachées se masquent (réouverture instantanée) ;
 /// la principale quitte Compagnon, ou se réduit dans la zone de notification si c'est demandé.
 pub fn fermeture_demandee(fenetre: &tauri::Window, api: &tauri::CloseRequestApi) {
@@ -237,18 +269,11 @@ pub fn fermeture_demandee(fenetre: &tauri::Window, api: &tauri::CloseRequestApi)
     let app = fenetre.app_handle();
     if est_annexe(label) {
         api.prevent_close();
-        if label == "guide" {
-            if let Some(f) = app.get_webview_window("guide") {
-                cacher(&f);
-            }
-            app.state::<Appli>().envoyer("main", r#"{"type":"guide-action","a":"ferme"}"#);
-        } else {
-            let _ = fenetre.hide();
-            if label == "trous" {
-                crate::hud::masquer(app); // sans sa fenêtre de réglage, le chemin ne pourrait plus être retiré
-                app.state::<Appli>().envoyer("trous", r#"{"type":"hud-ferme"}"#);
-            }
-        }
+        masquer_annexe(app, label);
+        crate::barre::envoyer_etat(app);
+    } else if label == "barre" {
+        api.prevent_close();
+        crate::barre::fermer(app);
     } else if label == "confirm" {
         api.prevent_close();
         repondre_confirmation(app, false);
@@ -366,11 +391,16 @@ pub fn ouvrir_pastille(app: &AppHandle) {
             return;
         }
     }
-    // suivi de la fenêtre active tant que la pastille existe (aucune lecture du jeu : seulement quelle fenêtre est au premier plan)
+    suivre_jeu(app);
+}
+
+/// Suivi de la fenêtre active tant que la pastille ou la barre est affichée (aucune lecture du jeu : seulement quelle fenêtre est au premier plan).
+pub fn suivre_jeu(app: &AppHandle) {
+    let appli = app.state::<Appli>();
     if !appli.suivi_actif.swap(true, Ordering::SeqCst) {
         let app = app.clone();
         std::thread::spawn(move || {
-            while app.get_webview_window("pastille").is_some() {
+            while app.get_webview_window("pastille").is_some() || crate::barre::visible(&app) {
                 crate::capture::suivre_fenetre_active();
                 std::thread::sleep(Duration::from_millis(300));
             }
@@ -431,15 +461,11 @@ pub fn capturer_pour_mise_a_jour(app: &AppHandle) {
             return;
         }
     };
-    let pastille = app.get_webview_window("pastille");
-    if let Some(f) = &pastille {
-        cacher(f); // la pastille ne doit pas figurer sur l'image
-    }
+    let masquees: Vec<_> = ["pastille", "barre"].into_iter().filter_map(|l| app.get_webview_window(l)).filter(est_affichee).collect();
+    masquees.iter().for_each(cacher); // elles ne doivent pas figurer sur l'image
     std::thread::sleep(Duration::from_millis(150));
     let image = crate::capture::capturer_fenetre(jeu);
-    if let Some(f) = &pastille {
-        montrer_sans_focus(f);
-    }
+    masquees.iter().for_each(montrer_sans_focus);
     let message = match image {
         Ok(png) => crate::capture::message_capture(&png, "image/png", true),
         Err(e) => json!({ "type": "capture-erreur", "auto": true, "message": e }).to_string(),
@@ -457,15 +483,11 @@ pub fn capturer_pour_stuff(app: &AppHandle) {
             return;
         }
     };
-    let pastille = app.get_webview_window("pastille");
-    if let Some(f) = &pastille {
-        cacher(f);
-    }
+    let masquees: Vec<_> = ["pastille", "barre"].into_iter().filter_map(|l| app.get_webview_window(l)).filter(est_affichee).collect();
+    masquees.iter().for_each(cacher); // elles ne doivent pas figurer sur l'image
     std::thread::sleep(Duration::from_millis(150));
     let image = crate::capture::capturer_fenetre(jeu);
-    if let Some(f) = &pastille {
-        montrer_sans_focus(f);
-    }
+    masquees.iter().for_each(montrer_sans_focus);
     use base64::Engine;
     let message = match image {
         Ok(png) => json!({ "type": "equip-image", "ok": true, "img": base64::engine::general_purpose::STANDARD.encode(png) }).to_string(),

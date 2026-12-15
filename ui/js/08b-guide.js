@@ -411,6 +411,7 @@ function guideAnnuler() {
   if (!guidePeutAnnuler()) return;
   const a = guideAnnulation, c = guideEtat();
   guideAnnulation = null;
+  fermerRapport();
   etat.progression = JSON.parse(a.progression);
   c.pas[a.perso] = JSON.parse(a.pas);
   c.objectifs[a.perso] = a.objectif;
@@ -425,6 +426,7 @@ function actionGuide(a) {
   else if (a === "suiv") guideAvancer(1);
   else if (a === "autre") guidePasser();
   else if (a === "niveau") aller("conseiller");
+  else if (a === "groupe") ouvrirPresents(true);
   else if (/^coche:\d+$/.test(a)) guideCocher(Number(a.slice(6)));
   else if (/^passage:\d+$/.test(a)) guidePassage(Number(a.slice(8)));
   else if (a === "annuler") guideAnnuler();
@@ -437,7 +439,7 @@ function ouvrirGuide() {
   envoyer("guide-ouvrir:" + guideEnvoye);
 }
 function donneesGuide(g) {
-  const o = g.objectif, e = g.etape, d = { theme: document.body.dataset.theme || "ardoise", annuler: guidePeutAnnuler(), niveau: g.niveauFini ? niveauReference() : 0 };
+  const o = g.objectif, e = g.etape, d = { theme: document.body.dataset.theme || "ardoise", annuler: guidePeutAnnuler(), groupe: texteRapport(), niveau: g.niveauFini ? niveauReference() : 0 };
   if (!o || !e) return { ...d, vide: "Plus rien à proposer pour " + ((persoReference() || {}).nom || "ce personnage") + "." };
   const img = e.img || imageObjectif(o), locale = sourcesImage;
   const passage = guideAuPassage(g, true).slice(0, 7).map(x => ({ id: x.id, nom: x.m.nom, detail: "compte pour « " + x.succes.map(s => s.nom).join(" », « ") + " »", img: locale(x.m.img), enDonjon: "" }));

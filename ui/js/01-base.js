@@ -19,6 +19,9 @@ if (pont) {
     else if (msg.type === "almanax") recevoirAlmanax(msg);
     else if (msg.type === "capture") { if (msg.auto) chargerImageCapture(msg).then(px => appliquerCaptureAuto(msg.mots || [], px, msg.lignes)); else chargerImageCapture(msg).then(px => recevoirCapture(msg.mots || [], "", px, msg.lignes)); }
     else if (msg.type === "capture-reponse") reponseCapture(!!msg.ok);
+    else if (msg.type === "barre") recevoirBarre(msg);
+    else if (msg.type === "barre-outil") ouvrirDepuisBarre(msg.outil);
+    else if (msg.type === "raccourci") recevoirRaccourci(msg);
     else if (msg.type === "pastille") { reglages.pastille = !!msg.actif; const c = document.getElementById("opt-pastille"); if (c) c.checked = !!msg.actif; }
     else if (msg.type === "capture-erreur" && msg.auto) notifier("Capture impossible", msg.message, true);
     else if (msg.type === "capture-erreur") { arreterCapture(); recevoirCapture([], "Lecture automatique impossible (" + msg.message + "). Tu peux saisir les niveaux à la main ci-dessous."); }

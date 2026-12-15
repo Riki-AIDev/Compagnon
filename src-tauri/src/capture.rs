@@ -132,10 +132,10 @@ pub fn suivre_fenetre_active() {
 pub fn fenetre_a_capturer() -> Result<isize, String> {
     let jeu = DERNIER_JEU.load(Ordering::SeqCst);
     if jeu == 0 || !unsafe { IsWindow(Some(hwnd(jeu))) }.as_bool() {
-        return Err("Aucune fenêtre de Dofus trouvée : clique d'abord sur la fenêtre du jeu, puis sur la pastille.".into());
+        return Err("Aucune fenêtre de Dofus trouvée : clique d'abord sur la fenêtre du jeu, puis sur le bouton de capture.".into());
     }
     if DERNIER_ACTIF.load(Ordering::SeqCst) != jeu {
-        return Err("La dernière fenêtre active n'est pas Dofus : clique sur le jeu, puis sur la pastille. Rien n'a été capturé.".into());
+        return Err("La dernière fenêtre active n'est pas Dofus : clique sur le jeu, puis sur le bouton de capture. Rien n'a été capturé.".into());
     }
     if unsafe { IsIconic(hwnd(jeu)) }.as_bool() {
         return Err("La fenêtre du jeu est réduite : rouvre-la avant de capturer.".into());

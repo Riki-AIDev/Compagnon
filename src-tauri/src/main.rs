@@ -5,6 +5,7 @@
 
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
+mod barre;
 mod capture;
 mod combat;
 mod donnees;
@@ -85,6 +86,9 @@ impl Appli {
             "reduireZone": *self.reduire_zone.lock().unwrap(),
             "lancerDemarrage": fenetres::demarrage_actif(),
             "pastille": reglage(&ini, "pastille", "actif", "0") == "1",
+            "barre": barre::visible(&self.app()),
+            "raccourci": barre::raccourci(&self.app()),
+            "tailleTexte": (fenetres::taille_texte(&self.app()) * 100.0).round(),
         });
         format!(
             r#"{{"type":"init","reglages":{},"etat":{},"donjons":{},"quetes":{},"recettes":{}}}"#,
@@ -271,6 +275,19 @@ impl Appli {
             if pret && fenetres::fenetre(app, label).is_some() {
                 self.envoyer(label, json);
             }
+        // ── barre d'outils, raccourci et taille du texte ──
+        } else if msg == "barre-basculer" {
+            barre::basculer(app);
+        } else if msg == "barre-etat" {
+            barre::envoyer_etat(app);
+        } else if let Some(theme) = msg.strip_prefix("barre-theme:") {
+            if fenetres::fenetre(app, "barre").is_some() {
+                self.envoyer("barre", json!({ "type": "theme", "id": fenetres::theme_de(theme) }).to_string());
+            }
+        } else if let Some(r) = msg.strip_prefix("raccourci:") {
+            barre::changer_raccourci(app, r);
+        } else if let Some(p) = msg.strip_prefix("taille-texte:").and_then(|p| p.parse::<u32>().ok()) {
+            barre::regler_taille(app, p);
         // ── pastille, capture et confirmation du groupe ──
         } else if let Some(valeur) = msg.strip_prefix("pastille:") {
             fenetres::regler_pastille(app, valeur == "1");
@@ -317,6 +334,32 @@ impl Appli {
         if fenetre.starts_with("notif-") {
             if msg == "fermer" {
                 fenetres::fermer_notif(app, fenetre);
+            }
+        } else if fenetre == "barre" {
+            if let Some(nom) = msg.strip_prefix("barre-outil:").filter(|n| matches!(*n, "guide" | "chasse" | "dopeuls" | "moisson" | "trous")) {
+                barre::outil(app, nom);
+            } else {
+                match msg {
+                    "barre-pret" => {
+                        self.envoyer("main", r#"{"type":"barre","actif":true}"#); // l'interface principale répond avec le thème
+                        barre::envoyer_etat(app);
+                    }
+                    "barre-deplacer" => {
+                        if let Some(f) = fenetres::fenetre(app, "barre") {
+                            let _ = f.start_dragging();
+                        }
+                        let app = app.clone();
+                        std::thread::spawn(move || {
+                            std::thread::sleep(std::time::Duration::from_millis(1500));
+                            fenetres::memoriser_position(&app, "barre");
+                        });
+                    }
+                    "barre-etat" => barre::envoyer_etat(app),
+                    "barre-capturer" => en_fond(app, fenetre, |a, _| fenetres::capturer_pour_mise_a_jour(&a.app())),
+                    "barre-compagnon" => fenetres::restaurer_principale(app),
+                    "barre-fermer" => barre::fermer(app),
+                    _ => {}
+                }
             }
         } else if fenetre == "pastille" {
             match msg {
@@ -375,15 +418,12 @@ impl Appli {
                     fenetres::memoriser_position(&app, "guide");
                 });
             } else if msg == "guide-fermer" {
-                fenetres::memoriser_position(app, "guide");
-                if let Some(f) = fenetres::fenetre(app, "guide") {
-                    fenetres::cacher(&f);
-                }
-                self.envoyer("main", r#"{"type":"guide-action","a":"ferme"}"#);
+                fenetres::masquer_annexe(app, "guide");
+                barre::envoyer_etat(app);
             } else if let Some(h) = msg.strip_prefix("guide-hauteur:").and_then(|h| h.parse::<f64>().ok()) {
                 fenetres::hauteur_guide(app, h);
-            } else if let Some(a) = msg.strip_prefix("guide-action:").filter(|a| matches!(*a, "fait" | "prec" | "suiv" | "autre" | "annuler" | "niveau") || a.strip_prefix("coche:").or_else(|| a.strip_prefix("passage:")).is_some_and(|n| !n.is_empty() && n.chars().all(|c| c.is_ascii_digit()))) {
-                if a == "niveau" {
+            } else if let Some(a) = msg.strip_prefix("guide-action:").filter(|a| matches!(*a, "fait" | "prec" | "suiv" | "autre" | "annuler" | "niveau" | "groupe") || a.strip_prefix("coche:").or_else(|| a.strip_prefix("passage:")).is_some_and(|n| !n.is_empty() && n.chars().all(|c| c.is_ascii_digit()))) {
+                if a == "niveau" || a == "groupe" {
                     fenetres::restaurer_principale(app);
                 }
                 self.envoyer("main", format!(r#"{{"type":"guide-action","a":"{a}"}}"#));
@@ -443,6 +483,7 @@ fn en_fond(app: &AppHandle, fenetre: &str, travail: impl FnOnce(&Appli, &str) + 
 #[tauri::command]
 fn connecter(fenetre: WebviewWindow, appli: State<'_, Appli>, canal: Channel<String>) {
     appli.canaux.lock().unwrap().insert(fenetre.label().to_string(), canal);
+    barre::appliquer_taille(&appli.app(), &fenetre);
 }
 
 /// Message de l'interface. Les messages d'une fenêtre arrivent dans l'ordre (l'interface les enchaîne).
@@ -508,6 +549,16 @@ fn main() {
     tauri::Builder::default()
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_clipboard_manager::init())
+        .plugin(
+            tauri_plugin_global_shortcut::Builder::new()
+                .with_handler(|app, _, e| {
+                    if e.state() == tauri_plugin_global_shortcut::ShortcutState::Pressed {
+                        let app = app.clone();
+                        std::thread::spawn(move || barre::basculer(&app)); // une fenêtre ne peut pas être créée depuis ce rappel
+                    }
+                })
+                .build(),
+        )
         .plugin(tauri_plugin_updater::Builder::new().build())
         .on_window_event(|fenetre, evenement| {
             if let tauri::WindowEvent::CloseRequested { api, .. } = evenement {
@@ -555,6 +606,16 @@ fn main() {
             fenetres::creer_icone_zone(app.handle())?;
             if sans_progression {
                 mise_a_jour::proposer_reprise(app.handle());
+            }
+            if let Err(e) = barre::activer_raccourci(app.handle(), &barre::raccourci(app.handle())) {
+                app.state::<Appli>().journaliser(&format!("Raccourci de la barre d'outils non activé : {e}"));
+            }
+            if reglage(&ini, "barre", "actif", "0") == "1" {
+                let app = app.handle().clone();
+                std::thread::spawn(move || {
+                    std::thread::sleep(std::time::Duration::from_millis(2500));
+                    barre::ouvrir(&app);
+                });
             }
             if reglage(&ini, "pastille", "actif", "0") == "1" {
                 let app = app.handle().clone();

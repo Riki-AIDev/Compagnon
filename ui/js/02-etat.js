@@ -11,6 +11,7 @@ function etatParDefaut() {
     resets: { quotidien: "", hebdo: "" },
     progression: {},            // progression de chaque personnage (donjons, quêtes, monstres, avis), par identifiant
     referenceId: "",
+    presents: null,
     theme: "ardoise",
     conseiller: { categorie: "", actif: {} },
     presentationFaite: false,
@@ -37,8 +38,8 @@ window.addEventListener("beforeunload", sauverMaintenant);
 /* ═══ Progression par personnage ═══
    Chaque personnage a sa propre progression (donjons, quêtes, succès de monstres, avis de recherche).
    On joue avec le personnage sélectionné (Assistant › personnage de référence, par défaut le niveau le plus bas) :
-   ce qu'il valide est aussi validé pour les personnages de niveau égal ou supérieur qui ne l'avaient pas encore fait
-   (pas pour ceux de niveau inférieur ; une annulation ne concerne que lui). Au niveau 200, le niveau Oméga départage. Les objectifs restent communs à tout le groupe. */
+   ce qu'il valide est aussi validé pour les personnages présents qui ne l'avaient pas encore fait : ceux de niveau égal ou supérieur,
+   ou ceux choisis dans « Qui joue avec toi ? » (etat.presents, voir 34-groupe-present.js). Une annulation ne concerne que lui. Au niveau 200, le niveau Oméga départage. Les objectifs restent communs à tout le groupe. */
 const MAX_PERSOS = 8;
 const objetSimple = x => x && typeof x === "object" && !Array.isArray(x) ? x : {};
 function nettoyerProgression(p) {
@@ -66,7 +67,7 @@ function progActive() { const r = persoReference(); return progressionDe(r ? r.i
 const niveauPerso = p => p ? (Number(p.niveau) || 0) + (Number(p.niveau) >= 200 ? Number(p.omega) || 0 : 0) : 0;   // Oméga au-delà de 200
 function niveauReference() { const r = persoReference(); return r ? Number(r.niveau) || 0 : 0; }
 // Report des validations : on compare la progression du personnage actif à son état lors du dernier enregistrement
-// et on ajoute ce qui est nouveau aux personnages de niveau égal ou supérieur (sans rien retirer).
+// et on ajoute ce qui est nouveau aux personnages présents (sans rien retirer).
 let instantaneProgression = { id: "", json: "" };
 function nouveautesProgression(avant, apres, chemin, out) {
   if (Array.isArray(apres)) {
@@ -78,12 +79,27 @@ function nouveautesProgression(avant, apres, chemin, out) {
   } else if (apres && !avant) out.push({ chemin, valeur: apres });
   return out;
 }
+/* Le groupe choisi ne vaut que si le personnage qui valide en fait partie : sinon il joue seul */
+function recoitValidation(source, p) {
+  if (!source || p.id === source.id) return false;
+  return etat.presents ? etat.presents.includes(source.id) && etat.presents.includes(p.id) : niveauPerso(p) >= niveauPerso(source);
+}
+/* Renvoie vrai si le personnage ne l'avait pas déjà */
 function appliquerNouveaute(cible, n) {
   let o = cible;
   n.chemin.slice(0, -1).forEach(k => { if (!o[k] || typeof o[k] !== "object" || Array.isArray(o[k])) o[k] = {}; o = o[k]; });
   const k = n.chemin[n.chemin.length - 1];
-  if ("element" in n) { if (!Array.isArray(o[k])) o[k] = []; if (!o[k].includes(n.element)) o[k].push(n.element); }
-  else if (!o[k]) o[k] = n.valeur;
+  if ("element" in n) { if (!Array.isArray(o[k])) o[k] = []; if (o[k].includes(n.element)) return false; o[k].push(n.element); return true; }
+  if (o[k]) return false;
+  o[k] = n.valeur;
+  return true;
+}
+function retirerNouveaute(cible, n) {
+  let o = cible;
+  for (const k of n.chemin.slice(0, -1)) { o = o && o[k]; }
+  const k = n.chemin[n.chemin.length - 1];
+  if (!o) return;
+  if ("element" in n) { if (Array.isArray(o[k])) o[k] = o[k].filter(x => x !== n.element); } else delete o[k];
 }
 function propagerProgression() {
   if (!etat.progression || typeof etat.progression !== "object") etat.progression = {};
@@ -94,10 +110,11 @@ function propagerProgression() {
     const json = JSON.stringify(etat.progression[source]);
     if (json !== instantaneProgression.json) {
       const ajouts = nouveautesProgression(JSON.parse(instantaneProgression.json || "{}"), etat.progression[source], [], []);
-      const niveauSource = niveauPerso(etat.groupe.find(p => p.id === source));
-      if (ajouts.length) etat.groupe.forEach(p => {
-        if (p.id !== source && niveauPerso(p) >= niveauSource) ajouts.forEach(n => appliquerNouveaute(progressionDe(p.id), n));   // seulement les personnages de niveau égal ou supérieur
-      });
+      const perso = etat.groupe.find(p => p.id === source), poses = {};
+      if (ajouts.length) {
+        etat.groupe.filter(p => recoitValidation(perso, p)).forEach(p => { poses[p.id] = ajouts.filter(n => appliquerNouveaute(progressionDe(p.id), n)); });
+        if (typeof noterRapport === "function") noterRapport(source, ajouts, poses);
+      }
     }
   }
   noterInstantaneProgression();
@@ -118,6 +135,7 @@ function demarrer(msg) {
   if (casePastille) casePastille.checked = !!reglages.pastille;
   const caseDemarrage = document.getElementById("opt-demarrage");
   if (caseDemarrage) caseDemarrage.checked = !!reglages.lancerDemarrage;
+  afficherReglagesBarre();
   const charge = msg.etat || {};
   const base = etatParDefaut();
   etat = {
@@ -127,6 +145,7 @@ function demarrer(msg) {
     almanax: Object.assign(base.almanax, charge.almanax || {}),
     resets: Object.assign(base.resets, charge.resets || {}),
     referenceId: charge.referenceId || "",
+    presents: Array.isArray(charge.presents) ? charge.presents.map(String).slice(0, 40) : null,   // personnages qui jouent ensemble ; null = selon le niveau
     theme: typeof charge.theme === "string" ? charge.theme : "ardoise",
     conseiller: (() => {      // Assistant : objectif retenu, région et avancement des quêtes par personnage, objectifs passés dans la journée
       const c = charge.conseiller && typeof charge.conseiller === "object" ? charge.conseiller : {};

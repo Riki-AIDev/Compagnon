@@ -34,7 +34,7 @@ function accJournee() {
     sauver();
   });
   depose.append(coche, el("span", "", "Offrande déposée"));
-  const sorties = [accOffrande("Almanax du jour", jour), depose, accOffrande("Demain, à préparer", dateAlmanax(1))];
+  const sorties = [accOffrande("Almanax du jour", jour), depose, accOffrande("Demain, à préparer", dateAlmanax(1))], listes = el("div", "acc-journee-listes");
   [["quotidien", "Aujourd'hui"], ["hebdo", "Cette semaine"]].forEach(([type, titre]) => {
     const liste = etat.objectifs.filter(o => o.type === type), bloc = el("div", "acc-liste"), tete = el("div", "acc-liste-tete");
     tete.append(el("strong", "", titre), el("span", "note", liste.length ? liste.filter(o => o.fait).length + " / " + liste.length : ""));
@@ -49,8 +49,9 @@ function accJournee() {
       if (d) l.appendChild(boutonCoord(d.x, d.y));
       bloc.appendChild(l);
     });
-    sorties.push(bloc);
+    listes.appendChild(bloc);
   });
+  sorties.push(listes);
   zone.replaceChildren(...sorties);
 }
 
@@ -88,7 +89,8 @@ function accObjectif(g) {
 function accAtelier() {
   const zone = document.getElementById("acc-atelier"), m = metiersEtat(), bib = bibliothequeRecettes;
   if (!m.liste.length) {
-    zone.replaceChildren(el("p", "vide", "Rien à fabriquer pour l'instant."), boutonEncy("Choisir un objet", () => aller("metiers")));
+    const l = el("div", "acc-boutons"); l.append(el("p", "vide", "Rien à fabriquer pour l'instant."), boutonEncy("Choisir un objet", () => aller("metiers")));
+    zone.replaceChildren(l);
     return;
   }
   const plus = n => el("span", "acc-plus", "+ " + n);

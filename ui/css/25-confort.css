@@ -1,0 +1,99 @@
+/* ═══ Qui joue avec toi, barre d'outils, taille du texte, accueil plus court ═══ */
+
+/* Bandeau : groupe présent */
+#btn-presents { padding: 5px 10px; font-size: 13px; white-space: nowrap; }
+#btn-presents[hidden] { display: none; }
+
+/* Panneau « Qui joue avec toi ? » */
+.presents { width: min(560px, calc(100vw - 40px)); max-height: calc(100vh - 60px); overflow: auto; padding: 22px 24px; border: 1px solid var(--line2); border-radius: 14px; background: var(--surf); color: var(--ink); display: flex; flex-direction: column; gap: 12px; }
+.presents h2 { margin: 0; }
+.presents .note { margin: 0; }
+.presents .case { display: flex; align-items: center; gap: 10px; margin: 0; font-size: 14px; }
+.presents-choix { display: flex; flex-direction: column; gap: 6px; }
+.presents-tout { display: flex; gap: 14px; }
+.presents-liste { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.presents-liste.inactive { opacity: .6; }
+.presents-perso { display: flex; align-items: center; gap: 10px; padding: 8px 10px; border: 1px solid var(--line); border-radius: 10px; background: var(--field); cursor: pointer; }
+.presents-perso:hover, .presents-perso:focus-within { border-color: var(--accent); }
+.presents-perso input { flex: none; margin: 0; accent-color: var(--accent); }
+.presents-perso .medaillon { flex: none; width: 34px; height: 34px; border-width: 1px; box-shadow: none; }
+.presents-nom { min-width: 0; display: flex; flex-direction: column; }
+.presents-nom strong { font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.presents-nom small { font-size: 12.5px; color: var(--muted); }
+.presents .pres-nav { justify-content: flex-end; }
+@media (max-width: 560px) { .presents-liste { grid-template-columns: minmax(0, 1fr); } }
+
+/* Rappel après une validation */
+.rapport-groupe { position: fixed; left: 50%; bottom: 46px; transform: translateX(-50%); z-index: 60; display: flex; align-items: center; gap: 14px; padding: 10px 12px 10px 18px; border: 1px solid var(--accent); border-radius: 12px; background: var(--surf); color: var(--ink); font-size: 14px; box-shadow: 0 8px 26px rgba(0, 0, 0, .35); }
+.rapport-fermer { border: 0; background: none; color: var(--muted); font: inherit; font-size: 18px; line-height: 1; padding: 4px 6px; cursor: pointer; }
+.rapport-fermer:hover { color: var(--ink); }
+
+/* Paramètres */
+.choix-taille { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; }
+body[data-theme] .choix-taille .actif { background: var(--accent); color: var(--on); }
+.raccourci-ligne { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 10px; margin: 2px 0 12px 30px; font-size: 14px; }
+.raccourci-ligne input { width: 150px; text-align: center; cursor: pointer; }
+.raccourci-ligne input:focus { outline: 2px solid var(--accent); }
+.raccourci-ligne .note { margin: 0; }
+
+/* Barre posée sur le jeu */
+body[data-fenetre="barre"] { margin: 0; padding: 0; height: 100vh; overflow: hidden; background: var(--surf); user-select: none; }
+.bo { display: flex; align-items: center; gap: 2px; height: 100vh; padding: 0 5px; box-sizing: border-box; border: 1px solid var(--accent); }
+.bo-poignee { flex: none; width: 20px; text-align: center; cursor: move; color: var(--muted); font-size: 17px; }
+.bo button { flex: 1; min-width: 0; height: 36px; padding: 0; display: grid; place-items: center; border: 1px solid transparent; border-radius: 8px; background: none; color: var(--ink); font: inherit; cursor: pointer; }
+.bo button:hover { background: var(--hover); }
+.bo button:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+.bo button.actif { border-color: var(--accent); color: var(--accent); }
+.bo button:disabled { opacity: .5; }
+.bo svg { width: 19px; height: 19px; display: block; }
+.bo .bo-fermer { flex: .7; color: var(--muted); font-size: 13px; }
+
+/* Accueil : tout ce qui sert chaque jour tient sans défiler sur un écran courant */
+#accueil .groupe-accueil.carte { padding: 12px 18px 14px; }
+.grille-groupe.lecture .perso-carte { position: relative; padding: 6px 6px 8px; }
+.grille-groupe.lecture .perso-haut { position: absolute; top: 2px; left: 0; right: 0; height: 18px; z-index: 3; display: flex; justify-content: center; }
+.grille-groupe.lecture .zone-ailes { height: 74px; margin-top: 10px; }
+.grille-groupe.lecture .laurier-omega { width: 52px; height: 39px; margin-top: -10px; z-index: 2; }
+.grille-groupe.lecture .laurier-omega .laurier-nombre { top: 10px; line-height: 18px; }
+.grille-groupe.lecture .align-lu { min-height: 0; margin-top: 4px; padding-top: 5px; }
+.grille-groupe.lecture .align-lu .align-barre { display: none; }
+.acc-outils { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 10px; margin-top: 12px; }
+.acc-outils button { display: flex; align-items: center; justify-content: center; gap: 8px; min-width: 0; min-height: 40px; padding: 6px 10px; border: 1px solid var(--line2); border-radius: 10px; background: var(--surf); color: var(--ink); font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; }
+.acc-outils button:hover, .acc-outils button:focus-visible { border-color: var(--accent); background: var(--hover); }
+.acc-outils .fa { color: var(--accent); }
+.acc-blocs { gap: 12px; margin-top: 12px; }
+#accueil .acc-blocs > .carte { padding: 14px 18px 16px; }
+#accueil .acc-blocs .entete { margin-bottom: 8px; }
+.acc-corps { gap: 8px; }
+.acc-journee-listes { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 10px 18px; }
+.acc-corps .case { padding: 0; min-height: 26px; }
+.acc-corps .case input[type="checkbox"] { width: 18px; height: 18px; margin: 0; flex: none; }
+.acc-corps .coord { padding: 1px 7px; font-size: 12.5px; white-space: nowrap; flex: none; }
+.acc-journee-listes .case { font-size: 13.5px; }
+#acc-journee .case + .acc-offrande .acc-bonus { -webkit-line-clamp: 1; line-clamp: 1; }
+/* journée et « presque terminés » sur toute la hauteur, l'Atelier sous l'objectif */
+@media (min-width: 1151px) {
+  .acc-blocs { grid-template-rows: auto minmax(0, 1fr); }
+  .acc-blocs > #acc-presque-carte { grid-column: 3; grid-row: 1 / span 2; }
+  .acc-blocs > #acc-atelier-carte { grid-column: 2; grid-row: 2; }
+  .acc-blocs > #acc-presque-carte[hidden] ~ * { grid-row: auto; }
+  .acc-presque-liste { grid-template-columns: minmax(0, 1fr); gap: 8px; }
+}
+.acc-presque { padding: 7px 12px; }
+#acc-presque-carte .entete-aide { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.page#accueil { margin-top: -14px; }
+.accueil-suivi.grille { margin-top: 12px; gap: 12px; }
+#accueil .accueil-suivi.grille > .carte { display: grid; grid-template-columns: auto minmax(40px, 1fr) auto; align-items: center; gap: 10px; padding: 9px 14px; margin: 0; }
+#accueil .accueil-suivi h2 { margin: 0; font-size: 12.5px; letter-spacing: .04em; }
+#accueil .accueil-suivi .jauge { margin: 0; }
+#accueil .accueil-suivi .valeur { margin: 0; font-size: 13.5px; white-space: nowrap; }
+@media (max-width: 1000px) { .acc-outils { grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); } }
+.acc-boutons .vide { margin: 0; align-self: center; }
+.parchemin:has(> #accueil.visible) { padding-bottom: 16px !important; }
+.grille-groupe.lecture .nom-lu { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; font-size: clamp(12.5px, 11cqw, 15.5px); line-height: 1.5; }
+#acc-presque-carte h2 { white-space: nowrap; }
+.presents-perso .medaillon { margin: 0; }
+/* option cochée : le libellé reste aussi lisible que les autres */
+body[data-theme] .pg-contenu .case:has(input:checked), body[data-theme] .presents .case:has(input:checked) { color: var(--ink); }
+body[data-theme] .raccourci-ligne input.saisie { flex: none; width: 170px; }
+.gd-niveau:not([hidden]) ~ .gd-pied { padding-top: 10px; }

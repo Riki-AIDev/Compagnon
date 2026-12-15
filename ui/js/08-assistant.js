@@ -19,15 +19,18 @@ function majSelectReference() {
     zone.hidden = !tries.length;
     if (auto) choix.value = auto.id;
   }
+  if (typeof majPresents === "function") majPresents();
   if (pour) {
-    pour.hidden = !auto;
+    pour.hidden = true;                    // dit par le bandeau ; reste en bulle d'aide des compteurs
     if (auto) pour.textContent = "Donjons, quêtes et monstres : progression de " + (auto.nom || "ce personnage") + " (niveau " + auto.niveau + ").";
+    document.querySelector(".accueil-suivi").title = auto ? pour.textContent : "";
   }
 }
 document.getElementById("select-perso-actif").addEventListener("change", e => choisirReference(e.target.value));
 document.getElementById("select-reference").addEventListener("change", e => choisirReference(e.target.value));
 /* Changer de personnage (liste « Personnage de référence » ou clic sur sa carte à l'accueil) : tout l'affichage suit sa progression */
 function choisirReference(id) {
+  if (typeof fermerRapport === "function") fermerRapport();
   propagerProgression();                                  // les validations du personnage précédent sont reportées avant de changer
   etat.referenceId = id;
   noterInstantaneProgression();

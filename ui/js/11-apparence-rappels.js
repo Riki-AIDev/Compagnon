@@ -13,6 +13,7 @@ function appliquerTheme() {
   if (!THEMES.some(t => t[0] === id)) { id = "ardoise"; if (etat) etat.theme = id; }   // ancien thème supprimé : retour à l'Ocre
   document.body.dataset.theme = id;
   document.querySelectorAll("#choix-theme button").forEach(b => b.classList.toggle("actif", b.dataset.theme === id));
+  if (reglages.barre) envoyer("barre-theme:" + id);
 }
 (function construireChoixTheme() {
   const zone = document.getElementById("choix-theme");

@@ -28,6 +28,8 @@
     const corps = $("gd-corps");
     $("gd-pied").hidden = false;
     $("gd-annuler").hidden = !d.annuler;
+    $("gd-groupe").hidden = !d.groupe;
+    $("gd-groupe").firstElementChild.textContent = d.groupe || "";
     $("gd-niveau").hidden = !d.niveau;
     $("gd-niveau").firstElementChild.textContent = "Contenu de niveau " + d.niveau + " presque fini. As-tu progressé ?";
     ["gd-fait", "gd-prec", "gd-suiv", "gd-autre"].forEach(i => { $(i).hidden = !!d.vide; });
@@ -84,6 +86,7 @@
   }
 
   $("gd-tete").addEventListener("mousedown", e => { if (e.button === 0 && !e.target.closest("button")) envoyer("guide-deplacer"); });
+  $("gd-groupe").querySelector("button").addEventListener("click", () => envoyer("guide-action:groupe"));
   $("gd-niveau").querySelector("button").addEventListener("click", () => agir("niveau"));
   $("gd-fermer").addEventListener("click", () => envoyer("guide-fermer"));
   [["gd-fait", "fait"], ["gd-prec", "prec"], ["gd-suiv", "suiv"], ["gd-autre", "autre"], ["gd-annuler", "annuler"]].forEach(([id, a]) => $(id).addEventListener("click", () => agir(a)));

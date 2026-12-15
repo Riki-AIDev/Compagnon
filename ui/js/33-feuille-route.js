@@ -253,6 +253,7 @@ function routeCocher(noeuds, fait, texte) {
 const routePeutAnnuler = () => !!routeAnnulation && routeAnnulation.perso === guidePerso() && routeAnnulation.apres === JSON.stringify(etat.progression);
 function routeAnnuler() {
   if (!routePeutAnnuler()) return;
+  fermerRapport();
   etat.progression = JSON.parse(routeAnnulation.avant);
   routeAnnulation = null;
   noterInstantaneProgression();

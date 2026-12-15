@@ -1,0 +1,80 @@
+// Ouvre la vraie interface dans un navigateur invisible (Edge ou Chrome), visite chaque page et échoue à la moindre erreur.
+import test from "node:test";
+import assert from "node:assert/strict";
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
+import http from "node:http";
+import { spawn } from "node:child_process";
+const ui = path.join(import.meta.dirname, "..", "ui"), env = process.env;
+const navigateur = [env.NAVIGATEUR, ...[env["ProgramFiles(x86)"], env.ProgramFiles].filter(Boolean).flatMap(d => [d + "\\Microsoft\\Edge\\Application\\msedge.exe", d + "\\Google\\Chrome\\Application\\chrome.exe"]), "/usr/bin/google-chrome"].find(f => f && fs.existsSync(f));
+const TYPES = { ".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8", ".css": "text/css; charset=utf-8", ".png": "image/png" };
+// faux pont : retient les messages envoyés, et permet d'en recevoir comme de la part de Rust
+const PONT = `window.ENV=[];const R=[];window.chrome=window.chrome||{};Object.defineProperty(window.chrome,"webview",{value:{postMessage:m=>ENV.push(m),addEventListener:(t,f)=>R.push(f)}});window.recevoir=m=>R.forEach(f=>f({data:JSON.stringify(m)}));window.confirm=()=>true;`;
+
+async function ouvrir() {
+  const serveur = http.createServer((q, r) => {
+    const f = path.join(ui, decodeURIComponent(new URL(q.url, "http://x").pathname));
+    if (!f.startsWith(ui) || !fs.existsSync(f) || !fs.statSync(f).isFile()) { r.writeHead(404).end(); return; }
+    r.writeHead(200, { "Content-Type": TYPES[path.extname(f)] || "application/octet-stream" }).end(fs.readFileSync(f));
+  });
+  await new Promise(r => serveur.listen(0, "127.0.0.1", r));
+  const profil = fs.mkdtempSync(path.join(os.tmpdir(), "compagnon-test-"));
+  const nav = spawn(navigateur, ["--headless=new", "--disable-gpu", "--no-first-run", "--remote-debugging-port=0", "--user-data-dir=" + profil, "--window-size=1560,960", "about:blank"], { stdio: ["ignore", "ignore", "pipe"] });
+  const adresse = await new Promise((ok, ko) => { let t = ""; nav.stderr.on("data", d => { t += d; const m = t.match(/ws:\/\/[^\s]+/); if (m) ok(m[0]); }); nav.on("exit", () => ko(new Error("navigateur fermé : " + t))); setTimeout(() => ko(new Error("navigateur muet")), 30000).unref(); });
+  const pages = await (await fetch("http://" + new URL(adresse).host + "/json")).json(), ws = new WebSocket(pages.find(p => p.type === "page").webSocketDebuggerUrl);
+  await new Promise(r => ws.addEventListener("open", r));
+  let n = 0; const attente = new Map(), erreurs = [];
+  ws.addEventListener("message", e => {
+    const m = JSON.parse(e.data);
+    if (m.method === "Runtime.exceptionThrown") { const d = m.params.exceptionDetails; erreurs.push((d.exception?.description || d.text) + " " + (d.url || "")); }
+    if (attente.has(m.id)) { attente.get(m.id)(m); attente.delete(m.id); }
+  });
+  const cdp = (method, params = {}) => new Promise(r => { attente.set(++n, r); ws.send(JSON.stringify({ id: n, method, params })); });
+  await cdp("Page.enable"); await cdp("Runtime.enable");
+  // aucune requête ne sort du PC pendant les tests
+  await cdp("Network.enable"); await cdp("Network.setBlockedURLs", { urls: ["*dofusdb*", "*assets.localhost*"] });
+  await cdp("Page.addScriptToEvaluateOnNewDocument", { source: PONT });
+  const base = "http://127.0.0.1:" + serveur.address().port + "/";
+  return {
+    erreurs,
+    aller: async p => { await cdp("Page.navigate", { url: base + p }); await new Promise(r => setTimeout(r, 1200)); },
+    lire: async expression => { const m = await cdp("Runtime.evaluate", { expression, awaitPromise: true, returnByValue: true }), x = m.result; if (x.exceptionDetails) throw new Error(x.exceptionDetails.exception?.description || x.exceptionDetails.text); return x.result.value; },
+    fermer: async () => { await cdp("Browser.close"); ws.close(); serveur.close(); await new Promise(r => nav.exitCode !== null ? r() : nav.once("exit", r)); try { fs.rmSync(profil, { recursive: true, force: true, maxRetries: 5, retryDelay: 300 }); } catch { /* le système le nettoiera */ } }
+  };
+}
+const DEPART = `(async()=>{const perso=(id,nom,niveau)=>({id,nom,niveau,classe:"cra"});
+recevoir({type:"init",reglages:{raccourci:"Ctrl+Alt+C",tailleTexte:100},
+ donjons:{versionApp:VERSION,exclus:[],donjons:[{id:1,nom:"Donjon d'essai",niveau:50,boss:[],succes:[{id:11,nom:"Duo",description:"À deux"},{id:12,nom:"Hardi",description:"Près"}]}]},
+ quetes:{version:23,versionApp:VERSION,date:"2026-01-01",regions:[],avis:[],repetables:[],monstres:[]},
+ recettes:{syncVersion:VERSION,recettes:{},objets:{},catalogue:{},sansRecette:[],panoplies:{},monstres:{},drops:{}},
+ etat:{presentationFaite:true,referenceId:"a",groupe:[perso("a","Ana",50),perso("b","Bob",20),perso("c","Cleo",120)],objectifs:[{id:"o",texte:"Essai",type:"hebdo",fait:false}]}});
+await new Promise(r=>setTimeout(r,800));return etatCharge})()`;
+
+test("interface", { skip: navigateur ? false : "aucun navigateur trouvé", timeout: 120000 }, async t => {
+  const p = await ouvrir();
+  const erreurs = async () => { assert.deepEqual(p.erreurs.splice(0), []);
+    // l'appli attrape elle-même les erreurs de ses minuteurs et les écrit dans son journal
+    assert.deepEqual(await p.lire('ENV.splice(0).filter(m => /^journal:(Erreur|Promesse)/.test(m))'), []); };
+  try {
+    await p.aller("index.html");
+    await t.test("démarre avec une progression", async () => { assert.equal(await p.lire(DEPART), true); await erreurs(); });
+    for (const page of ["accueil", "conseiller", "agenda", "bestiaire", "donjons", "equipements", "panoplies", "objets", "succes", "quetes", "avis", "metiers", "equipement"])
+      await t.test("page " + page, async () => { await p.lire(`(async()=>{aller("${page}");await new Promise(r=>setTimeout(r,250))})()`); assert.ok(await p.lire(`document.getElementById("${page}").offsetHeight>0`), "page vide"); await erreurs(); });
+    for (const section of ["sync", "apparence", "groupe", "avance"])
+      await t.test("paramètres " + section, async () => { await p.lire(`(ouvrirParametres("${section}"),fermerPresentation())`); await erreurs(); });
+    await t.test("valider pour le groupe puis corriger", async () => {
+      const r = await p.lire(`(()=>{const a=id=>progressionDe(id).donjons[1]?.succes?.includes(11)||false,etats=()=>["a","b","c"].map(a).join();
+        progEcriture(1).succes.push(11);propagerProgression();const auto=etats();ouvrirPresents(true);
+        const c=[...document.querySelectorAll(".presents-perso input")];c[0].click();c[1].click();[...document.querySelectorAll(".presents .bouton")].at(-1).click();
+        return [auto,etats(),!!document.querySelector(".presents")]})()`);
+      assert.deepEqual(r, ["true,false,true", "true,true,false", false]); await erreurs();
+    });
+    await t.test("l'enregistrement garde tous les réglages", async () => {
+      const r = await p.lire(`(()=>{etat.presents=["a","b"];sauverMaintenant();const s=JSON.parse(ENV.filter(m=>m.startsWith("sauver:")).at(-1).slice(7));return [s.presents,s.groupe.length,Object.keys(s.progression).length]})()`);
+      assert.deepEqual(r, [["a", "b"], 3, 3]);
+    });
+    for (const f of ["chasse.html", "solution.html", "outil.html?outil=dopeuls", "outil.html?outil=moisson", "ame.html", "trous.html", "guide.html", "hud.html", "barre.html", "pastille.html"])
+      await t.test("fenêtre " + f, async () => { await p.aller(f); await erreurs(); });
+  } finally { await p.fermer(); }
+});
