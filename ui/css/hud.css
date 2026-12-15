@@ -1,0 +1,9 @@
+/* Fenêtre transparente posée sur le jeu (hud.html) : seul le chemin est dessiné */
+html, body { margin: 0; width: 100%; height: 100%; overflow: hidden; background: transparent; user-select: none; font-family: "Segoe UI", sans-serif; }
+#plan, #plan svg { display: block; width: 100%; height: 100%; }
+#cadre { position: fixed; inset: 0; border: 2px dashed #43d3ea; box-sizing: border-box; pointer-events: none; }
+#cadre[hidden] { display: none; }
+#poignee, #fini { position: absolute; top: 8px; pointer-events: auto; border-radius: 8px; padding: 8px 14px; font: 600 14px "Segoe UI", sans-serif; }
+#poignee { left: 50%; transform: translateX(-50%); background: #101418; color: #fff; border: 1px solid #43d3ea; cursor: move; white-space: nowrap; }
+#fini { right: 8px; background: #43d3ea; color: #06222a; border: 0; cursor: pointer; }
+#coin { position: absolute; right: 0; bottom: 0; width: 34px; height: 34px; pointer-events: auto; cursor: nwse-resize; background: linear-gradient(135deg, transparent 50%, #43d3ea 50%); }

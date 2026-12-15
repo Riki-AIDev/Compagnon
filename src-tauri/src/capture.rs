@@ -5,21 +5,22 @@ use std::sync::atomic::{AtomicIsize, Ordering};
 
 use base64::Engine;
 use serde_json::json;
-use windows::core::HSTRING;
+use windows::core::{BOOL, HSTRING};
 use windows::Graphics::Imaging::{
     BitmapAlphaMode, BitmapBounds, BitmapDecoder, BitmapInterpolationMode, BitmapPixelFormat, BitmapTransform, ColorManagementMode, ExifOrientationMode,
 };
 use windows::Media::Ocr::OcrEngine;
 use windows::Storage::Streams::{DataWriter, InMemoryRandomAccessStream};
-use windows::Win32::Foundation::{CloseHandle, HWND, RECT};
+use windows::Win32::Foundation::{CloseHandle, HWND, LPARAM, POINT, RECT};
 use windows::Win32::Graphics::Dwm::{DwmGetWindowAttribute, DWMWA_EXTENDED_FRAME_BOUNDS};
 use windows::Win32::Graphics::Gdi::{
-    BitBlt, CreateCompatibleBitmap, CreateCompatibleDC, DeleteDC, DeleteObject, GetDC, GetDIBits, ReleaseDC, SelectObject, BITMAPINFO,
+    BitBlt, ClientToScreen, CreateCompatibleBitmap, CreateCompatibleDC, DeleteDC, DeleteObject, GetDC, GetDIBits, ReleaseDC, SelectObject, BITMAPINFO,
     BITMAPINFOHEADER, BI_RGB, CAPTUREBLT, DIB_RGB_COLORS, SRCCOPY,
 };
 use windows::Win32::System::Threading::{OpenProcess, QueryFullProcessImageNameW, PROCESS_NAME_WIN32, PROCESS_QUERY_LIMITED_INFORMATION};
 use windows::Win32::UI::WindowsAndMessaging::{
-    GetClassNameW, GetForegroundWindow, GetWindowTextW, GetWindowThreadProcessId, IsIconic, IsWindow,
+    EnumWindows, GetAncestor, GetClassNameW, GetClientRect, GetForegroundWindow, GetWindowTextW, GetWindowThreadProcessId, IsIconic, IsWindow, IsWindowVisible,
+    WindowFromPoint, GA_ROOT,
 };
 
 /// Dernière fenêtre active qui n'est pas Compagnon (Dofus ou non), et dernière fenêtre de Dofus.
@@ -72,6 +73,44 @@ fn titre_de_jeu(titre: &str) -> bool {
 /// Fenêtre du jeu : le client Dofus (processus « Dofus… ») ou un titre du type « … 3.8.4.8 - Release ».
 fn est_fenetre_dofus(h: HWND) -> bool {
     processus(h).1.to_ascii_lowercase().starts_with("dofus") || titre_de_jeu(&texte_fenetre(h))
+}
+
+fn jeu_affiche(h: HWND) -> bool {
+    unsafe {
+        let mut r = RECT::default();
+        IsWindowVisible(h).as_bool() && !IsIconic(h).as_bool() && GetClientRect(h, &mut r).is_ok() && r.bottom > 150 && est_fenetre_dofus(h)
+    }
+}
+
+/// Zone d'affichage de la fenêtre de Dofus active, sinon de la plus en avant : (gauche, haut, largeur, hauteur) en pixels,
+/// et vrai si son centre n'est pas caché par une autre application. Seule la position des fenêtres est lue.
+pub fn zone_du_jeu() -> Option<((f64, f64, f64, f64), bool)> {
+    unsafe extern "system" fn voir(h: HWND, trouvee: LPARAM) -> BOOL {
+        let bonne = jeu_affiche(h);
+        if bonne {
+            *(trouvee.0 as *mut isize) = h.0 as isize;
+        }
+        BOOL(!bonne as i32) // l'énumération va de la fenêtre la plus en avant à la plus en arrière : on garde la première
+    }
+    unsafe {
+        let mut h = GetForegroundWindow();
+        if h.0.is_null() || !jeu_affiche(h) {
+            let mut v = 0isize;
+            let _ = EnumWindows(Some(voir), LPARAM(&mut v as *mut isize as isize));
+            h = hwnd(v);
+        }
+        if h.0.is_null() {
+            return None;
+        }
+        let (mut r, mut p) = (RECT::default(), POINT::default());
+        GetClientRect(h, &mut r).ok()?;
+        if !ClientToScreen(h, &mut p).as_bool() {
+            return None;
+        }
+        let dessus = GetAncestor(WindowFromPoint(POINT { x: p.x + r.right / 2, y: p.y + r.bottom / 2 }), GA_ROOT);
+        let degage = dessus == h || processus(dessus).0 == std::process::id();
+        Some(((p.x as f64, p.y as f64, r.right as f64, r.bottom as f64), degage))
+    }
 }
 
 /// Appelée toutes les 300 ms tant que la pastille est ouverte : retient la dernière fenêtre active hors Compagnon et bureau.

@@ -28,9 +28,10 @@ pub const SOLUTION: Annexe = Annexe { label: "solution", page: "solution.html", 
 pub const DOPEULS: Annexe = Annexe { label: "dopeuls", page: "outil.html?outil=dopeuls", titre: "Compagnon - Chasse aux Dopeuls", largeur: 470.0, hauteur: 235.0, minimum: (420.0, 200.0), marge_droite: 40.0, haut: 50.0 };
 pub const MOISSON: Annexe = Annexe { label: "moisson", page: "outil.html?outil=moisson", titre: "Compagnon - Éternelle moisson", largeur: 520.0, hauteur: 820.0, minimum: (400.0, 460.0), marge_droite: 110.0, haut: 80.0 };
 pub const AME: Annexe = Annexe { label: "ame", page: "ame.html", titre: "Compagnon - Une âme en peine", largeur: 480.0, hauteur: 800.0, minimum: (400.0, 480.0), marge_droite: 40.0, haut: 50.0 };
+pub const TROUS: Annexe = Annexe { label: "trous", page: "trous.html", titre: "Compagnon - Salles à trous", largeur: 460.0, hauteur: 760.0, minimum: (380.0, 440.0), marge_droite: 30.0, haut: 50.0 };
 
 pub fn est_annexe(label: &str) -> bool {
-    matches!(label, "chasse" | "solution" | "dopeuls" | "moisson" | "ame" | "guide")
+    matches!(label, "chasse" | "solution" | "dopeuls" | "moisson" | "ame" | "trous" | "guide")
 }
 
 /// Zone de travail de l'écran principal (sans la barre des tâches), en points logiques : (gauche, haut, largeur, hauteur).
@@ -243,6 +244,10 @@ pub fn fermeture_demandee(fenetre: &tauri::Window, api: &tauri::CloseRequestApi)
             app.state::<Appli>().envoyer("main", r#"{"type":"guide-action","a":"ferme"}"#);
         } else {
             let _ = fenetre.hide();
+            if label == "trous" {
+                crate::hud::masquer(app); // sans sa fenêtre de réglage, le chemin ne pourrait plus être retiré
+                app.state::<Appli>().envoyer("trous", r#"{"type":"hud-ferme"}"#);
+            }
         }
     } else if label == "confirm" {
         api.prevent_close();

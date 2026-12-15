@@ -10,6 +10,7 @@ mod combat;
 mod donnees;
 mod fenetres;
 mod fichiers;
+mod hud;
 mod images;
 mod mise_a_jour;
 mod reconnaissance;
@@ -234,7 +235,7 @@ impl Appli {
                 Ok(false) => {}
                 Err(e) => self.journaliser(&format!("Impossible d'ouvrir la fenêtre de chasse : {e}")),
             }
-        } else if let Some((annexe, json)) = [&fenetres::SOLUTION, &fenetres::DOPEULS, &fenetres::MOISSON, &fenetres::AME]
+        } else if let Some((annexe, json)) = [&fenetres::SOLUTION, &fenetres::DOPEULS, &fenetres::MOISSON, &fenetres::AME, &fenetres::TROUS]
             .iter()
             .find_map(|a| msg.strip_prefix(&format!("{}-ouvrir:", a.label)).map(|j| (*a, j)))
         {
@@ -339,6 +340,30 @@ impl Appli {
                 "pastille-fermer" => fenetres::fermer_pastille(app, true),
                 _ => {}
             }
+        } else if fenetre == "trous" && msg.starts_with("hud-") {
+            if let Some(json) = msg.strip_prefix("hud-etat:") {
+                if let Err(e) = hud::afficher(app, json) {
+                    self.journaliser(&format!("Impossible d'afficher le chemin sur le jeu : {e}"));
+                }
+            } else if msg == "hud-cacher" {
+                hud::masquer(app);
+            } else if msg == "hud-recentrer" {
+                hud::recentrer(app);
+            } else if let Some(p) = msg.strip_prefix("hud-bouger:") {
+                hud::bouger(app, p);
+            }
+        } else if fenetre == "hud" && msg != "hud-pret" {
+            if msg == "hud-deplacer" {
+                if let Some(f) = fenetres::fenetre(app, "hud") {
+                    let _ = f.start_dragging();
+                }
+            } else if let Some(l) = msg.strip_prefix("hud-taille:") {
+                hud::taille(app, l);
+            } else if msg == "hud-fini" {
+                self.envoyer("trous", r#"{"type":"hud-fini"}"#);
+            } else if let Some(c) = msg.strip_prefix("hud-clic:").and_then(|c| c.parse::<u16>().ok()).filter(|c| *c < 560) {
+                self.envoyer("trous", format!(r#"{{"type":"hud-clic","c":{c}}}"#));
+            }
         } else if fenetre == "guide" && msg != "guide-pret" {
             if msg == "guide-deplacer" {
                 if let Some(f) = fenetres::fenetre(app, "guide") {
@@ -365,7 +390,7 @@ impl Appli {
             }
         } else if let Some(v) = msg.strip_prefix("confirmer-reponse:") {
             fenetres::repondre_confirmation(app, v == "1");
-        } else if msg == "solution-pret" || msg == "outil-pret" || msg == "guide-pret" {
+        } else if msg == "solution-pret" || msg == "outil-pret" || msg == "guide-pret" || msg == "hud-pret" {
             let charge = {
                 let mut annexes = self.annexes.lock().unwrap();
                 let entree = annexes.entry(fenetre.to_string()).or_insert((String::new(), false));

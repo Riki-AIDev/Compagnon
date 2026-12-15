@@ -30,6 +30,7 @@ document.getElementById("btn-chasse").addEventListener("click", () => {
   envoyer("detacher-chasse:" + (document.body.dataset.theme || "ardoise"));
 });
 document.getElementById("btn-dopeuls").addEventListener("click", () => ouvrirOutil("dopeuls"));
+document.getElementById("btn-trous").addEventListener("click", () => ouvrirTrous());
 document.getElementById("btn-moisson").addEventListener("click", () => ouvrirOutil("moisson"));
 document.getElementById("btn-montee").addEventListener("click", () => ouvrirMontee());
 document.querySelectorAll(".onglets button").forEach(b => b.addEventListener("click", () => aller(b.dataset.page)));

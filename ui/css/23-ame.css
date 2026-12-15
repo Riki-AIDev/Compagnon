@@ -1,5 +1,5 @@
 /* Fenêtre « Une âme en peine » (ame.html) : combat tactique de la quête du Dofus Pourpre */
-body[data-fenetre="ame"] { margin: 0; height: 100vh; overflow: hidden; background: var(--bg); color: var(--ink); }
+body[data-fenetre="ame"], body[data-fenetre="trous"] { margin: 0; height: 100vh; overflow: hidden; background: var(--bg); color: var(--ink); }
 #am-page { height: 100vh; box-sizing: border-box; overflow-y: auto; padding: 10px 12px 14px; display: flex; flex-direction: column; gap: 8px; font-family: var(--police); font-size: 14px; background: var(--bg); }
 #am-page > * { flex: none; }
 .am-tete { display: flex; align-items: center; gap: 6px; }

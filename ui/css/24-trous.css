@@ -1,0 +1,12 @@
+/* Fenêtre « Salles à trous » (trous.html) : reprend les styles de la fenêtre « Une âme en peine » */
+.tr-salle, .tr-options, .tr-edit, .tr-import { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.tr-salle select, .tr-edit input, .tr-import input { flex: 1; min-width: 0; font: inherit; font-size: 13.5px; padding: 6px 8px; border-radius: 8px; border: 1px solid var(--line2); background: var(--field); color: var(--ink); }
+.tr-salle .am-note, .tr-edit .am-note { margin: 0; flex-basis: 100%; }
+.tr-large, .tr-edit > .am-modes, .tr-import, .tr-edit > .am-alerte { flex-basis: 100%; }
+.tr-options { gap: 6px 14px; font-size: 13px; color: var(--muted); }
+.tr-options label { display: inline-flex; align-items: center; gap: 5px; }
+.tr-options input[type=range] { width: 90px; accent-color: var(--accent); }
+.tr-options input[type=color] { width: 30px; height: 22px; padding: 0; border: 0; background: none; }
+.tr-carte svg { display: block; width: 100%; aspect-ratio: 870 / 615; }
+.am-alerte[hidden] { display: none; }
+.am-bouton.actif { border-color: var(--accent); color: var(--accent); }
