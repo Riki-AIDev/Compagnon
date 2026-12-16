@@ -56,6 +56,8 @@ function ouvrirTrous(salle) {       // chemin posé sur le jeu dans les salles o
   if (!pont) { etatLiaison("Cette fenêtre ne s'ouvre que depuis Compagnon lancé normalement"); return; }
   envoyer("trous-ouvrir:" + JSON.stringify({ type: "trous-etat", theme: document.body.dataset.theme || "ardoise", salle: salle || "" }));
 }
+const liensDeQuete = id => liensQuete(id, GUIDES_QUETES[id], envoyer);      // Dofus pour les Noobs et DofusDB
+document.getElementById("btn-credits-guides").addEventListener("click", () => envoyer("lien-site:dpln:"));
 function boutonOutilQuete(id, classe) {
   const o = OUTILS_QUETES[id];
   if (!o) return null;

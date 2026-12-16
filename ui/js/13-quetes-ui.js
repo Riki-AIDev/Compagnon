@@ -92,20 +92,26 @@ function ouvrirSolution(q, succes, liste) {
   listeSolution = succes ? quetesDuSucces(succes) : liste;
   if (!listeSolution.some(x => x.id === q.id)) listeSolution = liste;
   solutionOuverte = true;
-  const faits = quetesFaites();
+  const faits = faitsSolution();
   const charge = {
     theme: document.body.dataset.theme || "ardoise",
     succes: succes ? succes.nom : "",
     index: Math.max(0, listeSolution.findIndex(x => x.id === q.id)),
-    quetes: listeSolution.map(x => ({ id: x.id, nom: x.nom, niveau: x.niveau || 0, besoin: x.besoin || [], etapes: x.etapes || [] })),
+    quetes: listeSolution.map(x => ({ id: x.id, nom: x.nom, niveau: x.niveau || 0, besoin: x.besoin || [], etapes: x.etapes || [], guide: GUIDES_QUETES[x.id] || "" })),
     faits: Object.fromEntries(listeSolution.filter(x => faits[x.id]).map(x => [x.id, true]))
   };
   derniereSynchro = JSON.stringify(charge.faits);
   envoyer("solution-ouvrir:" + JSON.stringify(charge, (k, v) => v && typeof v === "object" && typeof v.img === "string" && v.img ? { ...v, src: sourcesImage(v.img) } : v));
 }
+/* quêtes faites, celles d'alignement comprises : elles découlent du niveau d'alignement */
+function faitsSolution() {
+  const f = { ...quetesFaites() };
+  listeSolution.forEach(q => { const a = alignPlace(q.id); if (a) { if (a.fait) f[q.id] = true; else delete f[q.id]; } });
+  return f;
+}
 function synchroSolution() {
   if (!solutionOuverte || !pont) return;
-  const faits = quetesFaites();
+  const faits = faitsSolution();
   const f = JSON.stringify(Object.fromEntries(listeSolution.filter(x => faits[x.id]).map(x => [x.id, true])));
   if (f === derniereSynchro) return;
   derniereSynchro = f;
@@ -113,6 +119,7 @@ function synchroSolution() {
 }
 // En cochant une quête, celles qui la précèdent dans la liste affichée sont cochées aussi (décocher n'en change qu'une)
 function basculerQuete(id, fait, liste) {
+  if (alignBasculer(id, fait)) return;                      // quête d'alignement : c'est le niveau d'alignement qui change
   const f = quetesFaites();
   if (fait) {
     f[id] = true;
@@ -144,6 +151,7 @@ function ligneQuete(q, liste, succes) {
     sol.addEventListener("click", () => ouvrirSolution(q, succes, liste));
     rangee.appendChild(sol);
   }
+  rangee.appendChild(liensDeQuete(q.id));
   const outil = boutonOutilQuete(q.id);
   if (outil) rangee.appendChild(outil);
   li.appendChild(rangee);

@@ -93,6 +93,47 @@ test("interface", { skip: navigateur ? false : "aucun navigateur trouvé", timeo
       assert.deepEqual(await p.lire(`lignesNotes("Visite : une page. Pour la revoir : bouton en bas.\\nSuccès : un pourcentage.").map(l => l[0])`), ["Visite", "Succès"]);
       assert.deepEqual(r, [[["Assistant", "Ordre revu. Les régions suivent."], ["Historique", "Tout s'annule."]], "Compagnon 9.9.9 est disponible", true, true, true, false]); await erreurs();
     });
+    await t.test("échanges d'archimonstres", async () => {
+      const r = await p.lire(`(()=>{const [x,y,z]=ECHANGE.LISTE.map(v=>v[0]),o=[],vrai=window.confirm;window.confirm=()=>true;etat.echanges=lireEchanges({serveur:"Tylezia",pseudo:"Ana",perso:"a"});outilsEtat().moisson.a={[z]:true};ouvrirEchanges();
+        o.push(document.querySelectorAll(".ech-ligne").length);document.querySelector(".ech-ligne").querySelectorAll("button")[2].click();
+        const m=echangeAnnonce();o.push(m.propose.join()===String(x),m.cherche.length);
+        const l=s=>ECHANGE.texte({serveur:s,pseudo:"Zoé",jour:ECHANGE.jourDe(Date.now()),propose:[y,z],cherche:[x]});o.push(echangeAjouter(l("tylezia")+l("Ailleurs")));
+        document.querySelectorAll(".ech-fenetre > .montee-segment button")[1].click();o.push(document.querySelectorAll(".ech-carte").length,document.querySelector(".ech-carte").textContent.includes("Tu peux recevoir (1)"));
+        etat.echanges=lireEchanges(JSON.parse(JSON.stringify(etat.echanges)));o.push(etat.echanges.annonces.length,document.querySelectorAll(".ech-pied button").length);
+        reglages.relais=true;echangeFenetre.rendre();document.querySelectorAll(".ech-pied button")[1].click();o.push(ENV.some(v=>/^echange-envoyer:[0-9a-f]{32} COMPAGNON-ECHANGE:1\\.Tylezia\\.Ana\\./.test(v)));
+        [...document.querySelectorAll(".ech-fenetre .ech-outils button")][0].click();o.push(ENV.includes("echange-liste:tylezia"));
+        recevoir({type:"echange-liste",serveur:"tylezia",ok:true,codes:[ECHANGE.coder({serveur:"Tylezia",pseudo:"Max",jour:ECHANGE.jourDe(Date.now()),propose:[y],cherche:[x]}),"<b>faux</b>"]});o.push([...document.querySelectorAll(".ech-carte h3")].map(h=>h.textContent).sort().join(),echanges().annonces.length);
+        recevoir({type:"echange-envoi",ok:true,message:"Publiée"});o.push(document.querySelector(".ech-statut").textContent,etat.echanges.envoi>0,[...document.querySelectorAll(".ech-pied button")].map(b=>b.textContent).join());
+        const li=document.querySelector(".ech-en-ligne"),moi=echangeAnnonce();o.push(/en ligne jusqu'au .* : Ana, Tylezia, 1 proposé, 284 recherchés\\.$/.test(li.textContent));
+        etat.echanges=lireEchanges(JSON.parse(JSON.stringify(etat.echanges)));etat.echanges.pseudo="Bea";recevoir({type:"echange-liste",serveur:"tylezia",ok:true,codes:[ECHANGE.coder(moi)]});echangeFenetre.rendre();o.push(li.textContent.includes("mets-la à jour"),echangeToutes().some(a=>a.pseudo==="Ana"));
+        recevoir({type:"echange-envoi",ok:true,retrait:true,message:"Retirée"});o.push(li.hidden);o.push(etat.echanges.envoi,document.querySelectorAll(".ech-pied button").length);reglages.relais=false;
+        const sv=document.querySelector(".ech-identite select"),autre=document.querySelector(".ech-identite input");o.push(sv.value,autre.parentElement.hidden);sv.value="*";sv.dispatchEvent(new Event("change"));o.push(echanges().serveur,autre.parentElement.hidden);sv.value="Salar";sv.dispatchEvent(new Event("change"));o.push(echanges().serveur);echangeFenetre.fermer();delete outilsEtat().moisson.a;window.confirm=vrai;return o})()`);
+      assert.deepEqual(r, [286, true, 284, 2, 1, true, 2, 1, true, true, "Max,Zoé", 2, "Publiée", true, "Copier mon annonce,Retirer mon annonce,Mettre à jour mon annonce", true, true, false, true, 0, 2, "Tylezia", true, "", false, "Salar"]); await erreurs();
+    });
+    await t.test("alignement : étapes, grade, annulation, ordre et solution", async () => {
+      const r = await p.lire(`(async () => {
+        const a = ms => new Promise(f => setTimeout(f, ms)), q = (id, nom, k, need) => ({ id, name: { fr: nom }, startCriterion: k, levelMin: 30, need: need || { items: [], quantities: [] }, steps: [{ id, name: { fr: nom }, description: { fr: "" }, rewards: [], objectives: [{ id, text: { fr: "Aller voir {npc,5} sur la carte {map,12}" }, need: { generated: { dungeons: [] } } }] }] });
+        const avant = { ency, groupe: JSON.stringify(etat.groupe), filtre: etat.route.filtre };
+        ency = { version: ENCY_VERSION, conditions: true, entrees: {}, types: {}, objets: { 7: ["Pain", 1, 1, 0, ""], 8: ["Sabine", 32, 1, 0, ""] }, monstres: {}, races: {}, zones: {}, aires: {}, cats: {}, succes: {}, pnj: { 5: "Ned" }, alignement: {} };
+        for (let n = 0; n < 100; n++) encyRanger(ency, "galign", q(9000 + n, "Étape " + (n + 1), "Ps=1&Pa=" + n + "&PL>29" + (n ? "&Qf=" + (8999 + n) : ""), n === 20 ? { items: [7, 8], quantities: [3, 1] } : null));
+        [["Apprentissage : Disciple de Jiva", "Ps=1&Pr=1&Pa>19"], ["Deux", "Pr=7&Qf=9200&Pa>39"]].forEach(([n, k], i) => encyRanger(ency, "galign", q(9200 + i, n, k)));
+        const p = persoReference(), o = {}; p.alignement = "bontarien"; p.niveauAlignement = 19; p.niveau = 200;
+        aller("quetes"); etat.route.filtre = "alignement"; afficherRoute(); await a(100);
+        const z = document.getElementById("volet-route"), bouton = t => [...z.querySelectorAll("button")].find(b => b.textContent.includes(t));
+        o.texte = z.querySelector(".al-objectifs li").textContent;
+        bouton("C'est fait").click(); o.fait = [p.niveauAlignement, gradeAlignement(p.niveauAlignement)]; o.besoin = alignCamp("bontarien").etapes[20].besoin.map(b => b.id + "x" + b.qte).join(); o.ajout = alignCamp("bontarien").etapes[0].besoin.map(b => b.id + "x" + b.qte).join(); o.garde = alignSomme(alignCamp("bontarien").etapes).besoins.filter(b => b.note === "à garder").every(b => b.qte === 1); o.suiveur = z.textContent.includes("Sabine");
+        bouton("Annuler").click(); o.annule = p.niveauAlignement;
+        basculerQuete(9030, true, []); o.saut = p.niveauAlignement; basculerQuete(9010, false, []); o.retour = p.niveauAlignement;
+        o.place = [alignPlace(9009).fait, alignPlace(9010).fait, alignPlace(123456)];
+        o.liens = z.querySelector(".rt-pied .liens-quete").children.length;
+      liensDeQuete(375).querySelectorAll("button").forEach(b => b.click()); o.envois = ENV.filter(v => v.startsWith("lien-site:")).join();
+      o.ordreCache = !bouton("Ordre de Jiva"); p.niveauAlignement = 20; afficherRoute(); bouton("Ordre de Jiva").click(); basculerQuete(9201, true, []); o.ordre = [p.ordre, p.rangOrdre];
+        p.alignement = ""; afficherRoute(); o.camps = !!bouton("Bonta") && !!bouton("Brâkmar");
+        ency = avant.ency; etat.groupe = JSON.parse(avant.groupe); etat.route.filtre = avant.filtre; alignAnnulation = null; aller("accueil");
+        return o;
+      })()`);
+      assert.deepEqual(r, { texte: "Aller voir Ned", fait: [20, 1], besoin: "7x3", ajout: "44x10", garde: true, suiveur: false, annule: 19, saut: 31, retour: 10, place: [true, false, null], liens: 1, envois: "lien-site:dpln:cliquetis-fou,lien-site:dofusdb:375", ordreCache: true, ordre: [9200, 2], camps: true }); await erreurs();
+    });
     await t.test("valider pour le groupe puis corriger", async () => {
       const r = await p.lire(`(()=>{const a=id=>progressionDe(id).donjons[1]?.succes?.includes(11)||false,etats=()=>["a","b","c"].map(a).join();
         progEcriture(1).succes.push(11);propagerProgression();const auto=etats(),t=histo()[0].t,o=[auto];

@@ -1,0 +1,22 @@
+/* Suivi des quêtes d'alignement */
+.rt-vues.trois { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.al-tete { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 12px 20px; }
+.al-tete h2, .al-tete .note { margin: 0; }
+.al-tete .jauge { grid-column: 1 / -1; margin: 0; }
+.al-tete .montee-champ input { min-width: 0; width: 100px; }
+.al-annuler { margin: 14px 0 0; }
+.al-deux > .carte { margin: 0; }
+.al-deux { margin: 18px 0; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 18px; align-items: start; }
+.al-deux h2 { margin: 2px 0 4px; }
+.al-deux .sous-titre { margin: 14px 0 6px; font-size: 15px; }
+.al-bloque { color: var(--accent); }
+.al-besoins { display: flex; flex-wrap: wrap; gap: 6px 16px; }
+.al-besoin { display: inline-flex; align-items: center; gap: 6px; font-size: 14px; min-width: 0; }
+.al-besoin .mt-icone { width: 30px; height: 30px; object-fit: contain; }
+.al-source { margin-top: 14px; font-size: 12.5px; }
+.al-objectifs { margin: 0; padding-left: 22px; font-size: 14.5px; line-height: 1.5; max-height: 300px; overflow-y: auto; }
+.al-objectifs li { padding: 2px 0; }
+.al-camps { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 10px; }
+.al-camps .actif { background: var(--active); box-shadow: inset 0 0 0 1px var(--accent); }
+.al-loin { opacity: .6; }
+@media (max-width: 1150px) { .al-deux { grid-template-columns: minmax(0, 1fr); } }

@@ -52,7 +52,7 @@ body[data-fenetre="barre"] { margin: 0; padding: 0; height: 100vh; overflow: hid
 .grille-groupe.lecture .laurier-omega .laurier-nombre { top: 10px; line-height: 18px; }
 .grille-groupe.lecture .align-lu { min-height: 0; margin-top: 4px; padding-top: 5px; }
 .grille-groupe.lecture .align-lu .align-barre { display: none; }
-.acc-outils { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 10px; margin-top: 12px; }
+.acc-outils { display: grid; grid-template-columns: repeat(6, auto); gap: 10px; margin-top: 12px; }
 .acc-outils button { display: flex; align-items: center; justify-content: center; gap: 8px; min-width: 0; min-height: 40px; padding: 6px 10px; border: 1px solid var(--line2); border-radius: 10px; background: var(--surf); color: var(--ink); font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; }
 .acc-outils button:hover, .acc-outils button:focus-visible { border-color: var(--accent); background: var(--hover); }
 .acc-outils .fa { color: var(--accent); }

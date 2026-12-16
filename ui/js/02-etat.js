@@ -183,6 +183,7 @@ function demarrer(msg) {
     presentationFaite: !!charge.presentationFaite,        // présentation de l'Assistant d'Otomaï déjà vue
     notifications: (() => { const n = charge.notifications && typeof charge.notifications === "object" ? charge.notifications : {};
       return { actif: n.actif !== false, recapHebdo: Object.assign({ actif: false, jour: 1, heure: "18:00" }, n.recapHebdo || {}), envoyes: n.envoyes && typeof n.envoyes === "object" ? n.envoyes : {} }; })(),
+    echanges: typeof lireEchanges === "function" ? lireEchanges(charge.echanges) : objetSimple(charge.echanges),   // échanges d'archimonstres (39-echanges.js)
     route: charge.route && typeof charge.route === "object" ? { filtre: String(charge.route.filtre || "tout"), masquer: !!charge.route.masquer } : { filtre: "tout", masquer: false },   // feuille de route des quêtes
     donneesQuetes: charge.donneesQuetes && Array.isArray(charge.donneesQuetes.regions) ? charge.donneesQuetes : null
   };

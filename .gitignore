@@ -25,3 +25,7 @@ CLAUDE.md
 node_modules/
 src-tauri/target/
 src-tauri/gen/
+
+# Relais Cloudflare : fichiers de travail et secrets locaux
+.wrangler/
+.dev.vars*

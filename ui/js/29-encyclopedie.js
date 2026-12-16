@@ -29,13 +29,14 @@ function recevoirEncyclopedie(msg) {
   encyIndex = null;
   afficherEncyVisible(); afficherConseiller(); majAccueil(); afficherRoute();
   if (document.getElementById("donjons").classList.contains("visible")) afficherFiche();
-  if (ency && (!ency.entrees || !ency.conditions)) encyCompleter();
+  if (ency && encyIncomplete()) encyCompleter();
 }
 /* Fichier enregistré avant l'ajout des entrées de donjons ou des conditions des succès : seule la partie manquante est demandée, en fond */
+const encyIncomplete = () => !ency.entrees || !ency.conditions || !ency.alignement || !ency.pnj;
 function encyCompleter() {
-  if (!ency || (ency.entrees && ency.conditions) || encyImport) return;
+  if (!ency || !encyIncomplete() || encyImport) return;
   if (metiersOccupe()) { setTimeout(encyCompleter, 5000); return; }
-  const complement = (ency.conditions ? [] : ["gconditions"]).concat(ency.entrees ? [] : ["gdonjons", "gcartes"]);
+  const complement = (ency.conditions ? [] : ["gconditions"]).concat(ency.entrees ? [] : ["gdonjons", "gcartes"], ency.alignement ? [] : ["galign"], ency.pnj ? [] : ["gpnj"]);
   if (!ency.entrees) ency.entrees = {};
   encyImport = { etape: 0, genre: "", minuteur: null, complement, b: ency };
   encyEtape();
@@ -45,9 +46,9 @@ function encyStatut(texte) {
   document.querySelectorAll(".ency-statut").forEach(p => { p.textContent = texte; p.hidden = !texte; });
 }
 const ENCY_ETAPES = [["gtypes", "types d'objets"], ["gzones", "zones"], ["gaires", "régions"], ["graces", "familles de monstres"], ["gcats", "catégories de succès"],
-  ["gsucces", "succès"], ["gconditions", "conditions des succès"], ["gmonstres", "monstres"], ["gobjets", "objets"], ["gdonjons", "entrées des donjons"], ["gcartes", "coordonnées des donjons"]];
-const ENCY_FACULTATIFS = ["gconditions", "gaires", "graces", "gdonjons", "gcartes"];        // sans eux, il manque seulement un libellé
-const ENCY_POIDS = { gobjets: 52, gmonstres: 25, gsucces: 12 };
+  ["gsucces", "succès"], ["gconditions", "conditions des succès"], ["gmonstres", "monstres"], ["gobjets", "objets"], ["gdonjons", "entrées des donjons"], ["gcartes", "coordonnées des donjons"], ["galign", "quêtes d'alignement"], ["gpnj", "personnages des quêtes"]];
+const ENCY_FACULTATIFS = ["gconditions", "gaires", "graces", "gdonjons", "gcartes", "galign", "gpnj"];        // sans eux, il manque seulement un libellé
+const ENCY_POIDS = { gobjets: 49, gmonstres: 25, gsucces: 12 };
 function encyLancerImport() {
   if (encyImport) return;
   if (metiersOccupe()) { encyStatut("Un autre téléchargement est en cours : nouvel essai dans quelques secondes…"); setTimeout(encyLancerImport, 4000); return; }
@@ -66,7 +67,7 @@ function encyEtape() {
   encyVeille();
   if (!t.complement) encyStatut("Téléchargement : " + e[1] + "…");
   const cartes = e[0] === "gcartes" ? [...new Set(Object.values(t.b.entrees))] : null;
-  const liste = e[0] === "gconditions" ? Object.keys(t.b.succes).filter(i => encyDemandeSucces(t.b.succes[i])) : cartes;
+  const liste = e[0] === "gconditions" ? Object.keys(t.b.succes).filter(i => encyDemandeSucces(t.b.succes[i])) : e[0] === "gpnj" ? alignPnj(t.b.alignement) : cartes;
   if (liste && !liste.length) { encyEtapeFinie(); return; }
   envoyer("importer:" + e[0] + ":" + (liste ? liste.join(",") : 1));
 }
@@ -95,6 +96,8 @@ function encyRanger(b, genre, x) {
   else if (genre === "gzones") b.zones[x.id] = [nom, Number(x.dungeonId) > 0 ? Number(x.dungeonId) : 0, Number(x.areaId) || 0];
   else if (genre === "gaires") b.aires[x.id] = nom;
   else if (genre === "graces") b.races[x.id] = nom;
+  else if (genre === "galign") (b.alignement || (b.alignement = {}))[x.id] = alignReduire(x);
+  else if (genre === "gpnj") (b.pnj || (b.pnj = {}))[x.id] = nom;
   else if (genre === "gcats") b.cats[x.id] = [nom, Number(x.parentId) || 0, Number(x.order) || 0];
   else if (genre === "gobjets") {
     if (!nom || eqReserveMJ({ n: nom, c: x.criterions || "" })) return;
@@ -127,6 +130,8 @@ function erreurImportEncy(message) {
   if (!t) return;
   if (ENCY_FACULTATIFS.includes(t.genre)) {
     if (t.genre === "gconditions") delete t.b.conditions;      // incomplètes : redemandées au prochain lancement
+    if (t.genre === "galign") delete t.b.alignement;
+    if (t.genre === "gpnj") delete t.b.pnj;
     journaliser("Encyclopédie : " + t.genre + " non reçu (" + message + ")"); encyEtapeFinie(); return; }
   clearTimeout(t.minuteur);
   encyImport = null;
@@ -142,7 +147,7 @@ function encyTerminer() {
   Object.keys(b.entrees).forEach(d => { if (!Array.isArray(b.entrees[d])) delete b.entrees[d]; });
   if (!Object.keys(b.entrees).length) delete b.entrees;      // rien reçu : nouvel essai au prochain lancement
   if (complement) {
-    if (b.entrees || b.conditions) { guideReperesLus = null; afficherRoute(); envoyer("encyclopedie-ref:" + JSON.stringify(b)); afficherConseiller(); if (document.getElementById("donjons").classList.contains("visible")) afficherFiche(); }
+    if (b.entrees || b.conditions || b.alignement) { guideReperesLus = null; afficherRoute(); envoyer("encyclopedie-ref:" + JSON.stringify(b)); afficherConseiller(); if (document.getElementById("donjons").classList.contains("visible")) afficherFiche(); }
     return;
   }
   const n = [b.monstres, b.objets, b.succes].map(o => Object.keys(o).length);

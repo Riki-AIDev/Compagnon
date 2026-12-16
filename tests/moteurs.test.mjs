@@ -51,3 +51,52 @@ test("une âme en peine : le moteur propose un coup dès le départ", () => {
   const A = require("../ui/js/ame-moteur.js"), r = A.conseiller(A.creerPlan(), A.depart(), "GSOSGSOS");
   assert.ok(r && !r.enferme && r.tours.length > 0);
 });
+
+test("échanges : annonces relues à l'identique, même serveur seulement, entrées douteuses refusées", () => {
+  const E = require("../ui/js/echange-moteur.js"), [a, b, c, d] = E.LISTE.map(x => x[0]), j = E.jourDe(Date.now());
+  assert.equal(E.LISTE.length, 286); assert.equal(new Set(E.LISTE.map(x => x[0])).size, 286);
+  const ann = (serveur, pseudo, propose, cherche, jour = j) => ({ serveur, pseudo, jour, propose, cherche });
+  const moi = ann("Tal Kasha", "Ana", [a, b], [c, d]), zoe = ann("tal-kasha", "Zoé-Lia", [c], [a]), leo = ann("Tal Kasha", "Léo", [d], []), tom = ann("Autre", "Tom", [c, d], [a, b]);
+  assert.deepEqual(E.lire("salut " + E.texte(zoe) + "\nbla " + E.texte(tom)), [zoe, tom]);
+  const r = E.rapprocher(moi, [leo, tom, zoe, moi]);
+  assert.deepEqual([r.ici, r.ailleurs, r.echanges.map(x => [x.a.pseudo, x.recois, x.donnes])], [2, 1, [["Zoé-Lia", [c], [a]], ["Léo", [d], []]]]);
+  const tout = E.LISTE.map(x => x[0]); assert.ok(E.texte(ann("Un Serveur Au Nom Tres Lo", "Pseudonyme-Vraiment-Long", tout, tout)).length < 2000);
+  assert.ok(E.messageJeu({ a: zoe, recois: tout, donnes: tout }).length < 256);
+  for (const x of [ann("Tal Kasha", "@everyone", [a], []), ann("Tal Kasha", "a*b", [a], []), ann("http://x.fr", "Ana", [a], []), ann("Tal Kasha", "Ana", [], []), ann("Tal Kasha", "Ana", [a], [], j - 61), ann("Tal Kasha", "Ana", [a], [], j + 5)]) assert.equal(E.lire(E.coder(x)).length, 0);
+  assert.equal(E.ranger([ann("S Un", "Ana", [a], [], j - 3), ann("S-Un", "ana", [b], [])]).length, 1);
+});
+
+test("guides des quêtes : adresses simples", () => {
+  const G = new Function(lire("ui/js/donnees-guides.js") + ";return GUIDES_QUETES;")(), l = Object.values(G);
+  assert.ok(l.length > 1300 && l.every(x => /^[A-Za-z0-9-]{1,120}$/.test(x))); assert.equal(G[375], "cliquetis-fou");
+});
+
+test("relais : liste commune et Discord, annonces valides seulement", async () => {
+  const E = require("../ui/js/echange-moteur.js"), { DatabaseSync } = await import("node:sqlite"), relais = (await import("../relais/relais.mjs")).default, vrai = globalThis.fetch, envois = []; let permis = true;
+  const db = new DatabaseSync(":memory:");                       // même langage SQL que la base D1 de Cloudflare
+  const prepare = (sql, v = []) => ({ bind: (...x) => prepare(sql, x), run: async () => db.prepare(sql).run(...v), all: async () => ({ results: db.prepare(sql).all(...v) }), first: async () => db.prepare(sql).get(...v) || null });
+  const BASE = { prepare, batch: async l => { for (const x of l) await x.run(); } }, oui = { limit: async () => ({ success: true }) };
+  globalThis.fetch = async (u, o) => { envois.push([u, JSON.parse(o.body)]); return new Response(null, { status: 204 }); };
+  const env = { BASE, DISCORD_WEBHOOK: "https://exemple/salon", PAR_JOUEUR: { limit: async () => ({ success: permis }) }, AU_TOTAL: oui, LECTURE: oui };
+  const poster = async (body, e = env, chemin = "annonce") => (await relais.fetch(new Request("https://r/" + chemin, { method: "POST", body }), e)).status;
+  const liste = async (s, e = env) => { const r = await relais.fetch(new Request("https://r/annonces?serveur=" + s), e); return r.status === 200 ? (await r.json()).codes : r.status; };
+  const k = "a".repeat(32), k2 = "b".repeat(32), a = { serveur: "Tal Kasha", pseudo: "Ana", jour: E.jourDe(Date.now()), propose: [E.LISTE[0][0]], cherche: [] }, code = E.coder(a), code2 = E.coder({ ...a, propose: [E.LISTE[1][0]] });
+  try {
+    for (const x of ["@everyone bonjour", code, code + "\nclé", E.coder({ ...a, pseudo: "" }) + "\n" + k, E.coder({ ...a, jour: a.jour - 9 }) + "\n" + k, code + " " + code + "\n" + k]) assert.equal(await poster(x), 400);
+    assert.equal(await poster("x".repeat(700)), 413); assert.deepEqual(await liste("talkasha"), []); assert.equal(envois.length, 0);
+    assert.equal(await poster("texte ajouté " + code + "\n" + k), 200); assert.deepEqual(await liste("talkasha"), [code]);
+    const carte = envois[0][1].embeds[0]; assert.deepEqual(envois[0][1].allowed_mentions, { parse: [] });
+    assert.deepEqual(E.lire(JSON.stringify(carte)), [a]); assert.ok(carte.fields[0].value.includes(a.propose.map(i => E.NOMS.get(i))[0]));      // le code reste lisible par l'appli
+    const tous = E.LISTE.map(x => x[0]); await poster(E.coder({ ...a, pseudo: "Pseudonyme-Vraiment-Long", propose: tous, cherche: tous }) + "\n" + "c".repeat(32)); await poster("c".repeat(32), env, "retirer");
+    const g = envois.pop()[1].embeds[0]; assert.ok(g.fields.every(f => f.value.length <= 1024 && f.name.length <= 256)); assert.ok(JSON.stringify(g).length < 6000);      // limites de Discord
+    assert.equal(await poster(code2 + "\n" + k), 200); assert.deepEqual([await liste("talkasha"), envois.length], [[code2], 1]);       // remplacée, Discord n'est pas sollicité deux fois
+    assert.deepEqual(await liste("tylezia"), []); assert.equal(await liste("a'--"), 400);
+    assert.equal(await poster(k2, env, "retirer"), 200); assert.equal((await liste("talkasha")).length, 1);                             // la clé d'un autre ne retire rien
+    assert.ok(!JSON.stringify(db.prepare("SELECT * FROM annonces").all()).includes(k));                                                 // seule son empreinte est gardée
+    assert.equal(await poster(k, env, "retirer"), 200); assert.deepEqual(await liste("talkasha"), []);
+    await poster(code + "\n" + k); db.exec("UPDATE annonces SET maj = maj - 15 * 86400000"); assert.deepEqual(await liste("talkasha"), []);
+    await poster(code + "\n" + k2); assert.equal(db.prepare("SELECT COUNT(*) n FROM annonces").get().n, 1);                            // les anciennes sont effacées
+    const panne = { ...env, BASE: undefined }; assert.equal(await liste("talkasha", panne), 503); assert.equal(await poster(code + "\n" + k, panne), 200); assert.equal(await poster(code + "\n" + k, { ...panne, DISCORD_WEBHOOK: "" }), 502);
+    const n = envois.length; permis = false; assert.equal(await poster(code + "\n" + k), 429); assert.equal(envois.length, n);
+  } finally { globalThis.fetch = vrai; }
+});

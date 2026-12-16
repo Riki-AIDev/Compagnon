@@ -62,6 +62,58 @@ pub fn almanax(agent: &ureq::Agent, date: &str, langue: &str) -> String {
     }
 }
 
+// ── Échanges d'archimonstres ──────────────────────────────
+
+/// Relais des annonces (dossier relais/) : liste commune et copie sur Discord. Vide = publication et liste commune masquées.
+const RELAIS: &str = "https://compagnon-annonces.compagnon-dofus.workers.dev";
+
+pub fn relais() -> String {
+    if cfg!(debug_assertions) {
+        if let Ok(essai) = std::env::var("COMPAGNON_RELAIS") {
+            return essai;
+        }
+    }
+    RELAIS.to_string()
+}
+
+/// Clé du joueur : elle seule permet de remplacer ou de retirer son annonce.
+fn cle_annonce(cle: &str) -> bool {
+    cle.len() == 32 && cle.chars().all(|c| matches!(c, '0'..='9' | 'a'..='f'))
+}
+
+/// « clé code » publie ou remplace l'annonce du joueur, « clé » seule la retire → message « echange-envoi ».
+pub fn publier_annonce(agent: &ureq::Agent, param: &str) -> String {
+    let adresse = relais();
+    let (cle, code) = param.split_once(' ').unwrap_or((param, ""));
+    let retrait = code.is_empty();
+    let code_valide = code.starts_with("COMPAGNON-ECHANGE:1.") && code.len() <= 600 && code.chars().all(|c| c.is_ascii_graphic());
+    let valide = cle_annonce(cle) && (retrait || code_valide);
+    let (chemin, corps) = if retrait { ("retirer", cle.to_string()) } else { ("annonce", format!("{code}\n{cle}")) };
+    let (ok, message) = if adresse.is_empty() || !valide {
+        (false, "Cette annonce ne peut pas être envoyée.".to_string())
+    } else {
+        let lire = |r: ureq::Response| {
+            let v: Value = serde_json::from_str(&r.into_string().ok()?).ok()?;
+            Some(v["message"].as_str()?.chars().take(200).collect::<String>())
+        };
+        match agent.post(&format!("{adresse}/{chemin}")).set("Content-Type", "text/plain; charset=utf-8").send_string(&corps) {
+            Ok(r) => (true, lire(r).unwrap_or_else(|| "C'est fait.".into())),
+            Err(ureq::Error::Status(_, r)) => (false, lire(r).unwrap_or_else(|| "Le relais a refusé l'annonce.".into())),
+            Err(_) => (false, "Envoi impossible : vérifie ta connexion, ou copie l'annonce.".into()),
+        }
+    };
+    json!({ "type": "echange-envoi", "ok": ok, "retrait": retrait, "message": message }).to_string()
+}
+
+/// Annonces publiées pour un serveur de jeu → message « echange-liste ». Seul le nom du serveur est transmis.
+pub fn liste_annonces(agent: &ureq::Agent, serveur: &str) -> String {
+    let adresse = relais();
+    let valide = !adresse.is_empty() && (2..=40).contains(&serveur.len()) && serveur.chars().all(|c| c.is_ascii_lowercase() || c.is_ascii_digit());
+    let page = if valide { http_get(agent, &format!("{adresse}/annonces?serveur={serveur}")).ok() } else { None };
+    let codes = page.and_then(|p| serde_json::from_str::<Value>(&p).ok()).map(|v| v["codes"].clone()).filter(Value::is_array);
+    json!({ "type": "echange-liste", "serveur": serveur, "ok": codes.is_some(), "codes": codes.unwrap_or_else(|| json!([])) }).to_string()
+}
+
 // ── Chasse au trésor ─────────────────────────────────────
 
 /// « x,y,direction » → message « chasse » (ou « chasse-erreur ») pour la fenêtre qui a demandé.
@@ -256,9 +308,11 @@ fn importer_parametre(agent: &ureq::Agent, param: &str, envoyer: &dyn Fn(String)
             let champs = choix(&["id", "name", "description", "categoryId", "level", "points", "order", "iconId", "img", "rewardIds", "rewards"]);
             pages(cle, &format!("{API}/achievements?{}&lang=fr", &champs[1..]), 0, 100)?
         }
+        // quêtes d'alignement : Bonta (catégorie 9) et Brâkmar (10)
+        "galign" => pages(cle, &format!("{API}/quests?categoryId%5B%24in%5D%5B%5D=9&categoryId%5B%24in%5D%5B%5D=10"), 400, 50)?,
         // listes d'identifiants, interrogées par lots
         "succes" | "defis" | "monstres" | "qsucces" | "quetes" | "qmonstres" | "qpnj" | "qobjets" | "avismon" | "avisss" | "msucces" | "mzones"
-        | "crecettes" | "cdrops" | "cmonstres" | "aobjets" => importer_ids(agent, cle, reste, envoyer)?,
+        | "crecettes" | "cdrops" | "cmonstres" | "aobjets" | "gpnj" => importer_ids(agent, cle, reste, envoyer)?,
         _ => return Err(format!("Import inconnu : {}", param.chars().take(60).collect::<String>())),
     }
     Ok(cle.to_string())
@@ -269,7 +323,7 @@ fn importer_ids(agent: &ureq::Agent, genre: &str, liste: &str, envoyer: &dyn Fn(
         "succes" | "qsucces" | "msucces" => "achievements",
         "defis" => "challenges",
         "quetes" => "quests",
-        "qpnj" => "npcs",
+        "qpnj" | "gpnj" => "npcs",
         "qobjets" | "crecettes" | "cdrops" | "aobjets" => "items",
         "avisss" | "mzones" => "subareas",
         _ => "monsters",
@@ -280,7 +334,7 @@ fn importer_ids(agent: &ureq::Agent, genre: &str, liste: &str, envoyer: &dyn Fn(
         "mzones" => choix(&["id", "name", "dungeonId"]) + "&lang=fr",
         "aobjets" => choix(&["id", "iconId", "img"]),
         "cdrops" => choix(&["id", "dropMonsterIds"]),
-        "monstres" | "qmonstres" | "qpnj" => choix(&["id", "name"]),
+        "monstres" | "qmonstres" | "qpnj" | "gpnj" => choix(&["id", "name"]),
         "cmonstres" => choix(&["id", "name", "drops", "img", "gfxId", "look", "isBoss", "isMiniBoss"]) + "&lang=fr",
         _ => String::new(),
     };

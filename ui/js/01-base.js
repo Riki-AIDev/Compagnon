@@ -21,6 +21,8 @@ if (pont) {
     else if (msg.type === "capture-reponse") reponseCapture(!!msg.ok);
     else if (msg.type === "barre") recevoirBarre(msg);
     else if (msg.type === "barre-outil") ouvrirDepuisBarre(msg.outil);
+    else if (msg.type === "echange-envoi") recevoirEnvoiEchange(msg);
+    else if (msg.type === "echange-liste") recevoirListeEchanges(msg);
     else if (msg.type === "raccourci") recevoirRaccourci(msg);
     else if (msg.type === "pastille") { reglages.pastille = !!msg.actif; const c = document.getElementById("opt-pastille"); if (c) c.checked = !!msg.actif; }
     else if (msg.type === "capture-erreur" && msg.auto) notifier("Capture impossible", msg.message, true);

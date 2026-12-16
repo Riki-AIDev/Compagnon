@@ -620,6 +620,7 @@ function afficherConseiller() {
   if (e.quete) actions.append(boutonEncy("Solution détaillée", () => ouvrirSolution(e.quete, o.s, [e.quete]), "bouton-petit", "Ouvre la solution complète de la quête, avec les cartes"));
   const outil = e.quete && boutonOutilQuete(e.quete.id, "bouton-petit");
   if (outil) actions.append(outil);
+  if (e.quete) actions.append(liensDeQuete(e.quete.id));
   actions.append(boutonEncy("Voir la fiche", () => ouvrirFicheObjectif(o), "as-lien", "Ouvrir dans l'Encyclopédie"));
   // le reste, replié
   const noms = [...new Set(g.etapes.map(x => x.groupe))], contenu = [...(g.niveauFini ? [blocNiveau()] : []), tete, ...infos, cases ? grille : etape, actions, ...(passage.length ? [blocPassage] : [])];

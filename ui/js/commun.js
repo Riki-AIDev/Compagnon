@@ -52,3 +52,25 @@ function texteGras(parent, texte) {
     if (i % 2) parent.appendChild(el("strong", "", morceau)); else parent.append(morceau);
   });
 }
+
+/* Deux liens vers la page d'une quête, dans le navigateur : Dofus pour les Noobs (guide complet, si on connaît sa page) et DofusDB.
+   Les icônes viennent de chaque site ; sans réseau, leurs initiales les remplacent. */
+const SITES_QUETES = {
+  dpln: { nom: "Dofus pour les Noobs", court: "DN", titre: "Guide complet sur Dofus pour les Noobs", icone: "https://www.dofuspourlesnoobs.com/favicon.ico" },
+  dofusdb: { nom: "DofusDB", court: "DB", titre: "Fiche de la quête sur DofusDB", icone: "https://dofusdb.fr/icons/favicon-32x32.png" }
+};
+function liensQuete(id, page, envoi, avecNom) {
+  const g = document.createElement("span");
+  g.className = "liens-quete";
+  [["dpln", page], ["dofusdb", id]].forEach(([s, v]) => {
+    if (!v) return;
+    const x = SITES_QUETES[s], b = document.createElement("button"), i = document.createElement("img");
+    b.type = "button"; b.className = "lien-quete"; b.title = x.titre + " (dans ton navigateur)"; b.setAttribute("aria-label", x.titre);
+    i.alt = ""; i.loading = "lazy"; i.src = x.icone;
+    i.addEventListener("error", () => { const t = document.createElement("span"); t.textContent = x.court; i.replaceWith(t); });
+    b.append(i, ...(avecNom ? [x.nom] : []));
+    b.addEventListener("click", () => envoi("lien-site:" + s + ":" + v));
+    g.append(b);
+  });
+  return g;
+}

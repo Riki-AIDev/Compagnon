@@ -8,7 +8,7 @@ const SECTIONS_PARAM = [
   { id: "apparence", titre: "Apparence", cartes: ["param-apparence"] },
   { id: "groupe", titre: "Mon groupe", cartes: ["param-groupe"] },
   { id: "jeu", titre: "Sur le jeu", cartes: ["param-jeu"] },
-  { id: "avance", titre: "Avancé", cartes: ["param-fenetre", "param-notifs", "param-assistant"] }
+  { id: "avance", titre: "Avancé", cartes: ["param-fenetre", "param-notifs", "param-credits", "param-assistant"] }
 ];
 const indexSection = id => Math.max(0, SECTIONS_PARAM.findIndex(s => s.id === id));
 

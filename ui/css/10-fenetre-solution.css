@@ -2,6 +2,8 @@
 body[data-fenetre="solution"] { margin: 0; height: 100vh; overflow: hidden; background: var(--bg); color: var(--ink); }
 .sol-fenetre { height: 100vh; display: flex; flex-direction: column; background: var(--bg); color: var(--ink); font-family: var(--police); }
 .sol-tete { display: flex; align-items: flex-start; gap: 12px; padding: 14px 18px; background: var(--head, var(--surf)); border-bottom: 1px solid var(--line); border-left: 4px solid var(--accent); }
+.sol-liens { flex: none; align-self: center; }
+.sol-liens .liens-quete { flex-direction: column; align-items: stretch; }
 .sol-titre { flex: 1; min-width: 0; }
 .sol-titre h1 { margin: 2px 0; font-size: 20px; font-weight: 600; overflow-wrap: anywhere; }
 .sol-titre small { display: block; color: var(--muted); font-size: 13px; }

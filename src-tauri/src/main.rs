@@ -27,6 +27,40 @@ use serde_json::json;
 use tauri::ipc::Channel;
 use tauri::{AppHandle, Manager, State, WebviewWindow};
 
+/// Sites de référence des quêtes, ouverts dans le navigateur à la demande du joueur.
+const SITE_GUIDES: &str = "https://www.dofuspourlesnoobs.com/";
+const SITE_QUETES: &str = "https://dofusdb.fr/database/quest/";
+
+/// « dpln:page », « dpln: » (accueil) ou « dofusdb:numéro » → adresse. Rien d'autre ne peut être ouvert.
+fn adresse_site(param: &str) -> Option<String> {
+    let (site, page) = param.split_once(':')?;
+    match site {
+        "dpln" if page.is_empty() => Some(SITE_GUIDES.into()),
+        "dpln" if page.len() <= 120 && page.chars().all(|c| c.is_ascii_alphanumeric() || c == '-') => Some(format!("{SITE_GUIDES}{page}.html")),
+        "dofusdb" if (1..=7).contains(&page.len()) && page.chars().all(|c| c.is_ascii_digit()) => Some(format!("{SITE_QUETES}{page}")),
+        _ => None,
+    }
+}
+
+fn ouvrir_site(param: &str) {
+    if let Some(adresse) = adresse_site(param) {
+        let _ = std::process::Command::new("explorer.exe").arg(adresse).spawn();
+    }
+}
+
+#[cfg(test)]
+mod tests_sites {
+    use super::adresse_site;
+    #[test]
+    fn seules_les_pages_de_quetes() {
+        assert_eq!(adresse_site("dpln:cliquetis-fou").unwrap(), "https://www.dofuspourlesnoobs.com/cliquetis-fou.html");
+        assert_eq!(adresse_site("dofusdb:375").unwrap(), "https://dofusdb.fr/database/quest/375");
+        for x in ["", "dpln", "dpln:../x", "dpln:a b", "dofusdb:", "dofusdb:12a", "autre:1", "https://exemple.fr"] {
+            assert!(adresse_site(x).is_none(), "{x}");
+        }
+    }
+}
+
 pub struct Appli {
     chemins: Chemins,
     assets: PathBuf,
@@ -87,6 +121,7 @@ impl Appli {
             "lancerDemarrage": fenetres::demarrage_actif(),
             "pastille": reglage(&ini, "pastille", "actif", "0") == "1",
             "barre": barre::visible(&self.app()),
+            "relais": !reseau::relais().is_empty(),
             "raccourci": barre::raccourci(&self.app()),
             "raccourciActif": barre::raccourci_actif(&self.app()),
             "tailleTexte": (fenetres::taille_texte(&self.app()) * 100.0).round(),
@@ -209,6 +244,12 @@ impl Appli {
         } else if let Some(param) = msg.strip_prefix("chasse:") {
             let param = param.to_string();
             en_fond(app, fenetre, move |a, f| a.envoyer(f, reseau::chasse(&a.http, &param)));
+        } else if let Some(code) = msg.strip_prefix("echange-envoyer:") {
+            let code = code.to_string();
+            en_fond(app, fenetre, move |a, f| a.envoyer(f, reseau::publier_annonce(&a.http, &code)));
+        } else if let Some(serveur) = msg.strip_prefix("echange-liste:") {
+            let serveur = serveur.to_string();
+            en_fond(app, fenetre, move |a, f| a.envoyer(f, reseau::liste_annonces(&a.http, &serveur)));
         } else if let Some(param) = msg.strip_prefix("images:") {
             if self.images_en_cours.swap(true, Ordering::SeqCst) {
                 return;
@@ -318,6 +359,8 @@ impl Appli {
             fichiers::ouvrir_journal(self, fenetre);
         } else if msg == "copier-journal" {
             fichiers::copier_journal(app, self, fenetre);
+        } else if let Some(param) = msg.strip_prefix("lien-site:") {
+            ouvrir_site(param);
         } else if msg == "ouvrir-data" {
             let _ = std::process::Command::new("explorer.exe").arg(&c.data).spawn();
         } else if msg == "export-donnees" {
@@ -450,6 +493,8 @@ impl Appli {
             if let Some(f) = fenetres::fenetre(app, fenetre) {
                 let _ = f.set_title(&if titre.is_empty() { "Compagnon - Solution de quête".to_string() } else { format!("Compagnon - Solution de quête - {titre}") });
             }
+        } else if let Some(param) = msg.strip_prefix("lien-site:") {
+            ouvrir_site(param);
         } else if let Some(v) = msg.strip_prefix("solution-valider:") {
             if let Some((id, fait)) = v.split_once(':') {
                 if !id.is_empty() && id.chars().all(|c| c.is_ascii_digit()) && (fait == "0" || fait == "1") {

@@ -282,16 +282,16 @@ function afficherRoute() {
   }
   const r = routeCalculer(), reg = etat.route;
   const choisi = r.dofus.find(d => String(d.id) === reg.filtre) || null;
-  if (!choisi && reg.filtre !== "histoire") reg.filtre = "tout";
+  if (!choisi && !["histoire", "alignement"].includes(reg.filtre)) reg.filtre = "tout";
   const arrivees = r.ordre.filter(n => n.genre === "dofus");
   const garde = choisi ? n => n.dofus.has(choisi.id) : reg.filtre === "histoire" ? n => n.histoire || (n.genre === "dofus" && [...n.deps].some(x => x.histoire)) : () => true;
   const ordre = r.ordre.filter(garde), faits = new Map(r.ordre.map(n => [n, routeFait(n)]));
   const compte = l => [l.filter(n => faits.get(n)).length, l.length];
 
   /* choix : tout, histoire, ou un Dofus */
-  const tete = el("article", "carte rt-tete"), vues = el("div", "rt-vues");
+  const tete = el("article", "carte rt-tete"), vues = el("div", "rt-vues trois");
   const histoire = r.ordre.filter(n => n.histoire);
-  [["tout", "Tout", compte(r.ordre)], ["histoire", "Histoire principale", compte(histoire)]].forEach(([f, t, c]) => {
+  [["tout", "Tout", compte(r.ordre)], ["histoire", "Histoire principale", compte(histoire)], ["alignement", "Alignement", [alignNiveau(persoReference()), 100]]].forEach(([f, t, c]) => {
     const b = routeBouton("rt-vue" + (reg.filtre === f ? " actif" : ""), "", () => routeFiltrer(f));
     b.setAttribute("aria-pressed", String(reg.filtre === f));
     b.append(el("strong", "", t), el("small", "", c[0] + " / " + c[1]), routeJauge(c[0], c[1]));
@@ -306,7 +306,9 @@ function afficherRoute() {
     b.append(iconeObjet(a.d.img), el("span", "", routeNomCourt(a.d.nom)), el("small", "", fini ? "✓ Obtenu" : c[0] + " / " + c[1]));
     grille.appendChild(b);
   });
-  tete.append(vues, grille);
+  tete.append(vues);
+  if (reg.filtre === "alignement") { zone.replaceChildren(tete, ...alignPage()); return; }
+  tete.append(grille);
 
   /* blocs et étape en cours : la première à faire que le niveau du personnage permet */
   let blocs = routeBlocs(ordre);
@@ -408,6 +410,7 @@ function routeBloc(b, ici, faits, niveau, r, choisi) {
     et.append(coche([n], n.q.nom, n.q.nom), t);
     rang.appendChild(et);
     if (n.q.etapes && n.q.etapes.length) rang.appendChild(routeBouton("bouton-solution", "Solution", () => ouvrirSolution(n.q, s, tous)));
+    rang.appendChild(liensDeQuete(n.q.id));
     const outil = boutonOutilQuete(n.q.id);
     if (outil) rang.appendChild(outil);
     corps.appendChild(rang);

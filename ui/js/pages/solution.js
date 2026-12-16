@@ -93,6 +93,7 @@
     document.getElementById("sol-infos").textContent = infos.join(" · ");
     document.title = "Solution – " + q.nom;
     envoyer("solution-titre:" + q.nom);   // Rust l'ajoute au titre de la fenêtre
+    document.getElementById("sol-liens").replaceChildren(liensQuete(q.id, q.guide, envoyer, true));
     const corps = document.getElementById("sol-corps");
     corps.replaceChildren(corpsQuete(q));
     corps.scrollTop = 0;

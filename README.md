@@ -14,6 +14,8 @@ Compagnon ne touche pas au jeu : il ne lit pas sa mémoire, n'intercepte pas ses
 - Groupe et suivi par personnage
 - Donjons : solutions et succès
 - Quêtes : encyclopédie, avis, quêtes répétables
+- Quêtes d'alignement : étapes de Bonta et de Brâkmar, objets à apporter
+- Échanges d'archimonstres : annonces entre joueurs du même serveur, envoyées seulement si tu les publies (pseudo, serveur, archimonstres ; 14 jours au plus dans l'application, aussi postées sur le Discord)
 - Chasse au trésor (fenêtre détachable)
 - Atelier : recettes de métiers, liste de craft, ressources
 - Montée de métier : calcul du parcours de craft ou de récolte le plus économique
@@ -56,6 +58,7 @@ Une question, un bug, une idée ? Rejoins le [Discord de Compagnon](https://disc
 
 - [Tauri](https://tauri.app)
 - Données du jeu : [DofusDB](https://dofusdb.fr)
+- Guides de quêtes : [Dofus pour les Noobs](https://www.dofuspourlesnoobs.com), ouverts dans le navigateur depuis l'application ; leurs listes ont servi à recouper les objets à apporter des quêtes d'alignement. Merci à eux !
 - Univers, noms, illustrations des classes et visuels du jeu : © [Ankama](https://www.ankama.com). Les visuels visibles sur la capture d'écran appartiennent à Ankama.
 
 Dofus est une marque d'Ankama. Compagnon est un projet de fan indépendant, sans lien avec Ankama ni approuvé par Ankama.

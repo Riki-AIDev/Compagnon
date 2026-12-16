@@ -75,6 +75,7 @@
         <button id="btn-dopeuls" type="button" title="Trajet entre les temples, dans une fenêtre au-dessus du jeu"><i data-ico="dragon"></i> Dopeuls</button>
         <button id="btn-moisson" type="button" title="Guide de l'Éternelle moisson, dans une fenêtre au-dessus du jeu"><i data-ico="arrows-rotate"></i> Éternelle moisson</button>
         <button id="btn-trous" type="button" title="Affiche le bon chemin par-dessus le jeu dans les salles où l'on peut tomber"><i data-ico="layer-group"></i> Salles à trous</button>
+        <button id="btn-echanges" type="button" title="Trouver avec qui échanger tes archimonstres en double"><i data-ico="echange"></i> Échanges</button>
       </nav>
       <div class="acc-blocs">
         <article class="carte acc-carte-journee"><div class="entete"><h2>Ma journée</h2><button class="lien" data-aller="agenda" type="button">Objectifs</button></div><div id="acc-journee" class="acc-corps"></div></article>
@@ -207,6 +208,14 @@
           <button type="button" id="notif-test" class="bouton-petit">Tester</button>
         </div>
         <p class="note">Pour chaque objectif, « Modifier la liste » permet de choisir l'heure d'un rappel (et le jour pour un objectif hebdomadaire) et d'ajouter une commande /travel, qui se copie d'un clic. Un objectif déjà coché n'est pas rappelé. Les notifications Windows dépendent de tes réglages (mode Ne pas déranger / assistant de concentration).</p>
+      </article>
+
+      <article class="carte large" id="param-credits">
+        <h2>Remerciements</h2>
+        <p class="note"><strong>Dofus pour les Noobs</strong>, pour ses guides complets : chaque quête a un bouton qui ouvre leur page dans ton navigateur. Leurs listes ont aussi servi à recouper les objets à apporter des quêtes d'alignement.</p>
+        <p class="note"><strong>DofusDB</strong>, pour les données et les images du jeu.</p>
+        <p class="note">Dofus est une marque d'Ankama. Compagnon est un projet de fan indépendant, sans lien avec Ankama ni avec ces sites.</p>
+        <div class="barre-groupe"><button id="btn-credits-guides" class="bouton-petit" type="button">Visiter Dofus pour les Noobs ↗</button></div>
       </article>
 
       <article class="carte large" id="param-assistant">
@@ -399,6 +408,7 @@
 <script src="js/version.js"></script>
 <script src="js/icones.js"></script>
 <script src="js/donnees-outils.js"></script>
+<script src="js/donnees-guides.js"></script>
 <script src="js/01-base.js"></script>
 <script src="js/02-etat.js"></script>
 <script src="js/03-navigation.js"></script>
@@ -437,5 +447,10 @@
 <script src="js/36-succes-lies.js"></script>
 <script src="js/37-historique.js"></script>
 <script src="js/38-visite.js"></script>
+<script src="js/donnees-archimonstres.js"></script>
+<script src="js/echange-moteur.js"></script>
+<script src="js/39-echanges.js"></script>
+<script src="js/donnees-alignement.js"></script>
+<script src="js/40-alignement.js"></script>
 </body>
 </html>
