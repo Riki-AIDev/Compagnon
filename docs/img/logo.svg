@@ -1,0 +1,13 @@
+<svg viewBox="0 0 64 80" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <radialGradient id="dofus-corps" cx="38%" cy="30%" r="80%">
+      <stop offset="0" stop-color="#fff6d6"/>
+      <stop offset="0.3" stop-color="#d4a64a"/>
+      <stop offset="1" stop-color="#755b29"/>
+    </radialGradient>
+  </defs>
+  <path d="M32 4C17 4 5 28 5 48c0 18 12 28 27 28s27-10 27-28C59 28 47 4 32 4Z" fill="url(#dofus-corps)" stroke="rgba(0,0,0,.35)" stroke-width="2"/>
+  <path d="M32 18c-6 0-12 10-13 22 5-4 9-3 13 2 4-5 8-6 13-2-1-12-7-22-13-22Z" fill="rgba(255,255,255,.18)"/>
+  <path d="M18 52c4 9 12 13 22 11" fill="none" stroke="rgba(0,0,0,.18)" stroke-width="3" stroke-linecap="round"/>
+  <ellipse cx="21" cy="26" rx="5" ry="10" transform="rotate(25 21 26)" fill="rgba(255,255,255,.55)"/>
+</svg>
