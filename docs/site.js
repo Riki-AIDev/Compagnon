@@ -8,7 +8,7 @@
     document.querySelector("[data-version]").textContent = "Version " + numero;
   }
   // notes de version : une ligne par nouveauté, « Sujet : … » mis en valeur (même découpage que dans l'application)
-  const lignes = String(v.body || "").replace(/\r/g, "").split(/\n+/).flatMap(l => l.split(/(?<=[.!?…]) (?=[A-ZÀ-Ý][^.:;()«»]{1,38} : )/)).map(l => l.replace(/^[-•*]\s*/, "").trim()).filter(Boolean);
+  const lignes = String(v.body || "").replace(/\r/g, "").split(/\n+/).flatMap((l, i, t) => t.length > 1 ? [l] : l.split(/(?<=[.!?…]) (?=[A-ZÀ-Ý][^.:;()«»]{1,38} : )/)).map(l => l.replace(/^[-•*]\s*/, "").trim()).filter(Boolean);
   if (!lignes.length) return;
   document.querySelector("[data-notes]").replaceChildren(...lignes.map(l => {
     const p = document.createElement("p"), x = l.match(/^([A-ZÀ-Ý][^.:;()«»]{1,38}) : (.+)$/s);

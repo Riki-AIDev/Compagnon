@@ -44,7 +44,7 @@ let majAppliEnCours = false;                   // téléchargement et installati
 let majAppliProposee = false;
 /* Notes de version → [titre, texte] par ligne. Les anciennes versions tiennent en un seul paragraphe : on coupe à chaque « Sujet : … ». */
 function lignesNotes(notes) {
-  return String(notes || "").replace(/\r/g, "").split(/\n+/).flatMap(l => l.split(/(?<=[.!?…]) (?=[A-ZÀ-Ý][^.:;()«»]{1,38} : )/)).map(l => l.replace(/^[-•*]\s*/, "").trim()).filter(Boolean)
+  return String(notes || "").replace(/\r/g, "").split(/\n+/).flatMap((l, i, t) => t.length > 1 ? [l] : l.split(/(?<=[.!?…]) (?=[A-ZÀ-Ý][^.:;()«»]{1,38} : )/)).map(l => l.replace(/^[-•*]\s*/, "").trim()).filter(Boolean)
     .map(l => { const x = l.match(/^([A-ZÀ-Ý][^.:;()«»]{1,38}) : (.+)$/s); return x ? [x[1], x[2].charAt(0).toUpperCase() + x[2].slice(1)] : ["", l]; });
 }
 function recevoirMajDispo(msg) {

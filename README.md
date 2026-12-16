@@ -2,6 +2,8 @@
 
 Assistant personnel de suivi de progression pour **Dofus Unity**, sous Windows.
 
+**[Découvrir et télécharger Compagnon](https://riki-aidev.github.io/Compagnon/)**
+
 Compagnon ne touche pas au jeu : il ne lit pas sa mémoire, n'intercepte pas ses communications, n'automatise aucune action et ne surveille pas l'écran. C'est un carnet de bord qui s'ouvre à côté du jeu.
 
 ![Accueil de Compagnon](docs/accueil.png)
@@ -21,8 +23,8 @@ Les données du jeu (donjons, quêtes, recettes, images) sont téléchargées de
 
 ## Installation
 
-1. Ouvre la page des [versions publiées](https://github.com/Riki-AIDev/Compagnon/releases/latest).
-2. Télécharge le fichier `Compagnon_…_x64-setup.exe` et lance-le. L'installation ne demande pas de droits administrateur.
+1. Ouvre la [page de Compagnon](https://riki-aidev.github.io/Compagnon/) et clique sur **Télécharger pour Windows**.
+2. Lance le fichier téléchargé (`Compagnon_…_x64-setup.exe`). L'installation ne demande pas de droits administrateur.
 3. Lance Compagnon depuis le menu Démarrer.
 
 Windows peut afficher « Windows a protégé votre ordinateur » : l'installateur n'est pas signé par un éditeur reconnu (c'est payant). Clique sur **Informations complémentaires**, puis **Exécuter quand même**.
