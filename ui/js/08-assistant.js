@@ -30,7 +30,6 @@ document.getElementById("select-perso-actif").addEventListener("change", e => ch
 document.getElementById("select-reference").addEventListener("change", e => choisirReference(e.target.value));
 /* Changer de personnage (liste « Personnage de référence » ou clic sur sa carte à l'accueil) : tout l'affichage suit sa progression */
 function choisirReference(id) {
-  if (typeof fermerRapport === "function") fermerRapport();
   propagerProgression();                                  // les validations du personnage précédent sont reportées avant de changer
   etat.referenceId = id;
   noterInstantaneProgression();

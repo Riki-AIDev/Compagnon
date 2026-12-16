@@ -30,6 +30,33 @@ pub const MOISSON: Annexe = Annexe { label: "moisson", page: "outil.html?outil=m
 pub const AME: Annexe = Annexe { label: "ame", page: "ame.html", titre: "Compagnon - Une âme en peine", largeur: 480.0, hauteur: 800.0, minimum: (400.0, 480.0), marge_droite: 40.0, haut: 50.0 };
 pub const TROUS: Annexe = Annexe { label: "trous", page: "trous.html", titre: "Compagnon - Salles à trous", largeur: 460.0, hauteur: 760.0, minimum: (380.0, 440.0), marge_droite: 30.0, haut: 50.0 };
 
+fn annexe(label: &str) -> Option<&'static Annexe> {
+    [&CHASSE, &SOLUTION, &DOPEULS, &MOISSON, &AME, &TROUS].into_iter().find(|a| a.label == label)
+}
+
+/// La taille du texte vient de changer : la fenêtre grandit (ou rétrécit) d'autant, sans sortir de son écran.
+pub fn redimensionner(app: &AppHandle, f: &WebviewWindow, rapport: f64) {
+    if f.is_maximized().unwrap_or(false) {
+        return;
+    }
+    if let Some(a) = annexe(f.label()) {
+        let zoom = taille_texte(app);
+        let _ = f.set_min_size(Some(LogicalSize::new(a.minimum.0 * zoom, a.minimum.1 * zoom)));
+    }
+    let (Ok(taille), Ok(dehors), Ok(position)) = (f.inner_size(), f.outer_size(), f.outer_position()) else { return };
+    let Some(ecran) = f.current_monitor().ok().flatten().or_else(|| app.primary_monitor().ok().flatten()) else { return };
+    let zone = ecran.work_area();
+    let (bord_l, bord_h) = (dehors.width.saturating_sub(taille.width), dehors.height.saturating_sub(taille.height));
+    let largeur = ((taille.width as f64 * rapport).round() as u32).min(zone.size.width.saturating_sub(bord_l));
+    let hauteur = ((taille.height as f64 * rapport).round() as u32).min(zone.size.height.saturating_sub(bord_h));
+    let _ = f.set_size(tauri::PhysicalSize::new(largeur, hauteur));
+    let x = position.x.min(zone.position.x + zone.size.width as i32 - (largeur + bord_l) as i32).max(zone.position.x);
+    let y = position.y.min(zone.position.y + zone.size.height as i32 - (hauteur + bord_h) as i32).max(zone.position.y);
+    if (x, y) != (position.x, position.y) {
+        let _ = f.set_position(tauri::PhysicalPosition::new(x, y));
+    }
+}
+
 pub fn est_annexe(label: &str) -> bool {
     matches!(label, "chasse" | "solution" | "dopeuls" | "moisson" | "ame" | "trous" | "guide")
 }
@@ -75,12 +102,12 @@ pub fn ouvrir_annexe(app: &AppHandle, a: &Annexe, theme: &str) -> Result<bool, S
     }
     let (gauche, haut, largeur_ecran, hauteur_ecran) = zone_ecran(app);
     let zoom = taille_texte(app);
-    let (largeur, hauteur) = ((a.largeur * zoom).min(largeur_ecran), (a.hauteur * zoom).min(hauteur_ecran - 120.0).max(a.minimum.1));
+    let (largeur, hauteur) = ((a.largeur * zoom).min(largeur_ecran), (a.hauteur * zoom).min(hauteur_ecran - 120.0).max(a.minimum.1 * zoom).min(hauteur_ecran));
     let sep = if a.page.contains('?') { '&' } else { '?' };
     WebviewWindowBuilder::new(app, a.label, WebviewUrl::App(format!("{}{sep}theme={theme}", a.page).into()))
         .title(a.titre)
         .inner_size(largeur, hauteur)
-        .min_inner_size(a.minimum.0, a.minimum.1)
+        .min_inner_size(a.minimum.0 * zoom, a.minimum.1 * zoom)
         .position(gauche + (largeur_ecran - largeur - a.marge_droite).max(0.0), haut + a.haut)
         .always_on_top(true)
         .build()
@@ -122,7 +149,7 @@ pub fn ouvrir_guide(app: &AppHandle, theme: &str) -> Result<bool, String> {
         (Some(x), Some(y)) if visible(x, y) => f.set_position(tauri::PhysicalPosition::new(x, y)),
         _ => {
             let (gauche, haut, largeur, _) = zone_ecran(app);
-            f.set_position(LogicalPosition::new(gauche + largeur - LARGEUR_GUIDE - 40.0, haut + 90.0))
+            f.set_position(LogicalPosition::new(gauche + largeur - LARGEUR_GUIDE * taille_texte(app) - 40.0, haut + 90.0))
         }
     };
     montrer_sans_focus(&f);
@@ -131,7 +158,8 @@ pub fn ouvrir_guide(app: &AppHandle, theme: &str) -> Result<bool, String> {
 
 pub fn hauteur_guide(app: &AppHandle, hauteur: f64) {
     if let Some(f) = app.get_webview_window("guide") {
-        let _ = f.set_size(LogicalSize::new(LARGEUR_GUIDE * taille_texte(app), (hauteur * taille_texte(app)).clamp(60.0, 620.0)));
+        let zoom = taille_texte(app);
+        let _ = f.set_size(LogicalSize::new(LARGEUR_GUIDE * zoom, hauteur.clamp(60.0, 620.0) * zoom));
     }
 }
 
@@ -153,17 +181,17 @@ fn encoder_url(s: &str) -> String {
 }
 
 /// Petite fenêtre propre à Compagnon en bas à droite de l'écran, au-dessus de tout, sans prendre le focus ;
-/// un clic la ferme, elle disparaît seule après 10 secondes. Les notifications s'empilent, la plus récente en bas.
+/// un clic la ferme, elle disparaît seule après 10 secondes (plus si le texte est long). Les notifications s'empilent, la plus récente en bas.
+/// Elle n'apparaît qu'une fois sa hauteur mesurée par sa page (`hauteur_notif`).
 pub fn notifier(app: &AppHandle, titre: &str, texte: &str) {
     let appli = app.state::<Appli>();
     let n = appli.compteur_notifs.fetch_add(1, Ordering::SeqCst);
     let label = format!("notif-{n}");
-    let lignes = texte.lines().map(|l| (l.chars().count() / 52) as f64 + 1.0).sum::<f64>().max(1.0);
-    let hauteur = 46.0 + lignes * 17.0;
+    let zoom = taille_texte(app);
     let url = format!("notif.html?t={}&m={}", encoder_url(titre), encoder_url(texte));
     let construite = WebviewWindowBuilder::new(app, &label, WebviewUrl::App(url.into()))
         .title("Compagnon - Notification")
-        .inner_size(360.0, hauteur)
+        .inner_size(LARGEUR_NOTIF * zoom, 80.0 * zoom)
         .decorations(false)
         .resizable(false)
         .always_on_top(true)
@@ -175,13 +203,21 @@ pub fn notifier(app: &AppHandle, titre: &str, texte: &str) {
         appli.journaliser(&format!("Notification impossible : {e}"));
         return;
     }
-    appli.notifs.lock().unwrap().push((label.clone(), hauteur));
-    placer_notifs(app);
+    appli.notifs.lock().unwrap().push((label.clone(), 0.0));
     let app = app.clone();
+    let duree = 10 + texte.chars().count() as u64 / 60;
     std::thread::spawn(move || {
-        std::thread::sleep(Duration::from_secs(10));
+        std::thread::sleep(Duration::from_secs(duree));
         fermer_notif(&app, &label);
     });
+}
+
+/// Hauteur du contenu, mesurée par la page (avant agrandissement du texte).
+pub fn hauteur_notif(app: &AppHandle, label: &str, hauteur: f64) {
+    if let Some(n) = app.state::<Appli>().notifs.lock().unwrap().iter_mut().find(|(l, _)| l == label) {
+        n.1 = hauteur.clamp(40.0, 420.0);
+    }
+    placer_notifs(app);
 }
 
 pub fn fermer_notif(app: &AppHandle, label: &str) {
@@ -192,16 +228,20 @@ pub fn fermer_notif(app: &AppHandle, label: &str) {
     placer_notifs(app);
 }
 
+const LARGEUR_NOTIF: f64 = 360.0;
+
 /// Empile les notifications en bas à droite de la zone de travail (au-dessus de la barre des tâches).
-fn placer_notifs(app: &AppHandle) {
+pub fn placer_notifs(app: &AppHandle) {
     let (gauche, haut, largeur, hauteur) = zone_ecran(app);
     let mut y = haut + hauteur - 12.0;
     let liste = app.state::<Appli>().notifs.lock().unwrap().clone();
-    for (label, h) in liste.iter().rev() {
+    let zoom = taille_texte(app);
+    for (label, h) in liste.iter().rev().filter(|(_, h)| *h > 0.0) {
+        let h = h * zoom;
         y -= h;
         if let Some(f) = app.get_webview_window(label) {
-            let _ = f.set_position(LogicalPosition::new(gauche + largeur - 360.0 - 12.0, y));
-            let _ = f.set_size(LogicalSize::new(360.0, *h));
+            let _ = f.set_position(LogicalPosition::new(gauche + largeur - LARGEUR_NOTIF * zoom - 12.0, y));
+            let _ = f.set_size(LogicalSize::new(LARGEUR_NOTIF * zoom, h));
             let _ = f.show();
         }
         y -= 8.0;
@@ -373,7 +413,7 @@ pub fn ouvrir_pastille(app: &AppHandle) {
     }
     let construite = WebviewWindowBuilder::new(app, "pastille", WebviewUrl::App("pastille.html".into()))
         .title("Compagnon - Pastille")
-        .inner_size(250.0, 46.0)
+        .inner_size(250.0 * taille_texte(app), 46.0 * taille_texte(app))
         .decorations(false)
         .resizable(false)
         .always_on_top(true)
@@ -509,7 +549,7 @@ pub fn ouvrir_confirmation(app: &AppHandle, param: &str) {
     let url = format!("confirm.html?c={}&r={}", encoder_url(changements), encoder_url(remarques));
     let construite = WebviewWindowBuilder::new(app, "confirm", WebviewUrl::App(url.into()))
         .title("Compagnon - Mettre à jour le groupe ?")
-        .inner_size(416.0, hauteur.min(700.0))
+        .inner_size(LARGEUR_CONFIRM * taille_texte(app), hauteur.min(700.0) * taille_texte(app))
         .resizable(false)
         .minimizable(false)
         .maximizable(false)
@@ -526,6 +566,17 @@ pub fn ouvrir_confirmation(app: &AppHandle, param: &str) {
             appli.journaliser(&format!("Impossible d'afficher la confirmation du groupe : {e}"));
             appli.envoyer("main", r#"{"type":"capture-reponse","ok":false}"#);
         }
+    }
+}
+
+const LARGEUR_CONFIRM: f64 = 416.0;
+
+/// Hauteur du contenu de la confirmation, mesurée par sa page.
+pub fn hauteur_confirmation(app: &AppHandle, hauteur: f64) {
+    if let Some(f) = app.get_webview_window("confirm") {
+        let zoom = taille_texte(app);
+        let _ = f.set_size(LogicalSize::new(LARGEUR_CONFIRM * zoom, hauteur.clamp(90.0, 700.0) * zoom));
+        let _ = f.center();
     }
 }
 

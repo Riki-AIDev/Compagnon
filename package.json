@@ -1,7 +1,7 @@
 {
   "name": "compagnon",
   "private": true,
-  "version": "2.3.2",
+  "version": "2.3.3",
   "description": "Assistant de progression pour Dofus Unity (version Tauri)",
   "scripts": {
     "test": "node --test \"tests/*.test.mjs\"",

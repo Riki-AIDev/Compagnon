@@ -5,13 +5,14 @@ let etat = etatParDefaut();
 function etatParDefaut() {
   return {
     version: 1,
-    groupe: Array.from({ length: 8 }, (_, i) => ({ id: uid(), nom: "Personnage " + (i + 1), niveau: 1 })),
+    groupe: [{ id: uid(), nom: "Personnage 1", niveau: 1 }],       // un seul, à remplir pendant la visite ; les autres s'ajoutent
     objectifs: [{ id: uid(), texte: "Fight Club", type: "hebdo", fait: false }],
     almanax: { fait: "", cache: {}, icones: {} },
     resets: { quotidien: "", hebdo: "" },
     progression: {},            // progression de chaque personnage (donjons, quêtes, monstres, avis), par identifiant
     referenceId: "",
     presents: null,
+    historique: [],
     theme: "ardoise",
     conseiller: { categorie: "", actif: {} },
     presentationFaite: false,
@@ -110,11 +111,12 @@ function propagerProgression() {
   if (source && ids.has(source) && etat.progression[source]) {
     const json = JSON.stringify(etat.progression[source]);
     if (json !== instantaneProgression.json) {
-      const ajouts = nouveautesProgression(JSON.parse(instantaneProgression.json || "{}"), etat.progression[source], [], []).filter(n => !(n.chemin[0] === "succes" && typeof succesPersonnel === "function" && succesPersonnel(n.chemin[1])));
+      const ajouts = nouveautesProgression(JSON.parse(instantaneProgression.json || "{}"), etat.progression[source], [], []);
       const perso = etat.groupe.find(p => p.id === source), poses = {};
       if (ajouts.length) {
-        etat.groupe.filter(p => recoitValidation(perso, p)).forEach(p => { poses[p.id] = ajouts.filter(n => appliquerNouveaute(progressionDe(p.id), n)); });
-        if (typeof noterRapport === "function") noterRapport(source, ajouts, poses);
+        const partages = typeof partageable === "function" ? ajouts.filter(partageable) : ajouts;
+        etat.groupe.filter(p => recoitValidation(perso, p)).forEach(p => { poses[p.id] = partages.filter(n => appliquerNouveaute(progressionDe(p.id), n)); });
+        if (typeof noterHistorique === "function") noterHistorique(source, ajouts, poses);
       }
     }
   }
@@ -148,11 +150,16 @@ function demarrer(msg) {
     almanax: Object.assign(base.almanax, charge.almanax || {}),
     resets: Object.assign(base.resets, charge.resets || {}),
     referenceId: charge.referenceId || "",
+    historique: typeof histoNormaliser === "function" ? histoNormaliser(charge.historique) : [],   // validations récentes, à annuler ou à corriger (37-historique.js)
     presents: Array.isArray(charge.presents) ? charge.presents.map(String).slice(0, 40) : null,   // personnages qui jouent ensemble ; null = selon le niveau
     theme: typeof charge.theme === "string" ? charge.theme : "ardoise",
     conseiller: (() => {      // Assistant : objectif retenu, région et avancement des quêtes par personnage, objectifs passés dans la journée
       const c = charge.conseiller && typeof charge.conseiller === "object" ? charge.conseiller : {};
-      return { envie: ["donjon", "monstre", "quete"].includes(c.envie) ? c.envie : "", objectifs: objetSimple(c.objectifs), zones: objetSimple(c.zones), pas: objetSimple(c.pas), niveaux: objetSimple(c.niveaux), force: objetSimple(c.force), exclus: objetSimple(c.exclus), passes: c.passes && c.passes.liste ? c.passes : null };
+      if (c.ordre !== 2) {                                  // nouvel ordre : l'objectif retenu avec l'ancien est oublié, sauf s'il a été demandé
+        const o = objetSimple(c.objectifs), f = objetSimple(c.force);
+        c.objectifs = Object.fromEntries(Object.entries(o).filter(([id, cle]) => f[id] === cle));
+      }
+      return { ordre: 2, envie: ["donjon", "monstre", "quete"].includes(c.envie) ? c.envie : "", objectifs: objetSimple(c.objectifs), zones: objetSimple(c.zones), pas: objetSimple(c.pas), niveaux: objetSimple(c.niveaux), force: objetSimple(c.force), exclus: objetSimple(c.exclus), passes: c.passes && c.passes.liste ? c.passes : null };
     })(),
     outils: charge.outils && typeof charge.outils === "object" ? charge.outils : {},   // outils (Dopeuls, Éternelle moisson) : cases cochées, noms téléchargés
     rapportImport: charge.rapportImport && typeof charge.rapportImport === "object" ? charge.rapportImport : {},   // ce que chaque import a reçu ou raté (écran « Vérification des données »)
@@ -212,7 +219,8 @@ function demarrer(msg) {
   demanderAlmanax();
   // l'appli s'ouvre tout de suite ; une mise à jour automatique des données se fait en arrière-plan (progression dans la notification)
   etapeSplash(100, "Prêt"); fermerSplash(); majEtatReseau();
-  if (!majAutoEnCours) { planifierRangementImages(); setTimeout(verifierGroupe, 3200); lancerPresentationSiBesoin(); }
+  lancerPresentationSiBesoin();                              // la visite n'attend pas le téléchargement des données
+  if (!majAutoEnCours) { planifierRangementImages(); setTimeout(verifierGroupe, 3200); }
   else notifImages("Mise à jour des données du jeu pour la version " + VERSION + "…", 0);
 }
 
@@ -251,6 +259,7 @@ function lancerPhaseMaj(phase) {
 function etapeMajSuivante(finie) {                         // appelée à la fin de chaque phase, réussie ou non ; sans effet si ce n'est pas la phase en cours
   if (!majAutoEnCours || finie !== phaseMaj) return;
   clearTimeout(minuteurMaj);
+  rafraichirProgression();                                 // la page ouverte (Assistant, accueil…) se remplit dès que ses données sont là
   const suivante = phasesMaj[phasesMaj.indexOf(finie) + 1];
   if (suivante) {
     minuteurMaj = setTimeout(finMajAuto, 90000);
@@ -262,7 +271,6 @@ function finMajAuto() {
   majAutoEnCours = false; quetesApresDonjons = false; recettesApres = false;
   fermerSplash();
   if (!majAppliEnCours) notifImages("Données du jeu à jour", 100, 3000);
-  lancerPresentationSiBesoin();
   planifierRangementImages(); setTimeout(verifierGroupe, 3200);
 }
 function miseAJourAuto() {

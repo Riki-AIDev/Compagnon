@@ -23,11 +23,6 @@
 .presents .pres-nav { justify-content: flex-end; }
 @media (max-width: 560px) { .presents-liste { grid-template-columns: minmax(0, 1fr); } }
 
-/* Rappel après une validation */
-.rapport-groupe { position: fixed; left: 50%; bottom: 46px; transform: translateX(-50%); z-index: 60; display: flex; align-items: center; gap: 14px; padding: 10px 12px 10px 18px; border: 1px solid var(--accent); border-radius: 12px; background: var(--surf); color: var(--ink); font-size: 14px; box-shadow: 0 8px 26px rgba(0, 0, 0, .35); }
-.rapport-fermer { border: 0; background: none; color: var(--muted); font: inherit; font-size: 18px; line-height: 1; padding: 4px 6px; cursor: pointer; }
-.rapport-fermer:hover { color: var(--ink); }
-
 /* Paramètres */
 .choix-taille { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; }
 body[data-theme] .choix-taille .actif { background: var(--accent); color: var(--on); }
@@ -97,3 +92,20 @@ body[data-fenetre="barre"] { margin: 0; padding: 0; height: 100vh; overflow: hid
 body[data-theme] .pg-contenu .case:has(input:checked), body[data-theme] .presents .case:has(input:checked) { color: var(--ink); }
 body[data-theme] .raccourci-ligne input.saisie { flex: none; width: 170px; }
 .gd-niveau:not([hidden]) ~ .gd-pied { padding-top: 10px; }
+/* un petit groupe ne s'étire pas sur toute la largeur */
+.grille-groupe.lecture { justify-content: safe center; }
+.grille-groupe.lecture .perso-carte { max-width: 260px; }
+/* notification de mise à jour : une ligne par nouveauté, la liste défile si elle est longue */
+.notif-texte { white-space: pre-line; overflow-wrap: anywhere; }
+.notif.detail { width: min(440px, calc(100vw - 36px)); box-sizing: border-box; padding: 16px 18px; }
+.notif.detail .notif-texte { font-size: 16px; font-weight: 700; opacity: 1; margin-bottom: 8px; }
+.notif.detail .notif-barre { display: none; }
+.notif-notes { max-height: min(340px, 45vh); overflow-y: auto; padding-right: 8px; }
+.notif-notes[hidden] { display: none; }
+.notif-notes p { margin: 0 0 9px; font-size: 13.5px; line-height: 1.45; white-space: pre-line; }
+.notif-notes strong { color: var(--accent); }
+.notif.detail .notif-actions { margin-top: 12px; gap: 8px; }
+.notif.detail .notif-actions button { padding: 7px 10px; font-size: 13.5px; }
+.raccourci-ligne #raccourci-statut { flex-basis: 100%; }
+.raccourci-ligne #raccourci-statut:empty { display: none; }
+body[data-theme] .raccourci-ligne input.saisie { width: 200px; }

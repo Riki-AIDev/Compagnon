@@ -1,0 +1,36 @@
+/* Historique des validations : page de l'Assistant et petite fenêtre */
+.as-histo h4 { margin: 14px 0 2px; font-size: 13px; font-weight: 600; color: var(--muted); }
+.as-histo h4::first-letter { text-transform: uppercase; }
+.histo-liste { list-style: none; margin: 0; padding: 0; }
+.histo-liste li { display: flex; align-items: center; gap: 12px; padding: 8px 0; border-bottom: 1px solid var(--line); }
+.histo-liste .icone-donjon { flex: none; width: 40px; height: 40px; }
+.histo-quete { display: grid; place-items: center; color: var(--accent); font-size: 18px; }
+.histo-texte { flex: 1; min-width: 0; }
+.histo-texte strong, .histo-texte small { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.histo-texte strong { font-weight: 600; font-size: 15px; }
+.histo-texte small { color: var(--muted); font-size: 13px; }
+.histo-liste .annulee .icone-donjon, .histo-liste .annulee strong { opacity: .5; }
+.annulee strong { text-decoration: line-through; }
+.histo-persos { flex: none; display: flex; flex-wrap: wrap; gap: 4px; }
+.histo-perso { padding: 2px; border: 2px solid transparent; border-radius: 50%; background: transparent; cursor: pointer; line-height: 0; }
+.histo-perso .medaillon { width: 28px; height: 28px; margin: 0; font-size: 13px; opacity: .35; filter: grayscale(1); }
+.histo-perso.oui { border-color: var(--good); }
+.histo-perso.oui .medaillon { opacity: 1; filter: none; }
+.histo-perso:hover:not(:disabled), .histo-perso:focus-visible { border-color: var(--accent); outline: none; }
+.histo-perso:disabled { cursor: default; opacity: .6; }
+.histo-liste .bouton-petit { flex: none; min-width: 84px; }
+@media (max-width: 900px) { .histo-liste li { flex-wrap: wrap; } .histo-persos { order: 5; width: 100%; padding-left: 52px; } }
+
+.gd-bascule { flex: none; height: 22px; padding: 0 7px; font: inherit; font-size: 12px; border: 1px solid var(--line2); border-radius: 5px; background: transparent; color: var(--muted); cursor: pointer; }
+.gd-bascule:hover, .gd-bascule[aria-pressed="true"] { border-color: var(--accent); color: var(--accent); }
+.gd.histo > :not(.gd-tete):not(.gd-histo) { display: none; }
+.gd-histo { padding: 4px 12px 8px; }
+.gd-histo[hidden] { display: none; }
+.gd-ligne { display: flex; align-items: center; gap: 10px; padding: 5px 0; border-bottom: 1px solid var(--line); }
+.gd-ligne:last-child { border-bottom: 0; }
+.gd-ligne > div { flex: 1; min-width: 0; }
+.gd-ligne strong, .gd-ligne small { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.gd-ligne strong { font-weight: 600; }
+.gd-ligne small { font-size: 12px; color: var(--muted); }
+.gd-ligne button { flex: none; padding: 3px 9px; font: inherit; font-size: 12.5px; cursor: pointer; border: 1px solid var(--line2); border-radius: 6px; background: transparent; color: var(--ink); }
+.gd-ligne button:hover:not(:disabled) { border-color: var(--accent); color: var(--accent); }

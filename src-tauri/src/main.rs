@@ -88,6 +88,7 @@ impl Appli {
             "pastille": reglage(&ini, "pastille", "actif", "0") == "1",
             "barre": barre::visible(&self.app()),
             "raccourci": barre::raccourci(&self.app()),
+            "raccourciActif": barre::raccourci_actif(&self.app()),
             "tailleTexte": (fenetres::taille_texte(&self.app()) * 100.0).round(),
         });
         format!(
@@ -334,7 +335,11 @@ impl Appli {
         if fenetre.starts_with("notif-") {
             if msg == "fermer" {
                 fenetres::fermer_notif(app, fenetre);
+            } else if let Some(h) = msg.strip_prefix("hauteur:").and_then(|h| h.parse::<f64>().ok()) {
+                fenetres::hauteur_notif(app, fenetre, h);
             }
+        } else if let Some(h) = msg.strip_prefix("confirmer-hauteur:").and_then(|h| h.parse::<f64>().ok()) {
+            fenetres::hauteur_confirmation(app, h);
         } else if fenetre == "barre" {
             if let Some(nom) = msg.strip_prefix("barre-outil:").filter(|n| matches!(*n, "guide" | "chasse" | "dopeuls" | "moisson" | "trous")) {
                 barre::outil(app, nom);
@@ -422,8 +427,8 @@ impl Appli {
                 barre::envoyer_etat(app);
             } else if let Some(h) = msg.strip_prefix("guide-hauteur:").and_then(|h| h.parse::<f64>().ok()) {
                 fenetres::hauteur_guide(app, h);
-            } else if let Some(a) = msg.strip_prefix("guide-action:").filter(|a| matches!(*a, "fait" | "prec" | "suiv" | "autre" | "annuler" | "niveau" | "groupe") || a.strip_prefix("coche:").or_else(|| a.strip_prefix("passage:")).is_some_and(|n| !n.is_empty() && n.chars().all(|c| c.is_ascii_digit()))) {
-                if a == "niveau" || a == "groupe" {
+            } else if let Some(a) = msg.strip_prefix("guide-action:").filter(|a| matches!(*a, "fait" | "prec" | "suiv" | "autre" | "annuler" | "niveau") || a.strip_prefix("coche:").or_else(|| a.strip_prefix("passage:")).or_else(|| a.strip_prefix("histo:")).is_some_and(|n| !n.is_empty() && n.chars().all(|c| c.is_ascii_digit()))) {
+                if a == "niveau" {
                     fenetres::restaurer_principale(app);
                 }
                 self.envoyer("main", format!(r#"{{"type":"guide-action","a":"{a}"}}"#));

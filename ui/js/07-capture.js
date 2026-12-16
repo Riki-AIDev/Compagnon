@@ -188,7 +188,7 @@ function appliquerCaptureAuto(mots, px, lignesTableau) {
   if (nouveaux.length) infos.push("Non ajouté (absent du groupe) : " + nouveaux.map(n => n.nom).join(", ") + ".");
   if (!modifs.length) {
     captureEnAttente = null;
-    notifier("Capture envoyée", "Aucune modification n'a été effectuée." + (infos.length ? " " + infos.join(" ") : ""), true);
+    notifier("Capture envoyée", "Aucune modification n'a été effectuée." + infos.map(x => "\n" + x).join(""), true);
     return;
   }
   captureEnAttente = modifs;
@@ -201,7 +201,7 @@ function reponseCapture(ok) {
   if (!ok) { notifier("Capture annulée", "Aucune modification n'a été effectuée.", true); return; }
   modifs.forEach(m => { const p = etat.groupe.find(x => x.id === m.id); if (p) { p.niveau = m.niveau; p.omega = m.omega; } });
   afficherGroupe(); sauver();
-  notifier("Groupe mis à jour", modifs.map(m => m.ligne).join(" · "), true);
+  notifier("Groupe mis à jour", modifs.map(m => m.ligne).join("\n"), true);
 }
 function recevoirCapture(mots, avertissement, px, lignesTableau) {
   arreterCapture();

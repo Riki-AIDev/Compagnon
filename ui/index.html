@@ -9,6 +9,7 @@
 <body data-theme="ardoise">
   <div id="notif-images" class="notif" role="status" hidden>
     <div id="notif-texte" class="notif-texte"></div>
+    <div id="notif-notes" class="notif-notes" tabindex="0" hidden></div>
     <div class="notif-barre"><span id="notif-remplissage"></span></div>
     <div id="notif-actions" class="notif-actions" hidden>
       <button id="notif-oui" type="button">Télécharger</button>
@@ -86,9 +87,9 @@
       </div>
       <p class="note acc-pour" id="acc-pour" hidden></p>
       <div class="grille quatre accueil-suivi">
-        <article class="carte"><h2>Donjons</h2><div class="jauge"><span id="acc-donjons-barre" style="width:0%"></span></div><p class="valeur" id="acc-donjons-valeur">Importe la liste dans les Paramètres</p></article>
-        <article class="carte"><h2>Quêtes</h2><div class="jauge"><span id="acc-quetes-barre" style="width:0%"></span></div><p class="valeur" id="acc-quetes-valeur">Importe les quêtes dans les Paramètres</p></article>
-        <article class="carte"><h2>Monstres</h2><div class="jauge"><span id="acc-monstres-barre" style="width:0%"></span></div><p class="valeur" id="acc-monstres-valeur">Importe les quêtes dans les Paramètres</p></article>
+        <article class="carte"><h2>Donjons</h2><div class="jauge"><span id="acc-donjons-barre" style="width:0%"></span></div><p class="valeur" id="acc-donjons-valeur">Données en préparation…</p></article>
+        <article class="carte"><h2>Quêtes</h2><div class="jauge"><span id="acc-quetes-barre" style="width:0%"></span></div><p class="valeur" id="acc-quetes-valeur">Données en préparation…</p></article>
+        <article class="carte"><h2>Monstres</h2><div class="jauge"><span id="acc-monstres-barre" style="width:0%"></span></div><p class="valeur" id="acc-monstres-valeur">Données en préparation…</p></article>
         <article class="carte" id="acc-succes-carte" hidden><h2>Tous les succès</h2><div class="jauge"><span id="acc-succes-barre" style="width:0%"></span></div><p class="valeur" id="acc-succes-valeur"></p></article>
       </div>
     </section>
@@ -181,11 +182,18 @@
         <h2>Fenêtre et démarrage</h2>
         <label class="case"><input type="checkbox" id="opt-demarrage"> Lancer Compagnon au démarrage de Windows</label>
         <label class="case"><input type="checkbox" id="opt-zone"> Réduire dans la zone de notification quand je ferme la fenêtre</label>
-        <label class="case"><input type="checkbox" id="opt-barre"> Afficher la barre d'outils au-dessus du jeu</label>
-        <div class="raccourci-ligne"><label for="opt-raccourci">Raccourci pour l'afficher ou la masquer</label> <input id="opt-raccourci" class="saisie" type="text" readonly title="Clique ici puis appuie sur les touches voulues"> <button type="button" id="raccourci-aucun" class="bouton-petit">Aucun</button> <span class="note" id="raccourci-statut" role="status"></span></div>
+        <p class="note">Le bouton de fermeture met Compagnon en veille près de l'horloge de Windows au lieu de quitter. Un clic sur son icône le rouvre ; « Quitter » dans son menu l'arrête vraiment.</p>
+      </article>
+
+      <article class="carte large" id="param-jeu">
+        <h2>Barre d'outils sur le jeu</h2>
+        <p class="note">Une petite barre avec tous les outils, à poser au-dessus de Dofus.</p>
+        <label class="case"><input type="checkbox" id="opt-barre"> Afficher la barre d'outils</label>
+        <div class="raccourci-ligne"><label for="opt-raccourci">Raccourci pour l'afficher ou la masquer</label> <input id="opt-raccourci" class="saisie" type="text" readonly> <button type="button" id="raccourci-modifier" class="bouton-petit">Modifier</button> <button type="button" id="raccourci-aucun" class="bouton-petit">Aucun</button>
+          <p class="note" id="raccourci-statut" role="status"></p></div>
+        <h3 class="sous-titre">Pastille de capture</h3>
         <label class="case"><input type="checkbox" id="opt-pastille"> Afficher la pastille de capture au-dessus du jeu</label>
         <p class="note">Une petite fenêtre déplaçable reste au premier plan, à côté du jeu. Un clic de ta part capture la fenêtre du jeu et l'envoie à Compagnon pour mettre à jour les niveaux de ton groupe. Elle ne fait jamais rien toute seule et ne touche pas au jeu.</p>
-        <p class="note">Le bouton de fermeture met Compagnon en veille près de l'horloge de Windows au lieu de quitter. Un clic sur son icône le rouvre ; « Quitter » dans son menu l'arrête vraiment.</p>
       </article>
 
       <article class="carte large" id="param-notifs">
@@ -427,5 +435,7 @@
 <script src="js/34-groupe-present.js"></script>
 <script src="js/35-barre-taille.js"></script>
 <script src="js/36-succes-lies.js"></script>
+<script src="js/37-historique.js"></script>
+<script src="js/38-visite.js"></script>
 </body>
 </html>

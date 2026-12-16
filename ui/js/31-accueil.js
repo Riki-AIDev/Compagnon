@@ -59,7 +59,7 @@ function accJournee() {
 function accObjectif(g) {
   const zone = document.getElementById("acc-objectif");
   if (!g) {
-    zone.replaceChildren(el("p", "vide", !etat.groupe.length ? "Ajoute tes personnages dans les Paramètres pour recevoir un objectif." : !referentiel || !referentielQuetes ? "Importe les donjons et les quêtes dans les Paramètres." : "Un instant…"));
+    zone.replaceChildren(el("p", "vide", !etat.groupe.length ? "Ajoute tes personnages dans les Paramètres pour recevoir un objectif." : !referentiel || !referentielQuetes ? majAutoEnCours ? "Je prépare les données du jeu, encore une minute." : "Importe les donjons et les quêtes dans les Paramètres." : "Un instant…"));
     return;
   }
   const o = g.objectif, e = g.etape, sorties = [];
@@ -69,7 +69,7 @@ function accObjectif(g) {
     tete.type = "button"; tete.title = "Voir la fiche"; tete.addEventListener("click", () => ouvrirFicheObjectif(o));
     r.style.width = (100 * o.fait / o.total) + "%"; j.appendChild(r);
     const ligne = el("div", "as-jauge"); ligne.append(j, el("span", "", o.fait + " / " + o.total));
-    t.append(el("small", "", [GUIDE_GENRES[o.genre], o.niveau ? "niveau " + o.niveau : "", o.regions[0] || ""].filter(Boolean).join(" · ")), el("strong", "", o.nom), ligne);
+    t.append(el("small", "", [GUIDE_GENRES[o.genre], guideTexteNiveau(o), o.regions[0] || ""].filter(Boolean).join(" · ")), el("strong", "", o.nom), ligne);
     tete.append(iconeObjectif(o, "moyenne"), t);
     const etape = el("div", "acc-etape");
     etape.append(el("small", "", "Prochaine étape"), el("strong", "", e.titre));
@@ -121,7 +121,7 @@ function accPresque(g) {
   const zone = document.getElementById("acc-presque"), carte = document.getElementById("acc-presque-carte");
   carte.hidden = !g;
   if (!g) return;
-  const l = g.tous.filter(o => o.fait > 0 && o.total - o.fait <= 2 && !(g.objectif && o.cle === g.objectif.cle))
+  const l = g.tous.filter(o => o.fait > 0 && o.total - o.fait <= 2 && !o.suite && !(g.objectif && o.cle === g.objectif.cle))
     .sort((a, b) => (a.total - a.fait) - (b.total - b.fait) || b.fait / b.total - a.fait / a.total).slice(0, ACC_PRESQUE);
   if (!l.length) { zone.replaceChildren(el("p", "vide", "Rien à une ou deux étapes de la fin pour l'instant.")); return; }
   zone.replaceChildren(...l.map(o => {

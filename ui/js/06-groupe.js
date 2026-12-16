@@ -215,7 +215,7 @@ function majAccueilObjectifs() {
 function majAccueilQuetes() {
   const barre = document.getElementById("acc-quetes-barre"), v = document.getElementById("acc-quetes-valeur");
   if (!barre) return;
-  if (!referentielQuetes) { barre.style.width = "0%"; v.textContent = "Importe les quêtes dans les Paramètres"; return; }
+  if (!referentielQuetes) { barre.style.width = "0%"; v.textContent = majAutoEnCours ? "Données en préparation…" : "Importe les quêtes dans les Paramètres"; return; }
   const b = bilanQuetes();
   barre.style.width = b.nbSucces ? (100 * b.succesFinis / b.nbSucces) + "%" : "0%";
   v.textContent = b.succesFinis + " succès sur " + b.nbSucces + " terminés";
@@ -224,7 +224,7 @@ function majAccueilMonstres() {
   const barre = document.getElementById("acc-monstres-barre"), v = document.getElementById("acc-monstres-valeur");
   if (!barre) return;
   const tous = ((referentielQuetes && referentielQuetes.monstres) || []).flatMap(c => c.succes);
-  if (!tous.length) { barre.style.width = "0%"; v.textContent = "Importe les quêtes dans les Paramètres"; return; }
+  if (!tous.length) { barre.style.width = "0%"; v.textContent = majAutoEnCours ? "Données en préparation…" : "Importe les quêtes dans les Paramètres"; return; }
   const faits = tous.filter(successMonstresFait).length;
   barre.style.width = (100 * faits / tous.length) + "%";
   v.textContent = faits + " succès sur " + tous.length + " validés";

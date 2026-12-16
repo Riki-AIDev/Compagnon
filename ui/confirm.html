@@ -8,6 +8,7 @@
   html, body { margin: 0; background: #2B1A0E; font-family: "Segoe UI", sans-serif; user-select: none; }
   body { padding: 14px 18px; }
   h1 { color: #D9B25F; font-size: 10pt; margin: 0 0 8px; }
+  #changements, #remarques { overflow-wrap: anywhere; }
   #changements { color: #F1E6C8; font-size: 10pt; white-space: pre-line; line-height: 1.4; }
   #remarques { color: #C9B98A; font-size: 9pt; white-space: pre-line; margin-top: 8px; line-height: 1.35; }
   #remarques:empty { display: none; }
@@ -30,6 +31,9 @@
   const lignes = s => (s || "").split("|").join("\n");
   document.getElementById("changements").textContent = lignes(p.get("c"));
   document.getElementById("remarques").textContent = lignes(p.get("r"));
+  let hauteur = 0;
+  const mesurer = () => { const h = Math.ceil(document.querySelector(".boutons").getBoundingClientRect().bottom + scrollY) + 16; if (h !== hauteur && window.pontCompagnon) { hauteur = h; window.pontCompagnon.postMessage("confirmer-hauteur:" + h); } };
+  addEventListener("resize", mesurer); setTimeout(mesurer, 60);
   let repondu = false;
   const repondre = ok => { if (repondu || !window.pontCompagnon) return; repondu = true; window.pontCompagnon.postMessage("confirmer-reponse:" + (ok ? "1" : "0")); };
   document.getElementById("oui").addEventListener("click", () => repondre(true));

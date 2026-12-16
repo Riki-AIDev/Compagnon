@@ -49,7 +49,12 @@ body[data-theme] .as-titre h2::before { display: none; }
 .as-reste li small { color: var(--muted); text-align: right; }
 .as-reste .as-lien { color: var(--ink); }
 .as-reste .as-lien.actif { color: var(--accent); font-weight: 600; }
-.as-proches { margin: 14px 0 0; color: var(--muted); font-size: 14px; }
+.as-suivants ol { list-style: none; margin: 8px 0 0; padding: 0; }
+.as-suivants .ligne-donjon { width: 100%; }
+.as-suivants .ligne-donjon > span:nth-child(2) { min-width: 0; }
+.as-suivants .ligne-donjon strong, .as-suivants .ligne-donjon span small { display: block; }
+.as-suivants .ligne-donjon strong { font-weight: 600; font-size: 15px; }
+.as-suivants small { color: var(--muted); font-size: 13px; }
 .as-pied { display: flex; align-items: center; justify-content: space-between; gap: 14px; flex-wrap: wrap; margin-top: 18px; padding-top: 14px; border-top: 1px solid var(--line); }
 .as-envie { font: inherit; font-size: 14px; padding: 6px 10px; border: 1px solid var(--line2); border-radius: 8px; background: var(--field); color: var(--ink); }
 

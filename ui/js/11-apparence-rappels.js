@@ -36,7 +36,7 @@ const JOURS_SEMAINE = ["Dimanche", "Lundi", "Mardi", "Mercredi", "Jeudi", "Vendr
 const JOURS_COURTS = ["Dim", "Lun", "Mar", "Mer", "Jeu", "Ven", "Sam"];
 function notifier(titre, texte, forcer) {
   if (!forcer && !etat.notifications.actif) return false;
-  const t = String(titre).replace(/\|/g, "/").slice(0, 60), x = String(texte).replace(/\|/g, "/").slice(0, 240);
+  const t = String(titre).replace(/\|/g, "/").slice(0, 60), y = String(texte).replace(/\|/g, "/").trim(), x = y.length > 600 ? y.slice(0, 599) + "…" : y;      // les sauts de ligne sont gardés
   envoyer("notif:" + t + "|" + x);          // Rust affiche la notification dans sa propre petite fenêtre, hors de l'application
   return true;
 }
@@ -53,12 +53,12 @@ function verifierRappels() {
     if (o.fait || !o.rappel || !o.rappel.heure) return;
     if (o.type === "hebdo" && o.rappel.jour !== maintenant.getDay()) return;
     if (!echu(o.rappel.heure)) return;
-    une(o.id + "|" + aujourdhui, o.type === "hebdo" ? "Objectif hebdomadaire" : "Objectif du jour", o.texte + (o.travel ? " : /travel " + o.travel : ""));
+    une(o.id + "|" + aujourdhui, o.type === "hebdo" ? "Objectif hebdomadaire" : "Objectif du jour", o.texte + (o.travel ? "\n/travel " + o.travel : ""));
   });
   const r = n.recapHebdo;
   if (r.actif && Number(r.jour) === maintenant.getDay() && echu(r.heure)) {
     const restants = etat.objectifs.filter(o => o.type === "hebdo" && !o.fait);
-    if (restants.length) une("recap|" + aujourdhui, "Objectifs hebdomadaires restants (" + restants.length + ")", restants.map(o => o.texte).join(", "));
+    if (restants.length) une("recap|" + aujourdhui, "Objectifs hebdomadaires restants (" + restants.length + ")", restants.map(o => "• " + o.texte).join("\n"));
   }
   // on oublie les rappels de plus de 10 jours
   Object.keys(n.envoyes).forEach(k => { if (maintenant - new Date(n.envoyes[k]) > 10 * 864e5) { delete n.envoyes[k]; modifie = true; } });
@@ -82,7 +82,7 @@ function afficherReglagesRappels() {
   q("recap-heure").addEventListener("input", e => { if (e.target.value) { etat.notifications.recapHebdo.heure = e.target.value; sauver(); } });
   q("notif-test").addEventListener("click", () => {
     const etait = etat.notifications.actif; etat.notifications.actif = true;
-    notifier("Compagnon", "Voici à quoi ressemblera un rappel.");
+    notifier("Compagnon", "Voici à quoi ressemblera un rappel.\nUn clic dessus le ferme.");
     etat.notifications.actif = etait;
   });
 })();

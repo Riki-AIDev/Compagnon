@@ -253,7 +253,6 @@ function routeCocher(noeuds, fait, texte) {
 const routePeutAnnuler = () => !!routeAnnulation && routeAnnulation.perso === guidePerso() && routeAnnulation.apres === JSON.stringify(etat.progression);
 function routeAnnuler() {
   if (!routePeutAnnuler()) return;
-  fermerRapport();
   etat.progression = JSON.parse(routeAnnulation.avant);
   routeAnnulation = null;
   noterInstantaneProgression();
@@ -271,7 +270,7 @@ const routeNomCourt = nom => nom.replace(/^Dofus (des |du |de la )?/, "");
 function afficherRoute() {
   const zone = document.getElementById("volet-route");
   if (!zone || !document.getElementById("quetes").classList.contains("visible") || !document.getElementById("encyclopedie").classList.contains("visible")) return;
-  if (!referentielQuetes) { zone.replaceChildren(el("p", "vide", "Les quêtes n'ont pas encore été importées. Lance l'import depuis les Paramètres.")); return; }
+  if (!referentielQuetes) { zone.replaceChildren(el("p", "vide", majAutoEnCours ? "Je prépare les quêtes, encore une minute." : "Les quêtes n'ont pas encore été importées. Lance l'import depuis les Paramètres.")); return; }
   if (!ency) {
     const carte = el("article", "carte");
     carte.append(el("h2", "", "Feuille de route"), el("p", "note", encyLu ? "La feuille de route a besoin de l'Encyclopédie pour relier les quêtes et les Dofus (environ une minute)." : "Lecture de l'Encyclopédie…"));

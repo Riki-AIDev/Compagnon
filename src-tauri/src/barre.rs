@@ -108,6 +108,12 @@ pub fn raccourci(app: &AppHandle) -> String {
     donnees::reglage(&donnees::lire_reglages(&app.state::<Appli>().chemins), "barre", "raccourci", RACCOURCI)
 }
 
+/// Vrai si le raccourci enregistré fonctionne (faux s'il est déjà pris par un autre logiciel).
+pub fn raccourci_actif(app: &AppHandle) -> bool {
+    let texte = raccourci(app);
+    texte == "aucun" || texte.parse::<Shortcut>().is_ok_and(|r| app.global_shortcut().is_registered(r))
+}
+
 /// Déclare le raccourci à Windows (un seul à la fois). Échoue s'il est illisible ou déjà pris par un autre logiciel.
 pub fn activer_raccourci(app: &AppHandle, texte: &str) -> Result<(), String> {
     let _ = app.global_shortcut().unregister_all();
@@ -137,16 +143,23 @@ pub fn changer_raccourci(app: &AppHandle, texte: &str) {
 
 /// Nouvelle taille du texte : appliquée à toutes les fenêtres ouvertes, retenue pour les suivantes.
 pub fn regler_taille(app: &AppHandle, pourcent: u32) {
+    let avant = fenetres::taille_texte(app);
     let _ = donnees::ecrire_reglage(&app.state::<Appli>().chemins, "fenetre", "taille_texte", &pourcent.clamp(90, 150).to_string());
+    let rapport = fenetres::taille_texte(app) / avant;
     for f in app.webview_windows().values() {
         appliquer_taille(app, f);
+        // la fenêtre suit son texte ; la principale garde sa taille (elle défile), la barre a déjà la sienne
+        if rapport != 1.0 && (fenetres::est_annexe(f.label()) || matches!(f.label(), "pastille" | "confirm")) {
+            fenetres::redimensionner(app, f, rapport);
+        }
     }
+    fenetres::placer_notifs(app);
 }
 
 /// Zoom d'une fenêtre (comme Ctrl + dans un navigateur). Le chemin posé sur le jeu garde toujours sa taille exacte.
 pub fn appliquer_taille(app: &AppHandle, f: &WebviewWindow) {
     let label = f.label();
-    if label == "main" || label == "barre" || fenetres::est_annexe(label) {
+    if matches!(label, "main" | "barre" | "pastille" | "confirm") || label.starts_with("notif-") || fenetres::est_annexe(label) {
         let zoom = fenetres::taille_texte(app);
         let _ = f.set_zoom(zoom);
         if label == "barre" {

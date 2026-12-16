@@ -22,14 +22,24 @@
     b.append(i);
     return b;
   }
+  // dernières validations : annuler une erreur sans quitter le jeu
+  function peindreHistorique(l) {
+    $("gd-histo").replaceChildren(...(l.length ? l.map(x => {
+      const r = el("div", "gd-ligne" + (x.annulee ? " annulee" : "")), t = el("div", ""), b = el("button", "", x.annulee ? "Rétablir" : "Annuler");
+      t.append(el("strong", "", x.nom), el("small", "", x.sous)); t.title = x.detail || "";
+      b.type = "button"; b.setAttribute("aria-label", b.textContent + " : " + x.nom);
+      b.addEventListener("click", () => { b.disabled = true; envoyer("guide-action:histo:" + x.id); });
+      r.append(t, b);
+      return r;
+    }) : [el("p", "gd-texte", "Rien de validé pour l'instant.")]));
+  }
   function afficher(d) {
     liberer();
     if (d.theme) appliquerThemePage(d.theme);
     const corps = $("gd-corps");
     $("gd-pied").hidden = false;
     $("gd-annuler").hidden = !d.annuler;
-    $("gd-groupe").hidden = !d.groupe;
-    $("gd-groupe").firstElementChild.textContent = d.groupe || "";
+    peindreHistorique(d.historique || []);
     $("gd-niveau").hidden = !d.niveau;
     $("gd-niveau").firstElementChild.textContent = "Contenu de niveau " + d.niveau + " presque fini. As-tu progressé ?";
     ["gd-fait", "gd-prec", "gd-suiv", "gd-autre"].forEach(i => { $(i).hidden = !!d.vide; });
@@ -86,7 +96,14 @@
   }
 
   $("gd-tete").addEventListener("mousedown", e => { if (e.button === 0 && !e.target.closest("button")) envoyer("guide-deplacer"); });
-  $("gd-groupe").querySelector("button").addEventListener("click", () => envoyer("guide-action:groupe"));
+  $("gd-bascule").addEventListener("click", () => {
+    const ouvert = $("gd").classList.toggle("histo");
+    $("gd-histo").hidden = !ouvert;
+    $("gd-bascule").textContent = ouvert ? "Retour" : "Historique";
+    $("gd-bascule").setAttribute("aria-pressed", String(ouvert));
+    objectifMesure = "";                                   // la hauteur repart du contenu affiché
+    ajuster();
+  });
   $("gd-niveau").querySelector("button").addEventListener("click", () => agir("niveau"));
   $("gd-fermer").addEventListener("click", () => envoyer("guide-fermer"));
   [["gd-fait", "fait"], ["gd-prec", "prec"], ["gd-suiv", "suiv"], ["gd-autre", "autre"], ["gd-annuler", "annuler"]].forEach(([id, a]) => $(id).addEventListener("click", () => agir(a)));

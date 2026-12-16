@@ -14,13 +14,14 @@ function recevoirBarre(msg) {
   if (reglages.barre) envoyer("barre-theme:" + (document.body.dataset.theme || "ardoise"));
 }
 function recevoirRaccourci(msg) {
-  reglages.raccourci = msg.valeur;
+  reglages.raccourci = msg.valeur; reglages.raccourciActif = true;
+  document.getElementById("opt-raccourci").blur();
   afficherRaccourci(msg.erreur ? msg.erreur + " L'ancien raccourci est gardé." : "Raccourci enregistré.");
 }
 function afficherRaccourci(message) {
   const v = reglages.raccourci || "aucun", champ = document.getElementById("opt-raccourci");
   champ.value = v === "aucun" ? "Aucun" : v.split("+").join(" + ");
-  document.getElementById("raccourci-statut").textContent = message || "";
+  document.getElementById("raccourci-statut").textContent = message || (reglages.raccourciActif === false ? champ.value + " est déjà utilisé par un autre logiciel : choisis-en un autre avec « Modifier »." : "");
   document.getElementById("btn-barre").title = "Une petite barre avec tous les outils, à poser sur le jeu" + (v === "aucun" ? "" : " (" + champ.value + " l'affiche ou la masque)");
 }
 /* Touches lues seulement quand le champ est sélectionné ; la lettre est celle du clavier utilisé (AZERTY compris) */
@@ -49,8 +50,13 @@ function afficherReglagesBarre() {
     envoyer("barre-basculer");
   });
   q("opt-barre").addEventListener("change", () => envoyer("barre-basculer"));
+  const ecouter = () => { q("opt-raccourci").value = "Appuie sur les touches…"; q("raccourci-statut").textContent = "Par exemple Ctrl + Alt + B, ou F8. Échap pour annuler."; };
+  q("raccourci-modifier").addEventListener("click", () => { q("opt-raccourci").focus(); ecouter(); });
+  q("opt-raccourci").addEventListener("focus", ecouter);
+  q("opt-raccourci").addEventListener("blur", () => { if (q("opt-raccourci").value.endsWith("…")) afficherRaccourci(); });
   q("opt-raccourci").addEventListener("keydown", ev => {
-    if (ev.key === "Tab" || ev.key === "Escape") return;
+    if (ev.key === "Escape") { ev.stopPropagation(); ev.target.blur(); return; }
+    if (ev.key === "Tab") return;
     ev.preventDefault();
     if (["Control", "Alt", "Shift", "Meta", "AltGraph"].includes(ev.key)) return;
     const r = lireRaccourci(ev);

@@ -42,7 +42,7 @@ function afficherBibliotheque() {
   if (!referentiel) {
     const li = document.createElement("li");
     li.className = "vide";
-    li.textContent = "La liste n'a pas encore été importée. Lance l'import depuis les Paramètres .";
+    li.textContent = majAutoEnCours ? "Je prépare la liste des donjons, encore un instant." : "La liste n'a pas encore été importée. Lance l'import depuis les Paramètres.";
     ul.appendChild(li);
     document.getElementById("fiche-donjon").replaceChildren(ficheVide());
     majAccueilDonjons();
@@ -205,7 +205,7 @@ function majAccueilDonjons() {
   const barre = document.getElementById("acc-donjons-barre");
   const valeur = document.getElementById("acc-donjons-valeur");
   if (!barre || !valeur) return;
-  if (!referentiel) { barre.style.width = "0%"; valeur.textContent = "Importe la liste dans les Paramètres"; return; }
+  if (!referentiel) { barre.style.width = "0%"; valeur.textContent = majAutoEnCours ? "Données en préparation…" : "Importe la liste dans les Paramètres"; return; }
   const total = referentiel.donjons.length;
   const finis = referentiel.donjons.filter(d => progressionDonjon(d).completTotal).length;
   barre.style.width = total ? (100 * finis / total) + "%" : "0%";

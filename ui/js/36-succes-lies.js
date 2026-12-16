@@ -97,7 +97,9 @@ function rafraichirSucces() {
 function validerGlobal(id) {
   const s = encyRenvois().succes.get(id), avant = JSON.parse(JSON.stringify(etat.progression || {})), ajouts = {};
   poserSucces(s);
+  histoTitre = s.nom;
   sauverMaintenant();
+  histoTitre = "";
   Object.keys(etat.progression).forEach(i => { ajouts[i] = nouveautesProgression(avant[i] || nettoyerProgression(null), etat.progression[i], [], []); });
   succesAjouts.set(cleAjouts(id), ajouts);
   rafraichirSucces();
@@ -105,7 +107,6 @@ function validerGlobal(id) {
 function annulerGlobal(id) {
   const ajouts = succesAjouts.get(cleAjouts(id)), p = progActive(), s = encyRenvois().succes.get(id);
   succesAjouts.delete(cleAjouts(id));
-  fermerRapport();
   if (ajouts) Object.keys(ajouts).forEach(i => { if (etat.progression[i]) ajouts[i].forEach(n => retirerNouveaute(etat.progression[i], n)); });
   else {                                                     // validé avant que les succès soient liés : lui seul est retiré
     delete p.succes[id];

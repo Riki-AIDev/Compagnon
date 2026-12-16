@@ -20,9 +20,16 @@ async function ouvrir() {
   });
   await new Promise(r => serveur.listen(0, "127.0.0.1", r));
   const profil = fs.mkdtempSync(path.join(os.tmpdir(), "compagnon-test-"));
-  const nav = spawn(navigateur, ["--headless=new", "--disable-gpu", "--no-first-run", "--remote-debugging-port=0", "--user-data-dir=" + profil, "--window-size=1560,960", "about:blank"], { stdio: ["ignore", "ignore", "pipe"] });
-  const adresse = await new Promise((ok, ko) => { let t = ""; nav.stderr.on("data", d => { t += d; const m = t.match(/ws:\/\/[^\s]+/); if (m) ok(m[0]); }); nav.on("exit", () => ko(new Error("navigateur fermé : " + t))); setTimeout(() => ko(new Error("navigateur muet")), 30000).unref(); });
-  const pages = await (await fetch("http://" + new URL(adresse).host + "/json")).json(), ws = new WebSocket(pages.find(p => p.type === "page").webSocketDebuggerUrl);
+  // Edge peut se détacher du processus lancé (depuis la 159) : on lit son adresse dans le fichier qu'il écrit, sans se fier au processus
+  spawn(navigateur, ["--headless=new", "--disable-gpu", "--no-first-run", "--remote-debugging-port=0", "--user-data-dir=" + profil, "--window-size=1560,960", "about:blank"], { stdio: "ignore", detached: true }).unref();
+  const fichierPort = path.join(profil, "DevToolsActivePort");
+  let page = null;
+  for (let i = 0; i < 300 && !page; i++) {
+    await new Promise(r => setTimeout(r, 100));
+    try { const port = fs.readFileSync(fichierPort, "utf8").split("\n")[0].trim(); page = (await (await fetch("http://127.0.0.1:" + port + "/json")).json()).find(p => p.type === "page"); } catch { /* pas encore prêt */ }
+  }
+  if (!page) { serveur.close(); throw new Error("navigateur muet après 30 s"); }
+  const ws = new WebSocket(page.webSocketDebuggerUrl);
   await new Promise(r => ws.addEventListener("open", r));
   let n = 0; const attente = new Map(), erreurs = [];
   ws.addEventListener("message", e => {
@@ -45,7 +52,7 @@ async function ouvrir() {
     erreurs, attendre,
     aller: async p => { await cdp("Page.navigate", { url: base + p }); await attendre(`location.href.endsWith(${JSON.stringify(p)}) && document.readyState === "complete"`, p); await new Promise(r => setTimeout(r, 400)); },
     lire: async expression => { const m = await cdp("Runtime.evaluate", { expression, awaitPromise: true, returnByValue: true }), x = m.result; if (x.exceptionDetails) throw new Error(x.exceptionDetails.exception?.description || x.exceptionDetails.text); return x.result.value; },
-    fermer: async () => { await cdp("Browser.close"); ws.close(); serveur.close(); await new Promise(r => nav.exitCode !== null ? r() : nav.once("exit", r)); try { fs.rmSync(profil, { recursive: true, force: true, maxRetries: 5, retryDelay: 300 }); } catch { /* le système le nettoiera */ } }
+    fermer: async () => { await Promise.race([cdp("Browser.close"), new Promise(r => setTimeout(r, 3000))]); ws.close(); serveur.close(); serveur.closeAllConnections(); await new Promise(r => setTimeout(r, 800)); try { fs.rmSync(profil, { recursive: true, force: true, maxRetries: 5, retryDelay: 300 }); } catch { /* le système le nettoiera */ } }
   };
 }
 const DEPART = `(async()=>{const perso=(id,nom,niveau)=>({id,nom,niveau,classe:"cra"});
@@ -66,14 +73,34 @@ test("interface", { skip: navigateur ? false : "aucun navigateur trouvé", timeo
     await t.test("démarre avec une progression", async () => { assert.equal(await p.lire(DEPART), true); await erreurs(); });
     for (const page of ["accueil", "conseiller", "agenda", "bestiaire", "donjons", "equipements", "panoplies", "objets", "succes", "quetes", "avis", "metiers", "equipement"])
       await t.test("page " + page, async () => { await p.lire(`(async()=>{aller("${page}");await new Promise(r=>setTimeout(r,250))})()`); await p.attendre(`document.getElementById("${page}").offsetHeight>0`, "page " + page); await erreurs(); });
-    for (const section of ["sync", "apparence", "groupe", "avance"])
+    for (const section of ["sync", "apparence", "groupe", "jeu", "avance"])
       await t.test("paramètres " + section, async () => { await p.lire(`(ouvrirParametres("${section}"),fermerPresentation())`); await erreurs(); });
+    for (const vide of [false, true]) await t.test("visite guidée " + (vide ? "sans personnage" : "avec un groupe"), async () => {
+      const r = await p.lire(`(async()=>{const g=etat.groupe;if(${vide}){etat.groupe=[];majSelectReference()}
+        etat.presentationFaite=false;presentation.demarree=false;lancerPresentationSiBesoin();await new Promise(r=>setTimeout(r,1100));
+        const vus=[],soucis=[];for(let n=0;n<20&&visite.ouverte;n++){placerVisite();const e=ETAPES_VISITE[visite.etape],b=document.querySelector(".vi-bulle").getBoundingClientRect();vus.push(e.id);
+          if(b.top<0||b.left<0||b.bottom>innerHeight+1||b.right>innerWidth+1)soucis.push(e.id+" : bulle hors de l'écran");
+          const c=[...document.querySelectorAll(".vi-voile g path")].pop();if(c){const z=c.getBoundingClientRect();if(b.left<z.right&&z.left<b.right&&b.top<z.bottom-1&&z.top<b.bottom-1)soucis.push(e.id+" : cible cachée")}
+          visiteAller(1);await new Promise(r=>setTimeout(r,60))}
+        const o=[vus.length,vus.includes("perso"),soucis,etat.presentationFaite,document.querySelector(".cadre").inert,presentation.ouverte,document.querySelectorAll("#parametres > #param-groupe, #parametres > #param-apparence").length];
+        fermerPresentation();etat.groupe=g;delete etat.progression[ID_SANS_GROUPE];noterInstantaneProgression();majSelectReference();return o})()`);
+      assert.deepEqual(r, [vide ? 14 : 15, !vide, [], true, false, vide, vide ? 1 : 2]); await erreurs();
+    });
+    await t.test("notes de mise à jour ligne par ligne", async () => {
+      const r = await p.lire(`(()=>{const o=[lignesNotes("Assistant : ordre revu. Les régions suivent. Historique : tout s'annule.\\nUne phrase sans titre.")];
+        recevoirMajDispo({version:"9.9.9",notes:HISTORIQUE[0][1]});const n=document.getElementById("notif-images");o.push(document.getElementById("notif-texte").textContent,n.querySelectorAll(".notif-notes p").length>3,n.classList.contains("detail"),n.getBoundingClientRect().top>0);
+        masquerProposition(true);o.push(n.classList.contains("detail"));return o})()`);
+      assert.deepEqual(r, [[["Assistant", "Ordre revu. Les régions suivent."], ["Historique", "Tout s'annule."], ["", "Une phrase sans titre."]], "Compagnon 9.9.9 est disponible", true, true, true, false]); await erreurs();
+    });
     await t.test("valider pour le groupe puis corriger", async () => {
       const r = await p.lire(`(()=>{const a=id=>progressionDe(id).donjons[1]?.succes?.includes(11)||false,etats=()=>["a","b","c"].map(a).join();
-        progEcriture(1).succes.push(11);propagerProgression();const auto=etats();ouvrirPresents(true);
-        const c=[...document.querySelectorAll(".presents-perso input")];c[0].click();c[1].click();[...document.querySelectorAll(".presents .bouton")].at(-1).click();
-        return [auto,etats(),!!document.querySelector(".presents")]})()`);
-      assert.deepEqual(r, ["true,false,true", "true,true,false", false]); await erreurs();
+        progEcriture(1).succes.push(11);propagerProgression();const auto=etats(),t=histo()[0].t,o=[auto];
+        histoBasculer(t,"b");histoBasculer(t,"c");o.push(etats());
+        histoAnnuler(t);o.push(etats(),histo()[0].x);histoRetablir(t);o.push(etats());
+        choisirReference("b");histoAnnuler(t);o.push(etats(),histoDe("b").length);choisirReference("a");
+        etat.historique=histoNormaliser(JSON.parse(JSON.stringify(etat.historique)));o.push(donneesHistorique().map(x=>x.nom+" | "+x.annulee).join(),blocHistorique().querySelectorAll(".histo-perso").length);
+        return o})()`);
+      assert.deepEqual(r, ["true,false,true", "true,true,false", "false,false,false", true, "true,true,false", "true,false,false", 0, "Duo | false", 2]); await erreurs();
     });
     await t.test("les succès liés se valident ensemble", async () => {
       const r = await p.lire(`(()=>{etat.presents=null;const ach=i=>"https://exemple/img/achievements/"+i+".png",mo=(id,ms)=>({id,nom:"M"+id,description:"",niveau:1,points:1,ordre:1,img:"",monstres:ms});
@@ -109,6 +136,19 @@ test("interface", { skip: navigateur ? false : "aucun navigateur trouvé", timeo
         basculerSucces(x(73));o.push(f(71,72,73),!!progressionDe("c").succes[73]);
         return o})()`);
       assert.deepEqual(r, ["101", "110", false, "111", "110", "10", "000", "100", "110", "100", "111", false]); await erreurs();
+    });
+    await t.test("ordre de l'Assistant : facile d'abord, tout sur place à la suite", async () => {
+      const r = await p.lire(`(()=>{const o=(nom,niveau,r,plus)=>({nom,niveau,regions:r?[r]:[],genre:"quete",fait:0,total:4,...plus}),l=[o("dur",150,"A"),o("b15",15,"B"),o("a18",18,"A"),o("a5",5,"A",{genre:"monstre"}),o("a5 entamé",5,"A",{fait:1}),o("sans lieu",1,""),o("bloqué",2,"A",{avant:[1]}),o("b30",30,"B"),o("a25",25,"A"),o("a26",26,"A")],n=d=>guideOrdonner(l,d).map(x=>x.nom).join();return [n(""),n("B")]})()`);
+      assert.deepEqual(r, ["a5 entamé,a5,a18,b15,sans lieu,bloqué,b30,a25,a26,dur", "b15,a5 entamé,a5,a18,sans lieu,bloqué,a25,a26,b30,dur"]);
+    });
+    await t.test("quêtes : niveau réel, quêtes adaptatives et lots", async () => {
+      const r = await p.lire(`(()=>{const q=(id,niveau,conseil,critere)=>({id,nom:"q"+id,niveau,critere:critere||"",etapes:[{niveau:conseil,objectifs:[]}]}),lot=(l,n,f)=>{const x=lotDeQuetes(l,{niveau:n},f||{},false);return x&&[x.quetes.map(y=>y.id).join(),x.niveau,x.adaptatif,x.suite,x.suiteNiveau]};
+        const etale=[q(1,50,50),q(2,50,60),q(3,140,160),q(4,200,200)],adapte=[q(5,1,200),q(6,10,200)];
+        return [lot(etale,76),lot(etale,200,{}),lot(etale.slice(2),150),lot(adapte,76),lot([q(7,10,10,"Qf=8"),q(8,30,30)],40),lot([q(9,10,10,"Ps=1")],40),lot([q(2037,130,200)],150)]})()`);
+      assert.deepEqual(r, [["1,2", 50, false, 2, 160], ["1,2", 50, false, 2, 160], null, ["5,6", 76, true, 0, 0], ["8,7", 30, false, 0, 0], null, null]);
+    });
+    await t.test("pourcentage des catégories de succès", async () => {
+      assert.deepEqual(await p.lire('[[0,0],[0,50],[1,264],[10,264],[263,264],[264,264]].map(x=>pourcentSucces(...x))'), ["", "0 %", "< 1 %", "3 %", "99 %", "100 %"]);
     });
     await t.test("l'enregistrement garde tous les réglages", async () => {
       const r = await p.lire(`(()=>{etat.presents=["a","b"];sauverMaintenant();const s=JSON.parse(ENV.filter(m=>m.startsWith("sauver:")).at(-1).slice(7));return [s.presents,s.groupe.length,Object.keys(s.progression).length]})()`);

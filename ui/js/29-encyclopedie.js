@@ -523,17 +523,20 @@ function encyGroupesSucces() {
   return [...g.values()].sort((a, b) => a.tri - b.tri || a.nom.localeCompare(b.nom, "fr")).map(x => ({ ...x, sous: [...x.sous.values()].sort((a, b) => a.tri - b.tri) }));
 }
 /* Menu des succès : catégories et sous-catégories du jeu, dans le même ordre, avec l'avancement */
+/* arrondi vers le bas : 100 % seulement quand tout est fait, « < 1 % » dès le premier succès */
+const pourcentSucces = (faits, total) => !total ? "" : faits && faits * 100 < total ? "< 1 %" : Math.floor(faits * 100 / total) + " %";
 function remplirArbreSucces() {
   const e = pageEncy("succes"), d = e.dom, y = d.arbre.scrollTop, cherche = !!e.texte.trim();
   const choisir = (groupe, cat) => { e.f.groupe = groupe; e.f.cat = cat; e.texte = d.champ.value = ""; e.limite = ENCY_PAR_PAGE; remplirArbreSucces(); remplirListeEncy("succes"); d.liste.scrollTop = 0; };
   const ligne = (x, classe, actif, f) => {
-    const b = boutonEncy("", f, classe + (actif ? " actif" : "")), n = el("span", "arbre-compte" + (x.total && x.faits === x.total ? " complet" : ""), x.total ? x.faits + " / " + x.total : "");
+    const b = boutonEncy("", f, classe + (actif ? " actif" : "")), n = el("span", "arbre-compte" + (x.total && x.faits === x.total ? " complet" : ""), x.total && !x.sansCompte ? x.faits + " / " + x.total : "");
     if (actif) b.setAttribute("aria-current", "true");
-    b.append(el("span", "arbre-nom", x.nom), n);
+    b.append(el("span", "arbre-nom", x.nom), n, el("span", "arbre-pct" + (x.total && x.faits === x.total ? " complet" : ""), pourcentSucces(x.faits, x.total)));
     return b;
   };
-  const out = [ligne({ nom: "Tous les succès" }, "arbre-cat", !cherche && !e.f.groupe, () => choisir("", ""))];
-  encyGroupesSucces().forEach(g => {
+  const groupes = encyGroupesSucces(), comptes = groupes.filter(g => !succesAPart({ groupe: g.nom })), somme = k => comptes.reduce((n, g) => n + g[k], 0);
+  const out = [ligne({ nom: "Tous les succès", total: somme("total"), faits: somme("faits"), sansCompte: true }, "arbre-cat", !cherche && !e.f.groupe, () => choisir("", ""))];
+  groupes.forEach(g => {
     const seul = g.sous.length === 1 && g.sous[0].nom === g.nom, ouvert = !seul && e.ouvert === g.nom;
     const b = ligne(g, "arbre-cat", !cherche && e.f.groupe === g.nom && !e.f.cat, () => { e.ouvert = ouvert && !e.f.cat ? "" : g.nom; choisir(g.nom, ""); });
     b.append(el("span", "arbre-fleche", seul ? "" : ouvert ? "▾" : "▸"));
