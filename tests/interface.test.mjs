@@ -88,7 +88,7 @@ test("interface", { skip: navigateur ? false : "aucun navigateur trouvé", timeo
     });
     await t.test("notes de mise à jour ligne par ligne", async () => {
       const r = await p.lire(`(()=>{const o=[lignesNotes("Assistant : ordre revu. Les régions suivent. Historique : tout s'annule.")];
-        recevoirMajDispo({version:"9.9.9",notes:HISTORIQUE[0][1]});const n=document.getElementById("notif-images");o.push(document.getElementById("notif-texte").textContent,n.querySelectorAll(".notif-notes p").length>3,n.classList.contains("detail"),n.getBoundingClientRect().top>0);
+        recevoirMajDispo({version:"9.9.9",notes:HISTORIQUE[0][1]});const n=document.getElementById("notif-images");o.push(document.getElementById("notif-texte").textContent,n.querySelectorAll(".notif-notes p").length===HISTORIQUE[0][1].split("\\n").length,n.classList.contains("detail"),n.getBoundingClientRect().top>0);
         masquerProposition(true);o.push(n.classList.contains("detail"));return o})()`);
       assert.deepEqual(await p.lire(`lignesNotes("Visite : une page. Pour la revoir : bouton en bas.\\nSuccès : un pourcentage.").map(l => l[0])`), ["Visite", "Succès"]);
       assert.deepEqual(r, [[["Assistant", "Ordre revu. Les régions suivent."], ["Historique", "Tout s'annule."]], "Compagnon 9.9.9 est disponible", true, true, true, false]); await erreurs();
