@@ -95,7 +95,7 @@ test("interface", { skip: navigateur ? false : "aucun navigateur trouvé", timeo
     });
     await t.test("échanges d'archimonstres", async () => {
       const r = await p.lire(`(()=>{const [x,y,z]=ECHANGE.LISTE.map(v=>v[0]),o=[],vrai=window.confirm;window.confirm=()=>true;etat.echanges=lireEchanges({serveur:"Tylezia",pseudo:"Ana",perso:"a"});outilsEtat().moisson.a={[z]:true};ouvrirEchanges();
-        o.push(document.querySelectorAll(".ech-ligne").length);document.querySelector(".ech-ligne").querySelectorAll("button")[2].click();
+        o.push(document.querySelectorAll(".ech-etape").length+"/"+document.querySelectorAll(".ech-etape[open]").length+"/"+document.querySelectorAll(".ech-ligne").length);document.querySelector(".ech-ligne").querySelectorAll("button")[2].click();
         const m=echangeAnnonce();o.push(m.propose.join()===String(x),m.cherche.length);
         const l=s=>ECHANGE.texte({serveur:s,pseudo:"Zoé",jour:ECHANGE.jourDe(Date.now()),propose:[y,z],cherche:[x]});o.push(echangeAjouter(l("tylezia")+l("Ailleurs")));
         document.querySelectorAll(".ech-fenetre > .montee-segment button")[1].click();o.push(document.querySelectorAll(".ech-carte").length,document.querySelector(".ech-carte").textContent.includes("Tu peux recevoir (1)"));
@@ -108,7 +108,7 @@ test("interface", { skip: navigateur ? false : "aucun navigateur trouvé", timeo
         etat.echanges=lireEchanges(JSON.parse(JSON.stringify(etat.echanges)));etat.echanges.pseudo="Bea";recevoir({type:"echange-liste",serveur:"tylezia",ok:true,codes:[ECHANGE.coder(moi)]});echangeFenetre.rendre();o.push(li.textContent.includes("mets-la à jour"),echangeToutes().some(a=>a.pseudo==="Ana"));
         recevoir({type:"echange-envoi",ok:true,retrait:true,message:"Retirée"});o.push(li.hidden);o.push(etat.echanges.envoi,document.querySelectorAll(".ech-pied button").length);reglages.relais=false;
         const sv=document.querySelector(".ech-identite select"),autre=document.querySelector(".ech-identite input");o.push(sv.value,autre.parentElement.hidden);sv.value="*";sv.dispatchEvent(new Event("change"));o.push(echanges().serveur,autre.parentElement.hidden);sv.value="Salar";sv.dispatchEvent(new Event("change"));o.push(echanges().serveur);echangeFenetre.fermer();delete outilsEtat().moisson.a;window.confirm=vrai;return o})()`);
-      assert.deepEqual(r, [286, true, 284, 2, 1, true, 2, 1, true, true, "Max,Zoé", 2, "Publiée", true, "Copier mon annonce,Retirer mon annonce,Mettre à jour mon annonce", true, true, false, true, 0, 2, "Tylezia", true, "", false, "Salar"]); await erreurs();
+      assert.deepEqual(r, ["15/1/20", true, 284, 2, 1, true, 2, 1, true, true, "Max,Zoé", 2, "Publiée", true, "Copier mon annonce,Retirer mon annonce,Mettre à jour mon annonce", true, true, false, true, 0, 2, "Tylezia", true, "", false, "Salar"]); await erreurs();
     });
     await t.test("alignement : étapes, grade, annulation, ordre et solution", async () => {
       const r = await p.lire(`(async () => {
@@ -186,8 +186,9 @@ test("interface", { skip: navigateur ? false : "aucun navigateur trouvé", timeo
     await t.test("quêtes : niveau réel, quêtes adaptatives et lots", async () => {
       const r = await p.lire(`(()=>{const q=(id,niveau,conseil,critere)=>({id,nom:"q"+id,niveau,critere:critere||"",etapes:[{niveau:conseil,objectifs:[]}]}),lot=(l,n,f)=>{const x=lotDeQuetes(l,{niveau:n},f||{},false);return x&&[x.quetes.map(y=>y.id).join(),x.niveau,x.adaptatif,x.suite,x.suiteNiveau]};
         const etale=[q(1,50,50),q(2,50,60),q(3,140,160),q(4,200,200)],adapte=[q(5,1,200),q(6,10,200)];
-        return [lot(etale,76),lot(etale,200,{}),lot(etale.slice(2),150),lot(adapte,76),lot([q(7,10,10,"Qf=8"),q(8,30,30)],40),lot([q(9,10,10,"Ps=1")],40),lot([q(2037,130,200)],150)]})()`);
-      assert.deepEqual(r, [["1,2", 50, false, 2, 160], ["1,2", 50, false, 2, 160], null, ["5,6", 76, true, 0, 0], ["8,7", 30, false, 0, 0], null, null]);
+        return [lot(etale,76),lot(etale,200,{}),lot(etale.slice(2),150),lot(adapte,76),lot([q(7,10,10,"Qf=8"),q(8,30,30)],40),lot([q(9,10,10,"Ps=1")],40),lot([q(2037,130,200)],150),
+          lot([q(10,10,10,"Qf=99")],40),lot([q(10,10,10,"Qf=99")],40,{99:true}),lot([q(11,10,10,"Qf=98|Qf=99")],40,{99:true}),lot([q(12,10,10,"Qf!99"),q(13,10,10)],40,{99:true}),lot([q(14,10,10,"Pm=2|Qf=99")],40)]})()`);
+      assert.deepEqual(r, [["1,2", 50, false, 2, 160], ["1,2", 50, false, 2, 160], null, ["5,6", 76, true, 0, 0], ["8,7", 30, false, 0, 0], null, null, null, ["10", 10, false, 0, 0], ["11", 10, false, 0, 0], ["13", 10, false, 1, 10], ["14", 10, false, 0, 0]]);
     });
     await t.test("pourcentage des catégories de succès", async () => {
       assert.deepEqual(await p.lire('[[0,0],[0,50],[1,264],[10,264],[263,264],[264,264]].map(x=>pourcentSucces(...x))'), ["", "0 %", "< 1 %", "3 %", "99 %", "100 %"]);

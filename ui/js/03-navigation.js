@@ -20,6 +20,7 @@ function aller(page) {
   }
   if (versAssistant) { nouvelleReplique(); ouvrirAssistant(); }
   if (page === "accueil") majAccueil();
+  if (page === "echanges" && typeof ouvrirEchanges === "function") ouvrirEchanges(true);
   if (page === "equipement" && typeof ouvrirEquipement === "function") ouvrirEquipement();
   document.querySelector(".parchemin").scrollTop = 0;
 }
@@ -44,17 +45,25 @@ function dernierResetQuotidien(maintenant) {
   if (d > maintenant) d.setDate(d.getDate() - 1);
   return d;
 }
-function dernierResetHebdo(maintenant) {
-  const [h, m] = heureMin(reglages.hebdoHeure);
+function dernierResetHebdo(maintenant, jour = reglages.hebdoJour, heure = reglages.hebdoHeure) {
+  const [h, m] = heureMin(heure);
   const d = new Date(maintenant);
   d.setHours(h, m, 0, 0);
-  d.setDate(d.getDate() - ((d.getDay() - reglages.hebdoJour + 7) % 7));
+  d.setDate(d.getDate() - ((d.getDay() - jour + 7) % 7));
   if (d > maintenant) d.setDate(d.getDate() - 7);
   return d;
 }
 function appliquerResets() {
   const maintenant = new Date();
   let modifie = false;
+  // trousseau des donjons : remis à zéro par le jeu chaque mardi à 10 h, quel que soit le réglage des objectifs hebdomadaires
+  const trousseau = dernierResetHebdo(maintenant, 2, "10:00").toISOString();
+  if (!etat.resets.trousseau || etat.resets.trousseau < trousseau) {
+    const avant = etat.resets.trousseau || etat.resets.hebdo;                // première fois : dernière remise à zéro connue
+    if (avant && avant < trousseau) { Object.values(etat.progression || {}).forEach(pr => Object.values(pr.donjons || {}).forEach(p => { p.semaine = false; })); afficherBibliotheque(); }
+    etat.resets.trousseau = trousseau;
+    modifie = true;
+  }
   [["quotidien", dernierResetQuotidien(maintenant)], ["hebdo", dernierResetHebdo(maintenant)]].forEach(([type, date]) => {
     const iso = date.toISOString();
     if (!etat.resets[type]) {            // première utilisation : on note juste la date
@@ -62,10 +71,6 @@ function appliquerResets() {
       modifie = true;
     } else if (etat.resets[type] < iso) { // un reset est passé depuis la dernière fois
       etat.objectifs.filter(o => o.type === type).forEach(o => { o.fait = false; });
-      if (type === "hebdo") {
-        Object.values(etat.progression || {}).forEach(pr => Object.values(pr.donjons || {}).forEach(p => { p.semaine = false; }));   // tous les personnages
-        afficherBibliotheque();
-      }
       etat.resets[type] = iso;
       modifie = true;
       afficherListe(type);

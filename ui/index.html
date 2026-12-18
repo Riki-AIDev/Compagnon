@@ -7,6 +7,7 @@
 <link rel="stylesheet" href="css/compagnon.css">
 </head>
 <body data-theme="ardoise">
+<script>if (localStorage.getItem("compagnon-refonte") !== "0") document.body.classList.add("refonte");</script>
   <div id="notif-images" class="notif" role="status" hidden>
     <div id="notif-texte" class="notif-texte"></div>
     <div id="notif-notes" class="notif-notes" tabindex="0" hidden></div>
@@ -59,18 +60,20 @@
     <button role="tab" data-page="encyclopedie"><i data-ico="book"></i> Encyclopédie</button>
     <button role="tab" data-page="metiers"><i data-ico="flask"></i> Atelier</button>
     <button role="tab" data-page="equipement"><i data-ico="shield"></i> Équipement</button>
+    <button role="tab" data-page="echanges"><i data-ico="echange"></i> Échanges</button>
   </nav>
 
   <main class="parchemin">
 
     <!-- ACCUEIL -->
     <section id="accueil" class="page visible">
+      <p class="acc-salut" id="acc-salut" hidden></p>
       <article class="carte large groupe-accueil" aria-label="Mon groupe">
         <div id="grille-groupe-accueil" class="grille-groupe lecture"></div>
         <p class="note" id="acc-groupe-vide" hidden>Aucun personnage pour le moment. Ajoute-les dans Paramètres, section « Mon groupe ».</p>
       </article>
       <nav class="acc-outils" aria-label="Outils">
-        <button id="btn-barre" type="button"><i data-ico="compass"></i> Barre sur le jeu</button>
+        <button id="btn-barre" type="button"><i data-ico="compass"></i> Ouvrir la toolbox</button>
         <button id="btn-chasse" type="button" title="Chasse au trésor, dans une fenêtre au-dessus du jeu"><i data-ico="map-location-dot"></i> Chasse au trésor</button>
         <button id="btn-dopeuls" type="button" title="Trajet entre les temples, dans une fenêtre au-dessus du jeu"><i data-ico="dragon"></i> Dopeuls</button>
         <button id="btn-moisson" type="button" title="Guide de l'Éternelle moisson, dans une fenêtre au-dessus du jeu"><i data-ico="arrows-rotate"></i> Éternelle moisson</button>
@@ -78,8 +81,10 @@
         <button id="btn-echanges" type="button" title="Trouver avec qui échanger tes archimonstres en double"><i data-ico="echange"></i> Échanges</button>
       </nav>
       <div class="acc-blocs">
+        <article class="carte acc-carte-groupe" id="acc-groupe-carte"><div class="entete"><h2>Mon groupe</h2><button class="lien" data-aller="parametres" type="button">Modifier</button></div><div id="acc-groupe" class="acc-groupe-liste"></div></article>
         <article class="carte acc-carte-journee"><div class="entete"><h2>Ma journée</h2><button class="lien" data-aller="agenda" type="button">Objectifs</button></div><div id="acc-journee" class="acc-corps"></div></article>
-        <article class="carte"><div class="entete"><h2>Objectif en cours</h2><button class="lien" data-aller="conseiller" type="button">Assistant</button></div><div id="acc-objectif" class="acc-corps"></div></article>
+        <article class="carte" id="acc-objectif-carte"><div class="entete"><h2>Objectif en cours</h2><button class="lien" data-aller="conseiller" type="button">Assistant</button></div><div id="acc-objectif" class="acc-corps"></div><div id="acc-faire-presque" class="acc-faire-presque"></div></article>
+        <article class="carte" id="acc-journal-carte"><div class="entete"><h2>Session en cours</h2></div><div id="acc-journal" class="acc-journal" tabindex="0" aria-label="Ce qui s'est passé depuis l'ouverture de Compagnon (session en cours)"></div></article>
         <article class="carte" id="acc-atelier-carte"><div class="entete"><h2>Atelier</h2><button class="lien" data-aller="metiers" type="button">Atelier</button></div><div id="acc-atelier" class="acc-corps"></div></article>
         <article class="carte" id="acc-presque-carte" hidden>
           <div class="entete"><h2 title="Plus qu'une ou deux choses à faire">Presque terminés</h2></div>
@@ -181,6 +186,12 @@
 
       <article class="carte large" id="param-fenetre">
         <h2>Fenêtre et démarrage</h2>
+        <h3 class="sous-titre">Affichage</h3>
+        <div id="choix-mode-fenetre" class="choix-taille" role="group" aria-label="Affichage de la fenêtre"></div>
+        <p class="note">Plein écran : la barre des tâches est cachée (F11 pour entrer ou sortir à tout moment). Plein écran fenêtré : la fenêtre occupe tout l'écran, barre des tâches visible.</p>
+        <h3 class="sous-titre">Taille en mode fenêtré</h3>
+        <p class="note">Sur un petit écran, la fenêtre ne dépasse jamais la place disponible. Choisir une taille repasse en mode fenêtré.</p>
+        <div id="choix-fenetre" class="choix-taille" role="group" aria-label="Taille de la fenêtre"></div>
         <label class="case"><input type="checkbox" id="opt-demarrage"> Lancer Compagnon au démarrage de Windows</label>
         <label class="case"><input type="checkbox" id="opt-zone"> Réduire dans la zone de notification quand je ferme la fenêtre</label>
         <p class="note">Le bouton de fermeture met Compagnon en veille près de l'horloge de Windows au lieu de quitter. Un clic sur son icône le rouvre ; « Quitter » dans son menu l'arrête vraiment.</p>
@@ -238,6 +249,7 @@
         <h2>Apparence</h2>
         <p class="note">Choisis l'ambiance de l'application. Le choix est retenu.</p>
         <div id="choix-theme" class="choix-theme"></div>
+        <label class="case"><input type="checkbox" id="opt-refonte"> Nouvelle interface (essai) : menu sur le côté, accueil aéré</label>
         <h3 class="sous-titre">Taille du texte</h3>
         <p class="note">Agrandit toutes les fenêtres de Compagnon, sauf le chemin posé sur le jeu.</p>
         <div id="choix-taille" class="choix-taille" role="group" aria-label="Taille du texte"></div>
@@ -387,6 +399,50 @@
     <!-- ÉQUIPEMENT : création de stuffs -->
     <section id="equipement" class="page">
       <div id="eq-contenu"></div>
+    </section>
+
+    <!-- ÉCHANGES : page du menu (39-echanges.js) -->
+    <section id="echanges" class="page">
+      <div class="carte chantier" id="echanges-chantier">
+        <svg class="chantier-dessin" viewBox="0 0 420 260" role="img" aria-label="Un petit marchand bâtit son échoppe d'échange : panneau En travaux, marteau et caisses">
+          <ellipse cx="210" cy="238" rx="190" ry="14" fill="var(--line2)" opacity=".5"/>
+          <!-- échoppe -->
+          <rect x="70" y="92" width="180" height="140" rx="6" fill="var(--surf)" stroke="var(--line2)" stroke-width="3"/>
+          <rect x="62" y="78" width="10" height="160" rx="3" fill="var(--muted)"/><rect x="248" y="78" width="10" height="160" rx="3" fill="var(--muted)"/>
+          <path d="M52 82 L268 82 L256 52 L64 52 Z" fill="var(--accent)"/>
+          <path d="M52 82 q13 16 27 0 q13 16 27 0 q13 16 27 0 q13 16 27 0 q13 16 27 0 q13 16 27 0 q13 16 27 0 q13 16 27 0" fill="var(--accent)" stroke="var(--accent)" stroke-width="2"/>
+          <path d="M88 52 L80 82 M124 52 L120 82 M160 52 L160 82 M196 52 L200 82 M232 52 L240 82" stroke="var(--surf)" stroke-width="9" opacity=".55"/>
+          <rect x="70" y="170" width="180" height="16" fill="var(--line2)"/>
+          <!-- planches clouées en travers -->
+          <rect x="90" y="112" width="140" height="14" rx="3" fill="var(--muted)" opacity=".7" transform="rotate(-8 160 119)"/>
+          <rect x="90" y="140" width="140" height="14" rx="3" fill="var(--muted)" opacity=".7" transform="rotate(6 160 147)"/>
+          <circle cx="98" cy="122" r="2.5" fill="var(--ink)"/><circle cx="222" cy="112" r="2.5" fill="var(--ink)"/><circle cx="98" cy="139" r="2.5" fill="var(--ink)"/><circle cx="222" cy="155" r="2.5" fill="var(--ink)"/>
+          <!-- panneau -->
+          <rect x="288" y="120" width="8" height="112" fill="var(--muted)"/>
+          <g transform="rotate(-6 292 128)"><rect x="244" y="96" width="98" height="52" rx="6" fill="var(--accent)" stroke="var(--ink)" stroke-width="2.5"/>
+          <path d="M244 136 l14 12 M266 136 l14 12 M288 136 l14 12 M310 136 l14 12" stroke="var(--ink)" stroke-width="5" opacity=".35"/>
+          <text x="293" y="126" text-anchor="middle" font-size="17" font-weight="700" fill="var(--on)">En travaux</text></g>
+          <!-- caisses -->
+          <rect x="96" y="196" width="40" height="36" rx="3" fill="var(--hover)" stroke="var(--line2)" stroke-width="2.5"/><path d="M96 196 L136 232 M136 196 L96 232" stroke="var(--line2)" stroke-width="2"/>
+          <rect x="140" y="208" width="30" height="24" rx="3" fill="var(--hover)" stroke="var(--line2)" stroke-width="2.5"/>
+          <!-- petit bâtisseur -->
+          <g class="chantier-batisseur">
+            <ellipse cx="350" cy="214" rx="30" ry="26" fill="var(--accent)" opacity=".9"/>
+            <circle cx="340" cy="205" r="5" fill="var(--ink)"/><circle cx="360" cy="205" r="5" fill="var(--ink)"/>
+            <circle cx="341.5" cy="203.5" r="1.6" fill="var(--surf)"/><circle cx="361.5" cy="203.5" r="1.6" fill="var(--surf)"/>
+            <path d="M343 216 q7 6 14 0" stroke="var(--ink)" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+            <path d="M322 196 q28 -30 56 0 Z" fill="var(--a4, #e0b04a)" stroke="var(--ink)" stroke-width="2"/><rect x="318" y="193" width="64" height="6" rx="3" fill="var(--a4, #e0b04a)" stroke="var(--ink)" stroke-width="2"/>
+            <g class="chantier-marteau"><rect x="372" y="168" width="6" height="40" rx="2" fill="var(--muted)" transform="rotate(30 375 205)"/><rect x="376" y="160" width="26" height="13" rx="3" fill="var(--ink)" transform="rotate(30 375 205)"/></g>
+          </g>
+          <!-- étincelles -->
+          <path class="chantier-eclat" d="M392 150 l4 -12 l4 12 l12 4 l-12 4 l-4 12 l-4 -12 l-12 -4 Z" fill="var(--accent)"/>
+          <path class="chantier-eclat e2" d="M40 120 l3 -8 l3 8 l8 3 l-8 3 l-3 8 l-3 -8 l-8 -3 Z" fill="var(--accent)"/>
+        </svg>
+        <h2>Échanges : en chantier</h2>
+        <p>Les échanges se préparent pour devenir un vrai lieu de rencontre entre joueurs. La page revient bientôt, en plus grand.</p>
+        <p class="note">En attendant, les échanges se font toujours en jeu ou sur le Discord de Compagnon.</p>
+      </div>
+      <div id="echanges-page" hidden></div>
     </section>
 
   </main>

@@ -82,6 +82,7 @@ function afficherListe(type) {
       texte.textContent = o.texte;
       coche.addEventListener("change", () => {
         o.fait = coche.checked;
+        if (o.fait && typeof journalObjectif === "function") journalObjectif(o);
         o.faitLe = o.fait ? new Date().toISOString() : "";
         etiquette.classList.toggle("fait", o.fait);
         majJauge(type); sauver();

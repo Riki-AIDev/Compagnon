@@ -71,13 +71,20 @@ function recevoirListeEchanges(msg) {
   if (echangeFenetre) echangeFenetre.recu();
 }
 
-function ouvrirEchanges() {
-  if (echangeFenetre) return;
+/* Page en chantier (demande de l'utilisateur, 2.3.6) : tout le travail reste ici, prêt à revenir ; passer à false pour rouvrir la page. */
+const ECHANGES_CHANTIER = true;
+const echangeOuvert = {};                  // étapes dépliées ou repliées à la main pendant la séance
+function ouvrirEchanges(enPage) {
+  if (enPage && ECHANGES_CHANTIER) return;
+  if (enPage) { document.getElementById("echanges-page").hidden = false; document.getElementById("echanges-chantier").hidden = true; }
+  // enPage : dans la page « Échanges » du menu ; sinon fenêtre par-dessus
+  if (echangeFenetre && echangeFenetre.page && enPage) { echangeFenetre.rendre(); return; }
+  if (echangeFenetre) echangeFenetre.fermer();
   const e = echanges(), fond = el("div", "presentation"), fen = el("div", "montee-fenetre ech-fenetre");
   fen.setAttribute("role", "dialog"); fen.setAttribute("aria-label", "Échanges d'archimonstres");
-  const fermer = () => { fond.remove(); document.removeEventListener("keydown", touche); echangeFenetre = null; };
+  const fermer = () => { fond.remove(); fen.remove(); document.removeEventListener("keydown", touche); echangeFenetre = null; };
   const touche = ev => { if (ev.key === "Escape" && !document.querySelector(".eq-modale")) fermer(); };
-  document.addEventListener("keydown", touche);
+  if (!enPage) document.addEventListener("keydown", touche);
   fond.addEventListener("mousedown", ev => { if (ev.target === fond) fermer(); });
   const bouton = (texte, classe, action, titre) => { const b = el("button", classe, texte); b.type = "button"; if (titre) b.title = titre; b.addEventListener("click", action); return b; };
 
@@ -127,19 +134,42 @@ function ouvrirEchanges() {
   function rendreListe() {
     const outils = el("div", "ech-outils"), champRecherche = el("input"), compte = el("span", "note");
     champRecherche.type = "search"; champRecherche.placeholder = "Chercher un archimonstre…"; champRecherche.value = recherche; champRecherche.className = "ech-recherche";
-    const grille = el("div", "ech-grille");
+    const grille = el("div", "ech-etapes");
     const noter = () => { const a = echangeAnnonce(); compte.textContent = a.propose.length + " en double · " + a.cherche.length + (a.cherche.length > 1 ? " recherchés" : " recherché"); };
     const remplir = () => {
       const q = norm(recherche).trim();
       const l = ECHANGE.LISTE.filter(([id, nom]) => (filtre === "tous" || echangeStatut(id) === filtre) && (!q || norm(nom).includes(q)));
-      grille.replaceChildren(...l.map(([id, nom, gfx]) => {
+      const ligneArchi = ([id, nom, gfx]) => {
         const c = el("div", "ech-ligne"), v = el("span", "ech-image"), img = document.createElement("img"), s = echangeStatut(id), rapporte = echangeRapporte(id);
         c.dataset.statut = s; img.alt = ""; img.loading = "lazy"; chargerImage(img, "https://api.dofusdb.fr/img/monsters/" + gfx + ".png", () => img.remove()); v.append(img);
         const choix = segmente([["cherche", "Cherche", rapporte ? "Déjà rapporté dans l'Éternelle moisson" : "Il te manque"], ["ai", "Je l'ai", "Tu l'as et tu le gardes"], ["double", "En double", "Tu peux l'échanger"]], s, x => { echangeRegler(id, x); c.dataset.statut = x; noter(); compter(); rendrePied(); }, nom);
         if (rapporte) choix.firstChild.disabled = true;
         c.append(v, el("span", "ech-nom", nom), choix);
         return c;
-      }));
+      };
+      /* rangés par étape de l'Éternelle moisson (même numérotation que l'outil de la quête) */
+      const etapes = ((window.OUTILS_DONNEES || {}).moisson || {}).etapes || [], vus = new Set(), parId = new Map(l.map(x => [x[0], x]));
+      let premiere = true;            // sans choix de l'utilisateur, seule la première étape incomplète est dépliée
+      const bloc = (cle, titre, liste) => {
+        const s = document.createElement("details"), t = document.createElement("summary"), faits = liste.filter(x => echangeStatut(x[0]) !== "cherche").length;
+        const incomplete = faits < liste.length;
+        s.className = "ech-etape" + (incomplete ? "" : " complete"); t.className = "ech-etape-titre";
+        s.open = q || filtre !== "tous" ? true : echangeOuvert[cle] !== undefined ? echangeOuvert[cle] : incomplete && premiere;
+        if (incomplete) premiere = false;
+        t.append(el("span", "", titre), el("span", "note", (incomplete ? "" : "✓ ") + faits + " / " + liste.length + " possédés"));
+        const g = el("div", "ech-grille");
+        const garnir = () => { if (!g.childElementCount) g.append(...liste.map(ligneArchi)); };
+        if (s.open) garnir();
+        s.addEventListener("toggle", () => { if (s.open) garnir(); if (!q && filtre === "tous") echangeOuvert[cle] = s.open; });
+        s.append(t, g); return s;
+      };
+      grille.replaceChildren();
+      etapes.forEach((et, i) => {
+        const liste = et.mon.filter(id => parId.has(id)).map(id => (vus.add(id), parId.get(id)));
+        if (liste.length) grille.append(bloc(et.id, "Étape " + (i + 1), liste));
+      });
+      const reste = l.filter(x => !vus.has(x[0]));
+      if (reste.length) grille.append(bloc("autres", etapes.length ? "Autres archimonstres" : "Archimonstres", reste));
       if (!l.length) grille.append(el("p", "vide", filtre === "double" && !q ? "Aucun double pour l'instant : passe sur « Tous » et marque ceux que tu peux échanger." : "Aucun archimonstre trouvé."));
     };
     champRecherche.addEventListener("input", () => { recherche = champRecherche.value; remplir(); });
@@ -208,15 +238,17 @@ function ouvrirEchanges() {
     rendrePied(); compter();
   }
   const recu = () => { if (vue === "echanges") rendreEchanges(); compter(); };      // la liste commune vient d'arriver : ne touche pas à une saisie en cours
-  echangeFenetre = { fermer, dire, rendre, recu };
+  echangeFenetre = { fermer, dire, rendre, recu, page: !!enPage };
   echangeActualiser();
   fen.append(tete, ligne, onglets, corps, statut, enLigne, pied);
-  fond.append(fen); document.body.append(fond);
+  if (enPage) { fen.classList.add("ech-page"); croix.hidden = true; document.getElementById("echanges-page").replaceChildren(fen); }
+  else { fond.append(fen); document.body.append(fond); }
   rendre();
-  (e.serveur ? croix : choixServeur).focus();
+  if (!enPage) (e.serveur ? croix : choixServeur).focus();
+  else if (!e.serveur) choixServeur.focus();
 }
 function recevoirEnvoiEchange(msg) {
   if (msg.ok) { echanges().envoi = msg.retrait ? 0 : Date.now(); echanges().publiee = msg.retrait ? "" : echangeEnvoyee; sauver(); }
   if (echangeFenetre) { echangeFenetre.rendre(); echangeFenetre.dire(msg.message, !msg.ok); }
 }
-document.getElementById("btn-echanges").addEventListener("click", ouvrirEchanges);
+document.getElementById("btn-echanges").addEventListener("click", () => aller("echanges"));

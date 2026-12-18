@@ -12,8 +12,39 @@ function afficherAccueil() {
   if (!etatCharge || !page.classList.contains("visible")) return;
   if (!encyDemande) { encyDemande = true; envoyer("encyclopedie-lire"); setTimeout(() => { if (!encyLu) { encyLu = true; majAccueil(); } }, 3000); }
   const g = encyLu && referentiel && referentielQuetes && etat.groupe.length ? guideChoisir() : null;
-  accJournee(); accObjectif(g); accAtelier(); accPresque(g); accSucces();
+  accSalut(); accJournee(); accObjectif(g); accAtelier(); accPresque(g); accSucces(); accJournal();
 }
+
+/* ── Depuis l'ouverture : ce qui s'est passé pendant cette séance (gardé en mémoire seulement) ── */
+const journalSession = [], JOURNAL_ICONES = { ouverture: "✦", niveau: "⬆", succes: "★", quete: "✓", objectif: "◎", almanax: "✿" };
+function noterJournal(genre, texte) {
+  journalSession.unshift({ t: Date.now(), genre, texte });
+  journalSession.length = Math.min(journalSession.length, 200);
+  majAccueil();
+}
+function accJournal() {
+  const z = document.getElementById("acc-journal");
+  z.replaceChildren(...journalSession.map(x => {
+    const l = el("div", "acc-journal-ligne j-" + x.genre);
+    l.append(el("span", "acc-journal-ico", JOURNAL_ICONES[x.genre] || "•"), el("span", "acc-journal-texte", x.texte), el("time", "", new Date(x.t).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" })));
+    return l;
+  }));
+  if (journalSession.length < 2) z.append(el("p", "vide", "Tes niveaux lus en fin de combat, tes succès et tes objectifs du jour s'afficheront ici."));
+}
+noterJournal("ouverture", "Compagnon est ouvert : bonne aventure !");
+/* ── Salutation (nouvelle interface) ── */
+function accSalut() {
+  const z = document.getElementById("acc-salut"), p = persoReference(), h = new Date().getHours();
+  z.hidden = !p;
+  if (!p) return;
+  const date = new Date().toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long" });
+  const toolbox = boutonEncy("Ouvrir la toolbox", () => document.getElementById("btn-barre").click(), "bouton acc-toolbox", "Les petits outils à poser sur le jeu : guide, chasse au trésor, Dopeuls, moisson, salles à trous");
+  z.replaceChildren(el("strong", "", (h >= 18 || h < 5 ? "Bonsoir, " : "Bonjour, ") + p.nom), el("span", "", date + " · niveau " + (p.niveau || "?")), toolbox);
+  document.querySelector("#acc-objectif-carte h2").textContent = document.body.classList.contains("refonte") ? "À faire" : "Objectif en cours";
+}
+const optRefonte = document.getElementById("opt-refonte");
+optRefonte.checked = document.body.classList.contains("refonte");
+optRefonte.addEventListener("change", () => { document.body.classList.toggle("refonte", optRefonte.checked); majAccueil(); localStorage.setItem("compagnon-refonte", optRefonte.checked ? "1" : "0"); });
 
 /* ── Ma journée ── */
 function accOffrande(titre, date) {
@@ -30,6 +61,7 @@ function accJournee() {
   coche.type = "checkbox"; coche.checked = etat.almanax.fait === jour;
   coche.addEventListener("change", () => {
     etat.almanax.fait = coche.checked ? jour : "";
+    if (coche.checked) noterJournal("almanax", "Offrande de l'Almanax déposée");
     document.getElementById("alm-fait").checked = coche.checked;
     sauver();
   });
@@ -43,7 +75,7 @@ function accJournee() {
     liste.forEach(o => {
       const l = el("label", "case" + (o.fait ? " fait" : "")), c = document.createElement("input");
       c.type = "checkbox"; c.checked = !!o.fait;
-      c.addEventListener("change", () => { o.fait = c.checked; o.faitLe = o.fait ? new Date().toISOString() : ""; afficherListe(type); sauver(); });
+      c.addEventListener("change", () => { o.fait = c.checked; if (o.fait) journalObjectif(o); o.faitLe = o.fait ? new Date().toISOString() : ""; afficherListe(type); sauver(); });
       const m = o.travel ? o.travel.split(",").map(Number) : null, d = m ? { x: m[0], y: m[1] } : departObjectif(o);
       l.append(c, el("span", "", o.texte));
       if (d) l.appendChild(boutonCoord(d.x, d.y));
@@ -119,12 +151,13 @@ function accAtelier() {
 /* ── Presque terminés : commencés, une ou deux choses à faire, à la portée du personnage ── */
 function accPresque(g) {
   const zone = document.getElementById("acc-presque"), carte = document.getElementById("acc-presque-carte");
-  carte.hidden = !g;
+  const faire = document.getElementById("acc-faire-presque");
+  carte.hidden = !g; faire.replaceChildren();
   if (!g) return;
   const l = g.tous.filter(o => o.fait > 0 && o.total - o.fait <= 2 && !o.suite && !(g.objectif && o.cle === g.objectif.cle))
     .sort((a, b) => (a.total - a.fait) - (b.total - b.fait) || b.fait / b.total - a.fait / a.total).slice(0, ACC_PRESQUE);
   if (!l.length) { zone.replaceChildren(el("p", "vide", "Rien à une ou deux étapes de la fin pour l'instant.")); return; }
-  zone.replaceChildren(...l.map(o => {
+  const lignes = () => l.map(o => {
     const c = el("div", "acc-presque"), voir = el("button", "acc-presque-voir"), t = el("div", "acc-texte"), reste = o.total - o.fait, noms = [...new Set(o.etapes().map(e => e.groupe || e.titre))].slice(0, reste).join(", ");
     voir.type = "button"; voir.title = "Voir la fiche"; voir.addEventListener("click", () => ouvrirFicheObjectif(o));
     const d = el("span", "acc-reste", "Reste " + reste + " : " + noms); d.title = noms;
@@ -132,8 +165,11 @@ function accPresque(g) {
     voir.append(iconeObjectif(o, "petite"), t);
     c.append(voir, boutonEncy("Faire", () => guideFaire(o.cle), "bouton-petit", "En faire l'objectif de l'Assistant"));
     return c;
-  }));
+  });
+  zone.replaceChildren(...lignes());
+  faire.replaceChildren(el("small", "acc-etiquette", "Presque terminés"), ...lignes().slice(0, 4));
 }
+const journalObjectif = o => noterJournal("objectif", (o.type === "quotidien" ? "Objectif du jour" : o.type === "hebdo" ? "Objectif de la semaine" : "Objectif") + " : " + o.texte);
 
 /* ── Total des succès ── */
 function accSucces() {

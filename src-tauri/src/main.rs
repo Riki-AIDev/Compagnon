@@ -125,6 +125,8 @@ impl Appli {
             "raccourci": barre::raccourci(&self.app()),
             "raccourciActif": barre::raccourci_actif(&self.app()),
             "tailleTexte": (fenetres::taille_texte(&self.app()) * 100.0).round(),
+            "tailleFenetre": fenetres::taille_fenetre(&self.app()),
+            "modeFenetre": fenetres::mode_fenetre(&self.app()),
         });
         format!(
             r#"{{"type":"init","reglages":{},"etat":{},"donjons":{},"quetes":{},"recettes":{}}}"#,
@@ -162,6 +164,8 @@ impl Appli {
         if fenetre != "main" && !(fenetre == "chasse" && msg.starts_with("chasse:")) {
             self.traiter_annexe(app, fenetre, msg);
         } else if msg == "charger" {
+            static TAILLE_POSEE: std::sync::Once = std::sync::Once::new();
+            TAILLE_POSEE.call_once(|| fenetres::appliquer_mode_fenetre(app, false));
             self.envoyer(fenetre, self.construire_init());
             mise_a_jour::verifier(app, fenetre);
         } else if msg == "maj-installer" {
@@ -328,6 +332,19 @@ impl Appli {
             }
         } else if let Some(r) = msg.strip_prefix("raccourci:") {
             barre::changer_raccourci(app, r);
+        } else if let Some(t) = msg.strip_prefix("taille-fenetre:").filter(|t| fenetres::TAILLES_FENETRE.iter().any(|x| x.0 == *t)) {
+            // choisir une taille repasse en mode fenêtré
+            if let Err(e) = donnees::ecrire_reglage(c, "fenetre", "taille", t).and_then(|_| donnees::ecrire_reglage(c, "fenetre", "mode", "fenetre")) {
+                self.journaliser(&format!("Taille de la fenêtre non enregistrée : {e}"));
+            }
+            fenetres::appliquer_mode_fenetre(app, true);
+        } else if let Some(m) = msg.strip_prefix("mode-fenetre:").filter(|m| fenetres::MODES_FENETRE.contains(m)) {
+            if let Err(e) = donnees::ecrire_reglage(c, "fenetre", "mode", m) {
+                self.journaliser(&format!("Affichage de la fenêtre non enregistré : {e}"));
+            }
+            fenetres::appliquer_mode_fenetre(app, true);
+        } else if msg == "plein-ecran-basculer" {
+            fenetres::basculer_plein_ecran(app);
         } else if let Some(p) = msg.strip_prefix("taille-texte:").and_then(|p| p.parse::<u32>().ok()) {
             barre::regler_taille(app, p);
         // ── pastille, capture et confirmation du groupe ──

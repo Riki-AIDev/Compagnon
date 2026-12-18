@@ -135,7 +135,7 @@
     const p = el("p", "note");
     p.append("Capture chaque monstre de la liste (sort Capture d'âmes), puis rapporte les âmes à " + nomPnj + " en ");
     p.appendChild(boutonCoord(M.x, M.y));
-    p.append(". Les étapes se suivent dans l'ordre de la quête ; le niveau indiqué est le niveau conseillé de l'étape.");
+    p.append(". Les étapes se suivent dans l'ordre de la quête .");
     carte.appendChild(p);
     const rech = document.createElement("input");
     rech.type = "search"; rech.className = "ou-recherche"; rech.placeholder = "Chercher un monstre…"; rech.value = filtre;
@@ -153,7 +153,7 @@
       d.open = q ? true : (ouvert[e.id] !== undefined ? ouvert[e.id] : i === etapeCourante);
       d.addEventListener("toggle", () => { ouvert[e.id] = d.open; });
       const s = document.createElement("summary");
-      s.appendChild(el("span", "ou-etape-nom", "Étape " + (i + 1) + (e.niveau ? " · niveau " + e.niveau : "")));
+      s.appendChild(el("span", "ou-etape-nom", "Étape " + (i + 1)));
       s.appendChild(el("span", "ou-etape-etat", (complete ? "✓ " : "") + faites + " / " + e.mon.length + (i === etapeCourante ? " · en cours" : "")));
       d.appendChild(s);
       const tout = el("button", "ou-petit", complete ? "Tout décocher" : "Tout cocher"); tout.type = "button";

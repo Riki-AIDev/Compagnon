@@ -57,6 +57,80 @@ pub fn redimensionner(app: &AppHandle, f: &WebviewWindow, rapport: f64) {
     }
 }
 
+/// Taille de la fenêtre principale (Paramètres → Avancé) : grande = 1920 × 1080, ramenée à la place libre de l'écran (barre des tâches comprise).
+pub const TAILLES_FENETRE: [(&str, f64, f64); 3] = [("grande", 1920.0, 1080.0), ("moyenne", 1560.0, 960.0), ("petite", 1280.0, 800.0)];
+pub fn taille_fenetre(app: &AppHandle) -> &'static str {
+    let ini = crate::donnees::lire_reglages(&app.state::<crate::Appli>().chemins);
+    let v = crate::donnees::reglage(&ini, "fenetre", "taille", "grande");
+    TAILLES_FENETRE.iter().find(|t| t.0 == v).map_or("grande", |t| t.0)
+}
+/// Affichage de la fenêtre principale : "fenetre" (taille choisie), "agrandi" (plein écran fenêtré : barre des tâches visible), "plein" (plein écran).
+pub const MODES_FENETRE: [&str; 3] = ["fenetre", "agrandi", "plein"];
+pub fn mode_fenetre(app: &AppHandle) -> &'static str {
+    let ini = crate::donnees::lire_reglages(&app.state::<crate::Appli>().chemins);
+    let v = crate::donnees::reglage(&ini, "fenetre", "mode", "fenetre");
+    MODES_FENETRE.iter().find(|m| **m == v).copied().unwrap_or("fenetre")
+}
+/// Applique l'affichage choisi. choisie = vrai quand l'utilisateur vient de le changer (sinon : au démarrage).
+pub fn appliquer_mode_fenetre(app: &AppHandle, choisie: bool) {
+    let Some(f) = app.get_webview_window("main") else { return };
+    let etait_plein = f.is_fullscreen().unwrap_or(false);
+    match mode_fenetre(app) {
+        "plein" => {
+            let _ = f.set_fullscreen(true);
+        }
+        "agrandi" => {
+            if etait_plein {
+                let _ = f.set_fullscreen(false);
+                std::thread::sleep(Duration::from_millis(150));
+            }
+            let _ = f.maximize();
+        }
+        _ => {
+            if etait_plein {
+                let _ = f.set_fullscreen(false);
+                std::thread::sleep(Duration::from_millis(150));
+            }
+            appliquer_taille_fenetre(app, choisie);
+        }
+    }
+}
+/// F11 : entre ou sort du plein écran sans changer le réglage enregistré.
+pub fn basculer_plein_ecran(app: &AppHandle) {
+    let Some(f) = app.get_webview_window("main") else { return };
+    if !f.is_fullscreen().unwrap_or(false) {
+        let _ = f.set_fullscreen(true);
+    } else if mode_fenetre(app) == "plein" {
+        let _ = f.set_fullscreen(false);
+        std::thread::sleep(Duration::from_millis(150));
+        let _ = f.maximize();
+    } else {
+        appliquer_mode_fenetre(app, true);
+    }
+}
+/// Pose la fenêtre principale à la taille choisie, centrée sur son écran. Au démarrage, une fenêtre agrandie le reste.
+pub fn appliquer_taille_fenetre(app: &AppHandle, choisie: bool) {
+    let Some(f) = app.get_webview_window("main") else { return };
+    if f.is_maximized().unwrap_or(false) {
+        if !choisie {
+            return;
+        }
+        let _ = f.unmaximize();          // taille choisie dans les Paramètres : la fenêtre quitte le mode agrandi
+        std::thread::sleep(Duration::from_millis(150));
+    }
+    let (_, l, h) = TAILLES_FENETRE.iter().find(|t| t.0 == taille_fenetre(app)).copied().unwrap_or(TAILLES_FENETRE[0]);
+    let (Ok(taille), Ok(dehors), Ok(echelle)) = (f.inner_size(), f.outer_size(), f.scale_factor()) else { return };
+    let Some(ecran) = f.current_monitor().ok().flatten().or_else(|| app.primary_monitor().ok().flatten()) else { return };
+    let zone = ecran.work_area();
+    let (bord_l, bord_h) = (dehors.width.saturating_sub(taille.width), dehors.height.saturating_sub(taille.height));
+    let largeur = ((l * echelle).round() as u32).min(zone.size.width.saturating_sub(bord_l));
+    let hauteur = ((h * echelle).round() as u32).min(zone.size.height.saturating_sub(bord_h));
+    let _ = f.set_size(tauri::PhysicalSize::new(largeur, hauteur));
+    let x = zone.position.x + (zone.size.width as i32 - (largeur + bord_l) as i32).max(0) / 2;
+    let y = zone.position.y + (zone.size.height as i32 - (hauteur + bord_h) as i32).max(0) / 2;
+    let _ = f.set_position(tauri::PhysicalPosition::new(x, y));
+}
+
 pub fn est_annexe(label: &str) -> bool {
     matches!(label, "chasse" | "solution" | "dopeuls" | "moisson" | "ame" | "trous" | "guide")
 }

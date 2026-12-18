@@ -165,7 +165,25 @@ function couronneRef() {
   c.innerHTML = SVG_COURONNE;
   return c;
 }
+/* Mon groupe en liste courte (nouvelle interface) : une ligne par personnage, un clic pour jouer avec lui */
+function afficherGroupeCompact() {
+  const zone = document.getElementById("acc-groupe");
+  if (!zone) return;
+  const ref = persoReference();
+  if (!etat.groupe.length) { zone.replaceChildren(el("p", "vide", "Ajoute tes personnages dans les Paramètres.")); return; }
+  zone.replaceChildren(...[...etat.groupe].sort((a, b) => niveauPerso(b) - niveauPerso(a)).map(perso => {
+    const actif = ref && ref.id === perso.id, b = el("button", "acc-perso" + (actif ? " actif" : "")), c = classeDe(perso.classe), al = alignementDe(perso.alignement).id;
+    b.type = "button"; b.title = actif ? "Personnage joué" : "Jouer avec " + (perso.nom || "ce personnage");
+    b.addEventListener("click", () => { if (!actif) choisirReference(perso.id); });
+    const m = el("div", "medaillon"); remplirMedaillon(m, perso.classe);
+    const t = el("div", "acc-texte"), niv = Number(perso.niveau) || 1, om = Number(perso.omega) || 0;
+    t.append(el("strong", "", perso.nom || "Sans nom"), el("small", "", (c ? c.nom : "Classe ?") + (al === "bontarien" ? " · Bonta" : al === "brakmarien" ? " · Brâkmar" : "")));
+    b.append(m, t, el("span", "acc-niveau", niv >= 200 && om > 0 ? "Ω " + om : String(niv)));
+    return b;
+  }));
+}
 function afficherGroupeAccueil() {
+  afficherGroupeCompact();
   const grille = document.getElementById("grille-groupe-accueil");
   if (!grille) return;
   grille.replaceChildren();

@@ -34,7 +34,12 @@ function lireRaccourci(ev) {
 function afficherTailleTexte() {
   document.querySelectorAll("#choix-taille button").forEach(b => { const a = Number(b.dataset.taille) === (reglages.tailleTexte || 100); b.classList.toggle("actif", a); b.setAttribute("aria-pressed", String(a)); });
 }
+function afficherTailleFenetre() {
+  document.querySelectorAll("#choix-mode-fenetre button").forEach(b => { const a = b.dataset.mode === (reglages.modeFenetre || "fenetre"); b.classList.toggle("actif", a); b.setAttribute("aria-pressed", String(a)); });
+  document.querySelectorAll("#choix-fenetre button").forEach(b => { const a = b.dataset.taille === (reglages.tailleFenetre || "grande"); b.classList.toggle("actif", a); b.setAttribute("aria-pressed", String(a)); });
+}
 function afficherReglagesBarre() {
+  afficherTailleFenetre();
   document.getElementById("opt-barre").checked = !!reglages.barre;
   afficherRaccourci(); afficherTailleTexte();
 }
@@ -45,6 +50,17 @@ function afficherReglagesBarre() {
     b.addEventListener("click", () => { reglages.tailleTexte = n; envoyer("taille-texte:" + n); afficherTailleTexte(); });
     q("choix-taille").appendChild(b);
   });
+  [["grande", "Grande", "1920 × 1080"], ["moyenne", "Moyenne", "1560 × 960"], ["petite", "Petite", "1280 × 800"]].forEach(([n, nom, dim]) => {
+    const b = el("button", "bouton-petit", nom + " · " + dim); b.type = "button"; b.dataset.taille = n;
+    b.addEventListener("click", () => { reglages.tailleFenetre = n; reglages.modeFenetre = "fenetre"; envoyer("taille-fenetre:" + n); afficherTailleFenetre(); });
+    q("choix-fenetre").appendChild(b);
+  });
+  [["plein", "Plein écran"], ["agrandi", "Plein écran fenêtré"], ["fenetre", "Fenêtré"]].forEach(([m, nom]) => {
+    const b = el("button", "bouton-petit", nom); b.type = "button"; b.dataset.mode = m;
+    b.addEventListener("click", () => { reglages.modeFenetre = m; envoyer("mode-fenetre:" + m); afficherTailleFenetre(); });
+    q("choix-mode-fenetre").appendChild(b);
+  });
+  document.addEventListener("keydown", ev => { if (ev.key === "F11" && !ev.ctrlKey && !ev.altKey) { ev.preventDefault(); envoyer("plein-ecran-basculer"); } });
   q("btn-barre").addEventListener("click", () => {
     if (!pont) { etatLiaison("Cette fenêtre ne s'ouvre que depuis Compagnon lancé normalement"); return; }
     envoyer("barre-basculer");

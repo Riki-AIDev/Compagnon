@@ -99,7 +99,7 @@ function monstresParZone(monstres, preferee) {
 const texteZone = zone => { const r = regionZone(zone); return zone + (r && !norm(zone).includes(norm(r)) ? " (" + r + ")" : ""); };
 
 /* ── Une quête est-elle faisable par ce personnage ? (seules les conditions simples et sûres sont lues) ── */
-function conditionsPerso(q, p) {
+function conditionsPerso(q, p, faites) {
   const res = { ok: true, camp: true, avant: [] }, niveau = Number(p.niveau) || 0, align = Number(p.niveauAlignement) || 0;
   const compare = (v, op, n) => op === ">" ? v > n : op === "<" ? v < n : v === n;
   const camp = { bontarien: 1, brakmarien: 2 }[p.alignement] || 0;
@@ -114,12 +114,20 @@ function conditionsPerso(q, p) {
   parties.forEach(b => {
     const part = b.trim().replace(/^\((.*)\)$/, "$1");
     if (/^Ps=\d(\|Ps=\d)*$/.test(part)) { if (!part.split("|").some(x => Number(x.slice(3)) === camp)) res.ok = res.camp = false; return; }
-    const m = part.match(/^(PL|Pa|Qf)([<>=])(\d+)$/);
+    // quête à finir (ou commencée) avant, ou au choix parmi plusieurs ; une autre condition dans le choix (métier, objet…) : on ne bloque pas
+    const choix = part.split("|").map(x => x.match(/^Q[fa]=(\d+)$/) || x.match(/^Qo[>=](\d+)$/));
+    if (choix.every(Boolean)) {
+      const ids = choix.map(x => x[0][1] === "o" ? (typeof ROUTE_ETAPES !== "undefined" && ROUTE_ETAPES[x[1]]) || 0 : Number(x[1]));
+      if (ids.every(Boolean)) res.avant.push(ids);
+      return;
+    }
+    const exclu = part.match(/^Qf!(\d+)$/);                   // quête impossible une fois une autre terminée (choix exclusifs)
+    if (exclu) { if (faites && faites[exclu[1]]) res.ok = false; return; }
+    const m = part.match(/^(PL|Pa)([<>=])(\d+)$/);
     if (!m) return;
     const n = Number(m[3]);
     if (m[1] === "PL" && !compare(niveau, m[2], n)) res.ok = false;
     if (m[1] === "Pa" && !compare(align, m[2], n)) res.ok = false;
-    if (m[1] === "Qf" && m[2] === "=") res.avant.push(n);
   });
   return res;
 }
@@ -135,7 +143,8 @@ const niveauReelQuete = (q, niveau) => queteAdaptative(q) ? Math.max(q.niveau ||
    le succès revient plus tard, à sa place, pour la suite. Renvoie null s'il n'y a rien à faire pour l'instant. */
 function lotDeQuetes(restantes, perso, faites, tout) {
   const niveau = Number(perso.niveau) || 0, ici = new Set(restantes.map(q => q.id));
-  const l = restantes.map((q, i) => { const c = conditionsPerso(q, perso); return { q, i, c, reel: niveauReelQuete(q, niveau), dehors: c.avant.filter(id => !faites[id] && !ici.has(id)), dedans: c.avant.filter(id => ici.has(id)) }; });
+  const l = restantes.map((q, i) => { const c = conditionsPerso(q, perso, faites), reste = c.avant.filter(g => !g.some(id => faites[id]));
+    return { q, i, c, reel: niveauReelQuete(q, niveau), dehors: reste.filter(g => !g.some(id => ici.has(id))).map(g => g[0]), dedans: reste.flatMap(g => g.filter(id => ici.has(id))) }; });
   if (!tout && l.some(x => !x.c.camp)) return null;           // réservé à un autre alignement
   const parId = new Map(l.map(x => [x.q.id, x]));
   for (let k = 0, change = true; change && k < l.length; k++) {                                        // une quête n'est jamais plus facile que celles à finir avant elle
@@ -145,7 +154,10 @@ function lotDeQuetes(restantes, perso, faites, tout) {
   }
   let dispo = tout ? l : l.filter(x => x.c.ok && x.reel <= niveau);
   if (!dispo.length) return null;
-  if (dispo.some(x => !x.dehors.length)) dispo = dispo.filter(x => !x.dehors.length);                // ce qui attend une quête d'un autre succès vient après
+  // une quête dont un prérequis (hors de ce succès) n'est pas fini n'est pas proposée : le prérequis passe d'abord, par son propre succès
+  if (!tout) dispo = dispo.filter(x => !x.dehors.length);
+  if (!dispo.length) return null;
+  else if (dispo.some(x => !x.dehors.length)) dispo = dispo.filter(x => !x.dehors.length);
   dispo.sort((a, b) => a.reel - b.reel || a.i - b.i);
   const mini = dispo[0].reel, choisies = dispo.filter(x => guideTranche({ niveau: x.reel }) === guideTranche({ niveau: mini })), suite = l.filter(x => !choisies.includes(x)), lot = [];
   while (choisies.length) {                                  // dans le lot, une quête passe toujours après celles qu'elle demande
@@ -321,6 +333,17 @@ function guideClasser(liste) {
   return guideOrdonner(liste, derniere);
 }
 const guideTexteNiveau = o => o.adaptatif ? "s'adapte à ton niveau" : o.niveau ? "niveau " + o.niveau : "";
+/* Ce que dit l'Assistant : la raison du choix, entourée d'une phrase d'ambiance (même phrase toute la journée pour un même objectif) */
+const PAROLES_DEBUT = {
+  donjon: ["Une porte de donjon grince quelque part, et elle t'attend.", "J'ai entendu le boss ronfler d'ici : c'est le moment.", "Une clé tinte au fond de ton sac… je crois savoir laquelle."],
+  monstre: ["Les herbes hautes frémissent : du gibier pour ta collection !", "Une rumeur de taverne parle de créatures à traquer.", "Ton carnet de chasse réclame de nouvelles pages."],
+  quete: ["Un parchemin vient de glisser jusqu'à tes bottes.", "Un villageois t'a fait signe en passant : il a besoin d'un héros.", "Les PNJ murmurent ton nom dans les auberges…"]
+};
+const PAROLES_FIN = ["Que la Déesse Eniripsa veille sur tes points de vie !", "Emporte quelques pains, la route est longue.", "Iop lui-même serait jaloux de ta détermination.", "Et si ça tourne mal, Ecaflip t'enverra un peu de chance.", "Je garde ta place au coin du feu."];
+function guideParole(o) {
+  const graine = [...(o.cle + new Date().toDateString())].reduce((n, c) => (n * 31 + c.charCodeAt(0)) >>> 0, 7), debut = PAROLES_DEBUT[o.genre] || PAROLES_DEBUT.quete;
+  return debut[graine % debut.length] + " " + guideRaison(o) + " " + PAROLES_FIN[(graine >>> 3) % PAROLES_FIN.length];
+}
 function guideRaison(o) {
   const niveau = niveauReference(), reste = o.total - o.fait, r = [], c = guideEtat();
   if (c.force[guidePerso()] === o.cle) r.push(o.niveau > niveau ? "c'est toi qui l'as choisi, mais il est de niveau " + o.niveau + " : fais-toi aider" : "c'est toi qui l'as choisi");
@@ -339,6 +362,7 @@ function guideChoisir() {
   const exclus = guideExclus(), tous = guideClasser(guideObjectifs()).filter(o => !exclus.includes(o.cle)), liste = tous.filter(o => !envie || o.genre === envie);
   if (tous.length) tous[0].premier = true;
   let o = liste.find(x => x.cle === c.objectifs[id]);
+  if (o && o.genre === "donjon" && c.force[id] !== o.cle && progressionDonjon(o.d).semaine) { delete c.objectifs[id]; o = null; }
   // quêtes : le lot en cours est fini, la suite du succès est plus difficile et attend son tour
   if (o && guideLot && guideLot.id === id && guideLot.cle === o.cle && guideLot.tranche < guideTranche(o) && c.force[id] !== o.cle) { delete c.objectifs[id]; o = null; }
   if (!o && liste.length) {
@@ -521,11 +545,11 @@ function afficherConseiller() {
   const visible = document.getElementById("conseiller").classList.contains("visible");
   if (!visible && !guideOuvert) return;
   if (!referentiel || !referentielQuetes || !etat.groupe.length) {
-    bulle.textContent = etat.groupe.length ? majAutoEnCours ? "Je prépare les données du jeu : encore une minute, et je te propose un objectif." : "Il me manque la liste des donjons et des quêtes : lance leur import dans les Paramètres." : "Ajoute tes personnages (Paramètres, Mon groupe) pour que je te trouve un objectif à ta portée.";
+    bulle.textContent = etat.groupe.length ? majAutoEnCours ? "Je dépoussière les vieux grimoires du Monde des Douze : encore une minute, et je te propose une aventure." : "Il me manque la liste des donjons et des quêtes : lance leur import dans les Paramètres." : "Ajoute tes personnages (Paramètres, Mon groupe) pour que je te trouve un objectif à ta portée.";
     reco.replaceChildren();
     return;
   }
-  if (!encyLu) { bulle.textContent = "Un instant, je consulte l'Encyclopédie…"; reco.replaceChildren(); return; }
+  if (!encyLu) { bulle.textContent = "Un instant, je feuillette l'Encyclopédie à la lueur d'une chandelle…"; reco.replaceChildren(); return; }
   clearTimeout(guideAttente);
   const g = guideChoisir();
   synchroGuide(g);
@@ -545,7 +569,7 @@ function afficherConseiller() {
     reco.replaceChildren(el("p", "vide", envie ? "Plus rien à ta portée dans cette catégorie pour l'instant." : "Plus rien à ta portée pour l'instant : bravo !"), ...(g.niveauFini ? [blocNiveau()] : []), pied, ...[blocEcartes()].filter(Boolean), blocHistorique());
     return;
   }
-  bulle.textContent = guideRaison(o);
+  bulle.textContent = guideParole(o);
   // objectif
   const tete = el("div", "as-objectif"), titre = el("div", "as-titre");
   titre.append(el("small", "", [GUIDE_GENRES[o.genre], guideTexteNiveau(o), o.regions[0] || ""].filter(Boolean).join(" · ")), el("h2", "", o.nom));

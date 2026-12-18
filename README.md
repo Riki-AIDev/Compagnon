@@ -15,7 +15,7 @@ Compagnon ne touche pas au jeu : il ne lit pas sa mémoire, n'intercepte pas ses
 - Donjons : solutions et succès
 - Quêtes : encyclopédie, avis, quêtes répétables
 - Quêtes d'alignement : étapes de Bonta et de Brâkmar, objets à apporter
-- Échanges d'archimonstres : annonces entre joueurs du même serveur, envoyées seulement si tu les publies (pseudo, serveur, archimonstres ; 14 jours au plus dans l'application, aussi postées sur le Discord)
+- Échanges d'archimonstres (en chantier, la page revient en plus grand) : annonces entre joueurs du même serveur, envoyées seulement si tu les publies (pseudo, serveur, archimonstres ; 14 jours au plus dans l'application, aussi postées sur le Discord)
 - Chasse au trésor (fenêtre détachable)
 - Atelier : recettes de métiers, liste de craft, ressources
 - Montée de métier : calcul du parcours de craft ou de récolte le plus économique

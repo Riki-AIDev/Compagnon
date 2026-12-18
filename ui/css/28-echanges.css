@@ -33,3 +33,31 @@
 .ech-pied { display: flex; align-items: center; justify-content: flex-end; gap: 10px; padding-top: 12px; border-top: 1px solid var(--line, rgba(128, 128, 128, .4)); }
 .ech-pied .note { flex: 1; margin: 0; }
 .ech-pied button:disabled { opacity: .45; cursor: default; }
+
+/* archimonstres rangés par étape de l'Éternelle moisson */
+.ech-etapes { display: grid; gap: 8px; }
+.ech-etape { border: 1px solid var(--line, rgba(128,128,128,.3)); border-radius: 10px; background: var(--surf, transparent); }
+.ech-etape-titre { display: flex; align-items: center; gap: 12px; padding: 10px 14px; font-weight: 700; font-size: 15px; cursor: pointer; list-style: none; border-radius: 10px; }
+.ech-etape-titre::-webkit-details-marker { display: none; }
+.ech-etape-titre::before { content: "▸"; color: var(--accent); transition: transform .15s; }
+.ech-etape[open] > .ech-etape-titre::before { transform: rotate(90deg); }
+.ech-etape-titre > .note { margin-left: auto; font-weight: 400; }
+.ech-etape-titre:hover { background: var(--hover, rgba(128,128,128,.1)); }
+.ech-etape[open] > .ech-etape-titre { border-bottom: 1px solid var(--line, rgba(128,128,128,.3)); border-radius: 10px 10px 0 0; }
+.ech-etape.complete > .ech-etape-titre > .note { color: var(--accent); }
+.ech-etape > .ech-grille { padding: 4px 14px 10px; }
+
+/* page en chantier */
+.chantier { max-width: 640px; margin: 40px auto; padding: 32px 36px; text-align: center; }
+.chantier[hidden] { display: none; }
+.chantier h2 { justify-content: center; margin: 10px 0 8px; }
+.chantier h2::before { display: none; }
+.chantier p { max-width: 46ch; margin: 6px auto; }
+.chantier-dessin { width: min(420px, 100%); height: auto; display: block; margin: 0 auto; }
+.chantier-marteau { transform-origin: 375px 205px; animation: chantier-frappe 1.4s ease-in-out infinite; }
+.chantier-eclat { transform-origin: center; transform-box: fill-box; animation: chantier-eclat 1.4s ease-in-out infinite; }
+.chantier-eclat.e2 { animation-delay: .7s; }
+@keyframes chantier-frappe { 0%, 60%, 100% { transform: rotate(0); } 30% { transform: rotate(-38deg); } }
+@keyframes chantier-eclat { 0%, 100% { opacity: .2; transform: scale(.6); } 40% { opacity: 1; transform: scale(1); } }
+@media (prefers-reduced-motion: reduce) { .chantier-marteau, .chantier-eclat { animation: none; } }
+body[data-theme] #echanges-chantier h2 { display: block; border: 0 !important; padding: 0 !important; color: var(--ink) !important; font-size: 20px; letter-spacing: .03em; text-transform: none; color: var(--ink); }
