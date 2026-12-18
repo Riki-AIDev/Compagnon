@@ -297,7 +297,7 @@ fn importer_parametre(agent: &ureq::Agent, param: &str, envoyer: &dyn Fn(String)
                 }
             }
         }
-        "gcartes" => {
+        "gcartes" | "qcartes" => {
             for lot in ids(reste).chunks(40) {
                 let filtre: String = lot.iter().map(|id| format!("id%5B%24in%5D%5B%5D={id}&")).collect();
                 pages(cle, &format!("{API}/map-positions?{filtre}{}", &choix(&["id", "posX", "posY", "subAreaId", "worldMap"])[1..]), 200, 50)?;

@@ -105,11 +105,12 @@ function accObjectif(g) {
     tete.append(iconeObjectif(o, "moyenne"), t);
     const etape = el("div", "acc-etape");
     etape.append(el("small", "", "Prochaine étape"), el("strong", "", e.titre));
-    if (e.texte) { const p = el("p", "", e.texte); p.title = e.texte; etape.appendChild(p); }
+    if (e.texte) { const p = el("p"); texteGras(p, e.texte); p.title = e.texte.split("**").join(""); etape.appendChild(p); }
     if (e.lieu || e.coords) { const p = el("div", "acc-lieu", e.lieu || ""); if (e.coords) p.append(" ", boutonCoord(e.coords[0], e.coords[1])); etape.appendChild(p); }
     sorties.push(tete, etape);
     const b = el("div", "acc-boutons");
     b.append(boutonEncy("✓ C'est fait", guideValider, "bouton-petit", "Valider : " + e.titre), boutonEncy("Afficher sur le jeu ⧉", ouvrirGuide, "bouton-petit", "Petite fenêtre à garder au-dessus du jeu"));
+    if (e.quete) b.append(liensDeQuete(e.quete.id));          // guides de la quête : Dofus pour les Noobs et DofusDB
     sorties.push(b);
   }
   if (g.niveauFini) sorties.push(boutonEncy("Ton niveau est-il à jour ?", () => aller("conseiller"), "as-lien", "Presque tout est fait autour du niveau " + niveauReference()));

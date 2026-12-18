@@ -3,7 +3,7 @@
 let minuteurBlocage = null;
 let fractionBlocage = 0;                     // avancement de l'import, 0 à 1 (ne recule jamais)
 const ETAPES_DONJONS = ["donjons", "succes", "defis", "monstres"];         // enchaînement de la synchronisation des donjons : la barre progresse d'une étape à l'autre
-const ETAPES_IMPORT = ["repetables", "categories", "qsucces", "quetes", "qmonstres", "qpnj", "qobjets", "avismap", "avisbounty", "avisslug", "avisnom", "avisfrag", "avisdrop", "avismon", "avisss", "msucces", "mzones"];
+const ETAPES_IMPORT = ["repetables", "categories", "qsucces", "quetes", "qmonstres", "qpnj", "qobjets", "qcartes", "avismap", "avisbounty", "avisslug", "avisnom", "avisfrag", "avisdrop", "avismon", "avisss", "msucces", "mzones"];
 function avancerImport(genre, msg) {
   let f;
   const i = ETAPES_IMPORT.indexOf(genre);

@@ -24,7 +24,18 @@ function guideEtat() {
   return c;
 }
 const guidePas = () => { const p = guideEtat().pas, id = guidePerso(); return p[id] || (p[id] = {}); };
-const guidePasses = () => { const l = guideEtat().passes.liste, id = guidePerso(); return l[id] || (l[id] = []); };
+/* « Autre chose » : l'objectif recule d'un rang, juste derrière celui qui le suivait ({ cle, apres }, dans l'ordre des clics, pour la journée) */
+const guidePasses = () => { const l = guideEtat().passes.liste, id = guidePerso(); if (!Array.isArray(l[id])) l[id] = []; l[id] = l[id].filter(x => x && typeof x === "object" && x.cle); return l[id]; };
+function guideOrdreReporte(liste) {
+  const l = [...liste];
+  guidePasses().forEach(({ cle, apres }) => {
+    const i = l.findIndex(o => o.cle === cle);
+    if (i < 0 || !l.some(o => o.cle === apres)) return;
+    const [o] = l.splice(i, 1);
+    l.splice(l.findIndex(x => x.cle === apres) + 1, 0, o);
+  });
+  return l;
+}
 /* « Ne plus proposer » : objectifs écartés par personnage, sans limite de durée ; « force » : objectif demandé par « Faire maintenant » */
 const guideExclus = () => { const l = guideEtat().exclus, id = guidePerso(); return Array.isArray(l[id]) ? l[id] : (l[id] = []); };
 /* Objectif retenu s'il est de ce genre (les pages de l'Encyclopédie s'ouvrent dessus) */
@@ -103,24 +114,27 @@ function conditionsPerso(q, p, faites) {
   const res = { ok: true, camp: true, avant: [] }, niveau = Number(p.niveau) || 0, align = Number(p.niveauAlignement) || 0;
   const compare = (v, op, n) => op === ">" ? v > n : op === "<" ? v < n : v === n;
   const camp = { bontarien: 1, brakmarien: 2 }[p.alignement] || 0;
-  let prof = 0, cur = "";
-  const parties = [];
-  for (const ch of String(q.critere || "")) {
-    if (ch === "(") prof++;
-    if (ch === ")") prof--;
-    if (ch === "&" && !prof) { parties.push(cur); cur = ""; } else cur += ch;
-  }
-  parties.push(cur);
-  parties.forEach(b => {
-    const part = b.trim().replace(/^\((.*)\)$/, "$1");
+  // découpe au premier niveau de parenthèses ; « (a|(b&c)) » est lu jusqu'au bout
+  const couper = (s, sep) => { const l = []; let prof = 0, cur = ""; for (const ch of s) { if (ch === "(") prof++; if (ch === ")") prof--; if (ch === sep && !prof) { l.push(cur); cur = ""; } else cur += ch; } l.push(cur); return l; };
+  const nu = s => { s = s.trim(); for (;;) { if (s[0] !== "(") return s; let prof = 0, i = 0; for (; i < s.length; i++) { if (s[i] === "(") prof++; else if (s[i] === ")" && !--prof) break; } if (i !== s.length - 1) return s; s = s.slice(1, -1).trim(); } };
+  const queteDe = x => { const m = x.match(/^Q[fa]=(\d+)$/) || x.match(/^Qo[>=](\d+)$/); if (!m) return 0; return x[1] === "o" ? (typeof ROUTE_ETAPES !== "undefined" && ROUTE_ETAPES[m[1]]) || 0 : Number(m[1]); };
+  // la quête dont dépend une possibilité du choix (« Qa=X&Qo>N » = quête X commencée jusqu'à une étape : X compte) ; 0 si elle n'en demande aucune
+  const queteChoix = s => { for (const x of couper(nu(s), "&")) { const y = nu(x); const id = couper(y, "|").length > 1 ? 0 : queteDe(y); if (id) return id; } return 0; };
+  const lire = expr => couper(expr, "&").forEach(b => {
+    const part = nu(b);
+    if (!part) return;
     if (/^Ps=\d(\|Ps=\d)*$/.test(part)) { if (!part.split("|").some(x => Number(x.slice(3)) === camp)) res.ok = res.camp = false; return; }
-    // quête à finir (ou commencée) avant, ou au choix parmi plusieurs ; une autre condition dans le choix (métier, objet…) : on ne bloque pas
-    const choix = part.split("|").map(x => x.match(/^Q[fa]=(\d+)$/) || x.match(/^Qo[>=](\d+)$/));
-    if (choix.every(Boolean)) {
-      const ids = choix.map(x => x[0][1] === "o" ? (typeof ROUTE_ETAPES !== "undefined" && ROUTE_ETAPES[x[1]]) || 0 : Number(x[1]));
+    const choix = couper(part, "|");
+    if (choix.length > 1) {
+      // quête à finir (ou commencée) avant, au choix parmi plusieurs ; une possibilité sans quête (métier, objet, carte…) : on ne bloque pas
+      const ids = choix.map(queteChoix);
       if (ids.every(Boolean)) res.avant.push(ids);
       return;
     }
+    if (couper(part, "&").length > 1) { lire(part); return; }
+    const id = queteDe(part);
+    if (id && part.startsWith("Qa=") && typeof guidePas === "function" && (Number(guidePas()[id]) > 0 || guidePas()["s" + id] || guidePas()["d" + id])) return;   // quête commencée : suffit
+    if (id) { res.avant.push([id]); return; }
     const exclu = part.match(/^Qf!(\d+)$/);                   // quête impossible une fois une autre terminée (choix exclusifs)
     if (exclu) { if (faites && faites[exclu[1]]) res.ok = false; return; }
     const m = part.match(/^(PL|Pa)([<>=])(\d+)$/);
@@ -129,6 +143,7 @@ function conditionsPerso(q, p, faites) {
     if (m[1] === "PL" && !compare(niveau, m[2], n)) res.ok = false;
     if (m[1] === "Pa" && !compare(align, m[2], n)) res.ok = false;
   });
+  lire(String(q.critere || ""));
   return res;
 }
 
@@ -168,20 +183,52 @@ function lotDeQuetes(restantes, perso, faites, tout) {
 }
 
 /* ── Étapes ── */
+/* Une quête qui en ouvre d'autres (leur critère : « Qa=X », X commencée) : sa première étape la démarre, puis viennent les quêtes ouvertes, puis la fin de X
+   (Combat de rue et ses quatre « Régler le problème de… », Les derniers rescapés et ses six « Finir la quête… »). */
+const queteOuvertePar = q => { const m = String(q.critere || "").match(/(?:^|&)\(?Qa=(\d+)\)?(?=&|$)/); return m ? Number(m[1]) : 0; };
+let guideQuetesParNom = null;
+const queteParNom = nom => {
+  if (!guideQuetesParNom) { guideQuetesParNom = new Map(); ((referentielQuetes && referentielQuetes.regions) || []).forEach(r => r.succes.forEach(s => (s.quetes || []).forEach(q => guideQuetesParNom.set(q.nom, q)))); }
+  return guideQuetesParNom.get(nom);
+};
 function etapesQuetes(quetes, lieuDefaut, valider) {
-  const pas = guidePas();
-  return quetes.flatMap(q => {
+  const pas = guidePas(), dans = new Set(quetes.map(q => q.id)), ouvertes = new Map();
+  quetes.forEach(q => { const x = queteOuvertePar(q); if (x && x !== q.id && dans.has(x)) (ouvertes.get(x) || ouvertes.set(x, []).get(x)).push(q); });
+  const etapesDe = q => {
     const obj = (q.etapes || []).flatMap(t => t.objectifs || []);
-    const fini = () => { delete pas[q.id]; valider(q); };
+    const fini = () => { delete pas[q.id]; delete pas["d" + q.id]; delete pas["s" + q.id]; valider(q); };
     const besoin = (q.besoin || []).map(o => (o.qte > 1 ? o.qte + " " : "") + o.nom).join(", ");
     if (!obj.length) return [{ groupe: q.nom, titre: q.nom, texte: "", lieu: lieuDefaut, coords: null, besoin, quete: q, valider: fini }];
     const deja = Math.min(Number(pas[q.id]) || 0, obj.length - 1);
-    return obj.slice(deja).map((o, i) => {
+    // pas encore commencée et donnée ailleurs que son premier objectif : d'abord aller voir le PNJ qui la donne
+    const dep = q.depart, premier = obj[0];
+    const debut = !deja && !pas["s" + q.id] && dep && !(premier.x === dep.x && premier.y === dep.y) ? [{ groupe: q.nom, titre: q.nom, depart: true, besoin,
+      texte: "Commencer la quête" + (dep.pnj ? " auprès de **" + dep.pnj + "**" : ""), sous: "", lieu: dep.carte || "", coords: [dep.x, dep.y], quete: q, valider: () => { pas["s" + q.id] = 1; } }] : [];
+    return debut.concat(obj.slice(deja).map((o, i) => {
       const k = deja + i, place = o.x !== null && o.x !== undefined;
+      // « Finir la quête X » validée : X est cochée aussi
+      const m = String(o.texte || "").match(/^(?:Finir|Terminer) la quête\s*:?\s*\**(.+?)\**\s*$/), autre = m && queteParNom(m[1]);
+      const suite = k < obj.length - 1 ? () => { pas[q.id] = k + 1; } : fini;
       return { groupe: q.nom, titre: q.nom, texte: o.texte, sous: obj.length > 1 ? (k + 1) + " sur " + obj.length : "", lieu: o.carte || (place ? "" : lieuDefaut), coords: place ? [o.x, o.y] : null,
-        besoin: k === 0 ? besoin : "", quete: q, valider: k < obj.length - 1 ? () => { pas[q.id] = k + 1; } : fini };
-    });
-  });
+        besoin: k === 0 && !debut.length ? besoin : "", quete: q, valider: autre && autre.id !== q.id ? () => { suite(); valider(autre); } : suite };
+    }));
+  };
+  const vus = new Set(), res = [];
+  const poser = q => {
+    if (vus.has(q.id)) return;
+    vus.add(q.id);
+    const l = etapesDe(q), sous = ouvertes.get(q.id) || [];
+    if (!sous.length) { res.push(...l); return; }
+    // avant les quêtes qu'elle ouvre : la démarrer chez son PNJ (ses propres étapes « Régler le problème de… » viennent après)
+    const ouvre = " : elle ouvre " + sous.map(x => "« " + x.nom + " »").join(", ");
+    if (!Number(pas[q.id]) && !pas["d" + q.id] && l[0] && l[0].depart) { const s = l.shift(); res.push(Object.assign({}, s, { texte: s.texte + ouvre, valider: () => { s.valider(); pas["d" + q.id] = 1; } })); }
+    else if (!Number(pas[q.id]) && !pas["d" + q.id]) res.push(Object.assign({}, l[0], { texte: "Commencer la quête « " + q.nom + " » : elle ouvre " + sous.map(x => "« " + x.nom + " »").join(", "), sous: "", valider: () => { pas["d" + q.id] = 1; } }));
+    sous.forEach(poser);
+    res.push(...l);
+  };
+  quetes.filter(q => !dans.has(queteOuvertePar(q)) || queteOuvertePar(q) === q.id).forEach(poser);
+  quetes.forEach(poser);
+  return res;
 }
 function etapesDonjon(d, faits) {
   const c = guideReperes().coords[d.id] || null;
@@ -366,9 +413,7 @@ function guideChoisir() {
   // quêtes : le lot en cours est fini, la suite du succès est plus difficile et attend son tour
   if (o && guideLot && guideLot.id === id && guideLot.cle === o.cle && guideLot.tranche < guideTranche(o) && c.force[id] !== o.cle) { delete c.objectifs[id]; o = null; }
   if (!o && liste.length) {
-    const passes = guidePasses();
-    o = liste.find(x => !passes.includes(x.cle));
-    if (!o) { passes.length = 0; o = liste[0]; }            // tout a été passé : on reprend au début
+    o = guideOrdreReporte(liste)[0];
     c.objectifs[id] = o.cle; sauver();
   }
   guideLot = o ? { id, cle: o.cle, tranche: guideTranche(o) } : null;
@@ -416,14 +461,20 @@ function blocNiveau() {
 /* ── Actions (page de l'Assistant et petite fenêtre) ── */
 function guidePasser() {
   const c = guideEtat(), id = guidePerso(), cle = c.objectifs[id];
-  if (cle && !guidePasses().includes(cle)) guidePasses().push(cle);
+  if (cle) {
+    // la file vue à l'écran : l'objectif en cours, puis « À suivre » ; il passe juste derrière le premier de « À suivre »
+    const suivant = guideOrdreReporte(guideChoisir().liste).find(o => o.cle !== cle), apres = suivant ? suivant.cle : "";
+    const passes = guidePasses().filter(x => x.cle !== cle);
+    if (apres) passes.push({ cle, apres });
+    c.passes.liste[id] = passes;
+  }
   delete c.objectifs[id];
   sauver(); afficherConseiller();
 }
 function guidePrendre(cle) {
   const c = guideEtat(), id = guidePerso();
   c.objectifs[id] = cle;
-  c.passes.liste[id] = guidePasses().filter(x => x !== cle);
+  c.passes.liste[id] = guidePasses().filter(x => x.cle !== cle);
   sauver(); afficherConseiller();
 }
 function guideFaire(cle) {
@@ -516,6 +567,7 @@ function donneesGuide(g) {
   const passage = guideAuPassage(g, true).slice(0, 7).map(x => ({ id: x.id, nom: x.m.nom, detail: "compte pour « " + x.succes.map(s => s.nom).join(" », « ") + " »", img: locale(x.m.img), enDonjon: "" }));
   const conseil = o.genre === "donjon" ? encyBoss(o.d.id).slice(0, 2).map((b, i, l) => (l.length > 1 ? b.nom + " : " : "") + conseilBoss(b)).join(" · ") : "";
   return { ...d, passage, conseil, cases: o.cases ? o.cases().filter(x => !x.bonus).map(x => ({ id: x.id, nom: x.nom, detail: x.detail, fait: x.fait, img: locale(x.img), enDonjon: x.enDonjon ? locale(imageEnDonjon()) : "" })) : [], objectif: o.nom, genre: GUIDE_GENRES[o.genre], fait: o.fait, total: o.total, titre: e.titre, texte: e.texte || "", sous: e.sous || "", lieu: e.lieu || "", coords: e.coords, besoin: e.besoin || "",
+    quete: e.quete ? { id: e.quete.id, page: GUIDES_QUETES[e.quete.id] || "" } : null,
     index: guideVue, nombre: g.etapes.length, img: locale(img), enDonjon: e.enDonjon ? locale(imageEnDonjon()) : "" };
 }
 function synchroGuide(g) {
@@ -638,7 +690,7 @@ function afficherConseiller() {
   if (o.avant && o.avant.length) { const n = nomQueteGuide(o.avant[0]); if (n) etape.append(el("p", "note", "À finir avant : « " + n + " ».")); }
   // boutons
   const actions = el("div", "as-actions");
-  actions.append(cases ? boutonEncy("Tout valider", guideToutValider, "bouton", "Cocher tout ce qui reste et passer à l'objectif suivant") : boutonEncy("C'est fait", guideValider, "bouton", "Valider cette étape et passer à la suivante"), boutonEncy("Autre chose", guidePasser, "bouton-petit", "Me proposer un autre objectif (celui-ci ne reviendra pas avant demain)"), boutonEncy("Ne plus proposer", guideExclure, "bouton-petit", "Écarter cet objectif pour ce personnage ; tu pourras le reprendre en bas de la page"),
+  actions.append(cases ? boutonEncy("Tout valider", guideToutValider, "bouton", "Cocher tout ce qui reste et passer à l'objectif suivant") : boutonEncy("C'est fait", guideValider, "bouton", "Valider cette étape et passer à la suivante"), boutonEncy("Autre chose", guidePasser, "bouton-petit", "Passer au suivant : celui-ci recule d’un rang et revient juste après"), boutonEncy("Ne plus proposer", guideExclure, "bouton-petit", "Écarter cet objectif pour ce personnage ; tu pourras le reprendre en bas de la page"),
     boutonEncy("⧉ Garder sur le jeu", ouvrirGuide, "bouton-petit", "Affiche l'étape en cours dans une petite fenêtre par-dessus le jeu"));
   if (o.genre === "donjon" && o.d.trousseau !== false) actions.append(boutonEncy("Fait cette semaine", () => { progEcriture(o.d.id).semaine = true; delete guideEtat().force[guidePerso()]; sauver(); afficherBibliotheque(); }, "bouton-petit", "Le donjon reviendra après la remise à zéro hebdomadaire"));
   if (e.quete) actions.append(boutonEncy("Solution détaillée", () => ouvrirSolution(e.quete, o.s, [e.quete]), "bouton-petit", "Ouvre la solution complète de la quête, avec les cartes"));
@@ -679,7 +731,7 @@ function afficherConseiller() {
   reco.replaceChildren(...contenu, pied, ...[blocEcartes()].filter(Boolean), blocHistorique());
 }
 /* Les prochains, dans l'ordre où ils seront proposés (sans ceux passés aujourd'hui) */
-const guideSuivants = g => g.liste.filter(x => x !== g.objectif && !guidePasses().includes(x.cle)).slice(0, 5);
+const guideSuivants = g => guideOrdreReporte(g.liste).filter(x => x !== g.objectif).slice(0, 5);
 /* Objectifs écartés avec « Ne plus proposer », repliés, avec de quoi les reprendre */
 let guideEcartesOuvert = false;
 function blocEcartes() {

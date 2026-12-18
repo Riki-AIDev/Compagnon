@@ -27,11 +27,12 @@
     const corps = el("div", "solution-corps");
     const etapes = q.etapes || [];
     if (!etapes.length) { corps.appendChild(el("p", "note", "Aucune solution détaillée n'est disponible pour cette quête.")); return corps; }
-    let depart = null;
-    for (const e of etapes) { depart = (e.objectifs || []).find(o => o.x !== null && o.x !== undefined); if (depart) break; }
+    // le PNJ qui donne la quête (DofusDB « startPosition ») ; à défaut, la carte du premier objectif
+    let depart = q.depart || null;
+    if (!depart) for (const e of etapes) { depart = (e.objectifs || []).find(o => o.x !== null && o.x !== undefined); if (depart) break; }
     if (depart) {
       const ligne = el("div", "point-depart");
-      ligne.append(el("strong", "", "Point de départ : "), depart.carte ? depart.carte + " " : "", boutonCoord(depart.x, depart.y));
+      ligne.append(el("strong", "", "Point de départ : "), depart.pnj ? depart.pnj + (depart.carte ? ", " : " ") : "", depart.carte ? depart.carte + " " : "", boutonCoord(depart.x, depart.y));
       corps.appendChild(ligne);
     }
     if (q.besoin && q.besoin.length) {

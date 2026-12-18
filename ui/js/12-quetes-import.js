@@ -4,7 +4,7 @@ const CATEGORIE_AVIS = 42;                  // « Avis de recherche »
 const CATEGORIE_QUETES = 8;                 // catégorie « Quêtes » des succès
 const CATEGORIES_IGNOREES = [26, 42];       // Almanax et Avis de recherche : répétables, ne sont pas des quêtes à suivre
 let referentielQuetes = null;               // données importées (quetes.json)
-const nouvelImportQuetes = () => ({ cats: [], succes: [], quetes: [], noms: { qmonstres: new Map(), qpnj: new Map(), qobjets: new Map() }, file: [], repetables: [], repQuetes: [], avis: { maps: [], frags: [], mons: new Map(), ss: new Map(), bounty: new Map(), liste: [] }, mon: { cats: [], succes: [], zones: new Map() } });
+const nouvelImportQuetes = () => ({ cartes: new Map(), cats: [], succes: [], quetes: [], noms: { qmonstres: new Map(), qpnj: new Map(), qobjets: new Map() }, file: [], repetables: [], repQuetes: [], avis: { maps: [], frags: [], mons: new Map(), ss: new Map(), bounty: new Map(), liste: [] }, mon: { cats: [], succes: [], zones: new Map() } });
 let importQuetes = nouvelImportQuetes();
 let importQuetesEnCours = false;
 
@@ -18,6 +18,8 @@ function statutQuetes(texte, occupe) {
 function reduireQuete(x) {
   const fr = o => (o && (o.fr || o.en)) || "";
   return {
+      // point de départ : carte et PNJ qui donne la quête (« startPosition » de DofusDB)
+      depart: (x.startPosition || []).filter(s => s && Number(s.mapId) > 0).map(s => ({ carteId: Number(s.mapId), pnj: Number(s.npcId) || 0 }))[0] || null,
       id: x.id, name: x.name, critere: String(x.startCriterion || ""), levelMin: x.levelMin, repeatType: x.repeatType, repeatLimit: x.repeatLimit, isEvent: x.isEvent,
       besoin: x.need && Array.isArray(x.need.items) ? x.need.items.map((id, i) => ({ id, qte: (x.need.quantities || [])[i] || 1 })) : [],
       etapes: (x.steps || []).map(e => {
@@ -36,6 +38,7 @@ function reduireQuete(x) {
           objectifs: (e.objectives || []).filter(Boolean).map(o => {
             // position : « coords » pour les combats, sinon la carte de l'objectif (PNJ, objets à rapporter…)
             const p = o.coords && o.coords.x !== undefined ? { x: o.coords.x, y: o.coords.y } : (o.map && o.map.posX !== undefined ? { x: o.map.posX, y: o.map.posY } : null);
+            if (o.map && o.map.posX !== undefined && typeof importQuetes !== "undefined" && importQuetes && importQuetes.cartes) importQuetes.cartes.set(o.map.id, { x: o.map.posX, y: o.map.posY, carte: fr(o.map.name) });
             return { texte: fr(o.text), x: p ? p.x : null, y: p ? p.y : null, carte: o.map && o.map.name ? fr(o.map.name) : "", carteId: o.map ? o.map.id : 0 };
           })
         };
@@ -133,6 +136,11 @@ function recevoirImportQuetes(msg) {
       else a.ss.set(x.id, fr(x.name));
     });
     statutQuetes("Téléchargement des trésors légendaires et des monstres d'avis de recherche…", true);
+    return;
+  }
+  if (msg.genre === "qcartes") {                             // coordonnées des cartes de départ inconnues
+    lignes.forEach(x => { if (Number.isFinite(x.posX) && Number.isFinite(x.posY)) importQuetes.cartes.set(x.id, { x: x.posX, y: x.posY, carte: "" }); });
+    statutQuetes("Téléchargement des points de départ…", true);
     return;
   }
   if (["qmonstres", "qpnj", "qobjets"].includes(msg.genre)) {
@@ -240,12 +248,15 @@ function finImportQuetes(genre) {
     importQuetes.inconnus = new Set();
     const toutes = importQuetes.quetes.concat(importQuetes.repQuetes);
     toutes.forEach(q => (q.besoin || []).forEach(b => types.item[1].add(String(b.id))));
+    toutes.forEach(q => { if (q.depart && q.depart.pnj) types.npc[1].add(String(q.depart.pnj)); });
     toutes.forEach(q => q.etapes.forEach(e => [e.description, ...e.objectifs.map(o => o.texte)].forEach(t => {
       for (const m of String(t || "").matchAll(/\{(\w+),(\d+)[^}]*\}/g)) {
         if (types[m[1]]) types[m[1]][1].add(m[2]); else importQuetes.inconnus.add(m[1]);
       }
     })));
     importQuetes.file = Object.values(types).filter(([, ids]) => ids.size).map(([g, ids]) => [g, [...ids]]);
+    const cartes = [...new Set(toutes.filter(q => q.depart && !importQuetes.cartes.has(q.depart.carteId)).map(q => String(q.depart.carteId)))];
+    if (cartes.length) importQuetes.file.push(["qcartes", cartes]);
     noms_suivant();
   } else {
     noms_suivant();
@@ -288,6 +299,13 @@ function recompensesSucces(s) {
   });
   return res;
 }
+/* Point de départ d'une quête : { x, y, carte, pnj } ; null si DofusDB ne le donne pas ou si la carte n'a pas de coordonnées */
+function departQuete(q) {
+  if (!q.depart) return null;
+  const c = importQuetes.cartes.get(q.depart.carteId), n = q.depart.pnj && importQuetes.noms.qpnj.get(q.depart.pnj);
+  if (!c) return null;
+  return { x: c.x, y: c.y, carte: c.carte || "", pnj: (n && n.nom) || "" };
+}
 function assemblerQuetes() {
   const motifs = { monster: "qmonstres", npc: "qpnj", item: "qobjets" };
   const texte = t => String(t || "").replace(/\{(\w+),(\d+)[^}]*\}/g, (_, type, id) => { const n = motifs[type] && importQuetes.noms[motifs[type]].get(Number(id)); return n && n.nom ? "**" + n.nom + "**" : "…"; }).trim();
@@ -314,7 +332,7 @@ function assemblerQuetes() {
   let repetables = 0, evenements = 0, sansQuete = 0, introuvables = 0;
   const assemblerUneQuete = q => {
     return {
-            id: q.id, nom: nomFr(q.name) || ("Quête " + q.id), niveau: q.levelMin || 0, critere: q.critere || "", classes: classesRequises(q.critere),
+            id: q.id, nom: nomFr(q.name) || ("Quête " + q.id), niveau: q.levelMin || 0, depart: departQuete(q), critere: q.critere || "", classes: classesRequises(q.critere),
             besoin: (q.besoin || []).map(b => { const n = importQuetes.noms.qobjets.get(b.id) || {}; return { id: b.id, nom: n.nom || "", img: n.img || "", qte: b.qte }; }),
             etapes: (q.etapes || []).map(e => ({
               nom: texte(e.nom).replace(/\*\*/g, ""), description: texte(e.description).replace(/\*\*/g, ""), niveau: e.niveau || 0,

@@ -54,6 +54,7 @@
     if (d.conseil) texte.append(el("p", "gd-conseil", d.conseil));
     if (d.besoin) { const p = el("p", "gd-besoin", "À prévoir : " + d.besoin); p.title = d.besoin; texte.append(p); }
     if (d.lieu || d.coords) { const p = el("p", "gd-lieu", d.lieu ? d.lieu + " " : ""); if (d.coords) p.append(boutonCoord(d.coords[0], d.coords[1])); texte.append(p); }
+    if (d.quete) texte.append(liensQuete(d.quete.id, d.quete.page, envoyer));      // guides de la quête, dans le navigateur
     corps.replaceChildren();
     if (d.img && d.img.length) {
       const cadre = el("span", "gd-image"), i = document.createElement("img");
