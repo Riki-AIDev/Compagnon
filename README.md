@@ -10,10 +10,11 @@ Compagnon ne touche pas au jeu : il ne lit pas sa mémoire, n'intercepte pas ses
 
 ## Fonctions
 
+- Assistant : te place dans une zone ou une sous-zone et t’aide à la vider (quêtes, donjons, succès de monstres), puis propose la suivante ; petite fenêtre à garder sur le jeu
 - Journal et objectifs, Almanax du jour
 - Groupe et suivi par personnage
 - Donjons : solutions et succès
-- Quêtes : encyclopédie, avis, quêtes répétables
+- Encyclopédie : monstres, donjons, équipements, panoplies, objets, succès, toutes les quêtes (aussi celles hors succès), feuille de route des Dofus
 - Quêtes d'alignement : étapes de Bonta et de Brâkmar, objets à apporter
 - Échanges d'archimonstres (en chantier, la page revient en plus grand) : annonces entre joueurs du même serveur, envoyées seulement si tu les publies (pseudo, serveur, archimonstres ; 14 jours au plus dans l'application, aussi postées sur le Discord)
 - Chasse au trésor (fenêtre détachable)
