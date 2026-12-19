@@ -161,14 +161,17 @@ function szChoisir() {
   if (!z || !szExiste(z)) { z = szSuggestion(0, envie); if (z) { szCourante()[id] = z; sauver(); } }
   // un genre choisi dans le menu et rien de ce genre ici : la sous-zone la plus proche qui en a
   if (envie && z && !szDispo(szLignes(z)).some(duGenre)) { const z2 = szSuggestion(z, envie); if (z2) { z = z2; szCourante()[id] = z; sauver(); } }
-  const lignes = szLignes(z), liste = szDispo(lignes).filter(duGenre).map(x => x.o), tous = liste;
+  // récompenses à aller chercher (« Parler à … » une fois tout le reste fait) : proposées où que tu sois, en premier
+  const exclus = guideExclus(), parler = envie ? [] : guideObjectifs().filter(o => o.genre === "parler" && !exclus.includes(o.cle));
+  const recompenses = parler.map(o => ({ cle: o.cle, genre: "parler", nom: o.nom, detail: o.qui + (o.recompense.length ? " · " + o.recompense.join(", ") : ""), o, etat: "afaire", niveau: 0, s: o.s }));
+  const lignes = szLignes(z), liste = [...parler, ...szDispo(lignes).filter(duGenre).map(x => x.o)], tous = liste;
   let o = liste.find(x => x.cle === c.objectifs[id]) || null;
   // « Faire maintenant » depuis une autre page : l'objectif demandé, même hors de la sous-zone
   if (!o && c.force[id] && c.force[id] === c.objectifs[id]) o = guideObjectifs().find(x => x.cle === c.force[id]) || null;
   if (!o && liste.length) { o = guideOrdreReporte(liste)[0]; c.objectifs[id] = o.cle; sauver(); }
   let suivante = szSuggestion(z, envie);
   if (suivante && szEstAire(z)) suivante = "a" + szIndex().parId.get(suivante).a;
-  const zone = { id: z, nom: szNom(z), aire: szAire(z), ...szAvancement(z), lignes, suivante };
+  const zone = { id: z, nom: szNom(z), aire: szAire(z), ...szAvancement(z), lignes, suivante, recompenses };
   // champs que la page attend (posés par guideClasser en mode « Par objectif »)
   liste.forEach(x => { x.lieu = szNom(z); x.memeRegion = false; x.autour = liste.length - 1; if (!x.atelier) x.atelier = []; });
   if (o) { if (!o.atelier || !o.atelier.length) o.atelier = guideAtelier(o, guideBesoins()); if (!o.lieu) o.lieu = ""; }
@@ -222,6 +225,12 @@ function szBandeau(g) {
   const avance = el("div", "sz-avance"); avance.append(jauge, el("span", "", zn.faits + " / " + zn.total + " · " + pc + " %"));
   b.append(tete, avance);
   if (szListeOuverte) b.append(szListe(zn.id));
+  if ((zn.recompenses || []).length) {
+    const r = el("div", "sz-recompenses"), ul = el("ul", "sz-lignes");
+    zn.recompenses.forEach(x => ul.append(szLigne(x, g)));
+    r.append(el("h4", "", "🎁 Récompense" + (zn.recompenses.length > 1 ? "s" : "") + " à récupérer"), ul);
+    b.append(r);
+  }
   if (dispo.length) { const ul = el("ul", "sz-lignes"); dispo.forEach(x => ul.append(szLigne(x, g))); b.append(ul); }
   if (autres.length) {
     const det = el("details", "sz-plustard"), ul = el("ul", "sz-lignes");

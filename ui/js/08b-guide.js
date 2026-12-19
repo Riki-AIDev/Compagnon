@@ -2,7 +2,7 @@
    Donjons, succès de monstres et succès de quêtes sont ramenés à une même forme puis rangés : du plus facile au plus dur,
    en enchaînant tout ce qui se trouve dans la même région (guideOrdonner). L'objectif retenu ne change que s'il est fini ou passé (« Autre chose »).
    La petite fenêtre « guide » (guide.html) montre l'étape en cours par-dessus le jeu ; rien n'est lu dans le jeu. */
-const GUIDE_GENRES = { donjon: "Donjon", monstre: "Succès de monstres", quete: "Quêtes", hq: "Quête", hg: "Quêtes" };
+const GUIDE_GENRES = { donjon: "Donjon", monstre: "Succès de monstres", quete: "Quêtes", hq: "Quête", hg: "Quêtes", parler: "Récompense" };
 // régions ouvertes seulement une partie de l'année (mois, de 1 à 12)
 const GUIDE_SAISONS = { "Île de Nowel": [12, 1], "Île de Pwâk": [3, 4] };
 // régions des quêtes dont le nom n'est pas celui de la carte du monde
@@ -288,8 +288,45 @@ function guideObjectifs() {
     out.push({ cle: "quete:" + s.id, genre: "quete", nom: s.nom, niveau: lot.niveau, adaptatif: lot.adaptatif, suite: lot.suite, suiteNiveau: lot.suiteNiveau, total: p.total, fait: p.nb, unite: "quête", regions, s, r, avant: lot.avant,
       etapes: () => etapesQuetes(lot.quetes, regions[0] || "", q => { faites[q.id] = true; }) });
   }));
+  out.push(...guideParler());
   const mois = new Date().getMonth() + 1;
   return out.filter(o => o.cle === force || !o.regions.length || o.regions.some(r => !GUIDE_SAISONS[r] || GUIDE_SAISONS[r].includes(mois)));
+}
+
+/* ── Succès dont tout est fait sauf la dernière condition « Parler à … » : la récompense à aller chercher ──
+   « D'Incarnam à Astrub » (Dofus Argenté) demande quatre succès, puis « Parler à Rathrosk » ; de même les dieux Enutrof, Sram, Xélor, Ecaflip,
+   Osamodas, Volkaragnar (Dofus Forgelave), les reines des Kabombz. Seules les conditions sûres sont lues : succès (OA=) et quêtes finies (Qf=). */
+let guidePnjCache = null;
+function guidePnjLieux(nom) {                                // positions connues d'un PNJ : les points de départ de ses quêtes
+  if (!guidePnjCache || guidePnjCache.ref !== referentielQuetes) {
+    const m = new Map(), vu = q => { const d = q && q.depart; if (!d || !d.pnj) return; const l = m.get(d.pnj) || m.set(d.pnj, []).get(d.pnj); if (!l.some(x => x.x === d.x && x.y === d.y)) l.push(d); };
+    ((referentielQuetes && referentielQuetes.regions) || []).forEach(r => r.succes.forEach(x => (x.quetes || []).forEach(vu)));
+    ((referentielQuetes && referentielQuetes.autres) || []).forEach(vu);
+    guidePnjCache = { ref: referentielQuetes, m };
+  }
+  return guidePnjCache.m.get(nom) || [];
+}
+function guideParler() {
+  if (typeof ency === "undefined" || !ency || !ency.succes || typeof encyRenvois !== "function") return [];
+  const tous = encyRenvois().succes, faites = quetesFaites(), out = [];
+  Object.entries(ency.succes).forEach(([id, s]) => {
+    const k = s.k || [], parler = k.filter(c => /^\(?BI=\d+\)?$/.test(String(c[0])) && /^Parler (à|au|aux) /i.test(c[1] || ""));
+    if (!parler.length) return;
+    const reste = k.filter(c => !parler.includes(c)), moi = tous.get(Number(id));
+    const pret = reste.length > 0 && reste.every(c => {
+      const t = String(c[0]).replace(/[()\s]/g, ""), oa = t.match(/^OA=(\d+)$/), qf = t.match(/^Qf=(\d+)$/);
+      if (oa) { const x = tous.get(Number(oa[1])); return !!x && succesFait(x); }
+      return !!qf && !!faites[qf[1]];
+    });
+    if (!pret || !moi || succesFait(moi)) return;
+    const qui = parler[0][1], pnj = qui.replace(/^Parler (à|au|aux) /i, ""), lieux = guidePnjLieux(pnj), ici = lieux.length === 1 ? lieux[0] : null;
+    const objets = ((s.r && s.r.objets) || []).map(o => o.nom), cle = "parler:" + id;
+    out.push({ cle, genre: "parler", nom: s.n, niveau: 0, total: 1, fait: 0, unite: "étape", regions: [], recompense: objets, pnj, qui, carteId: ici ? ici.carteId : 0,
+      s: { id: Number(id), nom: s.n, img: s.i },
+      etapes: () => [{ groupe: s.n, titre: qui, texte: "Tout ce que demande « " + s.n + " » est fait : il ne reste qu'à **" + qui.charAt(0).toLowerCase() + qui.slice(1) + "**." + (objets.length ? " Récompense : **" + objets.join(", ") + "**." : ""),
+        lieu: ici ? ici.carte || "" : "", coords: ici ? [ici.x, ici.y] : null, img: s.i, valider: () => { progActive().succes[id] = true; } }] });
+  });
+  return out;
 }
 
 /* ── Ce que l'objectif rapporte à l'Atelier : ressources encore manquantes laissées par ses monstres ── */
@@ -370,6 +407,7 @@ function guideManqueAussi(o) {
     const pr = progressionDe(p.id);
     if (o.genre === "donjon") { const f = (pr.donjons[o.d.id] || {}).succes || []; return o.d.succes.some(s => !s.duo && !f.includes(s.id)); }
     if (o.genre === "monstre") return !pr.monstresSucces.faits[o.s.id];
+    if (o.genre === "parler") return !(pr.succes || {})[o.s.id];
     const c = classeDe(p.classe), g = new Set(c ? [c.breed] : []);
     return o.s.quetes.some(q => quetePertinente(q, g) && !pr.quetes[q.id]);
   });
@@ -420,7 +458,8 @@ const guideTexteNiveau = o => o.adaptatif ? "s'adapte à ton niveau" : o.niveau 
 const PAROLES_DEBUT = {
   donjon: ["Une porte de donjon grince quelque part, et elle t'attend.", "J'ai entendu le boss ronfler d'ici : c'est le moment.", "Une clé tinte au fond de ton sac… je crois savoir laquelle."],
   monstre: ["Les herbes hautes frémissent : du gibier pour ta collection !", "Une rumeur de taverne parle de créatures à traquer.", "Ton carnet de chasse réclame de nouvelles pages."],
-  quete: ["Un parchemin vient de glisser jusqu'à tes bottes.", "Un villageois t'a fait signe en passant : il a besoin d'un héros.", "Les PNJ murmurent ton nom dans les auberges…"]
+  quete: ["Un parchemin vient de glisser jusqu'à tes bottes.", "Un villageois t'a fait signe en passant : il a besoin d'un héros.", "Les PNJ murmurent ton nom dans les auberges…"],
+  parler: ["Quelqu'un t'attend avec un cadeau, et il commence à s'impatienter.", "Ta récompense est prête : il ne manque plus que toi.", "Bravo, le plus dur est fait ! Un dernier détour et c'est dans la poche."]
 };
 const PAROLES_FIN = ["Que la Déesse Eniripsa veille sur tes points de vie !", "Emporte quelques pains, la route est longue.", "Iop lui-même serait jaloux de ta détermination.", "Et si ça tourne mal, Ecaflip t'enverra un peu de chance.", "Je garde ta place au coin du feu."];
 function guideParole(o) {
@@ -428,6 +467,7 @@ function guideParole(o) {
   return debut[graine % debut.length] + " " + guideRaison(o) + " " + PAROLES_FIN[(graine >>> 3) % PAROLES_FIN.length];
 }
 function guideRaison(o) {
+  if (o.genre === "parler") return "Tu as fini tout ce que demande « " + o.nom + " » : il ne reste qu'à aller voir " + o.pnj + (o.recompense.length ? " pour récupérer ta récompense (" + o.recompense.join(", ") + ")" : "") + ".";
   const niveau = niveauReference(), reste = o.total - o.fait, r = [], c = guideEtat();
   if (c.force[guidePerso()] === o.cle) r.push(o.niveau > niveau ? "c'est toi qui l'as choisi, mais il est de niveau " + o.niveau + " : fais-toi aider" : "c'est toi qui l'as choisi");
   else if (o.adaptatif) r.push("ses combats s'adaptent à ton niveau");
@@ -811,7 +851,7 @@ function blocEcartes() {
   det.addEventListener("toggle", () => { guideEcartesOuvert = det.open; });
   l.forEach(cle => {
     const [genre, id] = cle.split(":"), n = Number(id), li = el("li", "");
-    const x = genre === "hq" ? (referentielQuetes.autres || []).find(q => q.id === n) : genre === "hg" ? { nom: "Quêtes de dévotion" } : genre === "donjon" ? referentiel.donjons.find(d => d.id === n) : (genre === "monstre" ? referentielQuetes.monstres || [] : referentielQuetes.regions).flatMap(r => r.succes).find(s => s.id === n);
+    const x = genre === "hq" ? (referentielQuetes.autres || []).find(q => q.id === n) : genre === "hg" ? { nom: "Quêtes de dévotion" } : genre === "parler" ? { nom: ((ency && ency.succes[n]) || {}).n || "" } : genre === "donjon" ? referentiel.donjons.find(d => d.id === n) : (genre === "monstre" ? referentielQuetes.monstres || [] : referentielQuetes.regions).flatMap(r => r.succes).find(s => s.id === n);
     li.append(el("span", "", (x ? x.nom : "Objectif retiré du jeu") + " · " + GUIDE_GENRES[genre]), boutonEncy("Reprendre", () => guideReprendre(cle), "as-lien", "Cet objectif pourra de nouveau être proposé"));
     ul.append(li);
   });
