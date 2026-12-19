@@ -250,6 +250,11 @@ impl Appli {
         } else if let Some(param) = msg.strip_prefix("chasse:") {
             let param = param.to_string();
             en_fond(app, fenetre, move |a, f| a.envoyer(f, reseau::chasse(&a.http, &param)));
+        } else if let Some(v) = msg.strip_prefix("musique-activer:") {
+            // lecteur de musique de l'accueil : case des Paramètres (Apparence)
+            if let Err(e) = donnees::ecrire_reglage(c, "perso", "musique", if v == "oui" { "oui" } else { "non" }) {
+                self.journaliser(&format!("Lecteur de musique : réglage non enregistré : {e}"));
+            }
         } else if let Some(m) = msg.strip_prefix("musique-") {
             // télécommande de musique : seulement si `[perso] musique = oui`
             if musique_active(&donnees::lire_reglages(c)) {
@@ -257,7 +262,7 @@ impl Appli {
                 en_fond(app, fenetre, move |a, f| {
                     if let Some(cmd) = m.strip_prefix("commande:") {
                         musique::commande(cmd);
-                        std::thread::sleep(std::time::Duration::from_millis(400)); // le lecteur change de morceau
+                        std::thread::sleep(std::time::Duration::from_millis(if matches!(cmd, "prec" | "suiv" | "lecture") { 400 } else { 150 })); // le lecteur change de morceau
                         a.envoyer(f, musique::etat("").to_string());
                     } else if let Some(cle) = m.strip_prefix("etat:") {
                         a.envoyer(f, musique::etat(cle).to_string());
@@ -730,7 +735,7 @@ fn main() {
         .expect("Compagnon n'a pas pu démarrer");
 }
 
-/// Option personnelle cachée : `[perso] musique = oui` dans reglages.ini (aucune case dans les Paramètres)
+/// Lecteur de musique de l'accueil : `[perso] musique = oui` dans reglages.ini (case dans Paramètres → Apparence, désactivé par défaut)
 fn musique_active(ini: &ini::Ini) -> bool {
     matches!(reglage(ini, "perso", "musique", "non").trim().to_lowercase().as_str(), "oui" | "1" | "true")
 }
