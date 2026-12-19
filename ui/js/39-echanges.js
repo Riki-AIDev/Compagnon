@@ -72,7 +72,7 @@ function recevoirListeEchanges(msg) {
 }
 
 /* Page en chantier (demande de l'utilisateur, 2.3.6) : tout le travail reste ici, prêt à revenir ; passer à false pour rouvrir la page. */
-const ECHANGES_CHANTIER = true;
+const ECHANGES_CHANTIER = false;           // rouverte en « stands » (après la 2.5.1)
 const echangeOuvert = {};                  // étapes dépliées ou repliées à la main pendant la séance
 function ouvrirEchanges(enPage) {
   if (enPage && ECHANGES_CHANTIER) return;
@@ -121,15 +121,15 @@ function ouvrirEchanges(enPage) {
   ligne.append(champ("Serveur", choixServeur), champAutre, champ("Pseudo en jeu", pseudo));
   if (etat.groupe.length > 1) ligne.append(champ("Quête suivie pour", perso));
 
-  let vue = "liste", filtre = "tous", recherche = "";
-  const onglets = segmente([["liste", "Mes archimonstres"], ["echanges", "Échanges possibles"]], vue, v => { vue = v; echangeActualiser(); rendre(); }, "Affichage");
+  let vue = enPage && e.serveur ? "echanges" : "liste", filtre = "tous", recherche = "", standsFiltre = "tous", standsRecherche = "";
+  const onglets = segmente([["liste", "Mes archimonstres"], ["echanges", "Les stands"]], vue, v => { vue = v; echangeActualiser(); rendre(); }, "Affichage");
   const corps = el("div", "ech-corps"), pied = el("div", "ech-pied"), statut = el("p", "note ech-statut"); statut.setAttribute("role", "status");
   const enLigne = el("p", "ech-en-ligne");
   const dire = (t, erreur) => { statut.textContent = t; statut.classList.toggle("erreur", !!erreur); };
 
   function compter() {
     const n = ECHANGE.rapprocher(echangeAnnonce(), echangeToutes()).echanges.length;
-    onglets.lastChild.textContent = "Échanges possibles" + (n ? " (" + n + ")" : "");
+    onglets.lastChild.textContent = "Les stands" + (n ? " · " + n + (n > 1 ? " échanges possibles" : " échange possible") : "");
   }
   function rendreListe() {
     const outils = el("div", "ech-outils"), champRecherche = el("input"), compte = el("span", "note");
@@ -177,6 +177,8 @@ function ouvrirEchanges(enPage) {
     noter(); remplir();
     corps.replaceChildren(outils, grille);
   }
+  /* Les stands : un stand par joueur de mon serveur (annonces publiées ou collées), ceux avec qui un échange est possible d'abord.
+     Dans chaque stand, ce qu'il propose et ce qu'il cherche, en images ; ce qui me concerne est mis en avant. */
   function rendreEchanges() {
     const moi = echangeAnnonce(), toutes = echangeToutes(), commune = echangeCommunes, r = ECHANGE.rapprocher(moi, toutes), auj = ECHANGE.jourDe(Date.now());
     const outils = el("div", "ech-outils");
@@ -189,18 +191,58 @@ function ouvrirEchanges(enPage) {
       dire(n ? n + (n > 1 ? " annonces lues." : " annonce lue.") : "Aucune annonce reconnue : copie le message entier, code compris.", !n);
     }, true), "Copie des messages du salon Discord, même plusieurs d'un coup"));
     if (e.annonces.length) outils.append(bouton("Oublier les annonces collées", "bouton-petit", () => { e.annonces = []; sauver(); rendre(); dire("Annonces collées oubliées."); }));
-    if (toutes.length) outils.append(el("span", "note", r.ici + (r.ici > 1 ? " annonces" : " annonce") + " sur ton serveur" + (r.ailleurs ? " · " + r.ailleurs + " sur un autre serveur" : "")));
-    const l = el("div", "ech-cartes");
-    const noms = (titre, ids) => { const p = el("p"); p.append(el("strong", "", titre + " (" + ids.length + ") : "), ids.length ? ids.map(i => ECHANGE.NOMS.get(i)).join(", ") : "rien"); return p; };
-    if (!ECHANGE.serveurValide(moi.serveur)) l.append(el("p", "vide", "Choisis d'abord ton serveur : on n'échange qu'entre joueurs du même serveur."));
-    else if (!r.echanges.length) l.append(el("p", "vide", commune.attente ? "Je cherche les annonces de ton serveur…" : commune.erreur ? "La liste commune est indisponible pour l'instant. Tu peux réessayer, ou coller des annonces du salon Discord." : toutes.length ? "Aucun échange possible avec ces annonces pour l'instant." : reglages.relais ? "Aucune annonce sur ton serveur pour l'instant : publie la tienne, les autres la verront." : "Copie les annonces du salon Discord, puis colle-les ici : Compagnon te dit avec qui échanger."));
-    else r.echanges.forEach(x => {
-      const c = el("article", "ech-carte"), age = auj - x.a.jour, h = el("div", "ech-carte-tete");
-      h.append(el("h3", "", x.a.pseudo || "Joueur sans pseudo"), el("span", "note" + (age > 14 ? " ech-vieux" : ""), age <= 0 ? "aujourd'hui" : age === 1 ? "hier" : "il y a " + age + " jours" + (age > 14 ? ", peut-être plus à jour" : "")));
-      if (x.a.pseudo) h.append(bouton("Copier le message", "bouton-petit", () => copierTexte(ECHANGE.messageJeu(x)).then(() => dire("Message pour " + x.a.pseudo + " copié : colle-le dans le chat du jeu.")), "Message privé à coller dans le chat de Dofus"));
-      c.append(h, noms("Tu peux recevoir", x.recois), noms("Tu peux donner", x.donnes));
-      l.append(c);
-    });
+    const ici = toutes.filter(a => ECHANGE.cle(a.serveur) === ECHANGE.cle(moi.serveur) && !(moi.pseudo && ECHANGE.cle(a.pseudo) === ECHANGE.cle(moi.pseudo)));
+    const parPseudo = new Map(r.echanges.map(x => [x.a, x]));
+    let stands = r.echanges.concat(ici.filter(a => !parPseudo.has(a)).map(a => ({ a, recois: [], donnes: [] })));
+    if (ici.length) {
+      const champ = el("input"); champ.type = "search"; champ.className = "ech-recherche"; champ.placeholder = "Chercher un joueur ou un archimonstre…"; champ.value = standsRecherche;
+      champ.addEventListener("input", () => { standsRecherche = champ.value; remplir(); });
+      outils.append(champ, segmente([["tous", "Tous les stands"], ["utiles", "Échange possible"]], standsFiltre, x => { standsFiltre = x; remplir(); }, "Stands"),
+        el("span", "note", ici.length + (ici.length > 1 ? " stands" : " stand") + " sur ton serveur" + (r.ailleurs ? " · " + r.ailleurs + " ailleurs" : "")));
+    }
+    const l = el("div", "ech-cartes ech-stands");
+    const gfx = new Map(ECHANGE.LISTE.map(x => [x[0], x[2]]));
+    const vignette = (id, classe, titre) => {
+      const v = el("span", "ech-vignette " + classe), img = document.createElement("img");
+      img.alt = ""; img.loading = "lazy"; chargerImage(img, "https://api.dofusdb.fr/img/monsters/" + gfx.get(id) + ".png", () => { img.remove(); v.textContent = (ECHANGE.NOMS.get(id) || "?").slice(0, 2); });
+      v.title = ECHANGE.NOMS.get(id) + (titre ? " · " + titre : ""); v.append(img); return v;
+    };
+    const rayon = (titre, ids, utiles, classe, quoi) => {
+      const b = el("div", "ech-rayon"), t = el("div", "ech-rayon-titre"), g = el("div", "ech-vignettes"), u = new Set(utiles);
+      t.append(el("strong", "", titre), el("span", "note", ids.length ? ids.length + (u.size ? " · " + u.size + " pour toi" : "") : "rien"));
+      const tries = ids.slice().sort((a, c) => (u.has(c) - u.has(a)));
+      tries.slice(0, 36).forEach(id => g.append(vignette(id, u.has(id) ? classe : "", u.has(id) ? quoi : "")));
+      if (tries.length > 36) g.append(el("span", "ech-plus", "+" + (tries.length - 36)));
+      b.append(t, g); return b;
+    };
+    const teinte = t => { let h = 0; for (const c of ECHANGE.cle(t) || "x") h = (h * 31 + c.charCodeAt(0)) % 360; return h; };
+    function remplir() {
+      const q = norm(standsRecherche).trim();
+      const vus = stands.filter(x => (standsFiltre === "tous" || x.recois.length || x.donnes.length)
+        && (!q || norm(x.a.pseudo).includes(q) || x.a.propose.concat(x.a.cherche).some(i => norm(ECHANGE.NOMS.get(i)).includes(q))));
+      l.replaceChildren();
+      if (!ECHANGE.serveurValide(moi.serveur)) { l.append(el("p", "vide", "Choisis d'abord ton serveur : on n'échange qu'entre joueurs du même serveur.")); return; }
+      if (!ici.length) { l.append(el("p", "vide", commune.attente ? "Je cherche les stands de ton serveur…" : commune.erreur ? "La liste commune est indisponible pour l'instant. Tu peux réessayer, ou coller des annonces du salon Discord." : reglages.relais ? "Aucun stand sur ton serveur pour l'instant : publie ton annonce, tu ouvriras le premier." : "Copie les annonces du salon Discord, puis colle-les ici : chaque joueur aura son stand.")); return; }
+      if (!vus.length) { l.append(el("p", "vide", standsFiltre === "utiles" && !q ? "Aucun échange possible pour l'instant : passe sur « Tous les stands » pour voir ce que chacun propose." : "Aucun stand ne correspond.")); return; }
+      vus.forEach(x => {
+        const utile = x.recois.length || x.donnes.length, age = auj - x.a.jour;
+        const c = el("article", "ech-carte ech-stand" + (utile ? " utile" : ""));
+        c.style.setProperty("--teinte", teinte(x.a.pseudo || x.a.serveur));
+        const auvent = el("div", "ech-auvent"), h = el("div", "ech-carte-tete"), nom = el("div", "ech-stand-nom");
+        const initiale = el("span", "ech-avatar", (x.a.pseudo || "?").slice(0, 1).toUpperCase());
+        nom.append(el("h3", "", x.a.pseudo || "Joueur sans pseudo"), el("span", "note" + (age > 14 ? " ech-vieux" : ""), (age <= 0 ? "ouvert aujourd'hui" : age === 1 ? "ouvert hier" : "ouvert il y a " + age + " jours") + (age > 14 ? ", peut-être plus à jour" : "")));
+        h.append(initiale, nom);
+        if (utile) h.append(el("span", "ech-badge", (x.recois.length && x.donnes.length ? "Échange possible" : x.recois.length ? "Il a ce qu'il te faut" : "Tu as ce qu'il cherche")));
+        const resume = el("p", "ech-resume");
+        resume.append(el("span", "recois", "Tu peux recevoir (" + x.recois.length + ")"), " · ", el("span", "donnes", "Tu peux donner (" + x.donnes.length + ")"));
+        const actions = el("div", "ech-stand-actions");
+        if (x.a.pseudo && utile) actions.append(bouton("Copier le message", "bouton-petit", () => copierTexte(ECHANGE.messageJeu(x)).then(() => dire("Message pour " + x.a.pseudo + " copié : colle-le dans le chat du jeu.")), "Message privé à coller dans le chat de Dofus"));
+        if (x.a.pseudo) actions.append(bouton("Copier le pseudo", "bouton-petit", () => copierTexte(x.a.pseudo).then(() => dire("Pseudo « " + x.a.pseudo + " » copié."))));
+        c.append(auvent, h, resume, rayon("Propose", x.a.propose, x.recois, "pour-moi", "il le propose et tu le cherches"), rayon("Cherche", x.a.cherche, x.donnes, "je-donne", "tu l'as en double"), actions);
+        l.append(c);
+      });
+    }
+    remplir();
     corps.replaceChildren(outils, l);
   }
   /* Mon annonce est-elle en ligne, jusqu'à quand, et toujours d'actualité ? */

@@ -1,4 +1,4 @@
-/* ═══ Quêtes et succès de quêtes ═══ */
+﻿/* ═══ Quêtes et succès de quêtes ═══ */
 // Format des données de quêtes : augmenté quand je change ce qui est enregistré ; une liste plus ancienne est rechargée toute seule au démarrage.
 const CATEGORIE_AVIS = 42;                  // « Avis de recherche »
 const CATEGORIE_QUETES = 8;                 // catégorie « Quêtes » des succès
@@ -85,13 +85,24 @@ function debutMonstresSucces() {
   const ids = new Set();
   importQuetes.mon.cats.forEach(c => (c.achievementIds || []).forEach(id => ids.add(id)));
   if (!ids.size) { assemblerQuetes(); return; }
+  importQuetes.mon.voulus = ids; importQuetes.mon.essais = 0;
   statutQuetes("Téléchargement des succès de monstres…", true);
   envoyer("importer:msucces:" + [...ids].join(","));
+}
+/* quêtes demandées par un succès : le champ need.quests, et les objectifs « QF>832,0 » (quête 832 finie au moins une fois),
+   seule forme employée par DofusDB pour les succès de quêtes journalières (« Wabbit en feu ») */
+function quetesDuSuccesApi(s) {
+  const ids = ((s.need && s.need.quests) || []).map(Number).filter(Number.isFinite);
+  (s.objectives || []).filter(Boolean).sort((a, b) => (a.order || 0) - (b.order || 0)).forEach(o => {
+    const m = String(o.criterion || "").match(/^\(*Q[Ff][>=](\d+)(?:,\d+)?\)*$/);
+    if (m && !ids.includes(Number(m[1]))) ids.push(Number(m[1]));
+  });
+  return ids;
 }
 function reduireSuccesMonstre(s) {
   const fr = o => (o && (o.fr || o.en)) || "";
   const monstres = [], vus = new Set();
-  (s.objectives || []).slice().sort((a, b) => (a.order || 0) - (b.order || 0)).forEach(o => {
+  (s.objectives || []).filter(Boolean).sort((a, b) => (a.order || 0) - (b.order || 0)).forEach(o => {
     const crit = String(o.criterion || "");
     const m = crit.match(/^\(*([A-Za-z]{2})[>=](\d+)(?:,(\d+))?/);
     if (!m || m[1][0] === "P") return;                       // niveau requis (PL…) et autres conditions de personnage : ignorés
@@ -110,11 +121,15 @@ function assemblerMonstresSucces() {
   const zones = importQuetes.mon.zones;
   const nomZone = z => (zones.get(z) && zones.get(z).nom) || importQuetes.avis.ss.get(z) || "";
   const parId = new Map(importQuetes.mon.succes.map(s => [s.id, s]));
+  /* succès toujours absents après les nouveaux essais : la version déjà connue est gardée */
+  const anciens = new Map();
+  ((referentielQuetes && referentielQuetes.monstres) || []).forEach(c => c.succes.forEach(s => anciens.set(s.id, s)));
   return importQuetes.mon.cats.slice().sort((a, b) => (a.order || 0) - (b.order || 0)).map(c => ({
     id: c.id,
     nom: (c.name && (c.name.fr || c.name.en)) || ("Catégorie " + c.id),
-    succes: (c.achievementIds || []).map(id => parId.get(id)).filter(Boolean)
-      .map(s => ({ ...s, monstres: s.monstres.map(m => ({ ...m,
+    succes: (c.achievementIds || []).filter(id => parId.has(id) || anciens.has(id))
+      .map(id => parId.has(id) ? parId.get(id) : Object.assign({ ancien: true }, anciens.get(id)))
+      .map(s => s.ancien ? s : ({ ...s, monstres: s.monstres.map(m => ({ ...m,
         zones: [...new Set(m.zones.map(nomZone).filter(Boolean))],
         donjons: [...new Map(m.zones.map(z => zones.get(z)).filter(z => z && z.donjon).map(z => [z.donjon, { id: z.donjon, nom: z.nom }])).values()],       // donjons des zones concernées
         zonesLibres: m.zones.filter(z => !(zones.get(z) && zones.get(z).donjon)).length })) }))
@@ -219,6 +234,15 @@ function finImportQuetes(genre) {
   }
   if (genre === "avisss") { debutMonstresSucces(); return; }
   if (genre === "msucces") {
+    /* DofusDB renvoie parfois des lots incomplets sans erreur (le 2026-12-19, l'île de la Cawotte et une partie de Général et Dopeuls manquaient) : on redemande ce qui manque, deux fois au plus */
+    const recus = new Set(importQuetes.mon.succes.map(x => x.id)), absents = [...(importQuetes.mon.voulus || [])].filter(id => !recus.has(id));
+    if (absents.length && importQuetes.mon.essais < 2) {
+      importQuetes.mon.essais++;
+      statutQuetes("Téléchargement des succès de monstres (nouvel essai pour " + absents.length + ")…", true);
+      setTimeout(() => envoyer("importer:msucces:" + absents.join(",")), 1500);
+      return;
+    }
+    importQuetes.mon.absents = absents;
     const connus = new Set(importQuetes.mon.zones.keys());   // toutes les zones sont demandées : il faut l'indicateur « donjon » de chacune
     const manquantes = new Set();
     importQuetes.mon.succes.forEach(s => s.monstres.forEach(m => m.zones.forEach(z => { if (!connus.has(z)) manquantes.add(z); })));
@@ -242,7 +266,7 @@ function finImportQuetes(genre) {
     envoyer("importer:qsucces:" + [...ids].join(","));
   } else if (genre === "qsucces") {
     const ids = new Set();
-    importQuetes.succes.forEach(s => ((s.need && s.need.quests) || []).forEach(id => { if (Number.isFinite(Number(id))) ids.add(Number(id)); }));
+    importQuetes.succes.forEach(s => quetesDuSuccesApi(s).forEach(id => ids.add(id)));
     if (!ids.size) {
       importQuetesEnCours = false;
       statutQuetes("Import interrompu : " + importQuetes.succes.length + " succès reçus, mais aucun ne référence de quête (champ « need.quests » vide). Envoie-moi un exemple pour que j'adapte la lecture.", false);
@@ -364,14 +388,16 @@ function assemblerQuetes() {
       if (!s) return;
       const vus = new Set();
       const quetes = [];
-      ((s.need && s.need.quests) || []).forEach(qid => {
+      quetesDuSuccesApi(s).forEach(qid => {
         if (vus.has(qid)) return;
         vus.add(qid);
         const q = quetesParId.get(qid);
         if (!q) { introuvables++; return; }
-        if ((q.repeatLimit || 0) > 1 || (q.repeatType || 0) >= 2) { repetables++; return; }
         if (q.isEvent) { evenements++; return; }
-        quetes.push(assemblerUneQuete(q));
+        /* quête journalière, hebdomadaire ou répétable : la faire une fois suffit au succès (« Wabbit en feu ») ; avant la 2.6, elles étaient écartées */
+        const rep = (q.repeatLimit || 0) > 1 || (q.repeatType || 0) > 0 ? Math.min(3, q.repeatType || 3) : 0;
+        if (rep) repetables++;
+        quetes.push(Object.assign(assemblerUneQuete(q), rep ? { rep } : {}));
       });
       if (!quetes.length) { sansQuete++; return; }
       quetes.sort((x, y) => (x.niveau - y.niveau) || x.nom.localeCompare(y.nom, "fr"));
@@ -467,7 +493,7 @@ function assemblerQuetes() {
   const diagAvis = " Avis de recherche : " + avisNoeuds.length + " succès, images " + nbImgAvis + "/" + nbMonsAvis + " monstres d'avis, " + av.mons.size + " monstres de fragments (" + [...av.mons.values()].filter(m => imageMonstreApi(m)).length + " avec image), " + av.maps.length + " cartes." + (nbImgAvis < nbMonsAvis ? " Sans image : " + [...new Set(avisNoeuds.flatMap(s => (s.monstres || []).filter(m => !m.img).map(m => m.nom)))].slice(0, 12).join(", ") + "." : "");
   importQuetes = nouvelImportQuetes();
   importQuetesEnCours = false;
-  statutQuetes(nbSucces + " succès de quêtes et " + nbQuetes + " quêtes importés (" + regions.length + " régions) et " + listeRepetables.length + " quêtes répétables. Écartées des succès : " + repetables + " répétables, " + evenements + " d'événement" + (sansQuete ? "; " + sansQuete + " succès sans quête exploitable" : "") + (introuvables ? "; " + introuvables + " quêtes non reçues" : "") + ". " + nbClasse + " quêtes réservées à une classe. (" + new Date().toLocaleDateString("fr-FR") + ")" + diagAvis, false);
+  statutQuetes(nbSucces + " succès de quêtes et " + nbQuetes + " quêtes importés (" + regions.length + " régions) et " + listeRepetables.length + " quêtes répétables. Dont " + repetables + " quêtes journalières, hebdomadaires ou répétables. Écartées des succès : " + evenements + " d'événement" + (sansQuete ? "; " + sansQuete + " succès sans quête exploitable" : "") + (introuvables ? "; " + introuvables + " quêtes non reçues" : "") + ". " + nbClasse + " quêtes réservées à une classe. (" + new Date().toLocaleDateString("fr-FR") + ")" + diagAvis, false);
   afficherQuetes();
   afficherAvis();
   afficherEncyVisible();

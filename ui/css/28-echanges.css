@@ -61,3 +61,33 @@
 @keyframes chantier-eclat { 0%, 100% { opacity: .2; transform: scale(.6); } 40% { opacity: 1; transform: scale(1); } }
 @media (prefers-reduced-motion: reduce) { .chantier-marteau, .chantier-eclat { animation: none; } }
 body[data-theme] #echanges-chantier h2 { display: block; border: 0 !important; padding: 0 !important; color: var(--ink) !important; font-size: 20px; letter-spacing: .03em; text-transform: none; color: var(--ink); }
+
+/* Les stands : un stand par joueur (--teinte = couleur tirée du pseudo) */
+.ech-stands { display: grid; grid-template-columns: repeat(auto-fill, minmax(420px, 1fr)); gap: 16px; align-items: start; }
+.ech-stand { position: relative; padding: 0 16px 14px; overflow: hidden; border-radius: 14px; border: 1px solid hsl(var(--teinte) 45% 50% / .45);
+  background: linear-gradient(180deg, hsl(var(--teinte) 55% 50% / .10), var(--field, transparent) 140px); display: flex; flex-direction: column; gap: 10px; transition: transform .12s, box-shadow .12s; }
+.ech-stand:hover { transform: translateY(-2px); box-shadow: 0 8px 22px rgba(0, 0, 0, .25); }
+.ech-stand.utile { border-color: hsl(var(--teinte) 60% 55% / .9); box-shadow: 0 0 0 1px hsl(var(--teinte) 60% 55% / .35); }
+.ech-auvent { height: 18px; margin: 0 -16px; background: repeating-linear-gradient(90deg, hsl(var(--teinte) 60% 52%) 0 26px, hsl(var(--teinte) 30% 92%) 26px 52px);
+  -webkit-mask: radial-gradient(circle 13px at 13px 18px, transparent 12px, #000 13px) 0 0 / 26px 100% repeat-x; mask: radial-gradient(circle 13px at 13px 18px, transparent 12px, #000 13px) 0 0 / 26px 100% repeat-x; }
+.ech-stand .ech-carte-tete { margin: 0; }
+.ech-avatar { width: 42px; height: 42px; border-radius: 50%; display: grid; place-items: center; flex: none; font-weight: 800; font-size: 19px; color: #fff;
+  background: linear-gradient(135deg, hsl(var(--teinte) 65% 55%), hsl(calc(var(--teinte) + 40) 60% 40%)); box-shadow: 0 3px 10px hsl(var(--teinte) 60% 30% / .45); }
+.ech-stand-nom { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.ech-stand-nom h3 { margin: 0; font-size: 17px; overflow-wrap: anywhere; }
+.ech-stand-nom .note { margin: 0; font-size: 12.5px; }
+.ech-badge { flex: none; padding: 3px 10px; border-radius: 999px; font-size: 12px; font-weight: 800; color: #fff; background: hsl(var(--teinte) 60% 45%); }
+.ech-resume { margin: 0 !important; font-size: 13.5px; }
+.ech-resume .recois { color: #4caf73; font-weight: 700; }
+.ech-resume .donnes { color: #5ca3ef; font-weight: 700; }
+.ech-rayon { padding: 8px 10px; border-radius: 10px; background: var(--surf, rgba(128, 128, 128, .06)); border: 1px solid var(--line, rgba(128, 128, 128, .25)); }
+.ech-rayon-titre { display: flex; align-items: baseline; gap: 8px; margin-bottom: 6px; font-size: 13.5px; }
+.ech-rayon-titre .note { margin: 0; font-size: 12.5px; }
+.ech-vignettes { display: flex; flex-wrap: wrap; gap: 4px; }
+.ech-vignette { width: 38px; height: 38px; display: grid; place-items: center; border-radius: 9px; background: rgba(128, 128, 128, .12); font-size: 11px; font-weight: 700; color: var(--muted); }
+.ech-vignette img { max-width: 34px; max-height: 34px; object-fit: contain; }
+.ech-vignette.pour-moi { background: rgba(76, 175, 115, .22); box-shadow: 0 0 0 2px #4caf73; }
+.ech-vignette.je-donne { background: rgba(92, 163, 239, .22); box-shadow: 0 0 0 2px #5ca3ef; }
+.ech-plus { align-self: center; padding: 0 6px; font-size: 12.5px; font-weight: 700; color: var(--muted); }
+.ech-stand-actions { display: flex; flex-wrap: wrap; gap: 8px; justify-content: flex-end; }
+.ech-stand-actions:empty { display: none; }

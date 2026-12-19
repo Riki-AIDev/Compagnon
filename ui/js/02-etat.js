@@ -190,6 +190,17 @@ function demarrer(msg) {
     notifications: (() => { const n = charge.notifications && typeof charge.notifications === "object" ? charge.notifications : {};
       return { actif: n.actif !== false, recapHebdo: Object.assign({ actif: false, jour: 1, heure: "18:00" }, n.recapHebdo || {}), envoyes: n.envoyes && typeof n.envoyes === "object" ? n.envoyes : {} }; })(),
     echanges: typeof lireEchanges === "function" ? lireEchanges(charge.echanges) : objetSimple(charge.echanges),   // échanges d'archimonstres (39-echanges.js)
+    carteId: (() => { const c = objetSimple(charge.carteId), v = objetSimple(c.voir);       // carte d'identité (43-carte-identite.js)
+      return { perso: String(c.perso || "").slice(0, 40), serveur: String(c.serveur || "").slice(0, 30), fond: ["classe", "nuit", "theme"].includes(c.fond) ? c.fond : "classe",
+        voir: { compteurs: v.compteurs !== false, succes: v.succes !== false, categories: v.categories !== false, dofus: v.dofus !== false } }; })(),
+    forge: (() => { const f = objetSimple(charge.forge), nb = v => Number.isFinite(Number(v)) ? Number(v) : 0;       // forgemagie (45-forgemagie.js)
+      const jets = {}; Object.entries(objetSimple(f.jets)).slice(0, 60).forEach(([k, v]) => { if (/^\d+$/.test(k)) jets[k] = Math.round(nb(v)); });
+      return { objet: nb(f.objet), jets, exos: (Array.isArray(f.exos) ? f.exos : []).map(Number).filter(Number.isFinite).slice(0, 20),
+        journal: (Array.isArray(f.journal) ? f.journal : []).filter(j => j && typeof j === "object").slice(0, 200).map(j => ({ t: nb(j.t), rune: nb(j.rune), prise: !!j.prise, avant: nb(j.avant), apres: nb(j.apres) })),
+        base: f.base === null || f.base === undefined ? null : nb(f.base),
+        lus: (Array.isArray(f.lus) ? f.lus : []).map(String).filter(x => /^[a-z]{2,20}$/.test(x)).slice(0, 20), chap: Math.max(0, Math.min(30, Math.round(nb(f.chap)))), exemple: nb(f.exemple) }; })(),
+    atelierPartage: (() => { const a = objetSimple(charge.atelierPartage);       // atelier partagé (44-atelier-partage.js) ; la clé n'existe que chez son créateur
+      return { code: /^[A-HJ-NP-Z2-9]{8}$/.test(a.code) ? a.code : "", cle: /^[0-9a-f]{32}$/.test(a.cle) ? a.cle : "", pseudo: String(a.pseudo || "").slice(0, 25) }; })(),
     route: charge.route && typeof charge.route === "object" ? { filtre: String(charge.route.filtre || "tout"), masquer: !!charge.route.masquer } : { filtre: "tout", masquer: false },   // feuille de route des quêtes
     donneesQuetes: charge.donneesQuetes && Array.isArray(charge.donneesQuetes.regions) ? charge.donneesQuetes : null
   };

@@ -133,3 +133,38 @@ pub fn lire_capture_choisie(app: &AppHandle, a: &Appli, f: &str) {
     };
     a.envoyer(f, message);
 }
+
+/// « carte-enregistrer:<nom>|<png en base64> » : la carte d'identité d'un personnage, enregistrée où l'utilisateur le choisit.
+pub fn enregistrer_carte(app: &AppHandle, a: &Appli, f: &str, param: &str) {
+    use base64::Engine;
+    let reponse = |ok: bool, texte: &str| a.envoyer(f, &json!({ "type": "carte-enregistree", "ok": ok, "texte": texte }).to_string());
+    let (nom, donnees) = param.split_once('|').unwrap_or(("", param));
+    let nom: String = nom.chars().filter(|c| c.is_alphanumeric() || matches!(c, '-' | '_' | '.')).take(60).collect();
+    let nom = if nom.to_ascii_lowercase().ends_with(".png") { nom } else { "Carte-personnage.png".to_string() };
+    let Ok(png) = base64::engine::general_purpose::STANDARD.decode(donnees.trim()) else { reponse(false, "Image illisible."); return };
+    if png.len() < 8 || &png[..8] != b"\x89PNG\r\n\x1a\n" || png.len() > 20_000_000 {
+        reponse(false, "Image illisible.");
+        return;
+    }
+    let Some(dest) = app
+        .dialog()
+        .file()
+        .set_title("Enregistrer la carte d'identité")
+        .add_filter("Image PNG", &["png"])
+        .set_directory(bureau(app))
+        .set_file_name(nom)
+        .blocking_save_file()
+        .and_then(|c| c.into_path().ok())
+    else {
+        a.envoyer(f, r#"{"type":"carte-enregistree","annule":true}"#);
+        return;
+    };
+    let dest = if dest.extension().is_some_and(|e| e.eq_ignore_ascii_case("png")) { dest } else { dest.with_extension("png") };
+    match std::fs::write(&dest, png) {
+        Ok(()) => reponse(true, &format!("Image enregistrée : {}", dest.display())),
+        Err(e) => {
+            a.journaliser(&format!("Carte d'identité non enregistrée : {e}"));
+            reponse(false, &format!("Enregistrement impossible : {e}"));
+        }
+    }
+}

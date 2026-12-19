@@ -84,7 +84,7 @@ test("interface", { skip: navigateur ? false : "aucun navigateur trouvé", timeo
           visiteAller(1);await new Promise(r=>setTimeout(r,60))}
         const o=[vus.length,vus.includes("perso"),soucis,etat.presentationFaite,document.querySelector(".cadre").inert,presentation.ouverte,document.querySelectorAll("#parametres > #param-groupe, #parametres > #param-apparence").length];
         fermerPresentation();etat.groupe=g;delete etat.progression[ID_SANS_GROUPE];noterInstantaneProgression();majSelectReference();return o})()`);
-      assert.deepEqual(r, [vide ? 14 : 15, !vide, [], true, false, vide, vide ? 1 : 2]); await erreurs();
+      assert.deepEqual(r, [vide ? 17 : 18, !vide, [], true, false, vide, vide ? 1 : 2]); await erreurs();
     });
     await t.test("notes de mise à jour ligne par ligne", async () => {
       const r = await p.lire(`(()=>{const o=[lignesNotes("Assistant : ordre revu. Les régions suivent. Historique : tout s'annule.")];

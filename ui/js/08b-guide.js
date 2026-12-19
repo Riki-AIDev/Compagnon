@@ -192,6 +192,9 @@ const queteParNom = nom => {
   if (!guideQuetesParNom) { guideQuetesParNom = new Map(); ((referentielQuetes && referentielQuetes.regions) || []).forEach(r => r.succes.forEach(s => (s.quetes || []).forEach(q => guideQuetesParNom.set(q.nom, q)))); }
   return guideQuetesParNom.get(nom);
 };
+/* nom d'une quête dans les étapes, avec son rythme si elle se répète (une fois suffit au succès, mais pas plus d'une par jour ou par semaine) */
+const QUETE_RYTHME = { 1: "quête journalière", 2: "quête hebdomadaire", 3: "quête répétable" };
+const titreQuete = q => q.rep && QUETE_RYTHME[q.rep] ? q.nom + " (" + QUETE_RYTHME[q.rep] + ")" : q.nom;
 function etapesQuetes(quetes, lieuDefaut, valider) {
   const pas = guidePas(), dans = new Set(quetes.map(q => q.id)), ouvertes = new Map();
   quetes.forEach(q => { const x = queteOuvertePar(q); if (x && x !== q.id && dans.has(x)) (ouvertes.get(x) || ouvertes.set(x, []).get(x)).push(q); });
@@ -199,18 +202,18 @@ function etapesQuetes(quetes, lieuDefaut, valider) {
     const obj = (q.etapes || []).flatMap(t => t.objectifs || []);
     const fini = () => { delete pas[q.id]; delete pas["d" + q.id]; delete pas["s" + q.id]; valider(q); };
     const besoin = (q.besoin || []).map(o => (o.qte > 1 ? o.qte + " " : "") + o.nom).join(", ");
-    if (!obj.length) return [{ groupe: q.nom, titre: q.nom, texte: "", lieu: lieuDefaut, coords: null, besoin, quete: q, valider: fini }];
+    if (!obj.length) return [{ groupe: q.nom, titre: titreQuete(q), texte: "", lieu: lieuDefaut, coords: null, besoin, quete: q, valider: fini }];
     const deja = Math.min(Number(pas[q.id]) || 0, obj.length - 1);
     // pas encore commencée et donnée ailleurs que son premier objectif : d'abord aller voir le PNJ qui la donne
     const dep = q.depart, premier = obj[0];
-    const debut = !deja && !pas["s" + q.id] && dep && !(premier.x === dep.x && premier.y === dep.y) ? [{ groupe: q.nom, titre: q.nom, depart: true, besoin,
+    const debut = !deja && !pas["s" + q.id] && dep && !(premier.x === dep.x && premier.y === dep.y) ? [{ groupe: q.nom, titre: titreQuete(q), depart: true, besoin,
       texte: "Commencer la quête" + (dep.pnj ? " auprès de **" + dep.pnj + "**" : ""), sous: "", lieu: dep.carte || "", coords: [dep.x, dep.y], quete: q, valider: () => { pas["s" + q.id] = 1; } }] : [];
     return debut.concat(obj.slice(deja).map((o, i) => {
       const k = deja + i, place = o.x !== null && o.x !== undefined;
       // « Finir la quête X » validée : X est cochée aussi
       const m = String(o.texte || "").match(/^(?:Finir|Terminer) la quête\s*:?\s*\**(.+?)\**\s*$/), autre = m && queteParNom(m[1]);
       const suite = k < obj.length - 1 ? () => { pas[q.id] = k + 1; } : fini;
-      return { groupe: q.nom, titre: q.nom, texte: o.texte, sous: obj.length > 1 ? (k + 1) + " sur " + obj.length : "", lieu: o.carte || (place ? "" : lieuDefaut), coords: place ? [o.x, o.y] : null,
+      return { groupe: q.nom, titre: titreQuete(q), texte: o.texte, sous: obj.length > 1 ? (k + 1) + " sur " + obj.length : "", lieu: o.carte || (place ? "" : lieuDefaut), coords: place ? [o.x, o.y] : null,
         besoin: k === 0 && !debut.length ? besoin : "", quete: q, valider: autre && autre.id !== q.id ? () => { suite(); valider(autre); } : suite };
     }));
   };
@@ -270,7 +273,7 @@ function guideObjectifs() {
   });
   ((referentielQuetes && referentielQuetes.monstres) || []).forEach(c => c.succes.forEach(s => {
     const voulu = force === "monstre:" + s.id;
-    if (successMonstresFait(s) || monstresSontSucces(s) || (!voulu && (s.niveau || 0) > niveau) || !s.monstres.length) return;
+    if (monstresTousCoches(s) || monstresSontSucces(s) || (!voulu && (s.niveau || 0) > niveau) || !s.monstres.length) return;
     if (!voulu && monstresSeulementEnDonjon(s).some(x => x.donjons.every(y => donjonTrop(y.id)))) return;
     const coches = etatMonstres().coches[s.id] || {}, restants = s.monstres.filter(m => !coches[m.id]);
     const tous = monstresParZone(s.monstres, derniere), range = tous.filter(x => !coches[x.m.id]), compte = {};
@@ -380,7 +383,7 @@ function guideAuPassage(g, etapeSeule) {
   const dq = o.genre === "quete" ? donjonDeQuete(g) : null, dj = o.genre === "donjon" ? o.d : dq;
   const ici = m => dj ? (m.donjons || []).some(z => z.id === dj.id) : m.zones.some(z => zones.has(z));
   ((referentielQuetes && referentielQuetes.monstres) || []).forEach(c => c.succes.forEach(s => {
-    if ((o.genre === "monstre" && s.id === o.s.id) || successMonstresFait(s) || monstresSontSucces(s) || (s.niveau || 0) > niveau) return;
+    if ((o.genre === "monstre" && s.id === o.s.id) || monstresTousCoches(s) || monstresSontSucces(s) || (s.niveau || 0) > niveau) return;
     const faits = coches[s.id] || {}, reste = s.monstres.filter(m => !faits[m.id]);
     reste.forEach(m => {
       if (!ici(m)) return;

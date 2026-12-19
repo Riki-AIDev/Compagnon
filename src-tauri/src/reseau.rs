@@ -114,6 +114,41 @@ pub fn liste_annonces(agent: &ureq::Agent, serveur: &str) -> String {
     json!({ "type": "echange-liste", "serveur": serveur, "ok": codes.is_some(), "codes": codes.unwrap_or_else(|| json!([])) }).to_string()
 }
 
+/// Atelier partagé : « action donnée » relayée telle quelle, seulement vers les adresses /atelier du relais → message « atelier-partage ».
+/// « lire CODE » (GET /atelier?code=), sinon POST /atelier/<action> avec un JSON (vérifié par le relais).
+pub fn atelier_partage(agent: &ureq::Agent, param: &str) -> String {
+    let adresse = relais();
+    let (action, donnee) = param.split_once(' ').unwrap_or((param, ""));
+    let echec = |m: &str| json!({ "type": "atelier-partage", "action": action, "ok": false, "message": m }).to_string();
+    if adresse.is_empty() {
+        return echec("L'atelier partagé n'est pas disponible dans cette version.");
+    }
+    if donnee.len() > 4000 {
+        return echec("Demande trop longue.");
+    }
+    let lire = |r: ureq::Response| r.into_string().ok().and_then(|t| serde_json::from_str::<Value>(&t).ok()).filter(Value::is_object);
+    let resultat = match action {
+        "lire" if donnee.len() == 8 && donnee.chars().all(|c| c.is_ascii_uppercase() || c.is_ascii_digit()) => agent.get(&format!("{adresse}/atelier?code={donnee}")).call(),
+        "creer" | "rejoindre" | "cocher" | "liste" | "supprimer" if donnee.starts_with('{') => {
+            agent.post(&format!("{adresse}/atelier/{action}")).set("Content-Type", "application/json; charset=utf-8").send_string(donnee)
+        }
+        _ => return echec("Demande non reconnue."),
+    };
+    let mut v = match resultat {
+        Ok(r) => lire(r).unwrap_or_else(|| json!({ "ok": false, "message": "Réponse illisible du relais." })),
+        Err(ureq::Error::Status(code, r)) => {
+            let mut v = lire(r).unwrap_or_else(|| json!({ "message": "Le relais a refusé la demande." }));
+            v["ok"] = json!(false);
+            v["statut"] = json!(code);
+            v
+        }
+        Err(_) => json!({ "ok": false, "hors_ligne": true, "message": "Relais injoignable : vérifie ta connexion." }),
+    };
+    v["type"] = json!("atelier-partage");
+    v["action"] = json!(action);
+    v.to_string()
+}
+
 // ── Chasse au trésor ─────────────────────────────────────
 
 /// « x,y,direction » → message « chasse » (ou « chasse-erreur ») pour la fenêtre qui a demandé.
@@ -271,7 +306,9 @@ fn importer_parametre(agent: &ureq::Agent, param: &str, envoyer: &dyn Fn(String)
             ]);
             pages(cle, &format!("{API}/items?{types}{}", &champs[1..]), 0, 100)?
         }
-        "eeffets" => pages(cle, &format!("{API}/effects?{}", &choix(&["id", "description", "characteristic", "characteristicOperator", "category"])[1..]), 0, 100)?,
+        "eeffets" => pages(cle, &format!("{API}/effects?{}", &choix(&["id", "description", "characteristic", "characteristicOperator", "category", "effectPowerRate"])[1..]), 0, 100)?,
+        // runes de forgemagie (type d'objet 78) : ce qu'elles ajoutent, pour le guide de forgemagie
+        "eruns" => pages(cle, &format!("{API}/items?typeId=78&{}", &choix(&["id", "name", "level", "img", "iconId", "effects"])[1..]), 0, 100)?,
         "ecarac" => pages(cle, &format!("{API}/characteristics?{}", &choix(&["id", "keyword", "name", "categoryId", "order", "visible"])[1..]), 0, 100)?,
         "epanos" => pages(cle, &format!("{API}/item-sets?{}", &choix(&["id", "name", "effects", "level"])[1..]), 0, 100)?,
         // Encyclopédie : listes complètes (objets, monstres, zones, succès), par grandes pages

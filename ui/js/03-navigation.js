@@ -22,6 +22,9 @@ function aller(page) {
   if (page === "accueil") majAccueil();
   if (page === "echanges" && typeof ouvrirEchanges === "function") ouvrirEchanges(true);
   if (page === "equipement" && typeof ouvrirEquipement === "function") ouvrirEquipement();
+  if (page === "identite" && typeof ouvrirCarteId === "function") ouvrirCarteId();
+  if (page === "forgemagie" && typeof ouvrirForgemagie === "function") ouvrirForgemagie();
+  if (page === "metiers" && typeof ouvrirAtelierPartage === "function") ouvrirAtelierPartage();
   document.querySelector(".parchemin").scrollTop = 0;
 }
 document.querySelectorAll("#encyclopedie > .sous-onglets button").forEach(b => b.addEventListener("click", () => aller(b.dataset.sous)));
@@ -32,6 +35,8 @@ document.getElementById("btn-chasse").addEventListener("click", () => {
 });
 document.getElementById("btn-dopeuls").addEventListener("click", () => ouvrirOutil("dopeuls"));
 document.getElementById("btn-trous").addEventListener("click", () => ouvrirTrous());
+document.getElementById("btn-identite").addEventListener("click", () => aller("identite"));
+document.getElementById("btn-forgemagie").addEventListener("click", () => aller("forgemagie"));
 document.getElementById("btn-moisson").addEventListener("click", () => ouvrirOutil("moisson"));
 document.getElementById("btn-montee").addEventListener("click", () => ouvrirMontee());
 document.querySelectorAll(".onglets button").forEach(b => b.addEventListener("click", () => aller(b.dataset.page)));

@@ -2,7 +2,7 @@
    Données : objets équipables, effets, caractéristiques et bonus de panoplies téléchargés depuis l'API DofusDB
    (genres eobjets / eeffets / ecarac / epanos), gardés dans equipements.json et lus à la première ouverture de l'onglet.
    Les stuffs (etat.stuffs) ne sont rattachés à aucun personnage. Rien n'est lu dans le jeu. */
-const EQ_VERSION_DONNEES = 1;
+const EQ_VERSION_DONNEES = 2;                 // 2 : poids des effets (effectPowerRate) et runes de forgemagie, pour 45-forgemagie.js
 const EQ_CATEGORIES = {
   chapeau: { nom: "Chapeau", types: [16] },
   cape: { nom: "Cape", types: [17] },
@@ -75,8 +75,8 @@ function equipLancerImport() {
   if (equipImport) return;
   if ((typeof metiersOccupe === "function" && metiersOccupe()) || majAutoEnCours) { equipStatut("Un autre téléchargement est en cours : nouvel essai dans quelques secondes…"); setTimeout(equipLancerImport, 4000); return; }
   const types = [...new Set(Object.values(EQ_CATEGORIES).flatMap(c => c.types))].join(",");
-  equipImport = { file: [["eobjets", "eobjets:" + types, "objets"], ["eeffets", "eeffets:", "effets"], ["ecarac", "ecarac:", "caractéristiques"], ["epanos", "epanos:", "panoplies"]],
-    etape: 0, recu: { eobjets: [], eeffets: [], ecarac: [], epanos: [] }, genre: "" };
+  equipImport = { file: [["eobjets", "eobjets:" + types, "objets"], ["eeffets", "eeffets:", "effets"], ["ecarac", "ecarac:", "caractéristiques"], ["epanos", "epanos:", "panoplies"], ["eruns", "eruns:", "runes de forgemagie"]],
+    etape: 0, recu: { eobjets: [], eeffets: [], ecarac: [], epanos: [], eruns: [] }, genre: "" };
   equipEtapeSuivante();
 }
 function equipEtapeSuivante() {
@@ -102,7 +102,7 @@ function erreurImportEquip(message) {
 }
 const eqEffet = f => [f.effectId, Number(f.from) || 0, Number(f.to) || 0, f.characteristic, f.category];
 function equipAssembler() {
-  const r = equipImport.recu, b = { version: EQ_VERSION_DONNEES, date: new Date().toISOString().slice(0, 10), objets: {}, effets: {}, carac: {}, panos: {} };
+  const r = equipImport.recu, b = { version: EQ_VERSION_DONNEES, date: new Date().toISOString().slice(0, 10), objets: {}, effets: {}, carac: {}, panos: {}, runes: {} };
   r.eobjets.forEach(x => {
     if (!x || !x.id) return;
     const o = { n: frM(x.name), t: x.typeId, l: Number(x.level) || 1, img: x.img || "", s: Number(x.itemSetId) > 0 ? x.itemSetId : 0, c: x.criterions || "", e: (x.effects || []).map(eqEffet) };
@@ -113,7 +113,12 @@ function equipAssembler() {
   const utiles = new Set();
   Object.values(b.objets).forEach(o => o.e.forEach(f => utiles.add(f[0])));
   Object.values(b.panos).forEach(p => p.b.forEach(l => l.forEach(f => utiles.add(f[0]))));
-  r.eeffets.forEach(x => { if (x && utiles.has(x.id)) b.effets[x.id] = { d: frM(x.description), c: x.characteristic, op: x.characteristicOperator || "+" }; });
+  /* runes : ce que chacune ajoute (effet, valeur) ; leur poids se calcule avec celui de l'effet (w = effectPowerRate du jeu) */
+  r.eruns.forEach(x => {
+    const e = ((x && x.effects) || []).filter(f => f && f.effectId > 0).map(f => [f.effectId, Math.max(Number(f.from) || 0, Number(f.to) || 0)]).filter(f => f[1] > 0);
+    if (x && x.id && e.length) { b.runes[x.id] = { n: frM(x.name), l: Number(x.level) || 1, img: x.img || "", e }; e.forEach(f => utiles.add(f[0])); }
+  });
+  r.eeffets.forEach(x => { if (x && utiles.has(x.id)) b.effets[x.id] = { d: frM(x.description), c: x.characteristic, op: x.characteristicOperator || "+", w: Number(x.effectPowerRate) || 0 }; });
   r.ecarac.forEach(x => { if (x && x.id >= 0) b.carac[x.id] = { n: frM(x.name), k: x.keyword || "", o: Number(x.order) || 0 }; });
   equipImport = null;
   const nb = Object.keys(b.objets).length;
@@ -301,6 +306,8 @@ function eqSuivrePerso(s) {             // un stuff lié à un personnage du gro
 }
 
 function afficherEquipement() {
+  const fm = document.getElementById("forgemagie");                    // la forgemagie lit les mêmes données : à rafraîchir quand elles arrivent
+  if (fm && fm.classList.contains("visible") && typeof afficherForgemagie === "function") afficherForgemagie();
   const zone = document.getElementById("eq-contenu");
   if (!zone) return;
   masquerBulle();

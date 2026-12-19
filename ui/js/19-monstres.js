@@ -28,7 +28,10 @@ function alerteDonjon(s) {
   l.forEach(({ m, donjons }) => a.appendChild(el("p", "", m.nom + " ne se trouve que dans " + donjons.map(d => d.nom + (d.niveauMin ? " (niveau " + d.niveauMin + " minimum)" : "")).join(", ") + ".")));
   return a;
 }
-function successMonstresFait(s) { return !!etatMonstres().faits[s.id]; }
+/* tous les monstres cochés (enregistré) ; le succès n'est validé que si le personnage a aussi le niveau du succès (demande de l'utilisateur, 2026-12-19) */
+function monstresTousCoches(s) { return !!etatMonstres().faits[s.id]; }
+const niveauSuccesAtteint = s => !(s.niveau > 0) || niveauReference() >= s.niveau;
+function successMonstresFait(s) { return monstresTousCoches(s) && niveauSuccesAtteint(s); }
 /* « Sans froid ni loi » : ses « monstres » sont en fait d'autres succès de monstres (mêmes numéros) */
 const monstresSontSucces = s => s.monstres.length > 0 && s.monstres.every(m => /\/achievements\//.test(m.img || ""));
 let monstresLies = null;                                     // { src, parId, globaux }
@@ -81,13 +84,14 @@ function validerSuccesMonstre(s) {
   sauverMaintenant(); rafraichirMonstres();
 }
 function construireFicheMonstreSucces(s) {
-  const fait = successMonstresFait(s), c = cochesSucces(s);
+  const fait = monstresTousCoches(s), c = cochesSucces(s), attend = fait && !niveauSuccesAtteint(s);
   const entete = el("div", "reco-entete entete-monstre"), titre = el("div", "reco-titre");
   const mini = niveauReference();
   titre.append(el("h2", "", s.nom),
     el("span", "badge " + (s.niveau && mini && mini < s.niveau ? "" : "termine"), s.niveau ? "Niveau " + s.niveau + " minimum" : "Aucun niveau requis"),
     el("p", "note", s.description || ""));
-  const bouton = el("button", fait ? "bouton-petit" : "bouton", fait ? "Annuler la validation" : "Valider le succès");
+  if (attend) titre.append(el("p", "note monstre-attente", "Tous les monstres sont cochés : le succès sera validé quand " + ((persoReference() || {}).nom || "ce personnage") + " atteindra le niveau " + s.niveau + "."));
+  const bouton = el("button", fait ? "bouton-petit" : "bouton", attend ? "Décocher tous les monstres" : fait ? "Annuler la validation" : "Valider le succès");
   bouton.type = "button";
   bouton.addEventListener("click", () => validerSuccesMonstre(s));
   const boutons = el("div", "ency-actions"), faire = boutonFaire("monstre:" + s.id);

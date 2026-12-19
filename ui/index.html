@@ -79,6 +79,8 @@
         <button id="btn-moisson" type="button" title="Guide de l'Éternelle moisson, dans une fenêtre au-dessus du jeu"><i data-ico="arrows-rotate"></i> Éternelle moisson</button>
         <button id="btn-trous" type="button" title="Affiche le bon chemin par-dessus le jeu dans les salles où l'on peut tomber"><i data-ico="layer-group"></i> Salles à trous</button>
         <button id="btn-echanges" type="button" title="Trouver avec qui échanger tes archimonstres en double"><i data-ico="echange"></i> Échanges</button>
+        <button id="btn-identite" type="button" title="Une image de ton personnage à montrer aux autres"><i data-ico="id-card"></i> Carte d'identité</button>
+        <button id="btn-forgemagie" type="button" title="Tutoriel pas à pas, suivi de ta forge et table des runes"><i data-ico="marteau"></i> Forgemagie</button>
       </nav>
       <div class="acc-blocs">
         <div class="acc-col-groupe"><article class="carte acc-carte-groupe" id="acc-groupe-carte"><div class="entete"><h2>Mon groupe</h2><button class="lien" data-aller="parametres" type="button">Modifier</button></div><div id="acc-groupe" class="acc-groupe-liste"></div></article></div>
@@ -401,6 +403,11 @@
       <div id="eq-contenu"></div>
     </section>
 
+    <!-- CARTE D'IDENTITÉ : image à partager d'un personnage (43-carte-identite.js) -->
+    <section id="identite" class="page"><div id="cid-contenu"></div></section>
+    <!-- FORGEMAGIE : tutoriel (46-forgemagie-tutoriel.js), forge suivie à la main, table des runes (45-forgemagie.js) -->
+    <section id="forgemagie" class="page"><div id="fm-contenu"></div></section>
+
     <!-- ÉCHANGES : page du menu (39-echanges.js) -->
     <section id="echanges" class="page">
       <div class="carte chantier" id="echanges-chantier">
@@ -510,5 +517,9 @@
 <script src="js/donnees-alignement.js"></script>
 <script src="js/40-alignement.js"></script>
 <script src="js/41-musique.js"></script>
+<script src="js/43-carte-identite.js"></script>
+<script src="js/45-forgemagie.js"></script>
+<script src="js/46-forgemagie-tutoriel.js"></script>
+<script src="js/44-atelier-partage.js"></script>
 </body>
 </html>

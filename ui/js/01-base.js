@@ -25,6 +25,8 @@ if (pont) {
     else if (msg.type === "echange-liste") recevoirListeEchanges(msg);
     else if (msg.type === "raccourci") recevoirRaccourci(msg);
     else if (msg.type === "musique") recevoirMusique(msg);
+    else if (msg.type === "carte-enregistree") recevoirCarteId(msg);
+    else if (msg.type === "atelier-partage") recevoirAtelierPartage(msg);
     else if (msg.type === "pastille") { reglages.pastille = !!msg.actif; const c = document.getElementById("opt-pastille"); if (c) c.checked = !!msg.actif; }
     else if (msg.type === "capture-erreur" && msg.auto) notifier("Capture impossible", msg.message, true);
     else if (msg.type === "capture-erreur") { arreterCapture(); recevoirCapture([], "Lecture automatique impossible (" + msg.message + "). Tu peux saisir les niveaux à la main ci-dessous."); }

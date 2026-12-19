@@ -3,7 +3,11 @@
    Gardé 14 jours au plus : serveur, pseudo, archimonstres, date et empreinte de la clé du joueur. Ni adresse IP, ni autre donnée.
      POST /annonce   « code » puis « clé » sur la ligne suivante : ajoute ou remplace l'annonce de ce joueur
      POST /retirer   « clé » : retire son annonce
-     GET  /annonces?serveur=…   les 200 plus récentes d'un serveur de jeu */
+     GET  /annonces?serveur=…   les 200 plus récentes d'un serveur de jeu
+   Ateliers partagés (plusieurs joueurs suivent ensemble des crafts) : seulement des numéros d'objets, des quantités, des pseudos et des dates.
+   Effacés 30 jours après la dernière activité. Le code de l'atelier suffit pour le voir et cocher ; la clé de son créateur pour changer la liste ou le supprimer.
+     POST /atelier/creer {cle, pseudo, liste}   GET /atelier?code=…   POST /atelier/rejoindre {code, pseudo}
+     POST /atelier/cocher {code, pseudo, id, fait}   POST /atelier/liste {code, cle, liste}   POST /atelier/supprimer {code, cle} */
 import ECHANGE from "../ui/js/echange-moteur.js";
 const DUREE = 14 * 864e5, PAUSE_DISCORD = 30 * 60000, CLE = /^[0-9a-f]{32}$/;
 const json = (status, corps) => new Response(JSON.stringify(corps), { status, headers: { "content-type": "application/json; charset=utf-8" } });
@@ -67,6 +71,82 @@ async function publier(env, a, cle) {
   if (!liste && !discord) return reponse(502, "Publication impossible pour l'instant : réessaie plus tard.");
   return reponse(200, liste ? "Annonce publiée dans la liste commune" + (discord ? " et sur Discord." : ".") : "Annonce publiée sur Discord. La liste commune est indisponible pour l'instant.");
 }
+/* ── Ateliers partagés ── */
+const ATELIER_DUREE = 30 * 864e5, CODE_ATELIER = /^[A-HJ-NP-Z2-9]{8}$/, LETTRES = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+const baseAtelier = async env => {
+  await env.BASE.prepare("CREATE TABLE IF NOT EXISTS ateliers (code TEXT PRIMARY KEY, jeton TEXT NOT NULL, liste TEXT NOT NULL, coches TEXT NOT NULL, membres TEXT NOT NULL, maj INTEGER NOT NULL)").run();
+  return env.BASE;
+};
+const entier = (v, max) => { v = Number(v); return Number.isInteger(v) && v > 0 && v <= max ? v : 0; };
+const pseudoAtelier = p => { p = ECHANGE.nettoyer(p); return ECHANGE.pseudoValide(p) ? p : ""; };
+function listeAtelier(l) {
+  if (!Array.isArray(l) || !l.length || l.length > 40) return null;
+  const vus = new Set(), out = [];
+  for (const c of l) {
+    const id = Array.isArray(c) ? entier(c[0], 1e8) : 0, q = Array.isArray(c) ? entier(c[1], 10000) : 0;
+    if (!id || !q || vus.has(id)) return null;
+    vus.add(id); out.push([id, q]);
+  }
+  return out;
+}
+const ligneAtelier = x => ({ liste: JSON.parse(x.liste), coches: JSON.parse(x.coches), membres: JSON.parse(x.membres), maj: x.maj });
+function membre(membres, pseudo, t) {          // au plus 20 participants, le plus ancien sorti
+  const m = membres.filter(x => ECHANGE.cle(x[0]) !== ECHANGE.cle(pseudo));
+  m.push([pseudo, t]);
+  return m.sort((a, b) => b[1] - a[1]).slice(0, 20);
+}
+async function atelier(env, chemin, u, corps) {
+  const b = await baseAtelier(env), t = Date.now();
+  if (chemin === "/atelier") {
+    const code = u.searchParams.get("code") || "";
+    if (!CODE_ATELIER.test(code)) return reponse(400, "Code d'atelier non reconnu.");
+    const x = await b.prepare("SELECT * FROM ateliers WHERE code = ? AND maj > ?").bind(code, t - ATELIER_DUREE).first();
+    return x ? json(200, { ok: true, code, ...ligneAtelier(x) }) : reponse(404, "Cet atelier n'existe plus (ou le code est faux).");
+  }
+  let d = null;
+  try { d = JSON.parse(corps); } catch (_) { /* testé juste après */ }
+  if (!d || typeof d !== "object") return reponse(400, "Demande non reconnue.");
+  if (chemin === "/atelier/creer") {
+    const pseudo = pseudoAtelier(d.pseudo), liste = listeAtelier(d.liste);
+    if (!CLE.test(String(d.cle)) || !pseudo || !liste) return reponse(400, "Atelier non reconnu.");
+    await b.prepare("DELETE FROM ateliers WHERE maj <= ?").bind(t - ATELIER_DUREE).run();
+    for (let essai = 0; essai < 5; essai++) {
+      const code = [...crypto.getRandomValues(new Uint8Array(8))].map(o => LETTRES[o % 32]).join("");
+      const r = await b.prepare("INSERT OR IGNORE INTO ateliers (code, jeton, liste, coches, membres, maj) VALUES (?, ?, ?, '{}', ?, ?)").bind(code, await empreinte(d.cle), JSON.stringify(liste), JSON.stringify([[pseudo, t]]), t).run();
+      if (r.meta.changes) return json(200, { ok: true, code, liste, coches: {}, membres: [[pseudo, t]], maj: t });
+    }
+    return reponse(503, "Création impossible pour l'instant : réessaie.");
+  }
+  const code = String(d.code || "");
+  if (!CODE_ATELIER.test(code)) return reponse(400, "Code d'atelier non reconnu.");
+  const x = await b.prepare("SELECT * FROM ateliers WHERE code = ? AND maj > ?").bind(code, t - ATELIER_DUREE).first();
+  if (!x) return reponse(404, "Cet atelier n'existe plus (ou le code est faux).");
+  const a = ligneAtelier(x);
+  if (chemin === "/atelier/liste" || chemin === "/atelier/supprimer") {
+    if (!CLE.test(String(d.cle)) || await empreinte(d.cle) !== x.jeton) return reponse(403, "Seul le créateur de l'atelier peut faire ça.");
+    if (chemin === "/atelier/supprimer") { await b.prepare("DELETE FROM ateliers WHERE code = ?").bind(code).run(); return reponse(200, "Atelier supprimé."); }
+    const liste = listeAtelier(d.liste);
+    if (!liste) return reponse(400, "Liste non reconnue.");
+    await b.prepare("UPDATE ateliers SET liste = ?, maj = ? WHERE code = ?").bind(JSON.stringify(liste), t, code).run();      // les étapes cochées restent (celles qui ne servent plus sont ignorées)
+    return json(200, { ok: true, code, ...a, liste, maj: t });
+  }
+  const pseudo = pseudoAtelier(d.pseudo);
+  if (!pseudo) return reponse(400, "Pseudo non reconnu.");
+  a.membres = membre(a.membres, pseudo, t);
+  const ecrire = [b.prepare("UPDATE ateliers SET membres = ?, maj = ? WHERE code = ?").bind(JSON.stringify(a.membres), t, code)];
+  if (chemin === "/atelier/cocher") {
+    const id = entier(d.id, 1e8);
+    if (!id) return reponse(400, "Étape non reconnue.");
+    if (d.fait && Object.keys(a.coches).length >= 400) return reponse(400, "Trop d'étapes cochées.");
+    /* modifié dans la base elle-même : deux joueurs qui cochent en même temps ne s'effacent pas */
+    ecrire.push(d.fait ? b.prepare("UPDATE ateliers SET coches = json_set(coches, ?, json(?)) WHERE code = ?").bind('$."' + id + '"', JSON.stringify([pseudo, t]), code)
+      : b.prepare("UPDATE ateliers SET coches = json_remove(coches, ?) WHERE code = ?").bind('$."' + id + '"', code));
+  } else if (chemin !== "/atelier/rejoindre") return reponse(404, "Adresse inconnue.");
+  await b.batch(ecrire);
+  const apres = await b.prepare("SELECT * FROM ateliers WHERE code = ?").bind(code).first();
+  return json(200, { ok: true, code, ...ligneAtelier(apres) });
+}
+
 export default {
   async fetch(requete, env) {
     const u = new URL(requete.url), ip = requete.headers.get("cf-connecting-ip") || "inconnue", trop = () => reponse(429, "Trop de demandes : réessaie dans quelques minutes.");
@@ -75,6 +155,13 @@ export default {
         const s = u.searchParams.get("serveur") || "";
         if (!/^[a-z0-9]{2,40}$/.test(s)) return reponse(400, "Serveur non reconnu.");
         return await permis(env.LECTURE, ip) ? await lister(env, s) : trop();
+      }
+      if (u.pathname === "/atelier" || u.pathname.startsWith("/atelier/")) {
+        if (requete.method !== (u.pathname === "/atelier" ? "GET" : "POST")) return reponse(404, "Adresse inconnue.");
+        if (!await permis(env.ATELIER, ip)) return trop();
+        const corps = requete.method === "POST" ? await requete.text() : "";
+        if (corps.length > 4000) return reponse(413, "Demande trop longue.");
+        return await atelier(env, u.pathname, u, corps);
       }
       if (requete.method !== "POST" || !["/annonce", "/retirer"].includes(u.pathname)) return reponse(404, "Adresse inconnue.");
       if (Number(requete.headers.get("content-length") || 0) > 640) return reponse(413, "Annonce trop longue.");
@@ -91,6 +178,6 @@ export default {
       if (lues.length !== 1 || !a.pseudo || !a.propose.length || ECHANGE.cle(a.serveur).length < 2 || Math.abs(ECHANGE.jourDe(Date.now()) - a.jour) > 1) return reponse(400, "Annonce non reconnue.");
       if (!await permis(env.PAR_JOUEUR, ip) || !await permis(env.AU_TOTAL, "tous")) return trop();
       return await publier(env, a, cle);
-    } catch (e) { console.error(String(e)); return reponse(503, "Liste commune indisponible pour l'instant."); }
+    } catch (e) { console.error(String(e)); return reponse(503, u.pathname.startsWith("/atelier") ? "Atelier partagé indisponible pour l'instant." : "Liste commune indisponible pour l'instant."); }
   }
 };

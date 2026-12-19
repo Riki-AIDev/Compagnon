@@ -118,7 +118,7 @@ function szContenu() {
   (referentielQuetes.sousZones || []).forEach(z => { if (z.d < 0) (z.m || []).forEach(m => (ouVit.get(m) || ouVit.set(m, []).get(m)).push(z.id)); });
   ((referentielQuetes.monstres) || []).forEach(cat => cat.succes.forEach(s => {
     if (monstresSontSucces(s) || !s.monstres.length) return;
-    const c = "monstre:" + s.id, fini = successMonstresFait(s), coches = etatMonstres().coches[s.id] || {}, zones = new Map();
+    const c = "monstre:" + s.id, fini = monstresTousCoches(s), coches = etatMonstres().coches[s.id] || {}, zones = new Map();
     s.monstres.forEach(m => (ouVit.get(m.id) || []).forEach(z => { if (!zones.has(z)) zones.set(z, []); zones.get(z).push(m); }));
     const o = objectifs.get(c) || null;
     zones.forEach((ms, z) => {

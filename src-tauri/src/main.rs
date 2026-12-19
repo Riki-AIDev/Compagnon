@@ -267,6 +267,9 @@ impl Appli {
         } else if let Some(code) = msg.strip_prefix("echange-envoyer:") {
             let code = code.to_string();
             en_fond(app, fenetre, move |a, f| a.envoyer(f, reseau::publier_annonce(&a.http, &code)));
+        } else if let Some(param) = msg.strip_prefix("atelier-relais:") {
+            let param = param.to_string();
+            en_fond(app, fenetre, move |a, f| a.envoyer(f, reseau::atelier_partage(&a.http, &param)));
         } else if let Some(serveur) = msg.strip_prefix("echange-liste:") {
             let serveur = serveur.to_string();
             en_fond(app, fenetre, move |a, f| a.envoyer(f, reseau::liste_annonces(&a.http, &serveur)));
@@ -398,6 +401,9 @@ impl Appli {
             let _ = std::process::Command::new("explorer.exe").arg(&c.data).spawn();
         } else if msg == "export-donnees" {
             en_fond(app, fenetre, |a, f| fichiers::exporter_donnees(&a.app(), a, f));
+        } else if let Some(param) = msg.strip_prefix("carte-enregistrer:") {
+            let param = param.to_string();
+            en_fond(app, fenetre, move |a, f| fichiers::enregistrer_carte(&a.app(), a, f, &param));
         } else if msg == "import-donnees" {
             en_fond(app, fenetre, |a, f| fichiers::importer_donnees(&a.app(), a, f));
         } else {
