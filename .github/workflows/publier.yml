@@ -74,3 +74,29 @@ jobs:
           releaseDraft: false
           prerelease: false
           includeUpdaterJson: true
+
+      # Annonce sur Discord, une fois la Release en ligne. Facultatif : rien n'est envoyé sans le secret
+      # DISCORD_ANNONCES_WEBHOOK (adresse d'un webhook du salon d'annonces, distinct de celui des échanges),
+      # à créer soi-même dans Settings › Secrets and variables › Actions. L'adresse n'est jamais écrite dans le dépôt.
+      # Un échec de l'annonce ne fait pas échouer la publication.
+      - name: Annonce sur Discord
+        if: success()
+        continue-on-error: true
+        shell: bash
+        env:
+          WEBHOOK: ${{ secrets.DISCORD_ANNONCES_WEBHOOK }}
+          REPERE: ${{ github.ref_name }}
+          LIEN: ${{ github.server_url }}/${{ github.repository }}/releases/tag/${{ github.ref_name }}
+        run: |
+          if [ -z "$WEBHOOK" ]; then echo "Pas de webhook d'annonces : rien n'est envoyé."; exit 0; fi
+          node -e '
+            const fs = require("fs");
+            const lignes = fs.readFileSync("notes.md", "utf8").split("\n").map(l => l.trim()).filter(Boolean)
+              .map(l => { const m = l.match(/^([^:]{1,40}) : (.+)$/); return m ? "• **" + m[1] + "** : " + m[2] : "• " + l; });
+            let texte = lignes.join("\n");
+            if (texte.length > 3800) texte = texte.slice(0, 3800).replace(/\n[^\n]*$/, "") + "\n…";
+            fs.writeFileSync("annonce.json", JSON.stringify({ username: "Compagnon", allowed_mentions: { parse: [] }, embeds: [{
+              title: "Compagnon " + process.env.REPERE + " est disponible", url: process.env.LIEN, color: 0xc9972b,
+              description: texte + "\n\nLa mise à jour est proposée au prochain lancement de Compagnon, ou [télécharge-la ici](" + process.env.LIEN + ")." }] }));
+          '
+          curl -sS -f -X POST -H "Content-Type: application/json" --data-binary @annonce.json "$WEBHOOK" && echo "Annonce envoyée."

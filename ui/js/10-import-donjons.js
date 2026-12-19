@@ -3,7 +3,7 @@
 let minuteurBlocage = null;
 let fractionBlocage = 0;                     // avancement de l'import, 0 à 1 (ne recule jamais)
 const ETAPES_DONJONS = ["donjons", "succes", "defis", "monstres"];         // enchaînement de la synchronisation des donjons : la barre progresse d'une étape à l'autre
-const ETAPES_IMPORT = ["repetables", "categories", "qsucces", "quetes", "qmonstres", "qpnj", "qobjets", "qcartes", "avismap", "avisbounty", "avisslug", "avisnom", "avisfrag", "avisdrop", "avismon", "avisss", "msucces", "mzones"];
+const ETAPES_IMPORT = ["repetables", "categories", "qsucces", "qtout", "qzones", "qaires", "quetes", "qmonstres", "qpnj", "qobjets", "qcartes", "avismap", "avisbounty", "avisslug", "avisnom", "avisfrag", "avisdrop", "avismon", "avisss", "msucces", "mzones"];
 function avancerImport(genre, msg) {
   let f;
   const i = ETAPES_IMPORT.indexOf(genre);
@@ -133,6 +133,7 @@ function assemblerReferentiel() {
     trousseau: !!d.availableOnKeyring,
     img: d.img || d.iconUrl || "",
     niveauMin: d.minLevel,
+    entree: Number(d.entranceMapId) || 0, sz: Number(d.subarea) || 0,      // carte d'entrée et sous-zone des salles (Assistant par sous-zone)
     niveauOptimal: d.optimalPlayerLevel,
     difficulte: d.difficulty,
     succes: (d.achievements || []).map(id => succesParId.get(id)).filter(Boolean).map(s => {

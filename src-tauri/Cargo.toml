@@ -1,6 +1,6 @@
 [package]
 name = "compagnon"
-version = "2.4.0"
+version = "2.5.0"
 description = "Assistant de progression pour Dofus Unity"
 authors = ["Damien Ernaux"]
 license = "MIT"
@@ -18,7 +18,7 @@ winreg = "0.56"
 tauri-plugin-updater = "2"
 png = "0.18"
 base64 = "0.22"
-windows = { version = "0.62", features = ["Foundation", "Foundation_Collections", "Globalization", "Graphics_Imaging", "Media_Ocr", "Storage_Streams", "Win32_Foundation", "Win32_Graphics_Dwm", "Win32_Graphics_Gdi", "Win32_System_Threading", "Win32_UI_WindowsAndMessaging"] }
+windows = { version = "0.62", features = ["Foundation", "Foundation_Collections", "Globalization", "Graphics_Imaging", "Media_Control", "Media_Ocr", "Storage_Streams", "Win32_Foundation", "Win32_Graphics_Dwm", "Win32_Graphics_Gdi", "Win32_System_Threading", "Win32_UI_WindowsAndMessaging"] }
 serde_json = "1"
 rust-ini = "0.21"
 chrono = "0.4"

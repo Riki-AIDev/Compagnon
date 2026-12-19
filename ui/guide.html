@@ -15,17 +15,27 @@
     <button type="button" id="gd-bascule" class="gd-bascule" aria-pressed="false" title="Voir et corriger les dernières validations">Historique</button>
     <button type="button" id="gd-fermer" class="gd-fermer" title="Fermer" aria-label="Fermer">✕</button>
   </header>
+  <p class="gd-zone" id="gd-zone" hidden><span class="gd-zone-nom"></span><span class="gd-zone-jauge"><i></i></span><span class="gd-zone-compte"></span><button type="button" hidden>Sous-zone suivante</button></p>
   <main class="gd-corps" id="gd-corps"></main>
   <div class="gd-cases" id="gd-cases" hidden></div>
+  <div class="gd-cases gd-passage" id="gd-donjon" hidden></div>
   <div class="gd-cases gd-passage" id="gd-passage" hidden></div>
   <section class="gd-histo" id="gd-histo" hidden></section>
   <p class="gd-niveau" id="gd-niveau" hidden><span></span> <button type="button">Mettre à jour</button></p>
   <footer class="gd-pied" id="gd-pied" hidden>
-    <button type="button" id="gd-fait" class="gd-fait">✓ Fait</button>
-    <button type="button" id="gd-prec" title="Étape précédente" aria-label="Étape précédente">‹</button>
-    <button type="button" id="gd-suiv" title="Voir l'étape suivante" aria-label="Voir l'étape suivante">›</button>
-    <button type="button" id="gd-annuler" title="Revenir sur la dernière validation">Annuler</button>
-    <button type="button" id="gd-autre" class="gd-autre" title="Me proposer un autre objectif">Autre chose</button>
+    <div class="gd-pied-haut">
+      <button type="button" id="gd-fait" class="gd-fait">✓ Fait</button>
+      <span class="gd-nav">
+        <button type="button" id="gd-prec" title="Étape précédente" aria-label="Étape précédente">‹</button>
+        <button type="button" id="gd-suiv" title="Voir l'étape suivante" aria-label="Voir l'étape suivante">›</button>
+      </span>
+    </div>
+    <div class="gd-pied-bas">
+      <button type="button" id="gd-quete" title="Valider toutes les étapes de cette quête d'un coup">Quête finie</button>
+      <button type="button" id="gd-tout" title="Valider tout ce qui reste de cet objectif d'un coup">Tout valider</button>
+      <button type="button" id="gd-annuler" title="Revenir sur la dernière validation">Annuler</button>
+      <button type="button" id="gd-autre" class="gd-autre" title="Me proposer un autre objectif">Autre chose</button>
+    </div>
   </footer>
 </div>
 <script src="js/pont-tauri.js"></script>

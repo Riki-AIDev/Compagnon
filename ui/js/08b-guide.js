@@ -2,7 +2,7 @@
    Donjons, succès de monstres et succès de quêtes sont ramenés à une même forme puis rangés : du plus facile au plus dur,
    en enchaînant tout ce qui se trouve dans la même région (guideOrdonner). L'objectif retenu ne change que s'il est fini ou passé (« Autre chose »).
    La petite fenêtre « guide » (guide.html) montre l'étape en cours par-dessus le jeu ; rien n'est lu dans le jeu. */
-const GUIDE_GENRES = { donjon: "Donjon", monstre: "Succès de monstres", quete: "Quêtes" };
+const GUIDE_GENRES = { donjon: "Donjon", monstre: "Succès de monstres", quete: "Quêtes", hq: "Quête", hg: "Quêtes" };
 // régions ouvertes seulement une partie de l'année (mois, de 1 à 12)
 const GUIDE_SAISONS = { "Île de Nowel": [12, 1], "Île de Pwâk": [3, 4] };
 // régions des quêtes dont le nom n'est pas celui de la carte du monde
@@ -174,7 +174,8 @@ function lotDeQuetes(restantes, perso, faites, tout) {
   if (!dispo.length) return null;
   else if (dispo.some(x => !x.dehors.length)) dispo = dispo.filter(x => !x.dehors.length);
   dispo.sort((a, b) => a.reel - b.reel || a.i - b.i);
-  const mini = dispo[0].reel, choisies = dispo.filter(x => guideTranche({ niveau: x.reel }) === guideTranche({ niveau: mini })), suite = l.filter(x => !choisies.includes(x)), lot = [];
+  // le lot = tout ce qui est faisable maintenant (une série n'est plus coupée entre deux tranches de niveau)
+  const mini = dispo[0].reel, choisies = dispo.slice(), suite = l.filter(x => !choisies.includes(x)), lot = [];
   while (choisies.length) {                                  // dans le lot, une quête passe toujours après celles qu'elle demande
     const i = Math.max(0, choisies.findIndex(x => !x.dedans.some(id => choisies.some(y => y.q.id === id))));
     lot.push(...choisies.splice(i, 1));
@@ -308,18 +309,45 @@ function guideAtelier(o, besoins) {
 }
 /* ── Monstres d'autres succès à battre au même endroit ──
    g = guideChoisir() ; `etapeSeule` : seulement là où se passe l'étape affichée (petite fenêtre) */
+/* Quête de donjon, ou dont une étape se passe en donjon : le donjon de l'étape en cours, sinon le premier traversé par la quête */
+function donjonDeQuete(g) {
+  const o = g && g.objectif;
+  if (!o || o.genre !== "quete" || !referentiel) return null;
+  const R = guideReperes(), de = carte => { const id = carte && R.parNom.get(norm(String(carte).split(" - ")[0])); return id ? referentiel.donjons.find(d => d.id === id) || null : null; };
+  const ici = g.etape && de(g.etape.lieu);
+  if (ici) return ici;
+  const q = g.etape && g.etape.quete;
+  for (const e of (q && q.etapes) || []) for (const x of e.objectifs || []) { const d = de(x.carte); if (d) return d; }
+  return null;
+}
+/* Succès de ce donjon pas encore validés (pour les proposer avec la quête) */
+function succesDonjonQuete(g) {
+  const d = donjonDeQuete(g);
+  if (!d || (d.niveauMin || 0) > niveauReference()) return { d: null, l: [] };
+  const faits = progressionDonjon(d).faits;
+  return { d, l: (d.succes || []).filter(s => !faits.has(s.id)) };
+}
+function guideCocherDonjon(id) {
+  guideAppliquer(g => {
+    const { d, l } = succesDonjonQuete(g), s = l.find(x => x.id === id);
+    if (!d || !s) return "";
+    const p = progEcriture(d.id); if (!(p.succes || []).includes(id)) p.succes = (p.succes || []).concat(id);
+    return s.nom;
+  });
+}
 function guideAuPassage(g, etapeSeule) {
   const o = g.objectif, niveau = niveauReference(), res = new Map(), coches = etatMonstres().coches;
   if (!o) return [];
   const R = guideReperes(), zones = new Set(o.genre === "quete" ? [g.etape && R.zones.has(g.etape.lieu) ? g.etape.lieu : ""] : o.genre === "monstre" ? (etapeSeule ? [g.etape] : g.etapes).map(e => e && e.zone) : []);
   zones.delete(""); zones.delete(undefined);
-  const ici = m => o.genre === "donjon" ? (m.donjons || []).some(z => z.id === o.d.id) : m.zones.some(z => zones.has(z));
+  const dq = o.genre === "quete" ? donjonDeQuete(g) : null, dj = o.genre === "donjon" ? o.d : dq;
+  const ici = m => dj ? (m.donjons || []).some(z => z.id === dj.id) : m.zones.some(z => zones.has(z));
   ((referentielQuetes && referentielQuetes.monstres) || []).forEach(c => c.succes.forEach(s => {
     if ((o.genre === "monstre" && s.id === o.s.id) || successMonstresFait(s) || monstresSontSucces(s) || (s.niveau || 0) > niveau) return;
     const faits = coches[s.id] || {}, reste = s.monstres.filter(m => !faits[m.id]);
     reste.forEach(m => {
       if (!ici(m)) return;
-      const a = res.get(m.id) || { id: m.id, m, zone: o.genre === "donjon" ? o.d.nom : m.zones.find(z => zones.has(z)), succes: [], reste: 99 };
+      const a = res.get(m.id) || { id: m.id, m, zone: dj ? dj.nom : m.zones.find(z => zones.has(z)), succes: [], reste: 99 };
       a.succes.push(s); a.reste = Math.min(a.reste, reste.length);
       res.set(m.id, a);
     });
@@ -356,6 +384,14 @@ function guideOrdonner(liste, derniere) {
   const res = [], attend = o => (o.avant && o.avant.length) || o.sansLieu || !o.regions.length ? 1 : 0;       // une quête à finir avant, ou un lieu inconnu : en fin de tranche
   const parNiveau = (x, y) => x.niveau - y.niveau || (y.fait > 0) - (x.fait > 0) || (x.total - x.fait) - (y.total - y.fait) || (x.genre === "donjon" && y.genre === "donjon" ? (Number(x.d.difficulte) || 3) - (Number(y.d.difficulte) || 3) : 0) || x.nom.localeCompare(y.nom, "fr");
   let ici = derniere;
+  // la région en cours passe d'abord tant qu'il y reste quelque chose à ton niveau, quelle que soit la tranche
+  const niveau = typeof niveauReference === "function" ? niveauReference() : 200;
+  if (derniere) {
+    const surPlace = liste.filter(o => !attend(o) && o.regions.includes(derniere) && (o.niveau || 0) <= niveau).sort(parNiveau);
+    surPlace.forEach(o => { o.lieu = derniere; o.autour = surPlace.length - 1; });
+    res.push(...surPlace);
+    liste = liste.filter(o => !surPlace.includes(o));
+  }
   [...new Set(liste.map(guideTranche))].sort((a, b) => a - b).forEach(n => {
     const tranche = liste.filter(o => guideTranche(o) === n);
     let reste = tranche.filter(o => !attend(o));
@@ -405,13 +441,14 @@ function guideRaison(o) {
 }
 /* L'objectif en cours : celui déjà retenu tant qu'il reste à faire, sinon le mieux noté parmi ceux qui n'ont pas été passés aujourd'hui */
 function guideChoisir() {
+  if (typeof szMode === "function" && szMode()) return szChoisir();       // Assistant par sous-zone (42-sous-zones.js)
   const c = guideEtat(), id = guidePerso(), envie = c.envie || "";
   const exclus = guideExclus(), tous = guideClasser(guideObjectifs()).filter(o => !exclus.includes(o.cle)), liste = tous.filter(o => !envie || o.genre === envie);
   if (tous.length) tous[0].premier = true;
   let o = liste.find(x => x.cle === c.objectifs[id]);
   if (o && o.genre === "donjon" && c.force[id] !== o.cle && progressionDonjon(o.d).semaine) { delete c.objectifs[id]; o = null; }
   // quêtes : le lot en cours est fini, la suite du succès est plus difficile et attend son tour
-  if (o && guideLot && guideLot.id === id && guideLot.cle === o.cle && guideLot.tranche < guideTranche(o) && c.force[id] !== o.cle) { delete c.objectifs[id]; o = null; }
+  if (o && guideLot && guideLot.id === id && guideLot.cle === o.cle && guideLot.tranche < guideTranche(o) && c.force[id] !== o.cle && !o.regions.includes(c.zones[id])) { delete c.objectifs[id]; o = null; }
   if (!o && liste.length) {
     o = guideOrdreReporte(liste)[0];
     c.objectifs[id] = o.cle; sauver();
@@ -493,6 +530,9 @@ function guideExclure() {
 function guideReprendre(cle) { guideEtat().exclus[guidePerso()] = guideExclus().filter(x => x !== cle); sauver(); afficherConseiller(); }
 const guideValider = () => guideAppliquer(g => { g.etape.valider(); return g.etape.titre; });
 const guideToutValider = () => guideAppliquer(g => { g.etapes.forEach(e => e.valider()); return g.objectif.nom; });
+/* Toutes les étapes de la quête affichée : la quête est finie d'un coup */
+const etapesDeQuete = g => g.etape && g.etape.quete ? g.etapes.filter(e => e.quete && e.quete.id === g.etape.quete.id) : [];
+const guideQueteFinie = () => guideAppliquer(g => { const l = etapesDeQuete(g); if (!l.length) return ""; l.forEach(e => e.valider()); return g.etape.quete.nom || g.etape.titre; });
 /* Coche ou décoche un succès du donjon, ou un monstre du succès */
 function guideCocher(id) {
   guideAppliquer(g => {
@@ -551,6 +591,11 @@ function actionGuide(a) {
   else if (/^histo:\d+$/.test(a)) actionHistorique(Number(a.slice(6)));
   else if (/^coche:\d+$/.test(a)) guideCocher(Number(a.slice(6)));
   else if (/^passage:\d+$/.test(a)) guidePassage(Number(a.slice(8)));
+  else if (/^sdonjon:\d+$/.test(a)) guideCocherDonjon(Number(a.slice(8)));
+  else if (a === "tout") guideToutValider();
+  else if (a === "sz-suivante") { const g = guideChoisir(); if (g.zone && g.zone.suivante) szAller(g.zone.suivante); }
+  else if (a === "quete") guideQueteFinie();
+  else if (a === "solution") { const g = guideChoisir(); if (g.etape && g.etape.quete) ouvrirSolution(g.etape.quete, g.objectif.s, [g.etape.quete]); }
   else if (a === "annuler") guideAnnuler();
   else if (a === "ferme") { guideOuvert = false; guideEnvoye = ""; }
 }
@@ -561,13 +606,15 @@ function ouvrirGuide() {
   envoyer("guide-ouvrir:" + guideEnvoye);
 }
 function donneesGuide(g) {
-  const o = g.objectif, e = g.etape, d = { theme: document.body.dataset.theme || "ardoise", annuler: guidePeutAnnuler(), historique: donneesHistorique(), niveau: g.niveauFini ? niveauReference() : 0 };
-  if (!o || !e) return { ...d, vide: "Plus rien à proposer pour " + ((persoReference() || {}).nom || "ce personnage") + "." };
+  const o = g.objectif, e = g.etape, d = { theme: document.body.dataset.theme || "ardoise", annuler: guidePeutAnnuler(), historique: donneesHistorique(), niveau: g.niveauFini ? niveauReference() : 0, zone: g.zone ? szDonneesGuide(g) : null };
+  if (!o || !e) return { ...d, vide: g.zone && g.zone.id ? "Plus rien de faisable maintenant dans « " + g.zone.nom + " »." : "Plus rien à proposer pour " + ((persoReference() || {}).nom || "ce personnage") + "." };
   const img = e.img || imageObjectif(o), locale = sourcesImage;
   const passage = guideAuPassage(g, true).slice(0, 7).map(x => ({ id: x.id, nom: x.m.nom, detail: "compte pour « " + x.succes.map(s => s.nom).join(" », « ") + " »", img: locale(x.m.img), enDonjon: "" }));
   const conseil = o.genre === "donjon" ? encyBoss(o.d.id).slice(0, 2).map((b, i, l) => (l.length > 1 ? b.nom + " : " : "") + conseilBoss(b)).join(" · ") : "";
   return { ...d, passage, conseil, cases: o.cases ? o.cases().filter(x => !x.bonus).map(x => ({ id: x.id, nom: x.nom, detail: x.detail, fait: x.fait, img: locale(x.img), enDonjon: x.enDonjon ? locale(imageEnDonjon()) : "" })) : [], objectif: o.nom, genre: GUIDE_GENRES[o.genre], fait: o.fait, total: o.total, titre: e.titre, texte: e.texte || "", sous: e.sous || "", lieu: e.lieu || "", coords: e.coords, besoin: e.besoin || "",
-    quete: e.quete ? { id: e.quete.id, page: GUIDES_QUETES[e.quete.id] || "" } : null,
+    quete: e.quete ? { id: e.quete.id, page: GUIDES_QUETES[e.quete.id] || "", plusieurs: etapesDeQuete(g).length > 1 } : null,
+    tout: !o.cases,
+    donjon: (sd => sd.l.length ? { nom: sd.d.nom, cases: sd.l.map(s => ({ id: s.id, nom: s.nom, detail: [descriptionSucces(s), toursDefi(s)].filter(Boolean).join(" "), fait: false, img: locale(succesBossSeul(s) ? imageDonjon(sd.d) : imageSucces(s)) })) } : null)(succesDonjonQuete(g)),
     index: guideVue, nombre: g.etapes.length, img: locale(img), enDonjon: e.enDonjon ? locale(imageEnDonjon()) : "" };
 }
 function synchroGuide(g) {
@@ -582,6 +629,7 @@ function synchroGuide(g) {
 const imageObjectif = o => o.genre === "donjon" ? imageDonjon(o.d) : o.s.img;
 const iconeObjectif = (o, taille) => o.genre === "donjon" ? iconeDonjon(o.d, taille) : iconeSucces(o.s, taille);
 function ouvrirFicheObjectif(o) {
+  if (o.hors) { ouvrirSolution(o.s.quetes[0], null, o.s.quetes); return; }      // quête hors succès : sa solution
   encyHistorique = [];
   if (o.genre === "donjon") ouvrirFicheEncy("donjons", o.d.id);
   else if (o.genre === "monstre") ouvrirFicheEncy("succes", o.s.id);
@@ -612,12 +660,15 @@ function afficherConseiller() {
   choix.append(new Option("Tous les contenus", ""), new Option("Donjons", "donjon"), new Option("Succès de monstres", "monstre"), new Option("Quêtes", "quete"));
   choix.value = envie;
   choix.addEventListener("change", () => { guideEtat().envie = choix.value; sauver(); afficherConseiller(); });
+  if (typeof szMode === "function" && szMode()) choix.title = "Par sous-zone : choisir un type t'emmène dans la sous-zone la plus proche qui en a";
   const annuler = guidePeutAnnuler() ? boutonEncy("Annuler « " + guideAnnulation.texte + " »", guideAnnuler, "as-lien", "Revenir sur la dernière validation") : null;
   const pied = el("div", "as-pied");
   if (!o || !e) {
     majReplique();
-    pied.append(choix);
+    pied.append(choix, szChoixMode());
     if (annuler) pied.append(annuler);
+    if (szMode()) { szPoser(reco, g, [], pied); return; }
+    reco.className = "";
     reco.replaceChildren(el("p", "vide", envie ? "Plus rien à ta portée dans cette catégorie pour l'instant." : "Plus rien à ta portée pour l'instant : bravo !"), ...(g.niveauFini ? [blocNiveau()] : []), pied, ...[blocEcartes()].filter(Boolean), blocHistorique());
     return;
   }
@@ -673,6 +724,20 @@ function afficherConseiller() {
     montrer(passage.slice(0, 6));
     if (passage.length > 6) blocPassage.append(boutonEncy("Voir les " + (passage.length - 6) + " autres", ev => { ev.currentTarget.remove(); montrer(passage.slice(6)); }, "as-lien"));
   }
+  // quête de donjon : les succès du donjon à faire en même temps
+  const sd = succesDonjonQuete(g);
+  if (sd.l.length) {
+    const ligneD = el("div", "as-cases");
+    sd.l.forEach(s => {
+      const b = el("button", "as-case"), t = el("span", "as-case-texte");
+      b.type = "button"; b.title = "Cliquer quand c'est fait";
+      t.append(el("strong", "", s.nom), el("small", "", [descriptionSucces(s), toursDefi(s)].filter(Boolean).join(" ")));
+      b.append(miniatureSucces(s, sd.d), t, el("span", "as-coche", "✓"));
+      b.addEventListener("click", () => guideCocherDonjon(s.id));
+      ligneD.append(b);
+    });
+    blocPassage.prepend(el("h3", "", "Succès du donjon : " + sd.d.nom), el("p", "note", "Cette quête passe par ce donjon : profites-en pour ces succès."), ligneD);
+  }
   const etape = el("div", "as-etape"), haut = el("div", "as-etape-tete");
   haut.append(el("small", "", (guideVue ? "Étape suivante" : "Étape en cours") + (e.sous ? " · " + e.sous : "")));
   if (g.etapes.length > 1) {
@@ -693,13 +758,15 @@ function afficherConseiller() {
   actions.append(cases ? boutonEncy("Tout valider", guideToutValider, "bouton", "Cocher tout ce qui reste et passer à l'objectif suivant") : boutonEncy("C'est fait", guideValider, "bouton", "Valider cette étape et passer à la suivante"), boutonEncy("Autre chose", guidePasser, "bouton-petit", "Passer au suivant : celui-ci recule d’un rang et revient juste après"), boutonEncy("Ne plus proposer", guideExclure, "bouton-petit", "Écarter cet objectif pour ce personnage ; tu pourras le reprendre en bas de la page"),
     boutonEncy("⧉ Garder sur le jeu", ouvrirGuide, "bouton-petit", "Affiche l'étape en cours dans une petite fenêtre par-dessus le jeu"));
   if (o.genre === "donjon" && o.d.trousseau !== false) actions.append(boutonEncy("Fait cette semaine", () => { progEcriture(o.d.id).semaine = true; delete guideEtat().force[guidePerso()]; sauver(); afficherBibliotheque(); }, "bouton-petit", "Le donjon reviendra après la remise à zéro hebdomadaire"));
+  if (etapesDeQuete(g).length > 1) actions.append(boutonEncy("Quête finie", guideQueteFinie, "bouton-petit", "Valider toutes les étapes de cette quête d'un coup"));
+  if (!cases && g.etapes.length > 1) actions.append(boutonEncy("Tout valider", guideToutValider, "bouton-petit", "Valider tout ce qui reste de cet objectif d'un coup"));
   if (e.quete) actions.append(boutonEncy("Solution détaillée", () => ouvrirSolution(e.quete, o.s, [e.quete]), "bouton-petit", "Ouvre la solution complète de la quête, avec les cartes"));
   const outil = e.quete && boutonOutilQuete(e.quete.id, "bouton-petit");
   if (outil) actions.append(outil);
   if (e.quete) actions.append(liensDeQuete(e.quete.id));
   actions.append(boutonEncy("Voir la fiche", () => ouvrirFicheObjectif(o), "as-lien", "Ouvrir dans l'Encyclopédie"));
   // le reste, replié
-  const noms = [...new Set(g.etapes.map(x => x.groupe))], contenu = [...(g.niveauFini ? [blocNiveau()] : []), tete, ...infos, cases ? grille : etape, actions, ...(passage.length ? [blocPassage] : [])];
+  const noms = [...new Set(g.etapes.map(x => x.groupe))], contenu = [...(g.niveauFini ? [blocNiveau()] : []), tete, ...infos, cases ? grille : etape, actions, ...(passage.length || sd.l.length ? [blocPassage] : [])];
   if (!cases && noms.length > 1) {
     const det = el("details", "as-reste");
     det.open = guideResteOuvert;
@@ -715,7 +782,7 @@ function afficherConseiller() {
     contenu.push(det);
   }
   const suite = guideSuivants(g);
-  if (suite.length) {
+  if (suite.length && !g.zone) {                            // par sous-zone : la liste de la sous-zone tient lieu de « À suivre »
     const bloc = el("section", "as-passage as-suivants"), ol = el("ol", "");
     suite.forEach(x => {
       const li = el("li", ""), b = boutonEncy("", () => guidePrendre(x.cle), "ligne-donjon", "Faire cet objectif maintenant"), n = el("span", "");
@@ -726,8 +793,10 @@ function afficherConseiller() {
     bloc.append(el("h3", "", "À suivre"), ol);
     contenu.push(bloc);
   }
-  pied.append(choix);
+  pied.append(choix, szChoixMode());
   if (annuler) pied.append(annuler);
+  if (g.zone) { szPoser(reco, g, contenu, pied); return; }
+  reco.className = "";
   reco.replaceChildren(...contenu, pied, ...[blocEcartes()].filter(Boolean), blocHistorique());
 }
 /* Les prochains, dans l'ordre où ils seront proposés (sans ceux passés aujourd'hui) */
@@ -742,7 +811,7 @@ function blocEcartes() {
   det.addEventListener("toggle", () => { guideEcartesOuvert = det.open; });
   l.forEach(cle => {
     const [genre, id] = cle.split(":"), n = Number(id), li = el("li", "");
-    const x = genre === "donjon" ? referentiel.donjons.find(d => d.id === n) : (genre === "monstre" ? referentielQuetes.monstres || [] : referentielQuetes.regions).flatMap(r => r.succes).find(s => s.id === n);
+    const x = genre === "hq" ? (referentielQuetes.autres || []).find(q => q.id === n) : genre === "hg" ? { nom: "Quêtes de dévotion" } : genre === "donjon" ? referentiel.donjons.find(d => d.id === n) : (genre === "monstre" ? referentielQuetes.monstres || [] : referentielQuetes.regions).flatMap(r => r.succes).find(s => s.id === n);
     li.append(el("span", "", (x ? x.nom : "Objectif retiré du jeu") + " · " + GUIDE_GENRES[genre]), boutonEncy("Reprendre", () => guideReprendre(cle), "as-lien", "Cet objectif pourra de nouveau être proposé"));
     ul.append(li);
   });

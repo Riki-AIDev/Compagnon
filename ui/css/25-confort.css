@@ -109,3 +109,7 @@ body[data-theme] .raccourci-ligne input.saisie { flex: none; width: 170px; }
 .raccourci-ligne #raccourci-statut { flex-basis: 100%; }
 .raccourci-ligne #raccourci-statut:empty { display: none; }
 body[data-theme] .raccourci-ligne input.saisie { width: 200px; }
+.presents-copie { margin-top: 14px; border-top: 1px solid var(--line); padding-top: 10px; }
+.presents-copie summary { cursor: pointer; font-weight: 600; }
+.presents-copie-corps { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 8px; }
+.presents-copie-corps select { max-width: 220px; }

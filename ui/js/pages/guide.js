@@ -40,13 +40,25 @@
     $("gd-pied").hidden = false;
     $("gd-annuler").hidden = !d.annuler;
     peindreHistorique(d.historique || []);
+    // Assistant par sous-zone : où l'on est, et la suite quand la sous-zone est vidée
+    const zn = $("gd-zone");
+    zn.hidden = !d.zone;
+    if (d.zone) {
+      zn.querySelector(".gd-zone-nom").textContent = "📍 " + d.zone.nom;
+      zn.querySelector(".gd-zone-compte").textContent = d.zone.faits + "/" + d.zone.total;
+      zn.querySelector(".gd-zone-jauge i").style.width = (d.zone.total ? 100 * d.zone.faits / d.zone.total : 0) + "%";
+      zn.title = d.zone.aire;
+      const b = zn.querySelector("button");
+      b.hidden = !(d.vide && d.zone.suivante);
+      b.textContent = "Aller à « " + d.zone.suivante + " »";
+    }
     $("gd-niveau").hidden = !d.niveau;
     $("gd-niveau").firstElementChild.textContent = "Contenu de niveau " + d.niveau + " presque fini. As-tu progressé ?";
-    ["gd-fait", "gd-prec", "gd-suiv", "gd-autre"].forEach(i => { $(i).hidden = !!d.vide; });
+    ["gd-fait", "gd-prec", "gd-suiv", "gd-autre", "gd-quete", "gd-tout"].forEach(i => { $(i).hidden = !!d.vide; });
     $("gd-objectif").textContent = d.vide ? "Assistant" : d.objectif;
     $("gd-objectif").title = d.vide ? "" : d.genre + " : " + d.objectif;
     $("gd-compte").textContent = d.vide ? "" : d.fait + " / " + d.total;
-    if (d.vide) { $("gd-cases").hidden = $("gd-passage").hidden = true; $("gd-pied").hidden = !d.annuler; corps.replaceChildren(el("p", "gd-texte", d.vide)); ajuster(); return; }
+    if (d.vide) { $("gd-cases").hidden = $("gd-passage").hidden = $("gd-donjon").hidden = true; $("gd-pied").hidden = !d.annuler; corps.replaceChildren(el("p", "gd-texte", d.vide)); ajuster(); return; }
     const texte = el("div", "gd-etape"), titre = el("strong", "", d.titre);
     if (d.sous) titre.append(" ", el("small", "", d.sous));
     texte.append(titre);
@@ -54,7 +66,13 @@
     if (d.conseil) texte.append(el("p", "gd-conseil", d.conseil));
     if (d.besoin) { const p = el("p", "gd-besoin", "À prévoir : " + d.besoin); p.title = d.besoin; texte.append(p); }
     if (d.lieu || d.coords) { const p = el("p", "gd-lieu", d.lieu ? d.lieu + " " : ""); if (d.coords) p.append(boutonCoord(d.coords[0], d.coords[1])); texte.append(p); }
-    if (d.quete) texte.append(liensQuete(d.quete.id, d.quete.page, envoyer));      // guides de la quête, dans le navigateur
+    if (d.quete) {                                         // solution dans l'appli, guides de la quête dans le navigateur
+      const liens = liensQuete(d.quete.id, d.quete.page, envoyer), sol = el("button", "lien-quete gd-solution", "Solution");
+      sol.type = "button"; sol.title = "Ouvre la solution complète de la quête dans Compagnon";
+      sol.addEventListener("click", () => envoyer("guide-action:solution"));
+      liens.prepend(sol);
+      texte.append(liens);
+    }
     corps.replaceChildren();
     if (d.img && d.img.length) {
       const cadre = el("span", "gd-image"), i = document.createElement("img");
@@ -77,6 +95,12 @@
     cases.hidden = !cases.children.length;
     passage.replaceChildren(el("span", "gd-passage-titre", "Ici aussi"), ...tuiles(d.passage || [], "passage:"));
     passage.hidden = passage.children.length < 2;
+    const donjon = $("gd-donjon"), titreD = el("span", "gd-passage-titre", "Succès");
+    if (d.donjon) titreD.title = "Succès du donjon : " + d.donjon.nom;
+    donjon.replaceChildren(titreD, ...tuiles(d.donjon ? d.donjon.cases : [], "sdonjon:"));
+    donjon.hidden = !d.donjon;
+    $("gd-quete").hidden = !(d.quete && d.quete.plusieurs);
+    $("gd-tout").hidden = !d.tout || d.nombre < 2;
     $("gd-prec").disabled = d.index <= 0;
     $("gd-suiv").disabled = d.index >= d.nombre - 1;
     ajuster();
@@ -106,8 +130,9 @@
     ajuster();
   });
   $("gd-niveau").querySelector("button").addEventListener("click", () => agir("niveau"));
+  $("gd-zone").querySelector("button").addEventListener("click", () => agir("sz-suivante"));
   $("gd-fermer").addEventListener("click", () => envoyer("guide-fermer"));
-  [["gd-fait", "fait"], ["gd-prec", "prec"], ["gd-suiv", "suiv"], ["gd-autre", "autre"], ["gd-annuler", "annuler"]].forEach(([id, a]) => $(id).addEventListener("click", () => agir(a)));
+  [["gd-fait", "fait"], ["gd-quete", "quete"], ["gd-tout", "tout"], ["gd-prec", "prec"], ["gd-suiv", "suiv"], ["gd-autre", "autre"], ["gd-annuler", "annuler"]].forEach(([id, a]) => $(id).addEventListener("click", () => agir(a)));
   if (pont) pont.addEventListener("message", e => {
     let m; try { m = JSON.parse(e.data); } catch (_) { return; }
     if (m && (m.vide || m.objectif)) afficher(m);

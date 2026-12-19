@@ -81,7 +81,7 @@
         <button id="btn-echanges" type="button" title="Trouver avec qui échanger tes archimonstres en double"><i data-ico="echange"></i> Échanges</button>
       </nav>
       <div class="acc-blocs">
-        <article class="carte acc-carte-groupe" id="acc-groupe-carte"><div class="entete"><h2>Mon groupe</h2><button class="lien" data-aller="parametres" type="button">Modifier</button></div><div id="acc-groupe" class="acc-groupe-liste"></div></article>
+        <div class="acc-col-groupe"><article class="carte acc-carte-groupe" id="acc-groupe-carte"><div class="entete"><h2>Mon groupe</h2><button class="lien" data-aller="parametres" type="button">Modifier</button></div><div id="acc-groupe" class="acc-groupe-liste"></div></article></div>
         <article class="carte acc-carte-journee"><div class="entete"><h2>Ma journée</h2><button class="lien" data-aller="agenda" type="button">Objectifs</button></div><div id="acc-journee" class="acc-corps"></div></article>
         <article class="carte" id="acc-objectif-carte"><div class="entete"><h2>Objectif en cours</h2><button class="lien" data-aller="conseiller" type="button">Assistant</button></div><div id="acc-objectif" class="acc-corps"></div><div id="acc-faire-presque" class="acc-faire-presque"></div></article>
         <article class="carte" id="acc-journal-carte"><div class="entete"><h2>Session en cours</h2></div><div id="acc-journal" class="acc-journal" tabindex="0" aria-label="Ce qui s'est passé depuis l'ouverture de Compagnon (session en cours)"></div></article>
@@ -160,7 +160,7 @@
         <div class="reference">
           <label for="select-reference">Personnage de référence</label>
           <select id="select-reference"></select>
-          <p class="note">C'est le personnage avec lequel tu joues (tu peux aussi cliquer sur sa carte à l'accueil) : l'Assistant et l'Encyclopédie affichent sa progression et se basent sur son niveau. Ce qu'il valide est aussi validé pour les personnages de niveau égal ou supérieur qui ne l'avaient pas encore fait. Les objectifs restent communs au groupe.</p>
+          <p class="note">C'est le personnage avec lequel tu joues (tu peux aussi cliquer sur sa carte à l'accueil) : l'Assistant et l'Encyclopédie affichent sa progression et se basent sur son niveau. Ce qu'il valide est aussi validé pour les autres personnages qui ne l'avaient pas encore fait : les quêtes pour tout le groupe, le reste pour les personnages de niveau égal ou supérieur. Les objectifs restent communs au groupe.</p>
         </div>
         <h3 class="sous-titre">Niveaux des personnages</h3>
         <p class="note">Lis une capture d'écran « Combat terminé » que tu as choisie (noms et niveaux des gagnants), ou saisis les niveaux à la main. Tu vérifies avant d'enregistrer.</p>
@@ -474,6 +474,7 @@
 <script src="js/07-capture.js"></script>
 <script src="js/08-assistant.js"></script>
 <script src="js/08b-guide.js"></script>
+<script src="js/42-sous-zones.js"></script>
 <script src="js/09-donjons.js"></script>
 <script src="js/10-import-donjons.js"></script>
 <script src="js/11-apparence-rappels.js"></script>
@@ -508,5 +509,6 @@
 <script src="js/39-echanges.js"></script>
 <script src="js/donnees-alignement.js"></script>
 <script src="js/40-alignement.js"></script>
+<script src="js/41-musique.js"></script>
 </body>
 </html>

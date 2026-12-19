@@ -44,7 +44,14 @@ function accSalut() {
 }
 const optRefonte = document.getElementById("opt-refonte");
 optRefonte.checked = document.body.classList.contains("refonte");
-optRefonte.addEventListener("change", () => { document.body.classList.toggle("refonte", optRefonte.checked); majAccueil(); localStorage.setItem("compagnon-refonte", optRefonte.checked ? "1" : "0"); });
+optRefonte.addEventListener("change", () => { document.body.classList.toggle("refonte", optRefonte.checked); placerOutils(); majAccueil(); localStorage.setItem("compagnon-refonte", optRefonte.checked ? "1" : "0"); });
+/* Nouvelle interface : la rangée d'outils de l'accueil passe dans le menu latéral (au-dessus de « Tu joues avec ») ; ancienne : elle revient sur l'accueil. */
+function placerOutils() {
+  const nav = document.querySelector(".acc-outils"); if (!nav) return;
+  if (document.body.classList.contains("refonte")) document.querySelector(".bandeau").insertBefore(nav, document.getElementById("perso-actif"));
+  else document.getElementById("accueil").insertBefore(nav, document.querySelector("#accueil .acc-blocs"));
+}
+placerOutils();
 
 /* ── Ma journée ── */
 function accOffrande(titre, date) {

@@ -42,8 +42,9 @@ test("validation en groupe : qui la reçoit, correction sans toucher à l'exista
     const valider = id => { noterInstantaneProgression(); progressionDe("a").quetes[id] = true; propagerProgression(); return ["a", "b", "c", "d"].filter(p => progressionDe(p).quetes[id]).join(""); };
     var auto = valider(1); etat.presents = ["a", "b"]; var choisi = valider(2); etat.presents = ["b", "c"]; var seul = valider(3);
     var n = { chemin: ["quetes", "7"], valeur: true }, deja = appliquerNouveaute(progressionDe("d"), n), neuf = appliquerNouveaute(progressionDe("b"), n);
-    retirerNouveaute(progressionDe("b"), n); var retire = !progressionDe("b").quetes[7];`, c);
-  assert.equal(c.auto, "acd"); assert.equal(c.choisi, "ab"); assert.equal(c.seul, "a");
+    retirerNouveaute(progressionDe("b"), n); var retire = !progressionDe("b").quetes[7];
+    etat.presents = null; noterInstantaneProgression(); progressionDe("a").donjons = { 9: ["x"] }; propagerProgression(); var donjon = ["a", "b", "c", "d"].filter(p => (progressionDe(p).donjons || {})[9]).join("");`, c);
+  assert.equal(c.auto, "abcd"); assert.equal(c.donjon, "acd"); assert.equal(c.choisi, "ab"); assert.equal(c.seul, "a");
   assert.equal(c.deja, false); assert.equal(c.neuf, true); assert.equal(c.retire, true);
 });
 

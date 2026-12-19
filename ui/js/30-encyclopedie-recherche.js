@@ -133,6 +133,12 @@ function encyIndexPartout() {
     quetes.add(q.id);
     ajouter("quetes", q.id, q.nom, s.nom + (q.niveau ? " · niv. " + q.niveau : ""), () => iconeSucces(s, "petite"), () => ouvrirFicheEncy("succes", s.id));
   })));
+  // quêtes qui n'appartiennent à aucun succès : leur solution directement
+  ((referentielQuetes && referentielQuetes.autres) || []).forEach(q => {
+    if (quetes.has(q.id)) return;
+    quetes.add(q.id);
+    ajouter("quetes", q.id, q.nom, "Quête hors succès" + (q.niveau ? " · niv. " + q.niveau : ""), () => el("span", "ency-ico-quete", "📜"), () => ouvrirSolution(q, null, [q]));
+  });
   return x.partout = l;
 }
 function encyChercherPartout(texte) {

@@ -181,7 +181,7 @@ test("interface", { skip: navigateur ? false : "aucun navigateur trouvé", timeo
     });
     await t.test("ordre de l'Assistant : facile d'abord, tout sur place à la suite", async () => {
       const r = await p.lire(`(()=>{const o=(nom,niveau,r,plus)=>({nom,niveau,regions:r?[r]:[],genre:"quete",fait:0,total:4,...plus}),l=[o("dur",150,"A"),o("b15",15,"B"),o("a18",18,"A"),o("a5",5,"A",{genre:"monstre"}),o("a5 entamé",5,"A",{fait:1}),o("sans lieu",1,""),o("bloqué",2,"A",{avant:[1]}),o("b30",30,"B"),o("a25",25,"A"),o("a26",26,"A")],n=d=>guideOrdonner(l,d).map(x=>x.nom).join();return [n(""),n("B")]})()`);
-      assert.deepEqual(r, ["a5 entamé,a5,a18,b15,sans lieu,bloqué,b30,a25,a26,dur", "b15,a5 entamé,a5,a18,sans lieu,bloqué,a25,a26,b30,dur"]);
+      assert.deepEqual(r, ["a5 entamé,a5,a18,b15,sans lieu,bloqué,b30,a25,a26,dur", "b15,b30,a5 entamé,a5,a18,sans lieu,bloqué,a25,a26,dur"]);
     });
     await t.test("quêtes : niveau réel, quêtes adaptatives et lots", async () => {
       const r = await p.lire(`(()=>{const q=(id,niveau,conseil,critere)=>({id,nom:"q"+id,niveau,critere:critere||"",etapes:[{niveau:conseil,objectifs:[]}]}),lot=(l,n,f)=>{const x=lotDeQuetes(l,{niveau:n},f||{},false);return x&&[x.quetes.map(y=>y.id).join(),x.niveau,x.adaptatif,x.suite,x.suiteNiveau]};
@@ -189,7 +189,7 @@ test("interface", { skip: navigateur ? false : "aucun navigateur trouvé", timeo
         return [lot(etale,76),lot(etale,200,{}),lot(etale.slice(2),150),lot(adapte,76),lot([q(7,10,10,"Qf=8"),q(8,30,30)],40),lot([q(9,10,10,"Ps=1")],40),lot([q(2037,130,200)],150),
           lot([q(10,10,10,"Qf=99")],40),lot([q(10,10,10,"Qf=99")],40,{99:true}),lot([q(11,10,10,"Qf=98|Qf=99")],40,{99:true}),lot([q(12,10,10,"Qf!99"),q(13,10,10)],40,{99:true}),lot([q(14,10,10,"Pm=2|Qf=99")],40),
           lot([q(15,10,10,"PL>5&(Qf=99|(Qa=99&Qo>8349))")],40),lot([q(15,10,10,"PL>5&(Qf=99|(Qa=99&Qo>8349))")],40,{99:true}),lot([q(16,10,10,"((Pm=1&PG=1)|(Pm=2&PG=9))")],40),lot([q(17,10,10,"(Qf=97&Qf=99)")],40,{99:true})]})()`);
-      assert.deepEqual(r, [["1,2", 50, false, 2, 160], ["1,2", 50, false, 2, 160], null, ["5,6", 76, true, 0, 0], ["8,7", 30, false, 0, 0], null, null, null, ["10", 10, false, 0, 0], ["11", 10, false, 0, 0], ["13", 10, false, 1, 10], ["14", 10, false, 0, 0], null, ["15", 10, false, 0, 0], ["16", 10, false, 0, 0], null]);
+      assert.deepEqual(r, [["1,2", 50, false, 2, 160], ["1,2,3,4", 50, false, 0, 0], null, ["5,6", 76, true, 0, 0], ["8,7", 30, false, 0, 0], null, null, null, ["10", 10, false, 0, 0], ["11", 10, false, 0, 0], ["13", 10, false, 1, 10], ["14", 10, false, 0, 0], null, ["15", 10, false, 0, 0], ["16", 10, false, 0, 0], null]);
     });
     await t.test("pourcentage des catégories de succès", async () => {
       assert.deepEqual(await p.lire('[[0,0],[0,50],[1,264],[10,264],[263,264],[264,264]].map(x=>pourcentSucces(...x))'), ["", "0 %", "< 1 %", "3 %", "99 %", "100 %"]);

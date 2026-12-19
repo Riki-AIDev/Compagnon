@@ -72,10 +72,19 @@ body.refonte .acc-journal-ico { color: var(--accent); text-align: center; }
 body.refonte .j-niveau .acc-journal-ico { color: var(--a4); } body.refonte .j-quete .acc-journal-ico { color: var(--a2); }
 body.refonte .acc-journal-ligne time { color: var(--muted); font-size: 12px; }
 @keyframes journal-arrive { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: none; } }
-/* outils : la toolbox est en haut, les échanges dans le menu */
-body.refonte #accueil .acc-outils { order: 3; display: flex; flex-wrap: wrap; gap: 8px; margin: 0; }
-body.refonte #accueil .acc-outils #btn-barre, body.refonte #accueil .acc-outils #btn-echanges { display: none; }
-body.refonte #accueil .acc-outils button { min-height: 36px; padding: 4px 14px; border-radius: 20px; font-size: 13.5px; background: transparent; }
+/* outils : dans le menu latéral (placerOutils, 31-accueil.js), au-dessus de « Tu joues avec » ; la toolbox est en haut de l'accueil, les échanges dans le menu */
+body.refonte[data-theme] .bandeau .acc-outils { grid-column: 1; grid-row: 3; align-self: end; display: flex; flex-direction: column; gap: 2px; margin: 0; padding: 10px 12px 12px; border-right: 1px solid var(--line); }
+body.refonte[data-theme] .bandeau .acc-outils::before { content: "Outils"; padding: 0 12px 4px; color: var(--muted); font-size: 11.5px; font-weight: 600; letter-spacing: 1px; text-transform: uppercase; }
+body.refonte[data-theme] .bandeau .acc-outils #btn-barre, body.refonte[data-theme] .bandeau .acc-outils #btn-echanges { display: none; }
+body.refonte[data-theme] .bandeau .acc-outils button { justify-content: flex-start; gap: 12px; min-height: 36px; padding: 0 12px; border: 0; border-radius: 9px; background: transparent; color: var(--ink); font-size: 14px; font-weight: 500; text-align: left; }
+body.refonte[data-theme] .bandeau .acc-outils button:hover, body.refonte[data-theme] .bandeau .acc-outils button:focus-visible { background: var(--hover); }
+body.refonte[data-theme] .bandeau .acc-outils .fa, body.refonte[data-theme] .bandeau .acc-outils svg { width: 18px; flex: none; color: var(--muted); }
+@media (max-width: 1250px) {
+  body.refonte[data-theme] .bandeau .acc-outils { padding: 8px; }
+  body.refonte[data-theme] .bandeau .acc-outils::before { content: "—"; padding: 0; text-align: center; }
+  body.refonte[data-theme] .bandeau .acc-outils button { font-size: 0; justify-content: center; padding: 0; }
+  body.refonte[data-theme] .bandeau .acc-outils .fa, body.refonte[data-theme] .bandeau .acc-outils svg { width: 20px; height: 20px; font-size: 18px; }
+}
 body.refonte #accueil .acc-pour { order: 4; margin: 0; }
 /* selon la largeur disponible (fenêtre et taille du texte) */
 @media (max-width: 1450px) {
@@ -133,3 +142,24 @@ body.refonte #encyclopedie .sous-onglets button { flex: 0 1 auto; width: auto; m
 body.refonte #encyclopedie .sous-onglets button i { font-size: 13px; margin-right: 4px; }
 body.refonte #encyclopedie > .separateur-chasse { display: none; }
 @media (max-width: 1250px) { body.refonte #encyclopedie .sous-onglets button { padding: 3px 11px; font-size: 12.5px; min-height: 30px; } }
+/* télécommande de musique (option cachée, 41-musique.js) : carte à part sous « Mon groupe » */
+.acc-col-groupe { display: contents; }
+.acc-musique-carte { display: none; }
+body.refonte #accueil .acc-blocs > .acc-col-groupe { grid-area: groupe; display: grid; align-content: start; gap: 16px; min-width: 0; }
+body.refonte #accueil .acc-col-groupe > .carte { margin: 0; padding: 18px 20px; border-color: transparent; box-shadow: none; }
+body.refonte #accueil .acc-col-groupe > .acc-musique-carte { display: block; padding: 14px 16px; }
+body.refonte #accueil .acc-col-groupe > .acc-musique-carte[hidden] { display: none; }
+.acc-musique { display: grid; grid-template-columns: 56px minmax(0, 1fr) auto; grid-template-areas: "img texte boutons" "img temps temps"; align-items: center; gap: 6px 12px; }
+.acc-musique-pochette { grid-area: img; width: 56px; height: 56px; border-radius: 8px; object-fit: cover; background: var(--field); }
+.acc-musique-pochette[hidden] { visibility: hidden; display: block; }
+.acc-musique-texte { grid-area: texte; display: grid; min-width: 0; }
+.acc-musique-texte strong, .acc-musique-texte small { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.acc-musique-texte strong { font-size: 14px; color: var(--ink); }
+.acc-musique-texte small { font-size: 12.5px; color: var(--muted); }
+.acc-musique-boutons { grid-area: boutons; display: flex; gap: 4px; }
+.acc-musique-boutons button { width: 32px; height: 32px; border: 1px solid var(--line2); border-radius: 50%; background: var(--surf); color: var(--ink); font-size: 13px; cursor: pointer; }
+.acc-musique-boutons button:hover, .acc-musique-boutons button:focus-visible { border-color: var(--accent); color: var(--accent); }
+.acc-musique-temps { grid-area: temps; display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 8px; font-size: 11.5px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.acc-musique-temps[hidden] { display: none; }
+.acc-musique-jauge { height: 4px; border-radius: 2px; background: var(--line2); overflow: hidden; }
+.acc-musique-jauge span { display: block; height: 100%; width: 0; background: var(--accent); transition: width 1s linear; }

@@ -201,6 +201,15 @@ pub fn importer(agent: &ureq::Agent, param: &str, envoyer: &dyn Fn(String)) -> R
             50,
         )?,
         "categories" => pages("categories", &format!("{API}/achievement-categories"), 0, 50)?,
+        // Assistant par sous-zone : toutes les quêtes (aussi celles qui n'appartiennent à aucun succès), les sous-zones et les zones
+        "qtout" => pages("qtout", &format!("{API}/quests"), 0, 50)?,
+        "qzones" => pages(
+            "qzones",
+            &format!("{API}/subareas?{}&lang=fr", &choix(&["id", "areaId", "level", "mapIds", "dungeonId", "displayOnWorldMap", "name", "monsters"])[1..]),
+            0,
+            50,
+        )?,
+        "qaires" => pages("qaires", &format!("{API}/areas?{}&lang=fr", &choix(&["id", "name"])[1..]), 0, 100)?,
         _ => return importer_parametre(agent, param, envoyer),
     }
     Ok(param.to_string())

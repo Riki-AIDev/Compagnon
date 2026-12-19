@@ -2,9 +2,10 @@
 // Format des données de quêtes : augmenté quand je change ce qui est enregistré ; une liste plus ancienne est rechargée toute seule au démarrage.
 const CATEGORIE_AVIS = 42;                  // « Avis de recherche »
 const CATEGORIE_QUETES = 8;                 // catégorie « Quêtes » des succès
-const CATEGORIES_IGNOREES = [26, 42];       // Almanax et Avis de recherche : répétables, ne sont pas des quêtes à suivre
+const CATEGORIES_IGNOREES = [26, 42];
+const QUETES_CAT_IGNOREES = [6, 9, 10, 24, 28, 31, 47];   // catégories de quêtes hors succès écartées : avis, alignement (page à part), tutoriel, événements, Almanax, Temporis       // Almanax et Avis de recherche : répétables, ne sont pas des quêtes à suivre
 let referentielQuetes = null;               // données importées (quetes.json)
-const nouvelImportQuetes = () => ({ cartes: new Map(), cats: [], succes: [], quetes: [], noms: { qmonstres: new Map(), qpnj: new Map(), qobjets: new Map() }, file: [], repetables: [], repQuetes: [], avis: { maps: [], frags: [], mons: new Map(), ss: new Map(), bounty: new Map(), liste: [] }, mon: { cats: [], succes: [], zones: new Map() } });
+const nouvelImportQuetes = () => ({ cartes: new Map(), cats: [], succes: [], quetes: [], noms: { qmonstres: new Map(), qpnj: new Map(), qobjets: new Map() }, file: [], zones: [], aires: [], voulues: new Set(), repetables: [], repQuetes: [], avis: { maps: [], frags: [], mons: new Map(), ss: new Map(), bounty: new Map(), liste: [] }, mon: { cats: [], succes: [], zones: new Map() } });
 let importQuetes = nouvelImportQuetes();
 let importQuetesEnCours = false;
 
@@ -20,7 +21,7 @@ function reduireQuete(x) {
   return {
       // point de départ : carte et PNJ qui donne la quête (« startPosition » de DofusDB)
       depart: (x.startPosition || []).filter(s => s && Number(s.mapId) > 0).map(s => ({ carteId: Number(s.mapId), pnj: Number(s.npcId) || 0 }))[0] || null,
-      id: x.id, name: x.name, critere: String(x.startCriterion || ""), levelMin: x.levelMin, repeatType: x.repeatType, repeatLimit: x.repeatLimit, isEvent: x.isEvent,
+      id: x.id, cat: x.categoryId || 0, name: x.name, critere: String(x.startCriterion || ""), levelMin: x.levelMin, repeatType: x.repeatType, repeatLimit: x.repeatLimit, isEvent: x.isEvent,
       besoin: x.need && Array.isArray(x.need.items) ? x.need.items.map((id, i) => ({ id, qte: (x.need.quantities || [])[i] || 1 })) : [],
       etapes: (x.steps || []).map(e => {
         const objets = [];
@@ -164,6 +165,14 @@ function recevoirImportQuetes(msg) {
     statutQuetes("Téléchargement des quêtes répétables…", true);
     return;
   }
+  if (msg.genre === "qzones") { importQuetes.zones.push(...lignes); statutQuetes("Téléchargement des sous-zones…", true); return; }
+  if (msg.genre === "qaires") { importQuetes.aires.push(...lignes); return; }
+  if (msg.genre === "qtout") {
+    // toutes les quêtes : celles des succès, et les autres sauf alignement, Almanax, événements, Temporis, tutoriel et répétables
+    lignes.forEach(x => { if (importQuetes.voulues.has(x.id) || (!QUETES_CAT_IGNOREES.includes(x.categoryId) && !(x.repeatType > 0) && !x.isEvent)) importQuetes.quetes.push(reduireQuete(x)); });
+    statutQuetes("Téléchargement des quêtes… (" + importQuetes.quetes.length + ")", true);
+    return;
+  }
   const cle = msg.genre === "categories" ? "cats" : msg.genre === "qsucces" ? "succes" : "quetes";
   lignes.forEach(x => {
     if (cle !== "quetes") { importQuetes[cle].push(x); return; }
@@ -241,8 +250,14 @@ function finImportQuetes(genre) {
       return;
     }
     statutQuetes("Téléchargement des quêtes…", true);
-    envoyer("importer:quetes:" + [...ids].join(","));
-  } else if (genre === "quetes") {
+    importQuetes.voulues = ids;
+    envoyer("importer:qtout");
+  } else if (genre === "qtout") {
+    statutQuetes("Téléchargement des sous-zones…", true);
+    envoyer("importer:qzones");
+  } else if (genre === "qzones") {
+    envoyer("importer:qaires");
+  } else if (genre === "quetes" || genre === "qaires") {
     // noms à résoudre dans les textes d'objectifs : {monster,12}, {npc,34}, {item,56}
     const types = { monster: ["qmonstres", new Set()], npc: ["qpnj", new Set()], item: ["qobjets", new Set()] };
     importQuetes.inconnus = new Set();
@@ -304,7 +319,7 @@ function departQuete(q) {
   if (!q.depart) return null;
   const c = importQuetes.cartes.get(q.depart.carteId), n = q.depart.pnj && importQuetes.noms.qpnj.get(q.depart.pnj);
   if (!c) return null;
-  return { x: c.x, y: c.y, carte: c.carte || "", pnj: (n && n.nom) || "" };
+  return { x: c.x, y: c.y, carte: c.carte || "", pnj: (n && n.nom) || "", carteId: q.depart.carteId };
 }
 function assemblerQuetes() {
   const motifs = { monster: "qmonstres", npc: "qpnj", item: "qobjets" };
@@ -433,7 +448,15 @@ function assemblerQuetes() {
   const vusRep = new Set();
   const repParId = new Map(importQuetes.repQuetes.map(q => [q.id, q]));
   const listeRepetables = importQuetes.repetables.filter(q => q.nom && !vusRep.has(q.id) && vusRep.add(q.id)).map(q => ({ ...q, quete: repParId.get(q.id) ? assemblerUneQuete(repParId.get(q.id)) : null })).sort((x, y) => x.nom.localeCompare(y.nom, "fr"));
-  referentielQuetes = { version: 23, versionApp: VERSION, date: new Date().toISOString(), regions, avis: avisNoeuds, repetables: listeRepetables, monstres: assemblerMonstresSucces() };
+  // quêtes qui n'appartiennent à aucun succès (Terra Carta, La Malle aux trésors…)
+  const dansSucces = new Set([...regions.flatMap(r => r.succes.flatMap(x => x.quetes.map(q => q.id))), ...avisNoeuds.flatMap(a => a.quetes.map(q => q.id))]);
+  const autres = importQuetes.quetes.filter(q => !dansSucces.has(q.id) && !importQuetes.voulues.has(q.id) && !QUETES_CAT_IGNOREES.includes(q.cat) && !(q.repeatType > 0) && !q.isEvent)
+    .map(assemblerUneQuete).sort((x, y) => x.niveau - y.niveau || x.nom.localeCompare(y.nom, "fr"));
+  // sous-zones : nom, zone, niveau, donjon, cartes (pour retrouver la sous-zone d'une carte) et monstres des succès de monstres
+  const monstresSucces = new Set(importQuetes.mon.succes.flatMap(x => x.monstres.map(m => m.id)));
+  const sousZones = importQuetes.zones.map(z => ({ id: z.id, n: nomFr(z.name), a: z.areaId, l: z.level || 0, d: Number(z.dungeonId) >= 0 ? Number(z.dungeonId) : -1, v: z.displayOnWorldMap ? 1 : 0, c: z.mapIds || [], m: (z.monsters || []).filter(m => monstresSucces.has(m)) }));
+  const aires = Object.fromEntries(importQuetes.aires.map(a => [a.id, nomFr(a.name)]));
+  referentielQuetes = { version: 24, autres, sousZones, aires, versionApp: VERSION, date: new Date().toISOString(), regions, avis: avisNoeuds, repetables: listeRepetables, monstres: assemblerMonstresSucces() };
   envoyer("quetes-ref:" + JSON.stringify(referentielQuetes));
   etat.donneesQuetes = referentielQuetes;        // copie de secours dans la sauvegarde principale, retirée dès que quetes.json est bien écrit (« quetes-ecrit »)
   sauverMaintenant();

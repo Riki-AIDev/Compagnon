@@ -17,6 +17,34 @@ function majPresents() {
   b.querySelector("strong").textContent = resumePresents();
 }
 
+/* ── Copier la progression d'un personnage vers un autre : ajoute seulement, ne retire rien ── */
+function copierProgression(deId, versId) {
+  const ajouts = nouveautesProgression({}, progressionDe(deId), [], []).filter(partageable);
+  const poses = ajouts.filter(n => appliquerNouveaute(progressionDe(versId), n));
+  if (poses.length && typeof noterHistorique === "function") { histoTitre = "Copie de la progression de " + nomPerso(deId); noterHistorique(deId, poses, { [versId]: poses }); }
+  return poses.length;
+}
+function blocCopieProgression(source, fermer) {
+  const bloc = el("details", "presents-copie"), corps = el("div", "presents-copie-corps");
+  bloc.appendChild(el("summary", "", "Copier la progression d'un personnage"));
+  const choix = () => { const s = document.createElement("select"); etat.groupe.forEach(p => s.appendChild(new Option((p.nom || "Sans nom") + " (niveau " + p.niveau + ")", p.id))); return s; };
+  const de = choix(), vers = choix(), b = el("button", "bouton-petit", "Copier");
+  de.value = source.id; const autre = etat.groupe.find(p => p.id !== source.id); if (autre) vers.value = autre.id;
+  b.type = "button";
+  b.addEventListener("click", () => {
+    if (de.value === vers.value) return;
+    if (!confirm("Ajouter à " + nomPerso(vers.value) + " tout ce que " + nomPerso(de.value) + " a validé (quêtes, donjons, succès) ? Rien ne lui sera retiré.")) return;
+    propagerProgression();                                  // la validation en cours d'abord
+    const n = copierProgression(de.value, vers.value);
+    noterInstantaneProgression(); sauver(); if (typeof rafraichirProgression === "function") rafraichirProgression();
+    alert(n ? n + " validation" + (n > 1 ? "s" : "") + " ajoutée" + (n > 1 ? "s" : "") + " à " + nomPerso(vers.value) + ". Pour annuler : Assistant, Historique." : nomPerso(vers.value) + " avait déjà tout.");
+    fermer();
+  });
+  corps.append(el("span", "", "De"), de, el("span", "", "vers"), vers, b);
+  bloc.append(corps, el("p", "note", "Ajoute seulement ce qui manque, sans rien retirer. Les succès personnels (niveau, alignement, métiers) ne sont pas copiés."));
+  return bloc;
+}
+
 /* ── Panneau (bouton du bandeau) ── */
 function fermerPresents() { if (panneauGroupe) { panneauGroupe.remove(); panneauGroupe = null; } }
 function ouvrirPresents() {
@@ -36,7 +64,7 @@ function ouvrirPresents() {
   };
   {
     const choix = el("div", "presents-choix");
-    [[true, "Automatique", "les personnages de niveau égal ou supérieur"], [false, "Je choisis", "les personnages cochés, quel que soit leur niveau"]].forEach(([v, nom, aide]) => {
+    [[true, "Automatique", "les quêtes pour tout le groupe, le reste pour les personnages de niveau égal ou supérieur"], [false, "Je choisis", "les personnages cochés, quel que soit leur niveau"]].forEach(([v, nom, aide]) => {
       const l = el("label", "case"), r = document.createElement("input"), t = el("span");
       r.type = "radio"; r.name = "presents-mode"; r.checked = v === auto;
       r.addEventListener("change", () => { auto = v; peindre(); });
@@ -67,6 +95,7 @@ function ouvrirPresents() {
     etat.presents = auto ? null : [source.id, ...l]; sauver(); majPresents();
     fermer();
   });
+  boite.appendChild(blocCopieProgression(source, fermer));
   pied.append(annuler, ok); boite.appendChild(pied);
   fond.appendChild(boite);
   fond.addEventListener("mousedown", ev => { if (ev.target === fond) fermer(); });

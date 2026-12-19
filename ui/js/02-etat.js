@@ -115,7 +115,12 @@ function propagerProgression() {
       const perso = etat.groupe.find(p => p.id === source), poses = {};
       if (ajouts.length) {
         const partages = typeof partageable === "function" ? ajouts.filter(partageable) : ajouts;
-        etat.groupe.filter(p => recoitValidation(perso, p)).forEach(p => { poses[p.id] = partages.filter(n => appliquerNouveaute(progressionDe(p.id), n)); });
+        // réglage automatique : les quêtes vont à tout le groupe, quel que soit le niveau ; le reste aux niveaux égaux ou supérieurs
+        etat.groupe.filter(p => p.id !== source).forEach(p => {
+          const recoit = recoitValidation(perso, p), quetes = !etat.presents;
+          const l = partages.filter(n => recoit || (quetes && n.chemin[0] === "quetes"));
+          if (l.length) poses[p.id] = l.filter(n => appliquerNouveaute(progressionDe(p.id), n));
+        });
         if (typeof noterHistorique === "function") noterHistorique(source, ajouts, poses);
       }
     }
@@ -134,6 +139,7 @@ function demarrer(msg) {
   initRecu = true;
   etatLiaison(msg.etat ? "Progression chargée" : "Première utilisation : aucune progression enregistrée");
   reglages = Object.assign(reglages, msg.reglages || {});
+  if (typeof musiqueSonder === "function") setTimeout(musiqueSonder, 500);     // télécommande de musique (option cachée)
   const caseZone = document.getElementById("opt-zone");
   if (caseZone) caseZone.checked = !!reglages.reduireZone;
   const casePastille = document.getElementById("opt-pastille");
@@ -155,11 +161,11 @@ function demarrer(msg) {
     theme: typeof charge.theme === "string" ? charge.theme : "ardoise",
     conseiller: (() => {      // Assistant : objectif retenu, région et avancement des quêtes par personnage, objectifs passés dans la journée
       const c = charge.conseiller && typeof charge.conseiller === "object" ? charge.conseiller : {};
-      if (c.ordre !== 2) {                                  // nouvel ordre : l'objectif retenu avec l'ancien est oublié, sauf s'il a été demandé
+      if (c.ordre !== 3) {                                  // nouvel ordre : l'objectif retenu avec l'ancien est oublié, sauf s'il a été demandé
         const o = objetSimple(c.objectifs), f = objetSimple(c.force);
         c.objectifs = Object.fromEntries(Object.entries(o).filter(([id, cle]) => f[id] === cle));
       }
-      return { ordre: 2, envie: ["donjon", "monstre", "quete"].includes(c.envie) ? c.envie : "", objectifs: objetSimple(c.objectifs), zones: objetSimple(c.zones), pas: objetSimple(c.pas), niveaux: objetSimple(c.niveaux), force: objetSimple(c.force), exclus: objetSimple(c.exclus), passes: c.passes && c.passes.liste ? c.passes : null };
+      return { ordre: 3, envie: ["donjon", "monstre", "quete"].includes(c.envie) ? c.envie : "", objectifs: objetSimple(c.objectifs), zones: objetSimple(c.zones), pas: objetSimple(c.pas), niveaux: objetSimple(c.niveaux), force: objetSimple(c.force), exclus: objetSimple(c.exclus), mode: c.mode === "objectif" ? "objectif" : "zone", sz: objetSimple(c.sz), passes: c.passes && c.passes.liste ? c.passes : null };
     })(),
     outils: charge.outils && typeof charge.outils === "object" ? charge.outils : {},   // outils (Dopeuls, Éternelle moisson) : cases cochées, noms téléchargés
     rapportImport: charge.rapportImport && typeof charge.rapportImport === "object" ? charge.rapportImport : {},   // ce que chaque import a reçu ou raté (écran « Vérification des données »)

@@ -14,6 +14,7 @@ mod fichiers;
 mod hud;
 mod images;
 mod mise_a_jour;
+mod musique;
 mod reconnaissance;
 mod reseau;
 
@@ -127,6 +128,7 @@ impl Appli {
             "tailleTexte": (fenetres::taille_texte(&self.app()) * 100.0).round(),
             "tailleFenetre": fenetres::taille_fenetre(&self.app()),
             "modeFenetre": fenetres::mode_fenetre(&self.app()),
+            "musique": musique_active(&ini),
         });
         format!(
             r#"{{"type":"init","reglages":{},"etat":{},"donjons":{},"quetes":{},"recettes":{}}}"#,
@@ -248,6 +250,20 @@ impl Appli {
         } else if let Some(param) = msg.strip_prefix("chasse:") {
             let param = param.to_string();
             en_fond(app, fenetre, move |a, f| a.envoyer(f, reseau::chasse(&a.http, &param)));
+        } else if let Some(m) = msg.strip_prefix("musique-") {
+            // télécommande de musique : seulement si `[perso] musique = oui`
+            if musique_active(&donnees::lire_reglages(c)) {
+                let m = m.to_string();
+                en_fond(app, fenetre, move |a, f| {
+                    if let Some(cmd) = m.strip_prefix("commande:") {
+                        musique::commande(cmd);
+                        std::thread::sleep(std::time::Duration::from_millis(400)); // le lecteur change de morceau
+                        a.envoyer(f, musique::etat("").to_string());
+                    } else if let Some(cle) = m.strip_prefix("etat:") {
+                        a.envoyer(f, musique::etat(cle).to_string());
+                    }
+                });
+            }
         } else if let Some(code) = msg.strip_prefix("echange-envoyer:") {
             let code = code.to_string();
             en_fond(app, fenetre, move |a, f| a.envoyer(f, reseau::publier_annonce(&a.http, &code)));
@@ -487,7 +503,9 @@ impl Appli {
                 barre::envoyer_etat(app);
             } else if let Some(h) = msg.strip_prefix("guide-hauteur:").and_then(|h| h.parse::<f64>().ok()) {
                 fenetres::hauteur_guide(app, h);
-            } else if let Some(a) = msg.strip_prefix("guide-action:").filter(|a| matches!(*a, "fait" | "prec" | "suiv" | "autre" | "annuler" | "niveau") || a.strip_prefix("coche:").or_else(|| a.strip_prefix("passage:")).or_else(|| a.strip_prefix("histo:")).is_some_and(|n| !n.is_empty() && n.chars().all(|c| c.is_ascii_digit()))) {
+            } else if let Some(param) = msg.strip_prefix("lien-site:") {
+                ouvrir_site(param); // guides de la quête (Dofus pour les Noobs, DofusDB), dans le navigateur
+            } else if let Some(a) = msg.strip_prefix("guide-action:").filter(|a| matches!(*a, "fait" | "prec" | "suiv" | "autre" | "annuler" | "niveau" | "quete" | "tout" | "solution" | "sz-suivante") || a.strip_prefix("coche:").or_else(|| a.strip_prefix("passage:")).or_else(|| a.strip_prefix("histo:")).or_else(|| a.strip_prefix("sdonjon:")).is_some_and(|n| !n.is_empty() && n.chars().all(|c| c.is_ascii_digit()))) {
                 if a == "niveau" {
                     fenetres::restaurer_principale(app);
                 }
@@ -704,4 +722,9 @@ fn main() {
         .invoke_handler(tauri::generate_handler![connecter, message])
         .run(tauri::generate_context!())
         .expect("Compagnon n'a pas pu démarrer");
+}
+
+/// Option personnelle cachée : `[perso] musique = oui` dans reglages.ini (aucune case dans les Paramètres)
+fn musique_active(ini: &ini::Ini) -> bool {
+    matches!(reglage(ini, "perso", "musique", "non").trim().to_lowercase().as_str(), "oui" | "1" | "true")
 }
