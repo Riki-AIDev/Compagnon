@@ -584,8 +584,11 @@ function afficherMetiers() {
   { const e = edition(toutes); if (e) sorties.push(e); }
   const barre = el("div", "barre-groupe");
   barre.appendChild(bouton("Copier la liste", () => {
-    const l = ["Liste de courses Compagnon", ...m.liste.map(c => "À fabriquer : " + c.qte + " × " + ((bib.recettes[c.id] && bib.recettes[c.id].nom) || c.id)), ""];
-    aRassembler.forEach(f => l.push(f.reste + " × " + nomDe(f.id)));
+    /* toutes les ressources (avec ce qui manque encore), puis les crafts intermédiaires : la liste reste utile même quand tout est déjà rassemblé */
+    const l = ["Liste de courses Compagnon", ...m.liste.map(c => "À fabriquer : " + c.qte + " × " + ((bib.recettes[c.id] && bib.recettes[c.id].nom) || c.id)), "", "Ressources :"];
+    toutes.forEach(f => l.push("- " + f.total + " × " + nomDe(f.id) + (f.reste > 0 ? (f.reste < f.total ? " (il en manque " + f.reste + ")" : "") : " ✓")));
+    if (p.fabriquer.length) { l.push("", "Crafts intermédiaires :"); p.fabriquer.slice().sort((x, y) => ((bib.recettes[x.id] || {}).niv || 0) - ((bib.recettes[y.id] || {}).niv || 0)).forEach(f => l.push("- " + f.n + " × " + nomDe(f.id))); }
+    if (!aRassembler.length) l.push("", "Tout est rassemblé : il ne reste qu'à fabriquer.");
     copierTexte(l.join("\n")).then(() => statutMetiers("Liste copiée dans le presse-papiers.", false));
   }));
   sorties.push(barre);
