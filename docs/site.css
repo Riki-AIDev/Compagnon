@@ -92,3 +92,16 @@ footer p:first-child a { margin-right: 22px; }
   .haut nav a:not([href="#installer"]) { display: none; }
   .mobile { display: block; font-size: 16px !important; }
 }
+
+.etiquette { display: inline-block; margin: 0 0 12px; padding: 3px 12px; border-radius: 999px; background: rgba(215, 168, 74, .16); color: var(--or); font-size: .8rem; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; }
+.fonction code { padding: 1px 6px; border-radius: 5px; background: var(--surface); color: var(--texte); }
+.outils { padding: 64px 0 16px; }
+.outils > h2 { margin-bottom: 32px; text-align: center; }
+.outils-grille { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 24px; }
+.outils-grille article { padding: 16px 16px 20px; border-radius: 16px; background: var(--surface); }
+.outils-grille img { display: block; width: 100%; height: auto; aspect-ratio: 1560 / 960; object-fit: cover; border-radius: 10px; margin-bottom: 16px; }
+.outils-grille h3 { margin: 0 0 8px; }
+.outils-grille p, .outils-plus { color: var(--doux); }
+.outils-plus { margin: 28px auto 0; text-align: center; }
+@media (max-width: 1100px) { .outils-grille { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 600px) { .outils-grille { grid-template-columns: minmax(0, 1fr); } }
