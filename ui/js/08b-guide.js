@@ -557,12 +557,14 @@ function guidePrendre(cle) {
   c.passes.liste[id] = guidePasses().filter(x => x.cle !== cle);
   sauver(); afficherConseiller();
 }
-function guideFaire(cle) {
+/* petite = true : on reste sur la page en cours (Encyclopédie) et la petite fenêtre s'ouvre sur cet objectif */
+function guideFaire(cle, petite) {
   const c = guideEtat(), id = guidePerso();
   c.envie = ""; c.force[id] = cle;
   c.exclus[id] = guideExclus().filter(x => x !== cle);
   guidePrendre(cle);
-  aller("conseiller");
+  if (!petite) { aller("conseiller"); return; }
+  ouvrirGuide();
 }
 function guideExclure() {
   const c = guideEtat(), id = guidePerso(), cle = c.objectifs[id];

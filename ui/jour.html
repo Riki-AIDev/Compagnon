@@ -1,0 +1,22 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Compagnon – Ma journée</title>
+<link rel="stylesheet" href="css/compagnon.css">
+</head>
+<!-- Petite fenêtre « Ma journée » ouverte par la toolbox : objectifs du jour par personnage, cochables. L'état vient de la fenêtre principale (04-objectifs.js). -->
+<body data-theme="ardoise" data-fenetre="jour">
+<div class="sol-fenetre">
+  <header class="sol-tete">
+    <div class="sol-titre"><small id="jr-statut"></small><h1>Ma journée</h1></div>
+    <label class="case petit jr-restants"><input type="checkbox" id="jr-restants"> Seulement ce qui reste</label>
+  </header>
+  <main id="jr-corps" class="sol-corps"></main>
+</div>
+<script src="js/pont-tauri.js"></script>
+<script src="js/commun.js"></script>
+<script src="js/pages/jour.js"></script>
+</body>
+</html>

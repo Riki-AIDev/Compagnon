@@ -28,10 +28,11 @@ pub const SOLUTION: Annexe = Annexe { label: "solution", page: "solution.html", 
 pub const DOPEULS: Annexe = Annexe { label: "dopeuls", page: "outil.html?outil=dopeuls", titre: "Compagnon - Chasse aux Dopeuls", largeur: 470.0, hauteur: 235.0, minimum: (420.0, 200.0), marge_droite: 40.0, haut: 50.0 };
 pub const MOISSON: Annexe = Annexe { label: "moisson", page: "outil.html?outil=moisson", titre: "Compagnon - Éternelle moisson", largeur: 520.0, hauteur: 820.0, minimum: (400.0, 460.0), marge_droite: 110.0, haut: 80.0 };
 pub const AME: Annexe = Annexe { label: "ame", page: "ame.html", titre: "Compagnon - Une âme en peine", largeur: 480.0, hauteur: 800.0, minimum: (400.0, 480.0), marge_droite: 40.0, haut: 50.0 };
+pub const JOUR: Annexe = Annexe { label: "jour", page: "jour.html", titre: "Compagnon - Ma journée", largeur: 380.0, hauteur: 560.0, minimum: (300.0, 260.0), marge_droite: 40.0, haut: 90.0 };
 pub const TROUS: Annexe = Annexe { label: "trous", page: "trous.html", titre: "Compagnon - Salles à trous", largeur: 460.0, hauteur: 760.0, minimum: (380.0, 440.0), marge_droite: 30.0, haut: 50.0 };
 
 fn annexe(label: &str) -> Option<&'static Annexe> {
-    [&CHASSE, &SOLUTION, &DOPEULS, &MOISSON, &AME, &TROUS].into_iter().find(|a| a.label == label)
+    [&CHASSE, &SOLUTION, &DOPEULS, &MOISSON, &AME, &TROUS, &JOUR].into_iter().find(|a| a.label == label)
 }
 
 /// La taille du texte vient de changer : la fenêtre grandit (ou rétrécit) d'autant, sans sortir de son écran.
@@ -72,6 +73,21 @@ pub fn mode_fenetre(app: &AppHandle) -> &'static str {
     MODES_FENETRE.iter().find(|m| **m == v).copied().unwrap_or("fenetre")
 }
 /// Applique l'affichage choisi. choisie = vrai quand l'utilisateur vient de le changer (sinon : au démarrage).
+/// La fenêtre principale est créée cachée (tauri.conf.json) : elle n'apparaît qu'une fois la page prête et sa taille ou son mode posés,
+/// au lieu d'une fenêtre vide à la taille par défaut qui changeait ensuite. Rien ne se passe si elle est déjà visible.
+static PRINCIPALE_MONTREE: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+pub fn montrer_principale(app: &AppHandle) {
+    if PRINCIPALE_MONTREE.swap(true, Ordering::SeqCst) {
+        return;
+    }
+    if let Some(f) = app.get_webview_window("main") {
+        if !f.is_visible().unwrap_or(true) {
+            let _ = f.show();
+            let _ = f.set_focus();
+        }
+    }
+}
+
 pub fn appliquer_mode_fenetre(app: &AppHandle, choisie: bool) {
     let Some(f) = app.get_webview_window("main") else { return };
     let etait_plein = f.is_fullscreen().unwrap_or(false);
@@ -132,7 +148,7 @@ pub fn appliquer_taille_fenetre(app: &AppHandle, choisie: bool) {
 }
 
 pub fn est_annexe(label: &str) -> bool {
-    matches!(label, "chasse" | "solution" | "dopeuls" | "moisson" | "ame" | "trous" | "guide")
+    matches!(label, "chasse" | "solution" | "dopeuls" | "moisson" | "ame" | "trous" | "guide" | "jour")
 }
 
 /// Taille du texte choisie dans les Paramètres (1 = normale).
@@ -153,6 +169,42 @@ fn zone_ecran(app: &AppHandle) -> (f64, f64, f64, f64) {
             (pos.x, pos.y, taille.width, taille.height)
         }
         None => (0.0, 0.0, 1920.0, 1040.0),
+    }
+}
+
+/// Thème choisi dans l'interface, retenu dans reglages.ini (`[fenetre] theme`) : notifications, confirmation du groupe, fond au lancement.
+pub fn theme_courant(app: &AppHandle) -> String {
+    let ini = crate::donnees::lire_reglages(&app.state::<Appli>().chemins);
+    theme_de(&crate::donnees::reglage(&ini, "fenetre", "theme", "ardoise"))
+}
+
+/// Couleur de fond (`--bg` de ui/css/04-themes-sobres.css) d'un thème, pour la fenêtre principale avant l'affichage de la page.
+pub fn fond_theme(theme: &str) -> tauri::window::Color {
+    let (r, g, b) = match theme {
+        "emeraude" => (0x0c, 0x15, 0x11),
+        "turquoise" => (0x0b, 0x16, 0x20),
+        "pourpre" => (0x1a, 0x0e, 0x11),
+        "ivoire" => (0xec, 0xe8, 0xde),
+        "ebene" => (0x0a, 0x0a, 0x0c),
+        _ => (0x14, 0x18, 0x1f),
+    };
+    tauri::window::Color(r, g, b, 255)
+}
+
+/// Message `theme:<id>` de l'interface (à chaque application du thème) : retenu pour les prochains lancements et les notifications.
+pub fn retenir_theme(app: &AppHandle, brut: &str) {
+    let theme = theme_de(brut);
+    if theme.is_empty() {
+        return;
+    }
+    if theme != theme_courant(app) {
+        let appli = app.state::<Appli>();
+        if let Err(e) = crate::donnees::ecrire_reglage(&appli.chemins, "fenetre", "theme", &theme) {
+            appli.journaliser(&format!("Thème non enregistré : {e}"));
+        }
+    }
+    if let Some(f) = app.get_webview_window("main") {
+        let _ = f.set_background_color(Some(fond_theme(&theme)));
     }
 }
 
@@ -262,7 +314,7 @@ pub fn notifier(app: &AppHandle, titre: &str, texte: &str) {
     let n = appli.compteur_notifs.fetch_add(1, Ordering::SeqCst);
     let label = format!("notif-{n}");
     let zoom = taille_texte(app);
-    let url = format!("notif.html?t={}&m={}", encoder_url(titre), encoder_url(texte));
+    let url = format!("notif.html?t={}&m={}&theme={}", encoder_url(titre), encoder_url(texte), theme_courant(app));
     let construite = WebviewWindowBuilder::new(app, &label, WebviewUrl::App(url.into()))
         .title("Compagnon - Notification")
         .inner_size(LARGEUR_NOTIF * zoom, 80.0 * zoom)
@@ -620,7 +672,7 @@ pub fn ouvrir_confirmation(app: &AppHandle, param: &str) {
     let (changements, remarques) = param.split_once('§').unwrap_or((param, ""));
     let lignes = |s: &str| if s.is_empty() { 0.0 } else { s.split('|').map(|l| (l.chars().count() / 50) as f64 + 1.0).sum::<f64>() };
     let hauteur = 110.0 + lignes(changements) * 20.0 + if remarques.is_empty() { 0.0 } else { 10.0 + lignes(remarques) * 18.0 };
-    let url = format!("confirm.html?c={}&r={}", encoder_url(changements), encoder_url(remarques));
+    let url = format!("confirm.html?c={}&r={}&theme={}", encoder_url(changements), encoder_url(remarques), theme_courant(app));
     let construite = WebviewWindowBuilder::new(app, "confirm", WebviewUrl::App(url.into()))
         .title("Compagnon - Mettre à jour le groupe ?")
         .inner_size(LARGEUR_CONFIRM * taille_texte(app), hauteur.min(700.0) * taille_texte(app))

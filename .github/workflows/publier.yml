@@ -52,9 +52,10 @@ jobs:
           node -e '
             const fs = require("fs");
             const v = process.env.REPERE.replace(/^v/, "");
-            const { VERSION, HISTORIQUE } = new Function(fs.readFileSync("ui/js/version.js", "utf8") + ";return { VERSION, HISTORIQUE };")();
+            const { VERSION, VERSION_TECHNIQUE, HISTORIQUE } = new Function(fs.readFileSync("ui/js/version.js", "utf8") + ";return { VERSION, VERSION_TECHNIQUE, HISTORIQUE };")();
             const conf = JSON.parse(fs.readFileSync("src-tauri/tauri.conf.json", "utf8")).version;
-            if (v !== VERSION || v !== conf) { console.error(`Repère ${v}, interface ${VERSION}, programme ${conf} : les trois doivent être identiques.`); process.exit(1); }
+            // repère à quatre chiffres (v2.7.1.1) = VERSION ; le programme porte le numéro technique à trois nombres (2.7.1001)
+            if (v !== VERSION || conf !== VERSION_TECHNIQUE) { console.error(`Repère ${v}, interface ${VERSION}, programme ${conf} (attendu ${VERSION_TECHNIQUE}) : ils doivent concorder.`); process.exit(1); }
             const entree = HISTORIQUE.find(e => e[0] === v);
             fs.writeFileSync("notes.md", entree ? entree[1] : "Corrections et améliorations.");
           '

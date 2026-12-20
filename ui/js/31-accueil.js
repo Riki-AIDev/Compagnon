@@ -12,7 +12,7 @@ function afficherAccueil() {
   if (!etatCharge || !page.classList.contains("visible")) return;
   if (!encyDemande) { encyDemande = true; envoyer("encyclopedie-lire"); setTimeout(() => { if (!encyLu) { encyLu = true; majAccueil(); } }, 3000); }
   const g = encyLu && referentiel && referentielQuetes && etat.groupe.length ? guideChoisir() : null;
-  accSalut(); accJournee(); accAlmanax(); accObjectif(g); accAtelier(); accPresque(g); accSucces(); accJournal();
+  accSalut(); accJournee(); accAlmanax(); objZoneJournee(document.getElementById("acc-jour"), { restants: true }); accObjectif(g); accAtelier(); accPresque(g); accSucces(); accJournal();
 }
 
 /* ── Depuis l'ouverture : ce qui s'est passé pendant cette séance (gardé en mémoire seulement) ── */
@@ -92,22 +92,7 @@ function accJournee() {
   });
   depose.append(coche, el("span", "", "Offrande déposée"));
   const sorties = [accOffrande("Almanax du jour", jour), depose, accOffrande("Demain, à préparer", dateAlmanax(1))], listes = el("div", "acc-journee-listes");
-  [["quotidien", "Aujourd'hui"], ["hebdo", "Cette semaine"]].forEach(([type, titre]) => {
-    const liste = etat.objectifs.filter(o => o.type === type), bloc = el("div", "acc-liste"), tete = el("div", "acc-liste-tete");
-    tete.append(el("strong", "", titre), el("span", "note", liste.length ? liste.filter(o => o.fait).length + " / " + liste.length : ""));
-    bloc.appendChild(tete);
-    if (!liste.length) bloc.appendChild(el("p", "note", "Aucun objectif."));
-    liste.forEach(o => {
-      const l = el("label", "case" + (o.fait ? " fait" : "")), c = document.createElement("input");
-      c.type = "checkbox"; c.checked = !!o.fait;
-      c.addEventListener("change", () => { o.fait = c.checked; if (o.fait) journalObjectif(o); o.faitLe = o.fait ? new Date().toISOString() : ""; afficherListe(type); sauver(); });
-      const m = o.travel ? o.travel.split(",").map(Number) : null, d = m ? { x: m[0], y: m[1] } : departObjectif(o);
-      l.append(c, el("span", "", o.texte));
-      if (d) l.appendChild(boutonCoord(d.x, d.y));
-      bloc.appendChild(l);
-    });
-    listes.appendChild(bloc);
-  });
+  objZoneJournee(listes);              // objectifs du jour, par personnage (04-objectifs.js)
   sorties.push(listes);
   zone.replaceChildren(...sorties);
 }
@@ -195,7 +180,7 @@ function accPresque(g) {
   zone.replaceChildren(...lignes());
   faire.replaceChildren(el("small", "acc-etiquette", "Presque terminés"), ...lignes().slice(0, 4));
 }
-const journalObjectif = o => noterJournal("objectif", (o.type === "quotidien" ? "Objectif du jour" : o.type === "hebdo" ? "Objectif de la semaine" : "Objectif") + " : " + o.texte);
+const journalObjectif = o => noterJournal("objectif", "Objectif : " + o.texte);     // ancien nom ; les objectifs notent eux-mêmes (objRegler)
 
 /* ── Total des succès ── */
 function accSucces() {

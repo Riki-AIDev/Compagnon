@@ -63,6 +63,7 @@ function blocFarm(id) {
   };
   l.slice(0, 5).forEach(z => ul.append(ligne(z)));
   const suite = l.length > 5 ? [boutonEncy("Voir les " + l.length + " zones", ev => { ev.currentTarget.remove(); l.slice(5).forEach(z => ul.append(ligne(z))); }, "bouton-petit")] : [];
+  if (typeof carteRessource === "function" && ency.monde) suite.push(boutonEncy("Voir sur la carte", () => carteRessource(id), "bouton-petit", "Montrer ces zones sur la carte du monde"));
   return blocEncy("Où la chercher", el("p", "note", "Les meilleures zones d'abord, d'après le taux de butin et le nombre de monstres différents qui la donnent." + (l.some(z => z.cond) ? " * sous conditions." : "")), ul, ...suite);
 }
 
@@ -103,7 +104,11 @@ function boutonFaire(cle) {
   if (genre === "donjon") { const d = referentiel.donjons.find(x => x.id === id), p = d && progressionDonjon(d); reste = !!p && p.total > 0 && !p.termine; }
   else if (genre === "monstre") reste = !etatMonstres().faits[id] && (referentielQuetes.monstres || []).some(c => c.succes.some(s => s.id === id && s.monstres.length && !monstresSontSucces(s)));
   else { const s = referentielQuetes.regions.flatMap(r => r.succes).find(x => x.id === id); reste = !!s && !progressionSuccesQuetes(s).termine; }
-  return reste ? boutonEncy("Faire maintenant", () => guideFaire(cle), "bouton-petit", "En faire l'objectif de " + (perso.nom || "ce personnage") + " dans l'Assistant") : null;
+  if (!reste) return null;
+  const boutons = document.createDocumentFragment();     // fragment : les deux boutons vont directement dans le conteneur de l'appelant
+  boutons.append(boutonEncy("Faire maintenant", () => guideFaire(cle), "bouton-petit", "En faire l'objectif de " + (perso.nom || "ce personnage") + " dans l'Assistant"),
+    boutonEncy("Petite fenêtre", () => guideFaire(cle, true), "bouton-petit", "En faire l'objectif de " + (perso.nom || "ce personnage") + " et le suivre dans la petite fenêtre, par-dessus le jeu"));
+  return boutons;
 }
 
 /* ── Recherche dans toutes les catégories ── */

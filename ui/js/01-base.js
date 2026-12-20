@@ -42,7 +42,7 @@ if (pont) {
     else if (msg.type === "info-sauvegarde") statutSauvegarde(msg.message, !msg.ok);
     else if (msg.type === "demarrage-etat") { reglages.lancerDemarrage = !!msg.actif; const c = document.getElementById("opt-demarrage"); if (c) c.checked = !!msg.actif; }
     else if (msg.type === "solution-valider") basculerQuete(Number(msg.id), !!msg.fait, listeSolution);
-    else if (msg.type === "outil-action") actionOutil(msg.a || {});
+    else if (msg.type === "outil-action") { if (msg.a && msg.a.outil === "jour") objActionJour(msg.a); else actionOutil(msg.a || {}); }
     else if (msg.type === "guide-action") actionGuide(msg.a);
     else if (msg.type === "equipements") recevoirEquipements(msg);
     else if (msg.type === "encyclopedie") recevoirEncyclopedie(msg);

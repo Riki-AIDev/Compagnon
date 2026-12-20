@@ -50,13 +50,16 @@ body.refonte #accueil .accueil-suivi h2 { margin: 0; border: 0; padding: 0; font
 body.refonte #accueil .accueil-suivi .valeur { order: -1; margin: 0; font-size: 19px; font-weight: 700; color: var(--ink); white-space: normal; }
 body.refonte #accueil .accueil-suivi .jauge { width: 100%; height: 8px; margin: 0; }
 /* cartes */
-body.refonte #accueil .acc-blocs { order: 2; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr) minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr);
-  grid-template-areas: "groupe faire atelier" "groupe faire journal"; align-items: start; gap: 16px; margin: 0; }
+body.refonte #accueil .acc-blocs { order: 2; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr) minmax(0, 1fr); grid-template-rows: auto auto minmax(0, 1fr);
+  grid-template-areas: "groupe faire atelier" "groupe faire jour" "groupe faire journal"; align-items: start; gap: 16px; margin: 0; }
 body.refonte #accueil .acc-blocs > .carte { margin: 0; padding: 18px 20px; border-color: transparent; box-shadow: none; }
 body.refonte #accueil .acc-carte-journee, body.refonte #accueil .groupe-accueil, body.refonte #accueil #acc-presque-carte { display: none; }
 body.refonte #accueil .acc-blocs > #acc-groupe-carte { grid-area: groupe; }
 body.refonte #accueil .acc-blocs > #acc-journal-carte { grid-area: journal; display: flex; flex-direction: column; }
 body.refonte #accueil .acc-blocs > #acc-atelier-carte { grid-area: atelier; }
+body.refonte #accueil .acc-blocs > #acc-jour-carte { grid-area: jour; display: block; }
+#acc-jour-carte { display: none; }                                      /* ancienne interface : les objectifs sont dans « Ma journée » */
+#acc-jour { max-height: 260px; overflow-y: auto; }
 body.refonte #acc-objectif .acc-obj-tete strong { font-size: 18px; }
 body.refonte #acc-objectif .acc-etape { border-left: 2px solid var(--line2); padding-left: 14px; }
 body.refonte .acc-faire-presque { display: grid; gap: 8px; margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--line); }
@@ -86,14 +89,14 @@ body.refonte[data-theme] .bandeau .acc-outils .fa, body.refonte[data-theme] .ban
 body.refonte #accueil .acc-pour { order: 4; margin: 0; }
 /* selon la largeur disponible (fenêtre et taille du texte) */
 @media (max-width: 1450px) {
-  body.refonte #accueil .acc-blocs { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-rows: auto auto auto; grid-template-areas: "faire faire" "groupe atelier" "groupe journal"; }
+  body.refonte #accueil .acc-blocs { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-rows: auto auto auto auto; grid-template-areas: "faire faire" "groupe atelier" "groupe jour" "groupe journal"; }
   body.refonte #acc-objectif { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: center; gap: 10px 22px; }
   body.refonte #acc-objectif > .acc-boutons, body.refonte #acc-objectif > .vide, body.refonte #acc-objectif > .as-lien { grid-column: 1 / -1; }
   body.refonte .acc-faire-presque { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   body.refonte .acc-faire-presque > .acc-etiquette { grid-column: 1 / -1; }
 }
 @media (max-width: 1000px) {
-  body.refonte #accueil .acc-blocs { grid-template-columns: minmax(0, 1fr); grid-template-areas: "faire" "groupe" "atelier" "journal"; }
+  body.refonte #accueil .acc-blocs { grid-template-columns: minmax(0, 1fr); grid-template-areas: "faire" "groupe" "atelier" "jour" "journal"; }
   body.refonte #acc-objectif, body.refonte .acc-faire-presque { grid-template-columns: minmax(0, 1fr); }
   body.refonte .acc-salut .acc-toolbox { margin-left: 0; }
   body.refonte[data-theme] .parchemin { padding: 20px 18px 28px; }

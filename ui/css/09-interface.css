@@ -13,17 +13,18 @@
 
 /* v1.1.8 : écran d'ouverture */
 .splash { position: fixed; inset: 0; z-index: 10000; display: flex; align-items: center; justify-content: center;
-  background: radial-gradient(ellipse at 50% 42%, color-mix(in srgb, var(--accent, #c9972b) 16%, #10141b) 0%, #0a0d12 70%);
-  transition: opacity .7s ease, visibility .7s; }
+  background: radial-gradient(ellipse at 50% 46%, color-mix(in srgb, var(--accent, #c9972b) 10%, var(--bg, #14181f)) 0%, var(--bg, #14181f) 65%);
+  transition: opacity .6s ease, visibility .6s; }
 .splash.fini { opacity: 0; visibility: hidden; pointer-events: none; }
 .splash-centre { display: grid; justify-items: center; gap: 18px; }
 .splash-logo svg { width: 84px; height: 104px; filter: drop-shadow(0 0 22px color-mix(in srgb, var(--accent, #c9972b) 55%, transparent)); }
-.splash-logo { animation: splash-logo 1.1s cubic-bezier(.2, .8, .2, 1) both; }
+#splash .splash-logo svg { width: 110px; height: 136px; }   /* plus fort que la taille du logo du menu (30-refonte.css) */
+.splash-logo { animation: splash-logo .9s ease both; }
 .splash-titre { font-size: 30px; font-weight: 300; letter-spacing: .5em; padding-left: .5em; color: var(--ink, #eee); animation: splash-titre 1.4s .25s ease both; }
 .splash-barre { width: 240px; height: 3px; border-radius: 2px; background: rgba(255, 255, 255, .12); overflow: hidden; animation: splash-texte .8s .7s ease both; }
 .splash-barre span { display: block; height: 100%; width: 0; border-radius: 2px; background: var(--accent, #c9972b); transition: width .6s ease; }
 .splash-texte { font-size: 12px; letter-spacing: .08em; opacity: .65; min-height: 1.2em; animation: splash-texte .8s .7s ease both; }
-@keyframes splash-logo { from { opacity: 0; transform: scale(.7) translateY(10px); } to { opacity: 1; transform: none; } }
+@keyframes splash-logo { from { opacity: 0; transform: scale(.94); } to { opacity: 1; transform: none; } }
 @keyframes splash-titre { from { opacity: 0; letter-spacing: .9em; } to { opacity: 1; letter-spacing: .5em; } }
 @keyframes splash-texte { from { opacity: 0; } to { opacity: .65; } }
 @media (prefers-reduced-motion: reduce) { .splash, .splash-logo, .splash-titre, .splash-barre, .splash-texte { animation: none; transition: none; } }

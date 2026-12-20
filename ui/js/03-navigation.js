@@ -9,6 +9,7 @@ function aller(page) {
   const versAssistant = page === "conseiller" && !document.getElementById("conseiller").classList.contains("visible");
   document.querySelectorAll(".page").forEach(p => p.classList.toggle("visible", p.id === page));
   document.querySelectorAll(".onglets button").forEach(b => b.classList.toggle("actif", b.dataset.page === page));
+  if (page === "agenda" && typeof objAfficher === "function") objAfficher();
   if (sous) {
     derniereSousPage = sous;
     if (sous === "quetes" && typeof afficherQuetes === "function") afficherQuetes();
@@ -24,6 +25,7 @@ function aller(page) {
   if (page === "equipement" && typeof ouvrirEquipement === "function") ouvrirEquipement();
   if (page === "identite" && typeof ouvrirCarteId === "function") ouvrirCarteId();
   if (page === "forgemagie" && typeof ouvrirForgemagie === "function") ouvrirForgemagie();
+  if (page === "carte" && typeof ouvrirCarte === "function") ouvrirCarte();
   if (page === "metiers" && typeof ouvrirAtelierPartage === "function") ouvrirAtelierPartage();
   document.querySelector(".parchemin").scrollTop = 0;
 }
@@ -69,17 +71,7 @@ function appliquerResets() {
     etat.resets.trousseau = trousseau;
     modifie = true;
   }
-  [["quotidien", dernierResetQuotidien(maintenant)], ["hebdo", dernierResetHebdo(maintenant)]].forEach(([type, date]) => {
-    const iso = date.toISOString();
-    if (!etat.resets[type]) {            // première utilisation : on note juste la date
-      etat.resets[type] = iso;
-      modifie = true;
-    } else if (etat.resets[type] < iso) { // un reset est passé depuis la dernière fois
-      etat.objectifs.filter(o => o.type === type).forEach(o => { o.fait = false; });
-      etat.resets[type] = iso;
-      modifie = true;
-      afficherListe(type);
-    }
-  });
+  // objectifs : rien à effacer, une case ne vaut que pour sa période (04-objectifs.js) ; la page se redessine quand une période change
+  if (typeof objVerifierPeriodes === "function") objVerifierPeriodes();
   if (modifie) sauver();
 }

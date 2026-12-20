@@ -1,11 +1,28 @@
-/* Numéro de version de Compagnon : seul endroit à modifier à chaque mise à jour.
-   Règle : MAJEUR.MINEUR.CORRECTIF
-   - CORRECTIF : tout le reste (bug, affichage, nouvelle fonction qui ne touche pas aux données)
-   - MINEUR    : changement qui demande de réimporter les données du jeu (déclenche le réimport automatique)
-   - MAJEUR    : refonte, ou changement qui demande une action de ta part */
-const VERSION = "2.7.0";
+/* Numéro de version de Compagnon : FINALE.CONTENU.DONNEES.CLIENT (règle choisie le 2026-12-20, à partir de la 2.7.0)
+   - FINALE  (2.x.x.x) : la version « finale », change très rarement (refonte complète)
+   - CONTENU (x.7.x.x) : beaucoup de contenu ajouté ; réimport des données du jeu
+   - DONNEES (x.x.1.x) : peu de contenu, mais il faut réimporter les données du jeu
+   - CLIENT  (x.x.x.1) : modifications de l'appli seule (affichage, corrections, petites fonctions), sans réimport
+   Changer CONTENU ou DONNEES remet les suivants à 0 (2.7.1.3 → 2.8.0.0) et déclenche le réimport au démarrage.
+   Les versions à trois nombres d'avant (2.6.2, 2.7.0) valent 2.6.2.0 et 2.7.0.0.
+   Le programme d'installation et les mises à jour automatiques n'acceptent que trois nombres : tauri.conf.json,
+   Cargo.toml et package.json portent VERSION_TECHNIQUE (2.7.1.1 → 2.7.1001), jamais à écrire à la main différemment. */
+const VERSION = "2.8.0.0";
+function versionTechnique(v) {
+  const [a, b, c = 0, d = 0] = String(v).split(".").map(Number);
+  return a + "." + b + "." + (c * 1000 + d);
+}
+/* Numéro affiché à partir d'un numéro technique (2.7.1001 → 2.7.1.1) ; un numéro déjà à quatre chiffres est rendu tel quel */
+function versionAffichee(v) {
+  const p = String(v || "").replace(/^v/, "").split(".");
+  if (p.length !== 3) return p.join(".");
+  const n = Number(p[2]);
+  return p[0] + "." + p[1] + "." + Math.floor(n / 1000) + "." + (n % 1000);
+}
+const VERSION_TECHNIQUE = versionTechnique(VERSION);
 const HISTORIQUE = [
-  ["2.7.0","Accueil : nouvelle carte « Almanax du jour » juste au-dessus de « À faire », avec la case « Offrande déposée ».\nSuccès de donjons : comme les succès de monstres, tu peux les cocher à tout niveau ; ils ne sont validés qu’une fois le niveau du succès atteint, et un donjon tout coché n’est plus proposé.\nNiveau des succès : Compagnon prend maintenant le niveau réellement exigé par le jeu, qui diffère parfois du niveau affiché (Koalaks sauvages : niveau 100). Les données du jeu se retéléchargent au démarrage (environ une minute)."],
+  ["2.8.0.0","Carte du monde : une vraie carte dans Compagnon, plus besoin d’ouvrir un site. Zones aux couleurs du jeu, montagnes, lacs, remparts des villes, forêts, champs ; survole une carte pour voir ses ressources récoltables, clique pour copier son /travel. Donjons, départs de quêtes, zaaps (avec le plus proche), souterrains et grottes, et les autres mondes (Incarnam, dimensions…). Filtre plusieurs ressources à la fois pour savoir où les récolter. Onglet « Carte » du menu.\nObjectifs : la page est refaite. Objectifs par personnage ou pour le compte, chaque jour, chaque semaine, tous les N jours, chaque mois, une seule fois ou après un temps de recharge ; série de jours réussis, calendrier et modèles prêts à l’emploi (offrande Almanax, trousseau, quêtes répétables).\nMa journée : les objectifs du jour sur l’accueil et dans une petite fenêtre sur le jeu, ouverte depuis la toolbox.\nNuméro de version : Compagnon passe à quatre chiffres. Les données du jeu se retéléchargent au démarrage (environ une minute)."],
+  ["2.7.0.0","Accueil : nouvelle carte « Almanax du jour » juste au-dessus de « À faire », avec la case « Offrande déposée ».\nSuccès de donjons : comme les succès de monstres, tu peux les cocher à tout niveau ; ils ne sont validés qu’une fois le niveau du succès atteint, et un donjon tout coché n’est plus proposé.\nNiveau des succès : Compagnon prend maintenant le niveau réellement exigé par le jeu, qui diffère parfois du niveau affiché (Koalaks sauvages : niveau 100). Les données du jeu se retéléchargent au démarrage (environ une minute)."],
   ["2.6.2","Atelier : « Copier la liste » copie maintenant toutes les ressources avec leur quantité (✓ si tu les as déjà, ce qu’il manque sinon) et les crafts intermédiaires, même quand tout est déjà rassemblé."],
   ["2.6.1","Lecteur de musique : une carte sur l’accueil (nouvelle interface) montre le morceau en cours sur ton PC (Spotify, Deezer, YouTube, Apple Music…) avec sa pochette et le logo du service. Lecture, pause, morceau suivant ou précédent, aléatoire, répétition et volume de la musique seule, sans toucher au son du jeu. À activer dans Paramètres, « Apparence »."],
   ["2.6.0","Carte d’identité : une image de ton personnage à montrer aux autres (classe, niveau, points de succès, donjons, succès par catégorie, Dofus obtenus), à copier ou à enregistrer en PNG. Dans les outils.\nAtelier partagé : crée un atelier et donne son code à tes amis ; chacun coche les ressources rassemblées et les crafts faits, en direct, et voit qui a coché quoi.\nForgemagie : un tutoriel pas à pas en 10 chapitres (poids, runes, reliquat, over et exo, méthode, exemple sur un vrai objet), avec un petit quiz à chaque chapitre, puis « À toi de jouer » pour suivre ta forge rune par rune et la table des runes. Dans les outils.\nÉchanges : la page est rouverte, avec un stand par joueur de ton serveur ; ceux avec qui un échange est possible passent en premier.\nSuccès de quêtes : les succès qui demandent des quêtes journalières ou hebdomadaires (Wabbit en feu, Formation pratique…) sont maintenant suivis. Les quêtes sont téléchargées à nouveau au premier lancement (environ une minute).\nSuccès de monstres : un succès n’est validé que si le personnage a aussi le niveau demandé. Les succès de l’île de la Cawotte et les autres succès parfois incomplets sont redemandés au téléchargement."],
@@ -203,12 +220,13 @@ const HISTORIQUE = [
   ["1.0.0", "Première version numérotée : donjons, quêtes, avis de recherche (bestiaire), import avec barre de progression."]
 ];
 
-/* Les données du jeu (donjons, quêtes, avis) sont réimportées automatiquement au démarrage
-   quand le MAJEUR ou le MINEUR change par rapport à la version qui les a importées.
-   Un simple correctif (1.0.0 -> 1.0.1) ne déclenche rien. */
+/* Les données du jeu (donjons, quêtes, avis, recettes) sont réimportées automatiquement au démarrage
+   quand FINALE, CONTENU ou DONNEES change par rapport à la version qui les a importées.
+   Un changement de CLIENT seul (2.7.1.0 -> 2.7.1.1) ne déclenche rien.
+   Données importées avant le passage à quatre chiffres : « 2.7.0 » se lit 2.7.0(.0). */
 function donneesAJour(versionImport) {
   if (!versionImport) return false;
-  const [a, b] = String(versionImport).split(".").map(Number);
-  const [c, d] = VERSION.split(".").map(Number);
-  return a === c && b === d;
+  const [a, b, c = 0] = String(versionImport).split(".").map(Number);
+  const [x, y, z = 0] = VERSION.split(".").map(Number);
+  return a === x && b === y && c === z;
 }

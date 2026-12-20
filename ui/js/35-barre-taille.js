@@ -1,7 +1,7 @@
 /* ═══ Barre d'outils sur le jeu, raccourci clavier et taille du texte ═══
    Ces réglages sont dans reglages.ini (Rust les applique) ; ici, seulement les boutons des Paramètres et de l'accueil. */
 const TAILLES_TEXTE = [[100, "Normale"], [110, "Grande"], [125, "Très grande"]];
-const OUTILS_BARRE = { guide: () => ouvrirGuide(), chasse: () => document.getElementById("btn-chasse").click(), dopeuls: () => ouvrirOutil("dopeuls"), moisson: () => ouvrirOutil("moisson"), trous: () => ouvrirTrous() };
+const OUTILS_BARRE = { guide: () => ouvrirGuide(), chasse: () => document.getElementById("btn-chasse").click(), dopeuls: () => ouvrirOutil("dopeuls"), moisson: () => ouvrirOutil("moisson"), trous: () => ouvrirTrous(), jour: () => ouvrirJour() };
 
 function ouvrirDepuisBarre(outil) {
   if (!OUTILS_BARRE[outil]) return;

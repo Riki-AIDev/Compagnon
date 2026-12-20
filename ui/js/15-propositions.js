@@ -50,7 +50,7 @@ function lignesNotes(notes) {
 function recevoirMajDispo(msg) {
   if (majAppliProposee || majAppliEnCours) return;
   majAppliProposee = true;
-  const texte = "Compagnon " + msg.version + " est disponible";
+  const texte = "Compagnon " + versionAffichee(msg.version) + " est disponible";      // le programme donne le numéro technique (2.7.1001)
   proposer(texte, "Installer", () => {
     majAppliEnCours = true;
     notifImages("Préparation de la mise à jour…", 0);

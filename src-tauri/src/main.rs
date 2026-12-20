@@ -168,6 +168,7 @@ impl Appli {
         } else if msg == "charger" {
             static TAILLE_POSEE: std::sync::Once = std::sync::Once::new();
             TAILLE_POSEE.call_once(|| fenetres::appliquer_mode_fenetre(app, false));
+            fenetres::montrer_principale(app);
             self.envoyer(fenetre, self.construire_init());
             mise_a_jour::verifier(app, fenetre);
         } else if msg == "maj-installer" {
@@ -309,7 +310,7 @@ impl Appli {
                 Ok(false) => {}
                 Err(e) => self.journaliser(&format!("Impossible d'ouvrir la fenêtre de chasse : {e}")),
             }
-        } else if let Some((annexe, json)) = [&fenetres::SOLUTION, &fenetres::DOPEULS, &fenetres::MOISSON, &fenetres::AME, &fenetres::TROUS]
+        } else if let Some((annexe, json)) = [&fenetres::SOLUTION, &fenetres::DOPEULS, &fenetres::MOISSON, &fenetres::AME, &fenetres::TROUS, &fenetres::JOUR]
             .iter()
             .find_map(|a| msg.strip_prefix(&format!("{}-ouvrir:", a.label)).map(|j| (*a, j)))
         {
@@ -337,7 +338,7 @@ impl Appli {
                 Ok(_) => {}
                 Err(e) => self.journaliser(&format!("Impossible d'ouvrir le guide de l'Assistant : {e}")),
             }
-        } else if let Some((label, json)) = ["solution", "dopeuls", "moisson", "guide"]
+        } else if let Some((label, json)) = ["solution", "dopeuls", "moisson", "guide", "jour"]
             .iter()
             .find_map(|l| msg.strip_prefix(&format!("{l}-sync:")).map(|j| (*l, j)))
         {
@@ -350,6 +351,8 @@ impl Appli {
             barre::basculer(app);
         } else if msg == "barre-etat" {
             barre::envoyer_etat(app);
+        } else if let Some(theme) = msg.strip_prefix("theme:") {
+            fenetres::retenir_theme(app, theme);
         } else if let Some(theme) = msg.strip_prefix("barre-theme:") {
             if fenetres::fenetre(app, "barre").is_some() {
                 self.envoyer("barre", json!({ "type": "theme", "id": fenetres::theme_de(theme) }).to_string());
@@ -428,7 +431,7 @@ impl Appli {
         } else if let Some(h) = msg.strip_prefix("confirmer-hauteur:").and_then(|h| h.parse::<f64>().ok()) {
             fenetres::hauteur_confirmation(app, h);
         } else if fenetre == "barre" {
-            if let Some(nom) = msg.strip_prefix("barre-outil:").filter(|n| matches!(*n, "guide" | "chasse" | "dopeuls" | "moisson" | "trous")) {
+            if let Some(nom) = msg.strip_prefix("barre-outil:").filter(|n| matches!(*n, "guide" | "chasse" | "dopeuls" | "moisson" | "trous" | "jour")) {
                 barre::outil(app, nom);
             } else {
                 match msg {
@@ -699,7 +702,19 @@ fn main() {
                 capture_stuff: AtomicBool::new(false),
                 handle: app.handle().clone(),
             });
+            // fond de la fenêtre principale avant l'affichage de la page : couleur du thème choisi (avant, marron pour tous)
+            if let Some(f) = app.get_webview_window("main") {
+                let _ = f.set_background_color(Some(fenetres::fond_theme(&fenetres::theme_courant(app.handle()))));
+            }
             fenetres::creer_icone_zone(app.handle())?;
+            // filet de sécurité : la fenêtre principale, cachée au lancement, s'affiche même si la page ne demande jamais ses données
+            {
+                let app = app.handle().clone();
+                std::thread::spawn(move || {
+                    std::thread::sleep(std::time::Duration::from_secs(8));
+                    fenetres::montrer_principale(&app);
+                });
+            }
             if sans_progression {
                 mise_a_jour::proposer_reprise(app.handle());
             }

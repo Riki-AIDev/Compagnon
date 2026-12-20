@@ -31,8 +31,12 @@ function copierTexte(texte) {
   }
   return Promise.resolve(copierSecours(texte));
 }
-// Coordonnées cliquables : copie la commande à coller dans le jeu
+// Coordonnées cliquables : copie la commande à coller dans le jeu ; dans la fenêtre principale, un second bouton les montre sur la carte du monde
 function boutonCoord(x, y, libelle) {
+  const b = boutonCopieTravel(x, y, libelle);
+  return typeof carteBoutonCoord === "function" ? carteBoutonCoord(b, x, y) : b;
+}
+function boutonCopieTravel(x, y, libelle) {
   const commande = "/travel " + x + "," + y;
   const b = el("button", "coord", (libelle ? libelle + " " : "") + "[" + x + ", " + y + "]");
   b.type = "button";

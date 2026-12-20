@@ -349,6 +349,24 @@ fn importer_parametre(agent: &ureq::Agent, param: &str, envoyer: &dyn Fn(String)
                 pages(cle, &format!("{API}/map-positions?{filtre}{}", &choix(&["id", "posX", "posY", "subAreaId", "worldMap"])[1..]), 200, 50)?;
             }
         }
+        // carte du monde : position de toutes les cartes du Monde des Douze (1) et d'Incarnam (2), environ 8 800
+        "gmonde" => pages(
+            cle,
+            &format!(
+                "{API}/map-positions?worldMap%5B%24gt%5D=0{}",
+                choix(&["id", "posX", "posY", "subAreaId", "worldMap", "outdoor", "hasPriorityOnWorldmap"])
+            ),
+            20000,
+            50,
+        )?,
+        // ressources récoltables de chaque carte (bois, céréales, minerais, plantes, poissons…), environ 3 800 cartes
+        "grecoltes" => pages(cle, &format!("{API}/recoltable?{}", &choix(&["id", "quantities", "pos"])[1..]), 10000, 50)?,
+        // noms des mondes (Monde des Douze, Incarnam, Souterrain d'Astrub, Srambad…)
+        "gmondes" => pages(cle, &format!("{API}/worlds?{}&lang=fr", &choix(&["id", "name"])[1..]), 0, 50)?,
+        // zaaps du jeu : repères « Zaap » de la carte du monde (46 repères)
+        "gzaapsjeu" => pages(cle, &format!("{API}/hints?gfx=410&categoryId=9{}", choix(&["id", "mapId", "x", "y", "worldMapId", "subareaId"])), 500, 50)?,
+        // carte du zaap associé à chaque sous-zone : sous-zones desservies et zaaps de sortie des dimensions
+        "gzaaps" => pages(cle, &format!("{API}/subareas?associatedZaapMapId%5B%24gt%5D=0{}", choix(&["id", "associatedZaapMapId"])), 1000, 50)?,
         "gcats" => pages(cle, &format!("{API}/achievement-categories?{}&lang=fr", &choix(&["id", "name", "parentId", "order"])[1..]), 0, 100)?,
         "gsucces" => {
             let champs = choix(&["id", "name", "description", "categoryId", "level", "points", "order", "iconId", "img", "rewardIds", "rewards"]);

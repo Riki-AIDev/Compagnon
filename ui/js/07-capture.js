@@ -155,9 +155,12 @@ function cadreDore(px, mot) {
 }
 
 // Un personnage déjà niveau 200 / oméga : le nombre lu plus petit que 200 est son niveau oméga
+/* Ligne « X passe niveau N » de la session en cours, une fois le niveau enregistré (avant, elle était notée sur une copie sans nom,
+   « Un personnage passe niveau … », et même si la capture était refusée) */
+function noterNiveauMonte(p, avant) {
+  if (niveauPerso(p) > avant && typeof noterJournal === "function") noterJournal("niveau", (p.nom || "Un personnage") + " passe niveau " + (Number(p.omega) > 0 ? "Oméga " + p.omega : p.niveau));
+}
 function appliquerNiveauLu(perso, lu) {
-  const avant = niveauPerso(perso);
-  setTimeout(() => { if (niveauPerso(perso) > avant && typeof noterJournal === "function") noterJournal("niveau", (perso.nom || "Un personnage") + " passe niveau " + (Number(perso.omega) > 0 ? "Oméga " + perso.omega : perso.niveau) + " (fin de combat)"); });
   if ((perso.omega > 0 || Number(perso.niveau) >= 200) && lu < 200) { perso.niveau = 200; perso.omega = lu; }
   else { perso.niveau = lu; if (lu < 200) perso.omega = 0; }
 }
@@ -201,7 +204,7 @@ function reponseCapture(ok) {
   const modifs = captureEnAttente; captureEnAttente = null;
   if (!modifs) return;
   if (!ok) { notifier("Capture annulée", "Aucune modification n'a été effectuée.", true); return; }
-  modifs.forEach(m => { const p = etat.groupe.find(x => x.id === m.id); if (p) { p.niveau = m.niveau; p.omega = m.omega; } });
+  modifs.forEach(m => { const p = etat.groupe.find(x => x.id === m.id); if (p) { const avant = niveauPerso(p); p.niveau = m.niveau; p.omega = m.omega; noterNiveauMonte(p, avant); } });
   afficherGroupe(); sauver();
   notifier("Groupe mis à jour", modifs.map(m => m.ligne).join("\n"), true);
 }
@@ -271,8 +274,8 @@ function recevoirCapture(mots, avertissement, px, lignesTableau) {
       const niveau = Math.min(200, Math.max(1, Math.round(r.niveau) || 1));
       const avant = niveauPerso(r.perso);
       r.perso.niveau = niveau;
-      setTimeout(() => { if (niveauPerso(r.perso) > avant && typeof noterJournal === "function") noterJournal("niveau", (r.perso.nom || "Un personnage") + " passe niveau " + (Number(r.perso.omega) > 0 ? "Oméga " + r.perso.omega : r.perso.niveau) + " (capture)"); });
       r.perso.omega = niveau >= 200 ? Math.max(0, Math.round(r.omega) || 0) : 0;
+      noterNiveauMonte(r.perso, avant);
     });
     ajouts.filter(n => n.ajouter).slice(0, Math.max(0, MAX_PERSOS - etat.groupe.length)).forEach(n => etat.groupe.push({ id: uid(), nom: n.nom, niveau: n.omega ? 200 : Math.min(200, Math.max(1, n.lu)), omega: n.omega ? n.lu : 0, classe: n.classe || "" }));
     zone.hidden = true;

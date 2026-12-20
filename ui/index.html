@@ -21,9 +21,6 @@
     <div class="splash-centre">
       <div id="splash-logo" class="splash-logo"></div>
       <div class="splash-titre">COMPAGNON</div>
-      <div id="splash-version" class="splash-version"></div>
-      <div class="splash-barre"><span id="splash-remplissage"></span></div>
-      <div id="splash-texte" class="splash-texte">Ouverture…</div>
     </div>
   </div>
 <div class="cadre">
@@ -58,6 +55,7 @@
     <button role="tab" data-page="conseiller"><i data-ico="lightbulb"></i> Assistant</button>
     <button role="tab" data-page="agenda"><i data-ico="bullseye"></i> Objectifs</button>
     <button role="tab" data-page="encyclopedie"><i data-ico="book"></i> Encyclopédie</button>
+    <button role="tab" data-page="carte"><i data-ico="carte"></i> Carte</button>
     <button role="tab" data-page="metiers"><i data-ico="flask"></i> Atelier</button>
     <button role="tab" data-page="equipement"><i data-ico="shield"></i> Équipement</button>
     <button role="tab" data-page="echanges"><i data-ico="echange"></i> Échanges</button>
@@ -88,6 +86,7 @@
         <div class="acc-col-faire"><article class="carte" id="acc-almanax-carte"><div class="entete"><h2>Almanax du jour</h2><button class="lien" data-aller="agenda" type="button">Almanax</button></div><div id="acc-almanax" class="acc-corps"></div></article>
         <article class="carte" id="acc-objectif-carte"><div class="entete"><h2>Objectif en cours</h2><button class="lien" data-aller="conseiller" type="button">Assistant</button></div><div id="acc-objectif" class="acc-corps"></div><div id="acc-faire-presque" class="acc-faire-presque"></div></article></div>
         <article class="carte" id="acc-journal-carte"><div class="entete"><h2>Session en cours</h2></div><div id="acc-journal" class="acc-journal" tabindex="0" aria-label="Ce qui s'est passé depuis l'ouverture de Compagnon (session en cours)"></div></article>
+        <article class="carte" id="acc-jour-carte"><div class="entete"><h2>Mes objectifs du jour</h2><button class="lien" data-aller="agenda" type="button">Objectifs</button></div><div id="acc-jour" class="acc-corps"></div></article>
         <article class="carte" id="acc-atelier-carte"><div class="entete"><h2>Atelier</h2><button class="lien" data-aller="metiers" type="button">Atelier</button></div><div id="acc-atelier" class="acc-corps"></div></article>
         <article class="carte" id="acc-presque-carte" hidden>
           <div class="entete"><h2 title="Plus qu'une ou deux choses à faire">Presque terminés</h2></div>
@@ -105,6 +104,48 @@
 
     <!-- AGENDA : une seule page, aucun sous-onglet -->
     <section id="agenda" class="page">
+      <div class="carte chantier" id="agenda-chantier">
+        <svg class="chantier-dessin" viewBox="0 0 420 260" role="img" aria-label="Un petit bâtisseur prépare un tableau d'objectifs : liste à cocher, panneau En travaux et marteau">
+          <ellipse cx="210" cy="238" rx="190" ry="14" fill="var(--line2)" opacity=".5"/>
+          <!-- chevalet -->
+          <path d="M100 232 L132 60 M240 232 L208 60 M170 60 L170 232" stroke="var(--muted)" stroke-width="8" stroke-linecap="round"/>
+          <!-- tableau d'objectifs -->
+          <rect x="66" y="44" width="208" height="150" rx="8" fill="var(--surf)" stroke="var(--line2)" stroke-width="3"/>
+          <rect x="66" y="44" width="208" height="26" rx="8" fill="var(--accent)"/><rect x="66" y="60" width="208" height="10" fill="var(--accent)"/>
+          <circle cx="170" cy="40" r="7" fill="var(--muted)"/>
+          <!-- lignes : deux cochées, une en cours, une vide -->
+          <rect x="86" y="86" width="18" height="18" rx="4" fill="var(--good, var(--accent))"/><path d="M90 95 l4 4 l7 -9" stroke="var(--surf)" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+          <rect x="114" y="90" width="120" height="10" rx="5" fill="var(--line2)"/>
+          <rect x="86" y="114" width="18" height="18" rx="4" fill="var(--good, var(--accent))"/><path d="M90 123 l4 4 l7 -9" stroke="var(--surf)" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+          <rect x="114" y="118" width="96" height="10" rx="5" fill="var(--line2)"/>
+          <rect x="86" y="142" width="18" height="18" rx="4" fill="none" stroke="var(--line2)" stroke-width="3"/>
+          <rect x="114" y="146" width="70" height="10" rx="5" fill="var(--line2)"/><rect x="190" y="146" width="40" height="10" rx="5" fill="var(--line2)" opacity=".4" stroke-dasharray="4 4"/>
+          <rect x="86" y="170" width="18" height="18" rx="4" fill="none" stroke="var(--line2)" stroke-width="3" opacity=".5"/>
+          <!-- planche clouée en travers -->
+          <rect x="70" y="150" width="200" height="14" rx="3" fill="var(--muted)" opacity=".75" transform="rotate(-9 170 157)"/>
+          <circle cx="82" cy="166" r="2.5" fill="var(--ink)"/><circle cx="258" cy="145" r="2.5" fill="var(--ink)"/>
+          <!-- panneau -->
+          <rect x="288" y="120" width="8" height="112" fill="var(--muted)"/>
+          <g transform="rotate(-6 292 128)"><rect x="244" y="96" width="98" height="52" rx="6" fill="var(--accent)" stroke="var(--ink)" stroke-width="2.5"/>
+          <path d="M244 136 l14 12 M266 136 l14 12 M288 136 l14 12 M310 136 l14 12" stroke="var(--ink)" stroke-width="5" opacity=".35"/>
+          <text x="293" y="126" text-anchor="middle" font-size="17" font-weight="700" fill="var(--on)">En travaux</text></g>
+          <!-- petit bâtisseur -->
+          <g class="chantier-batisseur">
+            <ellipse cx="350" cy="214" rx="30" ry="26" fill="var(--accent)" opacity=".9"/>
+            <circle cx="340" cy="205" r="5" fill="var(--ink)"/><circle cx="360" cy="205" r="5" fill="var(--ink)"/>
+            <circle cx="341.5" cy="203.5" r="1.6" fill="var(--surf)"/><circle cx="361.5" cy="203.5" r="1.6" fill="var(--surf)"/>
+            <path d="M343 216 q7 6 14 0" stroke="var(--ink)" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+            <path d="M322 196 q28 -30 56 0 Z" fill="var(--a4, #e0b04a)" stroke="var(--ink)" stroke-width="2"/><rect x="318" y="193" width="64" height="6" rx="3" fill="var(--a4, #e0b04a)" stroke="var(--ink)" stroke-width="2"/>
+            <g class="chantier-marteau"><rect x="372" y="168" width="6" height="40" rx="2" fill="var(--muted)" transform="rotate(30 375 205)"/><rect x="376" y="160" width="26" height="13" rx="3" fill="var(--ink)" transform="rotate(30 375 205)"/></g>
+          </g>
+          <!-- étincelles -->
+          <path class="chantier-eclat" d="M392 150 l4 -12 l4 12 l12 4 l-12 4 l-4 12 l-4 -12 l-12 -4 Z" fill="var(--accent)"/>
+          <path class="chantier-eclat e2" d="M40 120 l3 -8 l3 8 l8 3 l-8 3 l-3 8 l-3 -8 l-8 -3 Z" fill="var(--accent)"/>
+        </svg>
+        <h2>Objectifs : en chantier</h2>
+        <p>Les objectifs quotidiens et hebdomadaires se refont pour devenir plus simples et plus utiles. La page revient bientôt.</p>
+        <p class="note">Tes objectifs déjà notés sont gardés. L'offrande Almanax du jour reste sur l'accueil.</p>
+      </div>
       <div class="grille deux">
         <article class="carte almanax">
           <h2>Almanax du jour</h2>
@@ -119,23 +160,8 @@
       </div>
       <p class="note statut"><span id="almanax-statut"></span> <button id="alm-reessayer" class="lien" hidden>Réessayer</button></p>
 
-      <nav class="obj-onglets" id="obj-onglets" aria-label="Type d'objectifs">
-        <button type="button" data-obj="quotidien" class="actif"><span class="obj-nom">Quotidiens</span><span class="obj-compte">0/0</span><span class="obj-barre"><i></i></span></button>
-        <button type="button" data-obj="hebdo"><span class="obj-nom">Hebdomadaires</span><span class="obj-compte">0/0</span><span class="obj-barre"><i></i></span></button>
-      </nav>
-
-      <article class="carte liste obj-carte" data-liste="quotidien">
-        <div class="entete"><h2>Objectifs quotidiens</h2><button class="lien" data-modifier>Modifier la liste</button></div>
-        <div class="jauge"><span></span></div>
-        <p class="compteur"></p>
-        <ul></ul>
-      </article>
-      <article class="carte liste obj-carte" data-liste="hebdo" hidden>
-        <div class="entete"><h2>Objectifs hebdomadaires</h2><button class="lien" data-modifier>Modifier la liste</button></div>
-        <div class="jauge"><span></span></div>
-        <p class="compteur"></p>
-        <ul></ul>
-      </article>
+      <!-- objectifs par personnage, rythmes, compteurs, modèles, suivi : 04-objectifs.js, css/34-objectifs.css -->
+      <div id="obj-zone" class="obj-zone"></div>
 
     </section>
 
@@ -409,6 +435,8 @@
     <section id="identite" class="page"><div id="cid-contenu"></div></section>
     <!-- FORGEMAGIE : tutoriel (46-forgemagie-tutoriel.js), forge suivie à la main, table des runes (45-forgemagie.js) -->
     <section id="forgemagie" class="page"><div id="fm-contenu"></div></section>
+    <!-- CARTE DU MONDE : dessinée sans image, positions de DofusDB (47-carte-monde.js) -->
+    <section id="carte" class="page"><div id="carte-contenu"></div></section>
 
     <!-- ÉCHANGES : page du menu (39-echanges.js) -->
     <section id="echanges" class="page">
@@ -523,5 +551,6 @@
 <script src="js/45-forgemagie.js"></script>
 <script src="js/46-forgemagie-tutoriel.js"></script>
 <script src="js/44-atelier-partage.js"></script>
+<script src="js/47-carte-monde.js"></script>
 </body>
 </html>

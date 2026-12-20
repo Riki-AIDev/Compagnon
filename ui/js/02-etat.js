@@ -6,7 +6,9 @@ function etatParDefaut() {
   return {
     version: 1,
     groupe: [{ id: uid(), nom: "Personnage 1", niveau: 1 }],       // un seul, à remplir pendant la visite ; les autres s'ajoutent
-    objectifs: [{ id: uid(), texte: "Fight Club", type: "hebdo", fait: false }],
+    objectifs: [],              // objectifs par personnage (04-objectifs.js) : la page propose des modèles
+    objVue: { filtre: "jour", masquer: false, cal: false, cats: [], replies: {} },
+    objJours: {},
     almanax: { fait: "", cache: {}, icones: {} },
     resets: { quotidien: "", hebdo: "" },
     progression: {},            // progression de chaque personnage (donjons, quêtes, monstres, avis), par identifiant
@@ -25,6 +27,7 @@ function sauver() {
   clearTimeout(minuteurSauvegarde);
   minuteurSauvegarde = setTimeout(sauverMaintenant, 300);
   if (typeof majAccueil === "function") majAccueil();          // l'accueil résume tout le reste
+  if (typeof objSurSauvegarde === "function") objSurSauvegarde();   // page Objectifs et petite fenêtre « Ma journée » (offrande, trousseau…)
 }
 let etatCharge = false;                  // rien n'est enregistré tant que la progression n'a pas été lue : un démarrage raté n'écrase jamais le journal
 function sauverMaintenant() {
@@ -152,7 +155,9 @@ function demarrer(msg) {
   etat = {
     version: 1,
     groupe: Array.isArray(charge.groupe) ? charge.groupe : base.groupe,   // un groupe vide (données effacées) reste vide
-    objectifs: Array.isArray(charge.objectifs) ? charge.objectifs : base.objectifs,
+    objectifs: (Array.isArray(charge.objectifs) ? charge.objectifs : base.objectifs).slice(0, OBJ_MAX).map(objNormaliser),   // objectifs par personnage (04-objectifs.js)
+    objVue: objNormaliserVue(charge.objVue),          // page Objectifs : filtre, catégories (ordre, repliées), calendrier
+    objJours: objNormaliserJours(charge.objJours),    // suivi : [faits, à faire] des objectifs du jour, par jour de jeu
     almanax: Object.assign(base.almanax, charge.almanax || {}),
     resets: Object.assign(base.resets, charge.resets || {}),
     referenceId: charge.referenceId || "",
@@ -204,8 +209,6 @@ function demarrer(msg) {
     route: charge.route && typeof charge.route === "object" ? { filtre: String(charge.route.filtre || "tout"), masquer: !!charge.route.masquer } : { filtre: "tout", masquer: false },   // feuille de route des quêtes
     donneesQuetes: charge.donneesQuetes && Array.isArray(charge.donneesQuetes.regions) ? charge.donneesQuetes : null
   };
-  // l'ancien type « sur déclencheur » n'existe plus : ces objectifs deviennent hebdomadaires
-  etat.objectifs.forEach(o => { if (o.type === "declencheur") { o.type = "hebdo"; o.fait = false; o.faitLe = ""; delete o.delaiHeures; delete o.rappelDispo; } });
   etat.groupe.forEach(p => { if (!p.id) p.id = uid(); });
   if (etat.groupe.length > MAX_PERSOS) etat.groupe = etat.groupe.slice(0, MAX_PERSOS);
   etat.progression = lireProgression(charge);
@@ -221,6 +224,7 @@ function demarrer(msg) {
   // liste des quêtes : fichier quetes.json, sinon copie gardée dans la sauvegarde principale
   referentielQuetes = msg.quetes && Array.isArray(msg.quetes.regions) ? msg.quetes : etat.donneesQuetes;
   if (referentielQuetes === msg.quetes) etat.donneesQuetes = null;      // copie de secours inutile (3 Mo réécrits à chaque validation) quand quetes.json est lisible
+  if (referentielQuetes && typeof ordonnerQuetesSucces === "function") referentielQuetes.regions.forEach(r => (r.succes || []).forEach(s => ordonnerQuetesSucces(s.quetes)));   // données importées avant la 2.7.0.1 : ordre par niveau seul
   if (typeof chargerBibliothequeRecettes === "function") chargerBibliothequeRecettes(msg.recettes);   // recettes de l'Atelier (data\recettes.json)
   if (!etat.almanax.cache) etat.almanax.cache = {};
   if (!etat.almanax.icones) etat.almanax.icones = {};
@@ -228,7 +232,7 @@ function demarrer(msg) {
   afficherGroupe();
   afficherReglagesRappels();
   appliquerResets();
-  ["quotidien", "hebdo"].forEach(afficherListe);
+  objMaj();
   afficherAlmanax();
   afficherBibliotheque();
   majQuetesAuDemarrage();

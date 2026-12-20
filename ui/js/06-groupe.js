@@ -221,13 +221,13 @@ function afficherGroupeAccueil() {
   });
 }
 function majAccueilObjectifs() {
-  [["quotidien", "acc-obj", "Aucun objectif quotidien"], ["hebdo", "acc-hebdo", "Aucun objectif hebdomadaire"]].forEach(([type, id, vide]) => {
-    const liste = etat.objectifs.filter(o => o.type === type);
-    const faits = liste.filter(o => o.fait).length;
+  const res = objResume();
+  [["jour", "acc-obj", "Aucun objectif quotidien"], ["semaine", "acc-hebdo", "Aucun objectif hebdomadaire"]].forEach(([cle, id, vide]) => {
+    const [faits, total] = res[cle];
     const barre = document.getElementById(id + "-barre"), v = document.getElementById(id + "-valeur");
     if (!barre) return;
-    barre.style.width = liste.length ? (100 * faits / liste.length) + "%" : "0%";
-    v.textContent = liste.length ? faits + " sur " + liste.length + " réalisés" : vide;
+    barre.style.width = total ? (100 * faits / total) + "%" : "0%";
+    v.textContent = total ? faits + " sur " + total + " réalisés" : vide;
   });
 }
 function majAccueilQuetes() {

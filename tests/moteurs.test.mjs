@@ -9,10 +9,12 @@ const require = createRequire(import.meta.url), racine = path.join(import.meta.d
 const js = ["ui/js", "ui/js/pages"].flatMap(d => fs.readdirSync(path.join(racine, d)).filter(f => f.endsWith(".js")).map(f => d + "/" + f));
 
 test("le numéro de version est le même partout, avec ses notes", () => {
-  const { VERSION, HISTORIQUE } = new Function(lire("ui/js/version.js") + ";return { VERSION, HISTORIQUE };")();
-  assert.equal(JSON.parse(lire("src-tauri/tauri.conf.json")).version, VERSION);
-  assert.equal(JSON.parse(lire("package.json")).version, VERSION);
-  assert.equal(lire("src-tauri/Cargo.toml").match(/^version = "(.+?)"/m)[1], VERSION);
+  const { VERSION, VERSION_TECHNIQUE, HISTORIQUE, versionAffichee } = new Function(lire("ui/js/version.js") + ";return { VERSION, VERSION_TECHNIQUE, HISTORIQUE, versionAffichee };")();
+  assert.match(VERSION, /^\d+\.\d+\.\d+\.\d+$/, "VERSION doit avoir quatre nombres");
+  assert.equal(versionAffichee(VERSION_TECHNIQUE), VERSION);
+  assert.equal(JSON.parse(lire("src-tauri/tauri.conf.json")).version, VERSION_TECHNIQUE);
+  assert.equal(JSON.parse(lire("package.json")).version, VERSION_TECHNIQUE);
+  assert.equal(lire("src-tauri/Cargo.toml").match(/^version = "(.+?)"/m)[1], VERSION_TECHNIQUE);
   assert.ok(HISTORIQUE.some(e => e[0] === VERSION), "notes de version manquantes pour " + VERSION);
 });
 

@@ -1,0 +1,127 @@
+/* ═══ Objectifs (04-objectifs.js) : en-tête de suivi, tableau objectifs × personnages, fenêtres, « Ma journée » ═══ */
+.obj-zone { display: flex; flex-direction: column; gap: 16px; margin-top: 16px; }
+.obj-tete { display: flex; flex-direction: column; gap: 14px; }
+.obj-tuiles { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+.obj-tuile { position: relative; display: flex; flex-direction: column; gap: 2px; padding: 12px 14px 14px; border: 1px solid var(--line); border-radius: 12px; background: var(--field); overflow: hidden; }
+.obj-tuile strong { font-size: 24px; font-weight: 700; color: var(--ink); line-height: 1.1; }
+.obj-tuile span { font-size: 12px; color: var(--muted); text-transform: uppercase; letter-spacing: .06em; }
+.obj-tuile-jauge { position: absolute; left: 0; bottom: 0; height: 3px; width: var(--p, 0%); background: var(--accent); transition: width .3s ease; }
+.obj-outils { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.obj-espace { flex: 1; }
+.obj-filtre { display: inline-flex; border: 1px solid var(--line2); border-radius: 999px; overflow: hidden; }
+.obj-filtre button { padding: 6px 16px; border: 0; background: transparent; color: var(--muted); font: inherit; font-size: 13px; cursor: pointer; }
+.obj-filtre button.actif { background: var(--accent); color: var(--on); font-weight: 600; }
+.obj-outils .case { margin: 0; }
+
+/* tableau */
+.obj-table-carte { padding: 0; overflow: visible; }      /* la page défile, l’en-tête des personnages reste en haut */
+.obj-table { width: 100%; border-collapse: separate; border-spacing: 0; }
+.obj-table thead th { position: sticky; top: 0; border-radius: 0; z-index: 2; background: var(--surf); padding: 10px 6px; border-bottom: 1px solid var(--line2); font-size: 13px; font-weight: 600; color: var(--ink); text-align: center; }
+.obj-table th.obj-col-nom { text-align: left; padding-left: 4px; }
+.obj-col-perso span { display: block; max-width: 96px; margin: 0 auto; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.obj-col-perso small { display: block; font-weight: 400; color: var(--muted); font-size: 11px; }
+.obj-col-poignee { width: 26px; }
+.obj-col-actions { width: 40px; }
+.obj-col-perso { width: 92px; }
+.obj-table td { padding: 7px 6px; border-bottom: 1px solid var(--line); vertical-align: middle; }
+.obj-cat td { padding: 12px 8px 6px; background: var(--surf-bg, var(--surf)); border-bottom: 1px solid var(--line2); }
+.obj-cat-titre { display: inline-flex; align-items: center; gap: 8px; padding: 0; border: 0; background: none; color: var(--ink); font: inherit; cursor: pointer; }
+.obj-cat-titre strong { font-size: 14px; text-transform: uppercase; letter-spacing: .06em; }
+.obj-cat-fleche { color: var(--muted); width: 12px; }
+.obj-poignee { display: inline-block; padding: 0 4px; color: var(--muted); cursor: grab; user-select: none; opacity: .5; }
+tr:hover .obj-poignee { opacity: 1; }
+.obj-ligne.glisse { opacity: .4; }
+.obj-table tr.depot td { box-shadow: inset 0 2px 0 var(--accent); }
+.obj-ligne:hover td { background: var(--hover); }
+.obj-ligne.fini .obj-nom strong { color: var(--muted); text-decoration: line-through; text-decoration-color: var(--line2); }
+.obj-ligne.inactif { opacity: .55; }
+.obj-nom { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.obj-nom strong { font-size: 14px; }
+.obj-meta { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-top: 3px; font-size: 12px; }
+.obj-meta .note { margin: 0; font-size: 12px; }
+.obj-badge { display: inline-block; padding: 1px 8px; border-radius: 999px; background: var(--chip, var(--field)); color: var(--muted); font-size: 11px; white-space: nowrap; }
+.obj-badge.alerte { background: color-mix(in srgb, var(--bad) 22%, transparent); color: var(--bad); }
+.obj-note { color: var(--muted); font-style: italic; }
+.obj-cellule { text-align: center; }
+.obj-sans { color: var(--line2); }
+.obj-compte-contenu { display: flex; align-items: center; justify-content: center; gap: 10px; }
+.obj-compte-contenu .note { margin: 0; font-size: 12px; }
+
+/* une case */
+.obj-case { min-width: 34px; height: 30px; padding: 0 8px; border: 2px solid var(--line2); border-radius: 8px; background: var(--field); color: var(--ink); font: inherit; font-size: 13px; font-weight: 700; cursor: pointer; transition: background .15s, border-color .15s, transform .1s; }
+.obj-case:hover { border-color: var(--accent); }
+.obj-case:active { transform: scale(.94); }
+.obj-case.fait { background: var(--good); border-color: var(--good); color: var(--on-good); }
+.obj-case.compteur:not(.fait) { color: var(--muted); }
+.obj-case.recharge { background: transparent; border-style: dashed; border-color: var(--line2); color: var(--muted); font-weight: 500; font-size: 12px; }
+.obj-modifier { width: 30px; height: 30px; padding: 0; border: 1px solid transparent; border-radius: 8px; background: none; color: var(--muted); cursor: pointer; font-size: 15px; }
+.obj-modifier:hover { border-color: var(--line2); color: var(--ink); background: var(--field); }
+
+/* calendrier */
+.obj-cal h3 { margin: 0 0 10px; font-size: 15px; }
+.obj-cal-grille { display: grid; grid-template-columns: repeat(7, 22px); grid-auto-flow: row; gap: 4px; }
+.obj-cal-jour { font-size: 11px; color: var(--muted); text-align: center; }
+.obj-cal-case { width: 22px; height: 22px; border-radius: 5px; background: var(--field); border: 1px solid var(--line); }
+.obj-cal-case.rien { background: color-mix(in srgb, var(--bad) 18%, var(--field)); }
+.obj-cal-case.partiel { background: color-mix(in srgb, var(--good) calc(var(--p, .5) * 70%), var(--field)); }
+.obj-cal-case.complet { background: var(--good); border-color: var(--good); }
+.obj-cal-case.futur { opacity: .25; }
+.obj-cal-legende { margin: 10px 0 0; }
+
+/* fenêtres (nouvel objectif, modèles) */
+.obj-modale { width: min(620px, calc(100vw - 40px)); max-height: calc(100vh - 60px); overflow: auto; padding: 20px 24px; border: 1px solid var(--line2); border-radius: 14px; background: var(--surf); color: var(--ink); display: flex; flex-direction: column; gap: 14px; }
+.obj-modale-tete { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.obj-modale-tete h2 { margin: 0; font-size: 20px; }
+.obj-fermer { width: 32px; height: 32px; border: 1px solid var(--line2); border-radius: 8px; background: var(--field); color: var(--ink); cursor: pointer; }
+.obj-form { display: flex; flex-direction: column; gap: 12px; }
+.obj-champ { display: flex; flex-direction: column; gap: 5px; }
+.obj-champ-nom { font-size: 13px; font-weight: 600; color: var(--ink); }
+.obj-champ .note { margin: 0; font-size: 12px; }
+.obj-form .saisie { width: 100%; box-sizing: border-box; }
+.obj-form textarea.saisie { resize: vertical; font: inherit; }
+.obj-pour { display: flex; flex-direction: column; gap: 6px; }
+.obj-pour .case { margin: 0; display: flex; align-items: center; gap: 6px; }
+.obj-pour .case .note { margin: 0; font-size: 12px; }
+.obj-persos { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 6px; padding: 8px 0 0 26px; }
+.obj-persos[hidden] { display: none; }
+.obj-rythme-details, .obj-rappel { display: flex; gap: 12px; flex-wrap: wrap; align-items: flex-start; }
+.obj-rythme-details > *, .obj-rappel > .obj-champ { flex: 1 1 200px; }
+.obj-rythme-details > .note { margin: 0; }
+.obj-rappel .case { margin: 0; align-self: center; }
+.obj-jours { display: flex; gap: 6px; flex-wrap: wrap; }
+.obj-jours button { padding: 6px 10px; border: 1px solid var(--line2); border-radius: 8px; background: var(--field); color: var(--muted); font: inherit; font-size: 13px; cursor: pointer; }
+.obj-jours button.actif { background: var(--accent); border-color: var(--accent); color: var(--on); font-weight: 600; }
+.obj-lien { margin: 0; }
+.obj-modale-pied { display: flex; align-items: center; gap: 10px; padding-top: 6px; border-top: 1px solid var(--line); }
+.obj-supprimer { color: var(--bad) !important; border-color: color-mix(in srgb, var(--bad) 50%, transparent) !important; }
+.obj-erreur { margin: 0; color: var(--bad); min-height: 1em; }
+.obj-modeles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.obj-modele { display: flex; flex-direction: column; gap: 6px; align-items: flex-start; padding: 12px 14px; border: 1px solid var(--line); border-radius: 12px; background: var(--field); }
+.obj-modele .note { margin: 0; font-size: 12px; flex: 1; }
+.obj-modele.deja { opacity: .7; }
+.obj-repet h3 { margin: 4px 0 8px; font-size: 15px; }
+.obj-repet .saisie { width: 100%; box-sizing: border-box; }
+.obj-repet .case { margin: 8px 0; }
+.obj-repet-liste { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; max-height: 300px; overflow: auto; }
+.obj-repet-quete { width: 100%; display: flex; justify-content: space-between; gap: 10px; padding: 7px 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--field); color: var(--ink); font: inherit; font-size: 13px; text-align: left; cursor: pointer; }
+.obj-repet-quete:hover { border-color: var(--accent); background: var(--hover); }
+.obj-repet-quete small { color: var(--muted); white-space: nowrap; }
+
+/* « Ma journée » (accueil et petite fenêtre) */
+.obj-jour-groupe { display: flex; flex-direction: column; gap: 4px; padding: 8px 0; border-bottom: 1px solid var(--line); }
+.obj-jour-groupe:last-child { border-bottom: 0; }
+.obj-jour-tete { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+.obj-jour-tete strong { font-size: 13px; }
+.obj-jour-tete .note { margin: 0; font-size: 12px; }
+.obj-jour-groupe.fini .obj-jour-tete strong { color: var(--good); }
+.obj-jour-ligne { display: flex; align-items: center; gap: 8px; font-size: 13px; }
+.obj-jour-ligne .obj-case { min-width: 28px; height: 26px; font-size: 12px; }
+.obj-jour-ligne.fait .obj-jour-texte { color: var(--muted); text-decoration: line-through; }
+.obj-jour-texte { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.obj-jour-groupe > .note { margin: 0; font-size: 12px; color: var(--good); }
+
+/* petite fenêtre « Ma journée » (jour.html) */
+body[data-fenetre="jour"] { margin: 0; height: 100vh; overflow: hidden; background: var(--bg); color: var(--ink); }
+body[data-fenetre="jour"] .sol-tete { align-items: center; justify-content: space-between; }
+body[data-fenetre="jour"] .sol-titre h1 { margin: 0; font-size: 18px; }
+.jr-restants { margin: 0; font-size: 12px; color: var(--muted); }

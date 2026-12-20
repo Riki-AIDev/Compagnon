@@ -60,7 +60,13 @@
 @keyframes chantier-frappe { 0%, 60%, 100% { transform: rotate(0); } 30% { transform: rotate(-38deg); } }
 @keyframes chantier-eclat { 0%, 100% { opacity: .2; transform: scale(.6); } 40% { opacity: 1; transform: scale(1); } }
 @media (prefers-reduced-motion: reduce) { .chantier-marteau, .chantier-eclat { animation: none; } }
-body[data-theme] #echanges-chantier h2 { display: block; border: 0 !important; padding: 0 !important; color: var(--ink) !important; font-size: 20px; letter-spacing: .03em; text-transform: none; color: var(--ink); }
+body[data-theme] #agenda-chantier h2, body[data-theme] #echanges-chantier h2 { display: block; border: 0 !important; padding: 0 !important; color: var(--ink) !important; font-size: 20px; letter-spacing: .03em; text-transform: none; color: var(--ink); }
+
+/* Objectifs en chantier (OBJECTIFS_CHANTIER, 04-objectifs.js) : seule la carte de chantier reste, le reste de la page est gardé mais masqué */
+.objectifs-chantier #agenda > :not(#agenda-chantier) { display: none !important; }
+.objectifs-chantier [data-aller="agenda"] { display: none !important; }
+#agenda-chantier { display: none; }
+.objectifs-chantier #agenda-chantier { display: block; }
 
 /* Les stands : un stand par joueur (--teinte = couleur tirée du pseudo) */
 .ech-stands { display: grid; grid-template-columns: repeat(auto-fill, minmax(420px, 1fr)); gap: 16px; align-items: start; }

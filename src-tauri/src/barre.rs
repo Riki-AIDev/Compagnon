@@ -7,7 +7,7 @@ use tauri_plugin_global_shortcut::{GlobalShortcutExt, Shortcut};
 
 use crate::{donnees, fenetres, Appli};
 
-const TAILLE: (f64, f64) = (322.0, 46.0);
+const TAILLE: (f64, f64) = (358.0, 46.0);
 pub const RACCOURCI: &str = "Ctrl+Alt+C";
 
 fn fenetre_visible(app: &AppHandle, label: &str) -> bool {
@@ -21,7 +21,7 @@ pub fn visible(app: &AppHandle) -> bool {
 /// Outils actuellement affichés, pour allumer leurs boutons.
 pub fn envoyer_etat(app: &AppHandle) {
     if visible(app) {
-        let ouverts: Vec<&str> = ["guide", "chasse", "dopeuls", "moisson", "trous"].into_iter().filter(|l| fenetre_visible(app, l)).collect();
+        let ouverts: Vec<&str> = ["guide", "chasse", "dopeuls", "moisson", "trous", "jour"].into_iter().filter(|l| fenetre_visible(app, l)).collect();
         app.state::<Appli>().envoyer("barre", json!({ "type": "barre-etat", "ouverts": ouverts }).to_string());
     }
 }

@@ -71,10 +71,11 @@ test("interface", { skip: navigateur ? false : "aucun navigateur trouvé", timeo
   try {
     await p.aller("index.html");
     await t.test("démarre avec une progression", async () => { assert.equal(await p.lire(DEPART), true); await erreurs(); });
-    for (const page of ["accueil", "conseiller", "agenda", "bestiaire", "donjons", "equipements", "panoplies", "objets", "succes", "quetes", "avis", "metiers", "equipement"])
+    for (const page of ["accueil", "conseiller", "agenda", "bestiaire", "donjons", "equipements", "panoplies", "objets", "succes", "quetes", "avis", "metiers", "equipement", "carte"])
       await t.test("page " + page, async () => { await p.lire(`(async()=>{aller("${page}");await new Promise(r=>setTimeout(r,250))})()`); await p.attendre(`document.getElementById("${page}").offsetHeight>0`, "page " + page); await erreurs(); });
     for (const section of ["sync", "apparence", "groupe", "jeu", "avance"])
       await t.test("paramètres " + section, async () => { await p.lire(`(ouvrirParametres("${section}"),fermerPresentation())`); await erreurs(); });
+    const OBJECTIFS_CHANTIER_TEST = await p.lire("OBJECTIFS_CHANTIER");   // page Objectifs en chantier : son étape de visite est retirée
     for (const vide of [false, true]) await t.test("visite guidée " + (vide ? "sans personnage" : "avec un groupe"), async () => {
       const r = await p.lire(`(async()=>{const g=etat.groupe;if(${vide}){etat.groupe=[];majSelectReference()}
         etat.presentationFaite=false;presentation.demarree=false;lancerPresentationSiBesoin();await new Promise(r=>setTimeout(r,1100));
@@ -84,14 +85,42 @@ test("interface", { skip: navigateur ? false : "aucun navigateur trouvé", timeo
           visiteAller(1);await new Promise(r=>setTimeout(r,60))}
         const o=[vus.length,vus.includes("perso"),soucis,etat.presentationFaite,document.querySelector(".cadre").inert,presentation.ouverte,document.querySelectorAll("#parametres > #param-groupe, #parametres > #param-apparence").length];
         fermerPresentation();etat.groupe=g;delete etat.progression[ID_SANS_GROUPE];noterInstantaneProgression();majSelectReference();return o})()`);
-      assert.deepEqual(r, [vide ? 17 : 18, !vide, [], true, false, vide, vide ? 1 : 2]); await erreurs();
+      assert.deepEqual(r, [(vide ? 18 : 19) - (OBJECTIFS_CHANTIER_TEST ? 1 : 0), !vide, [], true, false, vide, vide ? 1 : 2]); await erreurs();
     });
     await t.test("notes de mise à jour ligne par ligne", async () => {
       const r = await p.lire(`(()=>{const o=[lignesNotes("Assistant : ordre revu. Les régions suivent. Historique : tout s'annule.")];
-        recevoirMajDispo({version:"9.9.9",notes:HISTORIQUE[0][1]});const n=document.getElementById("notif-images");o.push(document.getElementById("notif-texte").textContent,n.querySelectorAll(".notif-notes p").length===HISTORIQUE[0][1].split("\\n").length,n.classList.contains("detail"),n.getBoundingClientRect().top>0);
+        recevoirMajDispo({version:"9.9.9001",notes:HISTORIQUE[0][1]});const n=document.getElementById("notif-images");o.push(document.getElementById("notif-texte").textContent,n.querySelectorAll(".notif-notes p").length===HISTORIQUE[0][1].split("\\n").length,n.classList.contains("detail"),n.getBoundingClientRect().top>0);
         masquerProposition(true);o.push(n.classList.contains("detail"));return o})()`);
       assert.deepEqual(await p.lire(`lignesNotes("Visite : une page. Pour la revoir : bouton en bas.\\nSuccès : un pourcentage.").map(l => l[0])`), ["Visite", "Succès"]);
-      assert.deepEqual(r, [[["Assistant", "Ordre revu. Les régions suivent."], ["Historique", "Tout s'annule."]], "Compagnon 9.9.9 est disponible", true, true, true, false]); await erreurs();
+      assert.deepEqual(r, [[["Assistant", "Ordre revu. Les régions suivent."], ["Historique", "Tout s'annule."]], "Compagnon 9.9.9.1 est disponible", true, true, true, false]); await erreurs();
+    });
+    await t.test("objectifs : reprise, rythmes, cases par personnage, compteurs et suivi", async () => {
+      const r = await p.lire(`(async()=>{const o=[],garde=JSON.stringify({obj:etat.objectifs,j:etat.objJours,a:etat.almanax.fait});
+        // reprise d'un ancien objectif coché : « tout le compte », coché pour la semaine en cours
+        const ancien=objNormaliser({id:"v",texte:"Vieux",type:"hebdo",fait:true,faitLe:"2026-01-01"});o.push(ancien.pour,ancien.r.t,objFait(ancien,"compte"));
+        // une case par personnage, compteur, jours choisis, recharge, date de fin dépassée
+        const tous=objNormaliser({id:"t",texte:"Tous",pour:"tous",r:{t:"jour"}}),cpt=objNormaliser({id:"c",texte:"Cpt",pour:["a","c"],r:{t:"jour"},cible:3});
+        const auj=objJourJeu().getDay(),jours=objNormaliser({id:"j",texte:"Jours",pour:"compte",r:{t:"jours",jours:[(auj+1)%7]}});
+        const rech=objNormaliser({id:"r",texte:"Rech",pour:"compte",r:{t:"recharge",h:5}}),fin=objNormaliser({id:"f",texte:"Fin",pour:"compte",r:{t:"unique",fin:"2020-01-01"}});
+        etat.objectifs=[tous,cpt,jours,rech,fin];
+        o.push(objCases(tous).join(),objCases(cpt).join(),objActif(jours),objExpire(fin));
+        objRegler(tous,"a",1);objRegler(cpt,"a",2);o.push(objFait(tous,"a"),objFait(tous,"b"),objValeur(cpt,"a"),objFait(cpt,"a"));
+        objRegler(cpt,"a",5);o.push(objValeur(cpt,"a"));
+        objRegler(rech,"compte",1);o.push(objFait(rech,"compte"),Math.round(objRechargeRestante(rech,"compte")/36e5));
+        rech.av.compte.le=new Date(Date.now()-6*36e5).toISOString();o.push(objFait(rech,"compte"));
+        // une valeur posée pendant une autre période ne compte plus (remise à zéro)
+        tous.av.b={v:1,p:"d2000-01-01",le:""};o.push(objFait(tous,"b"));
+        // suivi du jour, série, « tout fini » dans la session
+        o.push(objResume().jour.join("/"));
+        ["b","c"].forEach(s=>objRegler(tous,s,1));objRegler(cpt,"c",3);
+        o.push(objResume().jour.join("/"),objSerie(),journalSession.some(x=>x.texte==="Tous les objectifs du jour sont faits pour Cleo"));
+        // page : tableau, colonnes des personnages, modèles, fenêtre de création
+        aller("agenda");await new Promise(r=>setTimeout(r,120));
+        o.push(document.querySelectorAll(".obj-table .obj-col-perso").length,document.querySelectorAll(".obj-ligne").length,document.querySelectorAll(".obj-ligne:not(.inactif) .obj-case").length);
+        objModeles();o.push(document.querySelectorAll(".obj-modele").length);objFermerModale();
+        objEditeur(null);o.push(!!document.querySelector(".obj-modale input.saisie"));objFermerModale();
+        const g=JSON.parse(garde);etat.objectifs=g.obj;etat.objJours=g.j;etat.almanax.fait=g.a;aller("accueil");return o})()`);
+      assert.deepEqual(r, ["compte", "semaine", true, "a,b,c", "a,c", false, true, true, false, 2, false, 3, true, 5, false, false, "2/5", "5/5", 1, true, 3, 3, 6, 2, true]); await erreurs();
     });
     await t.test("échanges d'archimonstres", async () => {
       const r = await p.lire(`(()=>{const [x,y,z]=ECHANGE.LISTE.map(v=>v[0]),o=[],vrai=window.confirm;window.confirm=()=>true;etat.echanges=lireEchanges({serveur:"Tylezia",pseudo:"Ana",perso:"a"});outilsEtat().moisson.a={[z]:true};ouvrirEchanges();
@@ -133,6 +162,73 @@ test("interface", { skip: navigateur ? false : "aucun navigateur trouvé", timeo
         return o;
       })()`);
       assert.deepEqual(r, { texte: "Aller voir Ned", fait: [20, 1], besoin: "7x3", ajout: "44x10", garde: true, suiveur: false, annule: 19, saut: 31, retour: 10, place: [true, false, null], liens: 1, envois: "lien-site:dpln:cliquetis-fou,lien-site:dofusdb:375", ordreCache: true, ordre: [9200, 2], camps: true }); await erreurs();
+    });
+    await t.test("carte du monde : positions, recherche, détail, coordonnées", async () => {
+      const r = await p.lire(`(async () => {
+        const a = ms => new Promise(f => setTimeout(f, ms)), o = {}, avant = ency, lu = encyLu;
+        const b = { entrees: {} };
+        // une position porte plusieurs cartes : celle du dessus (priorité, puis extérieur) l'emporte
+        [[1, 0, 0, 10, 1, false, false], [2, 0, 0, 11, 1, true, false], [3, 1, 0, 10, 1, false, false], [4, 0, 1, 12, 1, true, true], [5, 3, 3, 20, 2, true, false], [6, 9, 9, 10, 7, true, true]]
+          .forEach(([id, x, y, sz, wm, outdoor, prio]) => encyRanger(b, "gmonde", { id, posX: x, posY: y, subAreaId: sz, worldMap: wm, outdoor, hasPriorityOnWorldmap: prio }));
+        o.rangees = JSON.stringify(b._monde);
+        const monde = { 1: {}, 2: { "30,30": 20 }, 13: { "2,2": 40, "3,2": 40 } };
+        for (let x = -5; x < 15; x++) for (let y = -5; y < 10; y++) monde[1][x + "," + y] = x < 5 ? 10 : y < 3 ? 11 : 12;
+        ency = { ...(avant || { version: ENCY_VERSION, types: {}, objets: {}, monstres: {}, races: {}, cats: {}, succes: {}, conditions: true, entrees: {}, alignement: {}, pnj: {} }),
+          mondeSous: { 1: { "7,1": [30] }, 2: {} }, zaaps: [[1, 2, 2, 10, 555, [10, 11], 0]], zaapsV: 2, mondesNoms: { 1: "Monde des Douze", 2: "Incarnam", 13: "Mine d'Essai" }, zones: { 40: ["Galerie d'Essai", 0, 2], 30: ["Souterrain d'Essai", 0, 0], 10: ["Plaine des Tests", 0, 1], 11: ["Bois d'Essai", 0, 1], 12: ["Mine Factice", 0, 2], 20: ["Ciel d'Essai", 0, 3] }, aires: { 1: "Amaknessai", 2: "Montagne Fictive", 3: "Incarnessai" }, monde,
+          recoltes: { 1: { "7,1": [[9101, 3, 0], [9102, 1, 1]], "8,1": [[9101, 1, 0]] }, 2: {} } };
+        ency.objets = { ...ency.objets, 9101: ["Frêne d'essai", 38, 1, 0, ""], 9102: ["Fer d'essai", 39, 1, 0, ""] };
+        ency.types = { ...ency.types, 38: ["Bois", "Ressources"], 39: ["Minerai", "Ressources"] };
+        // récoltes reçues de l'API : rangées par position, souterrain si la carte n'est pas du Monde des Douze
+        const br = { monde: { 1: { "0,0": 5 }, 2: {} } };
+        encyRanger(br, "grecoltes", { id: 1, pos: { posX: 0, posY: 0, worldMap: 1 }, quantities: [{ item: 9101, quantity: 2 }] });
+        encyRanger(br, "grecoltes", { id: 2, pos: { posX: 0, posY: 0, worldMap: -1 }, quantities: [{ item: 9102, quantity: 4 }] });
+        encyRanger(br, "grecoltes", { id: 3, pos: { posX: 50, posY: 50, worldMap: -1 }, quantities: [{ item: 9102, quantity: 4 }] });
+        o.recuesBrutes = br._recoltes.length;
+        encyLu = true; carteRafraichir(); aller("carte"); await a(150);
+        const c = document.querySelector("#carte .cm-cadre canvas");
+        o.canvas = c.width > 100 && c.height > 100;
+        o.vide = document.querySelector(".cm-vide").hidden;
+        o.sz = carteDonnees().parSz.size;
+        carteVoir(7, 1); await a(60);
+        o.panneau = document.querySelector(".cm-p-tete h3").textContent + " · " + document.querySelector(".cm-p-zone").textContent;
+        o.recoltesIci = document.querySelectorAll(".cm-p-recoltes li").length;
+        o.zaapProche = document.querySelector(".cm-p-zaap").textContent.includes("Plaine des Tests [2, 2] · 6 cartes");
+        carteDom.recherche.value = "zaap"; carteChercher(); o.zaapCherche = [...document.querySelectorAll("#carte .cm-resultats button, #carte .cm-recherche button")].some(b => b.textContent.includes("Zaap : Plaine des Tests"));
+        o.cachee = document.querySelector(".cm-p-cachee h4").textContent;
+        carteVue.etage = "sous"; carteAfficher(); { const e = carteEtat; carteSurvoler(e.ox + 7.5 * e.s, e.oy + 1.5 * e.s * CARTE_RATIO); }
+        carteDom.monde.bouton.click();
+        o.autres = [...carteDom.monde.liste.querySelectorAll(".cm-mde-item")].map(x => x.textContent).join("|");
+        carteDom.monde.filtre.value = "mine"; carteFiltrerMondes();
+        carteDom.monde.liste.querySelector(".cm-mde-item:not([hidden])").click();
+        o.autreMonde = [carteVue.monde, carteDonnees().pos.size, carteDom.monde.bouton.textContent, carteDom.monde.menu.hidden, carteDom.monde.retour.hidden].join(" ");
+        carteDom.monde.retour.click();
+        o.etage = carteDom.bulle.textContent.startsWith("[7, 1]") && carteDom.bulle.querySelectorAll(".cm-b-groupe").length >= 1 && carteDom.bulle.querySelectorAll(".cm-b-rec").length === 2;
+        carteVue.etage = "surface"; carteGarder(); carteAfficher();
+        carteDom.recherche.value = "souterrain"; carteChercher(true); o.cacheeCherchee = carteEtat.zone && [carteEtat.zone.nom, carteCasesDe(carteEtat.zone.ids).size].join(" ");
+        carteEtat.zone = null;
+        carteDom.recolte.bouton.click(); await a(30);
+        o.menu = [...carteDom.recolte.querySelectorAll(".cm-rec-groupe")].map(g => g.querySelector("strong").textContent + ":" + g.querySelectorAll(".cm-rec-item").length).join(",");
+        const coche = sel => { const c = carteDom.recolte.querySelector(sel); c.checked = !c.checked; c.dispatchEvent(new Event("change")); };
+        coche('input[data-id="9101"]'); await a(30);
+        o.recolte = carteRecolte().cases.size + " " + document.querySelector(".cm-filtres").textContent.includes("Frêne d'essai");
+        coche('input[data-type="39"]'); await a(30);
+        o.plusieurs = [carteVue.recoltes.join(","), carteRecolte().cases.get("7,1").map(r => r[0]).join(","), carteDom.recolte.bouton.textContent.includes("2")];
+        carteCopierTravel(7, 1); o.copie = !carteDom.toast.hidden && carteDom.toast.textContent.includes("/travel 7,1");
+        carteChoisirRecoltes([]); carteDom.recolte.menu.hidden = true;
+        carteDom.recherche.value = "fictive"; carteChercher(false);
+        o.resultats = [...document.querySelectorAll(".cm-resultats strong")].map(x => x.textContent);
+        carteChercher(true); o.zone = carteEtat.zone && carteEtat.zone.nom;
+        carteDom.recherche.value = "30,30"; carteChercher(true); await a(60);
+        o.incarnam = carteVue.monde;
+        carteVue.monde = "1"; carteEtat.zone = null; carteEtat.marque = null; carteEtat.choix = null; carteGarder();
+        aller("accueil");
+        const bouton = boutonCoord(2, -3);
+        o.coord = bouton.classList.contains("coord-groupe") && !!bouton.querySelector(".coord-carte");
+        ency = avant; encyLu = lu; carteRafraichir();
+        return o;
+      })()`);
+      assert.deepEqual(r, { rangees: '{"1":{"0,0":[11,1,[10]],"1,0":[10,0,[]],"0,1":[12,3,[]]},"2":{"3,3":[20,1,[]]},"7":{"9,9":[10,3,[]]}}', canvas: true, vide: true, sz: 3,
+        panneau: "[7, 1] · Bois d'Essai", resultats: ["Montagne Fictive"], zone: "Montagne Fictive", incarnam: "2", coord: true, recuesBrutes: 3, recoltesIci: 2, zaapProche: true, zaapCherche: true, cachee: "⤵ Aussi à cette position : Souterrain d'Essai", cacheeCherchee: "Souterrain d'Essai 1", etage: true, autres: "Monde des Douze300 cartes|Incarnam1 carte|Mine d'Essai2 cartes", autreMonde: "13 2 🗺Mine d'Essai▾ true false", menu: "Bois:1,Minerai:1", recolte: "2 true", plusieurs: ["9101,9102", "9101,9102", true], copie: true }); await erreurs();
     });
     await t.test("valider pour le groupe puis corriger", async () => {
       const r = await p.lire(`(()=>{const a=id=>progressionDe(id).donjons[1]?.succes?.includes(11)||false,etats=()=>["a","b","c"].map(a).join();

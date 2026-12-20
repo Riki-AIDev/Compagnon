@@ -6,7 +6,10 @@
    ency = { version, versionApp, date, types:{id:[nom,catégorie]}, objets:{id:[nom,type,niveau,icône,description]},
             monstres:{id:{n,r,b,g:[[niv,pv,pa,pm,neutre,terre,feu,eau,air]],z:[zones],d:[[objet,min,max,condition]],i}},
             races:{id:nom}, zones:{id:[nom,donjon,aire]}, aires:{id:nom}, cats:{id:[nom,parent,ordre]}, succes:{id:{n,d,c,l,p,o,i,r}},
-            entrees:{donjon:[x,y]} (carte d'entrée ; complété après coup si le fichier est plus ancien) } */
+            entrees:{donjon:[x,y]} (carte d'entrée ; complété après coup si le fichier est plus ancien),
+            monde:{"1"|"2":{"x,y":sous-zone}} (carte du monde : Monde des Douze et Incarnam, la sous-zone visible de chaque position),
+            mondeSous:{"1"|"2":{"x,y":[sous-zones]}} (sous-zones cachées sous la même position : souterrains, grottes…),
+            recoltes:{"1"|"2":{"x,y":[[objet,quantité,souterrain]]}} (ressources récoltables par position, cartes souterraines comprises) } */
 const ENCY_VERSION = 1, ENCY_PAR_PAGE = 120;
 let ency = null, encyDemande = false, encyLu = false, encyImport = null, encyStatutTexte = "";
 let encyIndex = null;                        // renvois calculés au chargement : qui laisse quoi, qui sert à quoi
@@ -28,15 +31,16 @@ function recevoirEncyclopedie(msg) {
   ency = d && d.version === ENCY_VERSION && d.objets && d.monstres && d.succes ? d : null;
   encyIndex = null;
   afficherEncyVisible(); afficherConseiller(); majAccueil(); afficherRoute();
+  if (typeof carteRafraichir === "function") carteRafraichir();
   if (document.getElementById("donjons").classList.contains("visible")) afficherFiche();
   if (ency && encyIncomplete()) encyCompleter();
 }
 /* Fichier enregistré avant l'ajout des entrées de donjons ou des conditions des succès : seule la partie manquante est demandée, en fond */
-const encyIncomplete = () => !ency.entrees || !ency.conditions || !ency.alignement || !ency.pnj;
+const encyIncomplete = () => !ency.entrees || !ency.conditions || !ency.alignement || !ency.pnj || !ency.monde || !ency.mondeSous || !ency.recoltes || !ency.mondesNoms || !ency.zaaps || ency.zaapsV !== 2;
 function encyCompleter() {
   if (!ency || !encyIncomplete() || encyImport) return;
   if (metiersOccupe()) { setTimeout(encyCompleter, 5000); return; }
-  const complement = (ency.conditions ? [] : ["gconditions"]).concat(ency.entrees ? [] : ["gdonjons", "gcartes"], ency.alignement ? [] : ["galign"], ency.pnj ? [] : ["gpnj"]);
+  const complement = (ency.conditions ? [] : ["gconditions"]).concat(ency.entrees ? [] : ["gdonjons", "gcartes"], ency.alignement ? [] : ["galign"], ency.pnj ? [] : ["gpnj"], !ency.mondesNoms ? ["gmondes", "gzaapsjeu", "gzaaps", "gmonde", "grecoltes"] : !ency.zaaps || ency.zaapsV !== 2 ? ["gzaapsjeu", "gzaaps", "gmonde"].concat(ency.recoltes ? [] : ["grecoltes"]) : (ency.monde && ency.mondeSous ? [] : ["gmonde"]).concat(ency.recoltes ? [] : ["grecoltes"]));
   if (!ency.entrees) ency.entrees = {};
   encyImport = { etape: 0, genre: "", minuteur: null, complement, b: ency };
   encyEtape();
@@ -44,10 +48,11 @@ function encyCompleter() {
 function encyStatut(texte) {
   encyStatutTexte = texte;
   document.querySelectorAll(".ency-statut").forEach(p => { p.textContent = texte; p.hidden = !texte; });
+  if (typeof carteDom !== "undefined" && carteDom && carteVisible() && !carteDonnees()) carteVide();
 }
 const ENCY_ETAPES = [["gtypes", "types d'objets"], ["gzones", "zones"], ["gaires", "régions"], ["graces", "familles de monstres"], ["gcats", "catégories de succès"],
-  ["gsucces", "succès"], ["gconditions", "conditions des succès"], ["gmonstres", "monstres"], ["gobjets", "objets"], ["gdonjons", "entrées des donjons"], ["gcartes", "coordonnées des donjons"], ["galign", "quêtes d'alignement"], ["gpnj", "personnages des quêtes"]];
-const ENCY_FACULTATIFS = ["gconditions", "gaires", "graces", "gdonjons", "gcartes", "galign", "gpnj"];        // sans eux, il manque seulement un libellé
+  ["gsucces", "succès"], ["gconditions", "conditions des succès"], ["gmonstres", "monstres"], ["gobjets", "objets"], ["gdonjons", "entrées des donjons"], ["gcartes", "coordonnées des donjons"], ["galign", "quêtes d'alignement"], ["gpnj", "personnages des quêtes"], ["gmondes", "noms des mondes"], ["gzaapsjeu", "zaaps"], ["gzaaps", "zaaps des sous-zones"], ["gmonde", "carte du monde"], ["grecoltes", "ressources récoltables"]];
+const ENCY_FACULTATIFS = ["gconditions", "gaires", "graces", "gdonjons", "gcartes", "galign", "gpnj", "gmondes", "gzaapsjeu", "gzaaps", "gmonde", "grecoltes"];        // sans eux, il manque seulement un libellé
 const ENCY_POIDS = { gobjets: 49, gmonstres: 25, gsucces: 12 };
 function encyLancerImport() {
   if (encyImport) return;
@@ -82,6 +87,7 @@ function recevoirImportEncy(msg) {
   const t = encyImport, pg = msg.page || {}, lignes = pg.data || [];
   encyVeille();
   lignes.forEach(x => { if (x && x.id !== undefined && x.id !== null) encyRanger(t.b, msg.genre, x); });
+  if (msg.genre === "gmonde" && typeof carteProgression === "function") carteProgression(pg.total ? Math.min(1, ((pg.skip || 0) + lignes.length) / pg.total) : 0);
   if (t.complement) return;
   const poids = g => ENCY_POIDS[g] || 1.6;
   const avant = ENCY_ETAPES.slice(0, t.etape).reduce((n, e) => n + poids(e[0]), 0);
@@ -95,6 +101,9 @@ function encyRanger(b, genre, x) {
   if (genre === "gtypes") b.types[x.id] = [nom, frM(x.superType && x.superType.name)];
   else if (genre === "gzones") b.zones[x.id] = [nom, Number(x.dungeonId) > 0 ? Number(x.dungeonId) : 0, Number(x.areaId) || 0];
   else if (genre === "gaires") b.aires[x.id] = nom;
+  else if (genre === "gzaaps") { const z = Number(x.associatedZaapMapId); if (z > 0) { const l = (b._zaapIds || (b._zaapIds = {}))[z] || (b._zaapIds[z] = []); l.push(Number(x.id)); } }
+  else if (genre === "gzaapsjeu") { const wm = Number(x.worldMapId); if (wm > 0 && Number.isInteger(x.x) && Number.isInteger(x.y)) (b._zaapsJeu || (b._zaapsJeu = [])).push([wm, x.x, x.y, Number(x.subareaId) || 0, Number(x.mapId) || 0]); }
+  else if (genre === "gmondes") { if (nom) (b.mondesNoms || (b.mondesNoms = {}))[x.id] = nom; }
   else if (genre === "graces") b.races[x.id] = nom;
   else if (genre === "galign") (b.alignement || (b.alignement = {}))[x.id] = alignReduire(x);
   else if (genre === "gpnj") (b.pnj || (b.pnj = {}))[x.id] = nom;
@@ -114,6 +123,19 @@ function encyRanger(b, genre, x) {
   } else if (genre === "gdonjons") { if (Number(x.entranceMapId) > 0) b.entrees[x.id] = Number(x.entranceMapId); }
   else if (genre === "gcartes") {                            // le numéro de carte laisse place à ses coordonnées
     if (Number.isFinite(x.posX) && Number.isFinite(x.posY)) Object.keys(b.entrees).forEach(d => { if (b.entrees[d] === x.id) b.entrees[d] = [x.posX, x.posY]; });
+  } else if (genre === "gmonde") {                            // une position peut porter plusieurs cartes (maisons, souterrains) : la carte du dessus l'emporte
+    const wm = Number(x.worldMap), sz = Number(x.subAreaId);
+    if (b._zaapIds && b._zaapIds[x.id] && wm > 0) (b._zaapPos || (b._zaapPos = {}))[x.id] = [wm, x.posX, x.posY, sz];
+    if (!(wm > 0) || !Number.isInteger(x.posX) || !Number.isInteger(x.posY) || !Number.isInteger(sz)) return;
+    const m = (b._monde || (b._monde = {}))[wm] || (b._monde[wm] = {}), k = x.posX + "," + x.posY, poids = (x.hasPriorityOnWorldmap ? 2 : 0) + (x.outdoor ? 1 : 0);
+    if (!m[k]) m[k] = [sz, poids, []];
+    else if (m[k][1] < poids) { m[k][2].push(m[k][0]); m[k][0] = sz; m[k][1] = poids; }
+    else m[k][2].push(sz);
+  } else if (genre === "grecoltes") {                         // toutes les cartes d'une position s'additionnent (mines et grottes comprises)
+    const p = x.pos || {}, wm = Number(p.worldMap);
+    if (!Number.isInteger(p.posX) || !Number.isInteger(p.posY)) return;
+    const l = ((b._recoltes || (b._recoltes = [])));
+    (x.quantities || []).filter(q => q && Number(q.item) > 0).forEach(q => l.push([wm, p.posX, p.posY, Number(q.item), Number(q.quantity) || 1]));
   } else if (genre === "gconditions") {                        // ce que demande un succès (autres succès, quêtes…) : feuille de route des quêtes
     b.conditions = true;
     if (b.succes[x.id]) b.succes[x.id].k = (x.objectives || []).filter(Boolean).sort((a, c) => (a.order || 0) - (c.order || 0)).map(o => [String(o.criterion || ""), frM(o.name)]);
@@ -132,6 +154,8 @@ function erreurImportEncy(message) {
     if (t.genre === "gconditions") delete t.b.conditions;      // incomplètes : redemandées au prochain lancement
     if (t.genre === "galign") delete t.b.alignement;
     if (t.genre === "gpnj") delete t.b.pnj;
+    if (t.genre === "grecoltes") delete t.b._recoltes;
+    if (t.genre === "gmonde") { delete t.b._monde; delete t.b._zaapIds; delete t.b._zaapPos; delete t.b._zaapsJeu; if (typeof carteProgression === "function") carteProgression(-1); }
     journaliser("Encyclopédie : " + t.genre + " non reçu (" + message + ")"); encyEtapeFinie(); return; }
   clearTimeout(t.minuteur);
   encyImport = null;
@@ -146,8 +170,42 @@ function encyTerminer() {
   encyImport = null;
   Object.keys(b.entrees).forEach(d => { if (!Array.isArray(b.entrees[d])) delete b.entrees[d]; });
   if (!Object.keys(b.entrees).length) delete b.entrees;      // rien reçu : nouvel essai au prochain lancement
+  if (b._monde) {                                            // positions retenues, sans leur poids
+    const monde = {}, sous = {};
+    Object.keys(b._monde).forEach(wm => {
+      monde[wm] = {}; sous[wm] = {};
+      Object.entries(b._monde[wm]).forEach(([k, v]) => { monde[wm][k] = v[0]; const autres = [...new Set(v[2])].filter(z => z !== v[0]); if (autres.length) sous[wm][k] = autres; });
+    });
+    delete b._monde;
+    if (Object.keys(monde[1] || {}).length > 100) {
+      b.monde = monde; b.mondeSous = sous; if (!b.mondesNoms) b.mondesNoms = {};
+      // zaaps : [monde, x, y, sous-zone du zaap, carte, sous-zones qui l'ont pour zaap, 1 = sortie seulement]
+      // les repères « Zaap » du jeu font foi : le zaap associé à une sous-zone n'existe pas toujours (Kartonpath, Minotoror…)
+      // hors du Monde des Douze et d'Incarnam, un zaap associé sans repère est celui d'une dimension : on en sort, on n'y va pas
+      if (b._zaapsJeu && b._zaapsJeu.length > 20) {
+        const ids = b._zaapIds || {}, cle = (wm, x, y) => wm + ":" + x + "," + y, vus = new Set();
+        b.zaaps = b._zaapsJeu.filter(z => !vus.has(cle(z[0], z[1], z[2])) && vus.add(cle(z[0], z[1], z[2]))).map(([wm, x, y, sz, carte]) => [wm, x, y, sz, carte, ids[carte] || [], 0]);
+        Object.entries(b._zaapPos || {}).forEach(([id, [wm, x, y, sz]]) => { if (wm > 2 && !vus.has(cle(wm, x, y))) { vus.add(cle(wm, x, y)); b.zaaps.push([wm, x, y, sz, Number(id), ids[id] || [], 1]); } });
+        b.zaapsV = 2;
+      }
+    }
+    delete b._zaapIds; delete b._zaapPos; delete b._zaapsJeu;
+  }
+  if (b._recoltes) {                                         // rangées par position du Monde des Douze (1) ou d'Incarnam (2) ; une carte souterraine compte à sa position si elle existe en surface
+    const monde = b.monde || (ency && ency.monde), rec = { 1: {}, 2: {} }, ici = (wm, k) => !!(monde[wm] && monde[wm][k] !== undefined);
+    if (monde) b._recoltes.forEach(([wm, x, y, objet, qte]) => {
+      // dans son propre monde s'il est connu (Srambad, Ecaflipus…), sinon à la même position en surface
+      const k = x + "," + y, ou = wm > 0 && ici(wm, k) ? wm : ici(1, k) ? 1 : ici(2, k) ? 2 : 0;
+      if (!ou) return;
+      const r = rec[ou] || (rec[ou] = {}), l = r[k] || (r[k] = []), a = l.find(r => r[0] === objet), sous = wm === ou ? 0 : 1;
+      if (a) { a[1] += qte; a[2] = a[2] && sous; } else l.push([objet, qte, sous]);
+    });
+    delete b._recoltes;
+    if (Object.keys(rec[1]).length > 100) b.recoltes = rec;
+  }
+  if (typeof carteRafraichir === "function") setTimeout(carteRafraichir, 0);
   if (complement) {
-    if (b.entrees || b.conditions || b.alignement) { guideReperesLus = null; afficherRoute(); envoyer("encyclopedie-ref:" + JSON.stringify(b)); afficherConseiller(); if (document.getElementById("donjons").classList.contains("visible")) afficherFiche(); }
+    if (b.entrees || b.conditions || b.alignement || b.mondeSous || b.recoltes || b.mondesNoms || b.zaaps) { guideReperesLus = null; afficherRoute(); envoyer("encyclopedie-ref:" + JSON.stringify(b)); afficherConseiller(); if (document.getElementById("donjons").classList.contains("visible")) afficherFiche(); }
     return;
   }
   const n = [b.monstres, b.objets, b.succes].map(o => Object.keys(o).length);

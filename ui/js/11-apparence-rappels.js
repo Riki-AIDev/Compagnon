@@ -13,6 +13,7 @@ function appliquerTheme() {
   if (!THEMES.some(t => t[0] === id)) { id = "ardoise"; if (etat) etat.theme = id; }   // ancien thème supprimé : retour à l'Ocre
   document.body.dataset.theme = id;
   document.querySelectorAll("#choix-theme button").forEach(b => b.classList.toggle("actif", b.dataset.theme === id));
+  envoyer("theme:" + id);                 // retenu par Rust : notifications, confirmation du groupe, fond de la fenêtre au lancement
   if (reglages.barre) envoyer("barre-theme:" + id);
 }
 (function construireChoixTheme() {
@@ -49,16 +50,11 @@ function verifierRappels() {
   // un rappel manqué (appli fermée à l'heure dite) n'est encore donné que dans les 3 heures qui suivent
   const echu = hhmm => { const [h, m] = heureMin(hhmm), t = new Date(maintenant); t.setHours(h, m, 0, 0); const d = maintenant - t; return d >= 0 && d < 3 * 3600000; };
   const une = (cle, titre, texte) => { if (n.envoyes[cle]) return; n.envoyes[cle] = maintenant.toISOString(); modifie = true; notifier(titre, texte); };
-  etat.objectifs.forEach(o => {
-    if (o.fait || !o.rappel || !o.rappel.heure) return;
-    if (o.type === "hebdo" && o.rappel.jour !== maintenant.getDay()) return;
-    if (!echu(o.rappel.heure)) return;
-    une(o.id + "|" + aujourdhui, o.type === "hebdo" ? "Objectif hebdomadaire" : "Objectif du jour", o.texte + (o.travel ? "\n/travel " + o.travel : ""));
-  });
+  objRappels(maintenant, aujourdhui, echu, une);          // rappels des objectifs (04-objectifs.js)
   const r = n.recapHebdo;
   if (r.actif && Number(r.jour) === maintenant.getDay() && echu(r.heure)) {
-    const restants = etat.objectifs.filter(o => o.type === "hebdo" && !o.fait);
-    if (restants.length) une("recap|" + aujourdhui, "Objectifs hebdomadaires restants (" + restants.length + ")", restants.map(o => "• " + o.texte).join("\n"));
+    const restants = objRecapHebdo();
+    if (restants.length) une("recap|" + aujourdhui, "Objectifs hebdomadaires restants (" + restants.length + ")", restants.join("\n"));
   }
   // on oublie les rappels de plus de 10 jours
   Object.keys(n.envoyes).forEach(k => { if (maintenant - new Date(n.envoyes[k]) > 10 * 864e5) { delete n.envoyes[k]; modifie = true; } });

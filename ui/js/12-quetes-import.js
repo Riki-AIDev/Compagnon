@@ -5,6 +5,24 @@ const CATEGORIE_QUETES = 8;                 // catégorie « Quêtes » des succ
 const CATEGORIES_IGNOREES = [26, 42];
 const QUETES_CAT_IGNOREES = [6, 9, 10, 24, 28, 31, 47];   // catégories de quêtes hors succès écartées : avis, alignement (page à part), tutoriel, événements, Almanax, Temporis       // Almanax et Avis de recherche : répétables, ne sont pas des quêtes à suivre
 let referentielQuetes = null;               // données importées (quetes.json)
+
+/* Ordre des quêtes d'un succès : une quête vient toujours après celles du même succès qu'elle demande (Qf= finie, Qa= commencée),
+   à égalité dans l'ordre reçu (niveau, puis nom). Avant, seul le niveau comptait (« Première édition de donjons » : Donjon éducatif,
+   qui demande Donjon en lambeaux, passait devant). Une boucle éventuelle est coupée par l'ordre reçu. */
+function ordonnerQuetesSucces(quetes) {
+  if (!Array.isArray(quetes) || quetes.length < 2) return quetes;
+  const ids = new Set(quetes.map(q => q.id));
+  const avant = new Map(quetes.map(q => [q.id, new Set([...String(q.critere || "").matchAll(/Q[fa]=(\d+)/g)].map(m => Number(m[1])).filter(id => id !== q.id && ids.has(id)))]));
+  const reste = quetes.slice(), res = [], placees = new Set();
+  while (reste.length) {
+    let i = reste.findIndex(q => [...avant.get(q.id)].every(id => placees.has(id)));
+    if (i < 0) i = 0;
+    const q = reste.splice(i, 1)[0];
+    res.push(q); placees.add(q.id);
+  }
+  quetes.splice(0, quetes.length, ...res);
+  return quetes;
+}
 const nouvelImportQuetes = () => ({ cartes: new Map(), cats: [], succes: [], quetes: [], noms: { qmonstres: new Map(), qpnj: new Map(), qobjets: new Map() }, file: [], zones: [], aires: [], voulues: new Set(), repetables: [], repQuetes: [], avis: { maps: [], frags: [], mons: new Map(), ss: new Map(), bounty: new Map(), liste: [] }, mon: { cats: [], succes: [], zones: new Map() } });
 let importQuetes = nouvelImportQuetes();
 let importQuetesEnCours = false;
@@ -401,7 +419,9 @@ function assemblerQuetes() {
       });
       if (!quetes.length) { sansQuete++; return; }
       quetes.sort((x, y) => (x.niveau - y.niveau) || x.nom.localeCompare(y.nom, "fr"));
-      succes.push({ id: s.id, nom: nomFr(s.name), description: nomFr(s.description), img: s.img || "", niveau: quetes[0].niveau, recompenses: recompensesSucces(s), quetes });
+      const niveauMin = quetes[0].niveau;
+      ordonnerQuetesSucces(quetes);
+      succes.push({ id: s.id, nom: nomFr(s.name), description: nomFr(s.description), img: s.img || "", niveau: niveauMin, recompenses: recompensesSucces(s), quetes });
     });
     succes.sort((x, y) => (x.niveau - y.niveau) || x.nom.localeCompare(y.nom, "fr"));
     if (succes.length) regions.push({ id: c.id, nom: nomFr(c.name), succes });

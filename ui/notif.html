@@ -4,18 +4,21 @@
 <meta charset="utf-8">
 <title>Compagnon - Notification</title>
 <!-- Notification de la version Tauri : petite fenêtre en bas à droite de l'écran, un clic la ferme. -->
+<!-- couleurs du thème choisi par l'utilisateur (paramètre « theme » donné par Rust) -->
+<link rel="stylesheet" href="css/04-themes-sobres.css">
 <style>
-  html, body { margin: 0; height: 100%; overflow: hidden auto; background: #2B1A0E; cursor: pointer; user-select: none; }
-  body { box-sizing: border-box; border: 1px solid #6b5230; padding: 10px 14px; font-family: "Segoe UI", sans-serif; }
-  #titre { color: #D9B25F; font-weight: 700; font-size: 10pt; margin-bottom: 4px; }
-  #texte { color: #F1E6C8; font-size: 9pt; line-height: 1.4; white-space: pre-line; overflow-wrap: anywhere; }
+  html, body { margin: 0; height: 100%; overflow: hidden auto; cursor: pointer; user-select: none; }
+  body { box-sizing: border-box; background: var(--surf); border: 1px solid var(--line2); border-left: 4px solid var(--accent); padding: 10px 14px; font-family: "Segoe UI", sans-serif; }
+  #titre { color: var(--accent); font-weight: 700; font-size: 10pt; margin-bottom: 4px; }
+  #texte { color: var(--ink); font-size: 9pt; line-height: 1.4; white-space: pre-line; overflow-wrap: anywhere; }
 </style>
 </head>
-<body>
+<body data-theme="ardoise">
 <div id="contenu"><div id="titre"></div><div id="texte"></div></div>
 <script src="js/pont-tauri.js"></script>
 <script>
   const p = new URLSearchParams(location.search);
+  if (/^(ardoise|emeraude|turquoise|pourpre|ivoire|ebene)$/.test(p.get("theme") || "")) document.body.dataset.theme = p.get("theme");
   document.getElementById("titre").textContent = p.get("t") || "Compagnon";
   document.getElementById("texte").textContent = p.get("m") || "";
   // la fenêtre prend exactement la hauteur du texte, mesurée de nouveau quand sa taille change
