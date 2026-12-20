@@ -146,6 +146,7 @@ function assemblerReferentiel() {
         defi: ref ? (defisParId.get(Number(ref[1])) || null) : null,
         points: s.points, img: s.img || "",
         niveau: Number(s.level) || 0,
+        requis: niveauRequisApi(s) || undefined,        // niveau exigé par le jeu (PL>N), si DofusDB le donne
         recompenses: recompensesSucces(s),
         duo: ESTBONUS.test(nom)
       };

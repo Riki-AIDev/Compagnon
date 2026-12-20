@@ -30,7 +30,7 @@ function alerteDonjon(s) {
 }
 /* tous les monstres cochés (enregistré) ; le succès n'est validé que si le personnage a aussi le niveau du succès (demande de l'utilisateur, 2026-12-19) */
 function monstresTousCoches(s) { return !!etatMonstres().faits[s.id]; }
-const niveauSuccesAtteint = s => !(s.niveau > 0) || niveauReference() >= s.niveau;
+const niveauSuccesAtteint = s => !(niveauRequis(s) > 0) || niveauReference() >= niveauRequis(s);      // niveau exigé par le jeu (PL>N), sinon le niveau affiché
 function successMonstresFait(s) { return monstresTousCoches(s) && niveauSuccesAtteint(s); }
 /* « Sans froid ni loi » : ses « monstres » sont en fait d'autres succès de monstres (mêmes numéros) */
 const monstresSontSucces = s => s.monstres.length > 0 && s.monstres.every(m => /\/achievements\//.test(m.img || ""));
@@ -88,9 +88,9 @@ function construireFicheMonstreSucces(s) {
   const entete = el("div", "reco-entete entete-monstre"), titre = el("div", "reco-titre");
   const mini = niveauReference();
   titre.append(el("h2", "", s.nom),
-    el("span", "badge " + (s.niveau && mini && mini < s.niveau ? "" : "termine"), s.niveau ? "Niveau " + s.niveau + " minimum" : "Aucun niveau requis"),
+    el("span", "badge " + (niveauRequis(s) && mini && mini < niveauRequis(s) ? "" : "termine"), niveauRequis(s) ? "Niveau " + niveauRequis(s) + " minimum" : "Aucun niveau requis"),
     el("p", "note", s.description || ""));
-  if (attend) titre.append(el("p", "note monstre-attente", "Tous les monstres sont cochés : le succès sera validé quand " + ((persoReference() || {}).nom || "ce personnage") + " atteindra le niveau " + s.niveau + "."));
+  if (attend) titre.append(el("p", "note monstre-attente", "Tous les monstres sont cochés : le succès sera validé quand " + ((persoReference() || {}).nom || "ce personnage") + " atteindra le niveau " + niveauRequis(s) + "."));
   const bouton = el("button", fait ? "bouton-petit" : "bouton", attend ? "Décocher tous les monstres" : fait ? "Annuler la validation" : "Valider le succès");
   bouton.type = "button";
   bouton.addEventListener("click", () => validerSuccesMonstre(s));

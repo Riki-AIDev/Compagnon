@@ -214,7 +214,7 @@ function succesFait(s, vus) { return succesFaitSeul(s, vus) || liesComplets(s.id
 function succesFaitSeul(s, vus) {
   if (s.monstre) return successMonstresFait(s.monstre);
   if (s.quete) return progressionSuccesQuetes(s.quete).termine;
-  if (s.donjons) return s.donjons.some(([d, x]) => ((progActive().donjons[d.id] || {}).succes || []).includes(x.id));
+  if (s.donjons) return s.donjons.some(([d, x]) => ((progActive().donjons[d.id] || {}).succes || []).includes(x.id) && succesDonjonNiveauOk(x));
   if (s.avis) {
     const f = quetesFaites(), tous = encyRenvois().succes, deja = (vus || new Set()).add(s.id);
     const qs = quetesDuSucces(s.avis), en = (s.avis.enfants || []).filter(i => !deja.has(i));

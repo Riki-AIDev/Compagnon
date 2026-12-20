@@ -62,3 +62,6 @@ body.hors-ligne::before{content:"Hors ligne · contenu local uniquement";positio
 .raccourcis button:disabled:hover{transform:none;filter:saturate(.4)}
 .raccourcis button small{display:block;font-size:11px;font-weight:600;opacity:.8}
 .monstre-attente { color: #e5a35a; font-weight: 600; }
+/* succès de donjon coché mais pas encore validé (niveau du personnage trop bas) */
+.liste-succes .case.attente { opacity: .85; }
+.succes-attente { display: block; color: #e5a35a; font-weight: 600; }

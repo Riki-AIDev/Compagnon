@@ -109,7 +109,7 @@ function szContenu() {
   ((referentiel && referentiel.donjons) || []).forEach(d => {
     const z = szDeDonjon(d), p = progressionDonjon(d), c = "donjon:" + d.id;
     if (!z || !p.total) return;
-    if (p.termine) { ajoute(z, { cle: c, genre: "donjon", nom: d.nom, fait: true }); return; }
+    if (p.termine || p.tousCoches) { ajoute(z, { cle: c, genre: "donjon", nom: d.nom, fait: true }); return; }
     const o = objectifs.get(c) || null;
     ajoute(z, { cle: c, genre: "donjon", nom: d.nom, detail: p.nb + "/" + p.total + " succès", o, etat: exclus.includes(c) ? "ecarte" : o ? "afaire" : "plustard", niveau: d.niveauMin, raison: o ? "" : p.semaine ? "fait cette semaine" : "niveau " + d.niveauMin, d, av: [p.nb, p.total] });
   });

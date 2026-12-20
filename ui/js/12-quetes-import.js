@@ -115,7 +115,7 @@ function reduireSuccesMonstre(s) {
     const qte = Number(m[3]) > 1 ? Number(m[3]) : 1;
     monstres.push({ id, nom: fr(mon && mon.name) || fr(o.name) || ("Monstre " + id), img: mon ? imageMonstreApi(mon) : "", zones: mon && Array.isArray(mon.subareas) ? mon.subareas : [], qte });
   });
-  return { id: s.id, nom: fr(s.name), description: fr(s.description), niveau: Number(s.level) || 0, points: s.points || 0, ordre: s.order || 0, img: s.img || "", monstres };
+  return { id: s.id, nom: fr(s.name), description: fr(s.description), niveau: Number(s.level) || 0, requis: niveauRequisApi(s) || undefined, points: s.points || 0, ordre: s.order || 0, img: s.img || "", monstres };
 }
 function assemblerMonstresSucces() {
   const zones = importQuetes.mon.zones;

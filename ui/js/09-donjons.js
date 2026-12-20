@@ -11,14 +11,27 @@ let exclusImport = [];
 let importDonjons = [], importSucces = [], importDefis = [], importMonstres = [], donjonsGardes = [];
 
 
+/* Comme les succès de monstres : un succès de donjon peut être coché à tout niveau, mais il n'est validé
+   (compté, terminé, points) que si le personnage a le niveau du succès. coches = ce qui est coché ; faits = validés. */
+/* Niveau réellement exigé par le jeu : l'objectif « PL>N » de DofusDB (Niveau N+1), souvent différent du « level » affiché
+   (Koalaks sauvages : level 90, PL>99 ⇒ niveau 100 ; beaucoup de succès de donjons : level 100, PL>89 ⇒ 90). Lu à l'import (champ requis). */
+function niveauRequisApi(s) {
+  const pl = ((s && s.objectives) || []).filter(Boolean).map(o => String(o.criterion || "").match(/PL>(\d+)/)).filter(Boolean).map(m => Number(m[1]) + 1);
+  return pl.length ? Math.max(...pl) : 0;
+}
+function niveauRequis(s) { return Number(s && s.requis) || Number(s && s.niveau) || 0; }
+const succesDonjonNiveauOk = s => !(niveauRequis(s) > 0) || niveauReference() >= niveauRequis(s);
 function progressionDonjon(d) {
   const prog = progActive().donjons[d.id] || { semaine: false, succes: [] };
-  const faits = new Set(prog.succes);
+  const coches = new Set(prog.succes);
+  const faits = new Set(d.succes.filter(s => coches.has(s.id) && succesDonjonNiveauOk(s)).map(s => s.id));
   const reco = d.succes.filter(s => !s.duo);          // les succès Duo ne comptent pas
   const nb = reco.filter(s => faits.has(s.id)).length;
   const duoRestants = d.succes.filter(s => s.duo && !faits.has(s.id)).length;
   const termine = reco.length > 0 && nb === reco.length;
-  return { faits, nb, total: reco.length, termine, duoRestants, completTotal: termine && duoRestants === 0, semaine: d.trousseau !== false && !!prog.semaine };
+  const attente = d.succes.filter(s => coches.has(s.id) && !faits.has(s.id));      // cochés, en attente du niveau
+  const tousCoches = reco.length > 0 && reco.every(s => coches.has(s.id));        // plus rien à faire dans le donjon
+  return { faits, coches, attente, tousCoches, nb, total: reco.length, termine, duoRestants, completTotal: termine && duoRestants === 0, semaine: d.trousseau !== false && !!prog.semaine };
 }
 function progEcriture(id) {
   const dj = progActive().donjons;
@@ -141,6 +154,10 @@ function afficherFiche() {
       : "Terminé définitivement : ce donjon ne sera plus proposé.";
     actions.appendChild(n);
   } else {
+    if (p.attente.length) {
+      const ref = persoReference(), niv = Math.max(...p.attente.map(niveauRequis));
+      actions.appendChild(el("p", "note monstre-attente", (p.tousCoches ? "Tout est coché : " : "") + p.attente.length + " succès coché" + (p.attente.length > 1 ? "s" : "") + (p.attente.length > 1 ? " seront" : " sera") + " validé" + (p.attente.length > 1 ? "s" : "") + " quand " + (ref ? ref.nom : "le personnage") + " atteindra le niveau " + niv + "." + (p.tousCoches ? " Le donjon n'est plus proposé d'ici là." : "")));
+    }
     if (p.semaine) {
       const n = document.createElement("p");
       n.className = "note";
@@ -160,9 +177,9 @@ function afficherFiche() {
   d.succes.forEach(s => {
     const li = document.createElement("li");
     const etiquette = document.createElement("label");
-    etiquette.className = "case" + (p.faits.has(s.id) ? " fait" : "");
+    etiquette.className = "case" + (p.faits.has(s.id) ? " fait" : p.coches.has(s.id) ? " attente" : "");
     const coche = document.createElement("input");
-    coche.type = "checkbox"; coche.checked = p.faits.has(s.id);
+    coche.type = "checkbox"; coche.checked = p.coches.has(s.id);
     coche.addEventListener("change", () => {
       const prog = progEcriture(d.id);
       prog.succes = prog.succes.filter(id => id !== s.id);
@@ -183,6 +200,7 @@ function afficherFiche() {
       nom.appendChild(tag);
     }
     texte.appendChild(nom);
+    if (p.coches.has(s.id) && !p.faits.has(s.id)) texte.appendChild(el("small", "succes-attente", "Coché : sera validé au niveau " + niveauRequis(s)));
     if (descriptionSucces(s)) {
       const desc = document.createElement("small");
       desc.textContent = descriptionSucces(s);

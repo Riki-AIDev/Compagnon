@@ -262,14 +262,14 @@ function guideObjectifs() {
   const donjons = calculerDonjons().immediats;
   if (force.startsWith("donjon:") && !donjons.some(x => "donjon:" + x.d.id === force)) {
     const d = referentiel && referentiel.donjons.find(x => "donjon:" + x.id === force), p = d && progressionDonjon(d);
-    if (p && p.total && !p.termine) donjons.push({ d, p });
+    if (p && p.total && !p.tousCoches) donjons.push({ d, p });
   }
   donjons.forEach(({ d, p }) => {
-    const total = d.succes.filter(s => !s.duo).length, reste = d.succes.filter(s => !s.duo && !p.faits.has(s.id)).length;
+    const total = d.succes.filter(s => !s.duo).length, reste = d.succes.filter(s => !s.duo && !p.coches.has(s.id)).length;
     if (!reste) return;
     out.push({ cle: "donjon:" + d.id, genre: "donjon", nom: d.nom, niveau: d.niveauOptimal || d.niveauMin || 0, total, fait: total - reste, unite: "succès", regions: [R.donjons[d.id]].filter(Boolean), d,
-      etapes: () => etapesDonjon(d, p.faits),
-      cases: () => d.succes.map(s => ({ id: s.id, nom: s.nom, detail: [descriptionSucces(s), toursDefi(s)].filter(Boolean).join(" "), fait: p.faits.has(s.id), bonus: !!s.duo, img: succesBossSeul(s) ? imageDonjon(d) : imageSucces(s), icone: () => miniatureSucces(s, d) })) });
+      etapes: () => etapesDonjon(d, p.coches),
+      cases: () => d.succes.map(s => ({ id: s.id, nom: s.nom, detail: [descriptionSucces(s), toursDefi(s)].filter(Boolean).join(" "), fait: p.coches.has(s.id), bonus: !!s.duo, img: succesBossSeul(s) ? imageDonjon(d) : imageSucces(s), icone: () => miniatureSucces(s, d) })) });
   });
   ((referentielQuetes && referentielQuetes.monstres) || []).forEach(c => c.succes.forEach(s => {
     const voulu = force === "monstre:" + s.id;
@@ -364,8 +364,8 @@ function donjonDeQuete(g) {
 function succesDonjonQuete(g) {
   const d = donjonDeQuete(g);
   if (!d || (d.niveauMin || 0) > niveauReference()) return { d: null, l: [] };
-  const faits = progressionDonjon(d).faits;
-  return { d, l: (d.succes || []).filter(s => !faits.has(s.id)) };
+  const coches = progressionDonjon(d).coches;
+  return { d, l: (d.succes || []).filter(s => !coches.has(s.id)) };
 }
 function guideCocherDonjon(id) {
   guideAppliquer(g => {

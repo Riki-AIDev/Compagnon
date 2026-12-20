@@ -12,7 +12,7 @@ function afficherAccueil() {
   if (!etatCharge || !page.classList.contains("visible")) return;
   if (!encyDemande) { encyDemande = true; envoyer("encyclopedie-lire"); setTimeout(() => { if (!encyLu) { encyLu = true; majAccueil(); } }, 3000); }
   const g = encyLu && referentiel && referentielQuetes && etat.groupe.length ? guideChoisir() : null;
-  accSalut(); accJournee(); accObjectif(g); accAtelier(); accPresque(g); accSucces(); accJournal();
+  accSalut(); accJournee(); accAlmanax(); accObjectif(g); accAtelier(); accPresque(g); accSucces(); accJournal();
 }
 
 /* ── Depuis l'ouverture : ce qui s'est passé pendant cette séance (gardé en mémoire seulement) ── */
@@ -61,6 +61,24 @@ function accOffrande(titre, date) {
   if (info && info.bonus) { const p = el("p", "acc-bonus", info.bonus); p.title = info.bonus; t.appendChild(p); }
   b.append(info && info.nom ? iconeAlmanax(info) : el("div", "icone"), t);
   return b;
+}
+/* Carte « Almanax du jour » (nouvelle interface, au-dessus de « À faire ») : l'offrande du jour seulement */
+function accAlmanax() {
+  const zone = document.getElementById("acc-almanax"), jour = dateAlmanax(0);
+  if (!zone) return;
+  const depose = el("label", "case" + (etat.almanax.fait === jour ? " fait" : "")), coche = document.createElement("input");
+  coche.type = "checkbox"; coche.checked = etat.almanax.fait === jour;
+  coche.addEventListener("change", () => {
+    etat.almanax.fait = coche.checked ? jour : "";
+    if (coche.checked) noterJournal("almanax", "Offrande de l'Almanax déposée");
+    document.getElementById("alm-fait").checked = coche.checked;
+    sauver();
+  });
+  depose.append(coche, el("span", "", "Offrande déposée"));
+  const offrande = accOffrande("", jour);
+  offrande.querySelector("small").remove();
+  offrande.appendChild(depose);
+  zone.replaceChildren(offrande);
 }
 function accJournee() {
   const zone = document.getElementById("acc-journee"), jour = dateAlmanax(0);
