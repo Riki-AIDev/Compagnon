@@ -1,0 +1,35 @@
+/* Optimiser le multicompte (47-multicompte.js) : guide des réglages à baisser, comptes réglés, astuces Windows. */
+#multicompte #mc-contenu { display: flex; flex-direction: column; gap: 16px; }
+
+.mc-tete { display: flex; align-items: center; gap: 14px; padding: 18px 22px; border-radius: 16px;
+  background: linear-gradient(120deg, rgba(63, 143, 224, .20), rgba(47, 181, 165, .14) 60%, transparent); border: 1px solid var(--line, rgba(128, 128, 128, .3)); }
+.mc-tete h2 { margin: 0; font-size: 24px; }
+.mc-tete p { margin: 2px 0 0; font-size: 14px; color: var(--muted); }
+.mc-logo { width: 52px; height: 52px; flex: none; border-radius: 14px; display: grid; place-items: center; background: linear-gradient(135deg, #5c9be6, #2f7fb5); box-shadow: 0 6px 18px rgba(47, 127, 181, .35); color: #fff; }
+.mc-logo svg { width: 28px; height: 28px; }
+.mc-regle { margin: 0; }
+
+.mc-carte { padding: 16px 18px; display: flex; flex-direction: column; gap: 12px; }
+.mc-carte h3 { margin: 0; font-size: 16px; }
+.mc-carte .note { margin: 0; }
+.mc-entete { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.mc-compte { padding: 2px 12px; border-radius: 999px; font-weight: 700; background: var(--hover, rgba(128, 128, 128, .15)); }
+.mc-compte.fini { background: rgba(76, 175, 80, .2); color: #4caf50; }
+
+.mc-table { width: 100%; border-collapse: collapse; font-size: 14px; }
+.mc-table th { text-align: left; padding: 6px 10px; color: var(--muted); font-weight: 600; border-bottom: 1px solid var(--line, rgba(128, 128, 128, .3)); }
+.mc-table td { padding: 8px 10px; border-bottom: 1px solid var(--line, rgba(128, 128, 128, .2)); vertical-align: top; }
+.mc-nom strong { display: block; }
+.mc-nom small { display: block; margin-top: 2px; color: var(--muted); line-height: 1.4; }
+.mc-val { white-space: nowrap; font-weight: 600; }
+.mc-autres { color: var(--accent); }
+
+.mc-liste { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 8px; }
+.mc-windows { grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); }
+.mc-perso { font-size: 14px; display: flex; align-items: flex-start; gap: 10px; padding: 10px 12px; border-radius: 12px; border: 1px solid var(--line, rgba(128, 128, 128, .35)); background: var(--field, transparent); cursor: pointer; }
+.mc-perso:hover { border-color: var(--accent); }
+.mc-perso input { margin-top: 3px; flex: none; }
+.mc-perso.fait { border-color: rgba(76, 175, 80, .6); background: rgba(76, 175, 80, .10); }
+.mc-perso-nom { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.mc-perso-nom strong { font-size: 15px; }
+.mc-perso-nom small { font-size: 13px; color: var(--muted); line-height: 1.4; }

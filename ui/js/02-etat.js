@@ -199,6 +199,9 @@ function demarrer(msg) {
         journal: (Array.isArray(f.journal) ? f.journal : []).filter(j => j && typeof j === "object").slice(0, 200).map(j => ({ t: nb(j.t), rune: nb(j.rune), prise: !!j.prise, avant: nb(j.avant), apres: nb(j.apres) })),
         base: f.base === null || f.base === undefined ? null : nb(f.base),
         lus: (Array.isArray(f.lus) ? f.lus : []).map(String).filter(x => /^[a-z]{2,20}$/.test(x)).slice(0, 20), chap: Math.max(0, Math.min(30, Math.round(nb(f.chap)))), exemple: nb(f.exemple) }; })(),
+    multicompte: (() => { const m = objetSimple(charge.multicompte), r = {};       // comptes réglés et astuces Windows faites (47-multicompte.js)
+      Object.entries(objetSimple(m.regles)).slice(0, 20).forEach(([k, v]) => { if (/^[\w-]{1,40}$/.test(k) && /^\d{4}-\d{2}-\d{2}$/.test(v)) r[k] = v; });
+      return { regles: r, windows: (Array.isArray(m.windows) ? m.windows : []).map(String).filter(x => /^[a-z]{2,12}$/.test(x)).slice(0, 20) }; })(),
     atelierPartage: (() => { const a = objetSimple(charge.atelierPartage);       // atelier partagé (44-atelier-partage.js) ; la clé n'existe que chez son créateur
       return { code: /^[A-HJ-NP-Z2-9]{8}$/.test(a.code) ? a.code : "", cle: /^[0-9a-f]{32}$/.test(a.cle) ? a.cle : "", pseudo: String(a.pseudo || "").slice(0, 25) }; })(),
     route: charge.route && typeof charge.route === "object" ? { filtre: String(charge.route.filtre || "tout"), masquer: !!charge.route.masquer } : { filtre: "tout", masquer: false },   // feuille de route des quêtes

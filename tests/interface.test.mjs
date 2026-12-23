@@ -71,7 +71,7 @@ test("interface", { skip: navigateur ? false : "aucun navigateur trouvé", timeo
   try {
     await p.aller("index.html");
     await t.test("démarre avec une progression", async () => { assert.equal(await p.lire(DEPART), true); await erreurs(); });
-    for (const page of ["accueil", "conseiller", "agenda", "bestiaire", "donjons", "equipements", "panoplies", "objets", "succes", "quetes", "avis", "metiers", "equipement"])
+    for (const page of ["accueil", "conseiller", "agenda", "bestiaire", "donjons", "equipements", "panoplies", "objets", "succes", "quetes", "avis", "metiers", "equipement", "forgemagie", "multicompte"])
       await t.test("page " + page, async () => { await p.lire(`(async()=>{aller("${page}");await new Promise(r=>setTimeout(r,250))})()`); await p.attendre(`document.getElementById("${page}").offsetHeight>0`, "page " + page); await erreurs(); });
     for (const section of ["sync", "apparence", "groupe", "jeu", "avance"])
       await t.test("paramètres " + section, async () => { await p.lire(`(ouvrirParametres("${section}"),fermerPresentation())`); await erreurs(); });
