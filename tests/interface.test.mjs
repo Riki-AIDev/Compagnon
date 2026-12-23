@@ -230,6 +230,21 @@ test("interface", { skip: navigateur ? false : "aucun navigateur trouvé", timeo
       assert.deepEqual(r, { rangees: '{"1":{"0,0":[11,1,[10]],"1,0":[10,0,[]],"0,1":[12,3,[]]},"2":{"3,3":[20,1,[]]},"7":{"9,9":[10,3,[]]}}', canvas: true, vide: true, sz: 3,
         panneau: "[7, 1] · Bois d'Essai", resultats: ["Montagne Fictive"], zone: "Montagne Fictive", incarnam: "2", coord: true, recuesBrutes: 3, recoltesIci: 2, zaapProche: true, zaapCherche: true, cachee: "⤵ Aussi à cette position : Souterrain d'Essai", cacheeCherchee: "Souterrain d'Essai 1", etage: true, autres: "Monde des Douze300 cartes|Incarnam1 carte|Mine d'Essai2 cartes", autreMonde: "13 2 🗺Mine d'Essai▾ true false", menu: "Bois:1,Minerai:1", recolte: "2 true", plusieurs: ["9101,9102", "9101,9102", true], copie: true }); await erreurs();
     });
+    await t.test("carte du monde : circuit de récolte", async () => {
+      const r = await p.lire(`(async () => {
+        const a = ms => new Promise(f => setTimeout(f, ms)), o = {}, avant = ency, lu = encyLu, monde = { 1: {}, 2: {} };
+        for (let x = 0; x < 6; x++) for (let y = 0; y < 3; y++) monde[1][x + "," + y] = 10;
+        ency = { ...(avant || { version: ENCY_VERSION, monstres: {}, races: {}, cats: {}, succes: {}, conditions: true, entrees: {}, alignement: {}, pnj: {} }), monde, mondeSous: { 1: {}, 2: {} }, zaaps: [[1, 1, 1, 10, 555, [10], 0]], zaapsV: 2, mondesNoms: { 1: "Monde des Douze" },
+          zones: { 10: ["Plaine des Tests", 0, 1] }, aires: { 1: "Amaknessai" }, objets: { 9101: ["Frêne d'essai", 38, 1, 0, ""], 9102: ["Fer d'essai", 39, 1, 0, ""] }, types: { 38: ["Bois", "Ressources"], 39: ["Minerai", "Ressources"] }, recoltes: { 1: { "5,1": [[9101, 4, 0], [9102, 9, 0]], "0,0": [[9101, 9, 0]] }, 2: {} } };
+        encyLu = true; carteRafraichir(); aller("carte"); carteEtat.s = 0; carteAfficher(); await a(100);
+        carteChoisirRecoltes([9101, 9102]); [...document.querySelectorAll(".cm-circuits button")].find(b => b.textContent === "Calculer").click(); await a(150);
+        const c = carteCircuitActif(); o.circuit = [c.zaap.nom, c.longueur, c.points]; o.etapes = document.querySelectorAll(".cm-circ-pas").length;
+        o.averti = document.querySelector(".cm-circ-avert").textContent.includes("À titre indicatif");
+        carteChoisirRecoltes([]); carteEtat.s = 0; aller("accueil"); ency = avant; encyLu = lu; carteRafraichir();
+        return o;
+      })()`);
+      assert.deepEqual(r, { circuit: ["Plaine des Tests", 8, 4], etapes: 1, averti: true }); await erreurs();
+    });
     await t.test("valider pour le groupe puis corriger", async () => {
       const r = await p.lire(`(()=>{const a=id=>progressionDe(id).donjons[1]?.succes?.includes(11)||false,etats=()=>["a","b","c"].map(a).join();
         progEcriture(1).succes.push(11);propagerProgression();const auto=etats(),t=histo()[0].t,o=[auto];

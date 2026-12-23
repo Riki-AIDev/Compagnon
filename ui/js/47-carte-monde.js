@@ -23,7 +23,7 @@ let carteDom = null, carteCache = null, carteReperes = null, carteDl = null, car
 const carteEtat = { s: 0, ox: 0, oy: 0, survol: null, choix: null, marque: null, ressource: null, zone: null, cible: null };
 
 function carteGarder() {
-  try { localStorage.setItem("compagnon-carte", JSON.stringify({ monde: carteVue.monde, etage: carteVue.etage, recoltes: carteVue.recoltes, calques: carteVue.calques })); } catch (_) { /* rien */ }
+  try { localStorage.setItem("compagnon-carte", JSON.stringify({ monde: carteVue.monde, etage: carteVue.etage, recoltes: carteVue.recoltes, calques: carteVue.calques, circuitLongueur: carteVue.circuitLongueur, circuitZaaps: carteVue.circuitZaaps, circuitRessource: carteVue.circuitRessource })); } catch (_) { /* rien */ }
 }
 const carteCle = (x, y) => x + "," + y;
 const carteSous = () => carteVue.etage === "sous";
@@ -1274,6 +1274,7 @@ function carteDessinerMaintenant() {
   });
   if (icones && cal.objectif && R.objectif && R.objectif.wm === carteVue.monde) carteEpingle(g, X(R.objectif.x) + s / 2, Y(R.objectif.y) + sh / 2, T.accent, T.surf);
   g.globalAlpha = 1;
+  if (typeof carteDessinerCircuit === "function" && rec) carteDessinerCircuit(g, X, Y, s, sh, T);      // circuit de récolte choisi (48-circuits-recolte.js)
   if (e.marque) carteCible(g, X(e.marque[0]), Y(e.marque[1]), s, sh, T.ink);
   if (e.survol && D.pos.has(carteCle(...e.survol))) { g.lineWidth = 2; g.strokeStyle = T.ink; g.strokeRect(X(e.survol[0]) + 1, Y(e.survol[1]) + 1, s - 2, sh - 2); }
   if (e.choix) { g.lineWidth = 3; g.strokeStyle = T.accent; g.strokeRect(X(e.choix[0]) + 1.5, Y(e.choix[1]) + 1.5, s - 3, sh - 3); }
@@ -1462,6 +1463,7 @@ function carteMajPanneau() {
     if (R && R.assistant && carteVue.calques.assistant) blocs.push(carteBouton("Voir la zone de l'Assistant : " + R.assistant.nom, () => carteCadrerSur(R.assistant.ids)));
     blocs.push(el("p", "note cm-source", "Positions des cartes : API DofusDB. Dessin : Compagnon, sans image du jeu."));
   }
+  if (typeof carteBlocCircuits === "function" && carteRecolte()) blocs.splice(e.choix ? 0 : 1, 0, carteBlocCircuits());   // circuits de récolte (48-circuits-recolte.js)
   p.replaceChildren(...blocs);
 }
 function carteBouton(texte, f, classe, titre) { const b = el("button", classe || "bouton-petit", texte); b.type = "button"; if (titre) b.title = titre; b.addEventListener("click", f); return b; }
@@ -1574,21 +1576,25 @@ function carteBoutonCoord(b, x, y) {
 let carteRecIndex = null, carteRecCache = null;
 const carteMondeImages = new Map();
 const carteNomObjet = id => (ency && ency.objets[id] ? ency.objets[id][0] : "Objet " + id);
-const carteRecoltesIci = (x, y) => ((ency && ency.recoltes && ency.recoltes[carteVue.monde]) || {})[carteCle(x, y)] || [];
+// points de récolte que DofusDB donne mais qui n'existent pas en jeu (signalés par l'utilisateur) : { monde: ["x,y"] }
+const CARTE_RECOLTES_FAUSSES = { 1: ["-1,-1", "-1,1", "0,0", "0,-1", "1,0"] };
+const carteRecolteFausse = (wm, k) => (CARTE_RECOLTES_FAUSSES[wm] || []).includes(k);
+const carteRecoltesIci = (x, y) => carteRecolteFausse(carteVue.monde, carteCle(x, y)) ? [] : ((ency && ency.recoltes && ency.recoltes[carteVue.monde]) || {})[carteCle(x, y)] || [];
 /* ressources présentes dans le monde affiché, rangées par type d'objet (bois, céréale, minerai…) */
 function carteIndexRecoltes() {
   const m = ency && ency.recoltes && ency.recoltes[carteVue.monde];
   if (!m) return null;
   if (carteRecIndex && carteRecIndex.m === m) return carteRecIndex;
   const objets = new Map(), types = new Map();
-  Object.values(m).forEach(l => l.forEach(([id]) => objets.set(id, (objets.get(id) || 0) + 1)));
+  const p = Object.fromEntries(Object.entries(m).filter(([k]) => !carteRecolteFausse(carteVue.monde, k)));     // sans les points faux
+  Object.values(p).forEach(l => l.forEach(([id]) => objets.set(id, (objets.get(id) || 0) + 1)));
   objets.forEach((n, id) => {
     const o = ency.objets[id], t = o ? o[1] : 0;
     if (!types.has(t)) types.set(t, { nom: (ency.types[t] || [])[0] || "Autres", ids: [] });
     types.get(t).ids.push(id);
   });
   types.forEach(t => t.ids.sort((a, b) => ((ency.objets[a] || [])[2] || 0) - ((ency.objets[b] || [])[2] || 0) || carteNomObjet(a).localeCompare(carteNomObjet(b), "fr")));
-  return carteRecIndex = { m, objets, types: [...types.entries()].sort((a, b) => a[1].nom.localeCompare(b[1].nom, "fr")) };
+  return carteRecIndex = { m, p, objets, types: [...types.entries()].sort((a, b) => a[1].nom.localeCompare(b[1].nom, "fr")) };
 }
 /* menu des ressources récoltables : cases à cocher par type (bois, minerai…) et par ressource, filtre par nom */
 function carteMenuRecoltes() {
@@ -1681,7 +1687,7 @@ function carteRecolte() {
   if (carteRecCache && carteRecCache.m === I.m && carteRecCache.cle === cle) return carteRecCache;
   const ids = new Set(carteVue.recoltes.filter(id => I.objets.has(id))), cases = new Map();
   if (!ids.size) return null;
-  Object.entries(I.m).forEach(([k, l]) => {
+  Object.entries(I.p).forEach(([k, l]) => {
     const la = l.filter(r => ids.has(r[0])).sort((a, b) => b[1] - a[1]);
     if (la.length) cases.set(k, la);
   });

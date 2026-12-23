@@ -13,6 +13,7 @@ function outilsEtat() {
   if (!o.moisson) o.moisson = {};
   if (!o.dop) o.dop = {};
   if (!o.manuel) o.manuel = {};
+  if (!o.zaaps) o.zaaps = {};                // zaaps débloqués, pour le trajet des Dopeuls
   if (!o.perso) o.perso = "";
   if (!o.jour) o.jour = "";
   return o;
@@ -34,7 +35,7 @@ function outilsCharge(onglet) {
   const o = outilsEtat();
   const persos = etat.groupe.filter(p => p.nom && p.nom.trim()).map(p => ({ id: p.id, nom: p.nom.trim() }));
   const perso = persos.some(p => p.id === o.perso) ? o.perso : (persos[0] ? persos[0].id : "");
-  const charge = { type: "outil-etat", theme: document.body.dataset.theme || "ardoise", persos, perso, noms: { ...o.noms, m: Object.fromEntries(Object.entries(o.noms.m).map(([i, x]) => [i, { ...x, src: sourcesImage(x.img) }])) }, moisson: o.moisson, dop: o.dop, manuel: o.manuel, sens: !!o.sens, imgv: versionImagesMonstres, statut: outilsStatutTexte };
+  const charge = { type: "outil-etat", theme: document.body.dataset.theme || "ardoise", persos, perso, noms: { ...o.noms, m: Object.fromEntries(Object.entries(o.noms.m).map(([i, x]) => [i, { ...x, src: sourcesImage(x.img) }])) }, moisson: o.moisson, dop: o.dop, manuel: o.manuel, zaaps: o.zaaps, zaapsVus: !!o.zaapsVus, sens: !!o.sens, imgv: versionImagesMonstres, statut: outilsStatutTexte };
   if (onglet) charge.onglet = onglet;
   return charge;
 }
@@ -92,6 +93,8 @@ function actionOutil(a) {
     else o.manuel[a.id] = { x: Number(a.x), y: Number(a.y) };
   }
   else if (a.t === "sens") o.sens = !!a.sens;
+  else if (a.t === "zaap") { if (a.fait) o.zaaps[String(a.k)] = true; else delete o.zaaps[String(a.k)]; }
+  else if (a.t === "zaaps-vus") o.zaapsVus = !!a.vu;
   else if (a.t === "noms") lancerNomsOutils(true);
   else if (a.t === "pret") { outilsImagesVoulues.add(a.onglet === "moisson" ? "moisson" : "dopeuls"); setTimeout(() => { lancerNomsOutils(false); outilsLancerImages(); }, 500); }
   sauver();

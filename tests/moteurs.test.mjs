@@ -103,3 +103,64 @@ test("relais : liste commune et Discord, annonces valides seulement", async () =
     const n = envois.length; permis = false; assert.equal(await poster(code + "\n" + k), 429); assert.equal(envois.length, n);
   } finally { globalThis.fetch = vrai; }
 });
+
+test("Dopeuls : trajet avec zaaps et transports", () => {
+  const T = require("../ui/js/donnees-transports.js"), ctx = { window: {} };
+  vm.runInNewContext(lire("ui/js/donnees-outils.js"), ctx);
+  const temples = ctx.window.OUTILS_DONNEES.dopeuls.temples;
+  const tous = Object.fromEntries(T.ZAAPS_AMAKNA.map(z => [z.k, true]));
+  const sans = T.trajetDopeuls(temples, {}), avec = T.trajetDopeuls(temples, tous);
+  assert.equal(avec.route.length, 20);
+  assert.equal(new Set(avec.route.map(t => t.id)).size, 20, "chaque temple une seule fois");
+  assert.ok(avec.total < sans.total, "les zaaps raccourcissent le tour");
+  const ch = T.etapes(avec.route, tous), i = avec.route.findIndex(t => t.id === 226493185);
+  assert.equal(ch[i].transport.nom, "le dirigeable"); assert.deepEqual(ch[i].cible, { x: 33, y: -84 }, "Forgelance : /travel vers le temple, le dirigeable est pris tout seul");
+  const b = T.etapes([temples.find(t => t.id === 245104642)], { ...tous, source: true })[0];
+  assert.equal(b.zaap.k, "source", "Bellaphone par le zaap de La Source s'il est débloqué");
+  const b2 = T.etapes([temples.find(t => t.id === 245104642)], tous)[0];
+  assert.equal(b2.transport.x, -2, "sinon par le portail");
+});
+
+test("Dopeuls : Steamer par le sous-marin", () => {
+  const T = require("../ui/js/donnees-transports.js");
+  const c = T.etapes([{ id: 96471552, x: 26, y: 22 }], { village: true })[0];
+  assert.equal(c.transport.nom, "le sous-marin"); assert.deepEqual(c.cible, { x: 26, y: 22 }, "/travel vers le temple : le sous-marin est pris tout seul");
+});
+
+test("Dopeuls : Forgelance par son zaap s'il est débloqué", () => {
+  const T = require("../ui/js/donnees-transports.js"), t = { id: 226493185, x: 33, y: -84 };
+  assert.equal(T.etapes([t], { village: true, forgelance: true })[0].zaap.k, "forgelance");
+  assert.equal(T.etapes([t], { village: true })[0].transport.nom, "le dirigeable");
+});
+
+test("Carte : circuits de récolte en boucle, à pied, sans passer par la mer", () => {
+  const C = require("../ui/js/48-circuits-recolte.js");
+  // île de 10 × 10 avec un bras de mer (colonne 5 vide sauf en haut) ; ressources de part et d'autre
+  const pos = new Set();
+  for (let x = 0; x < 10; x++) for (let y = 0; y < 10; y++) if (x !== 5 || y === 0) pos.add(x + "," + y);
+  const cases = new Map([["2,8", [[1, 3]]], ["8,8", [[1, 5]]], ["1,1", [[1, 1]]]]);
+  const [r] = C.calculer({ pos, cases, zaaps: [{ x: 0, y: 9, nom: "Z" }], longueur: 60 });
+  assert.equal(r.points, 9, "les trois cartes sont prises");
+  assert.ok(r.longueur <= 60);
+  assert.deepEqual(r.chemin[0], r.chemin[r.chemin.length - 1], "la boucle revient au zaap");
+  assert.ok(r.chemin.every(p => pos.has(p.join(","))), "jamais dans la mer");
+  assert.ok(r.chemin.every((p, i) => !i || Math.abs(p[0] - r.chemin[i - 1][0]) + Math.abs(p[1] - r.chemin[i - 1][1]) === 1), "de carte voisine en carte voisine");
+  const [court] = C.calculer({ pos, cases, zaaps: [{ x: 0, y: 9, nom: "Z" }], longueur: 10 });
+  assert.equal(court.points, 3, "une boucle courte ne prend que la ressource proche");
+});
+
+test("Carte : circuits avec zaaps en cours de route", () => {
+  const C = require("../ui/js/48-circuits-recolte.js");
+  // deux îlots reliés par une longue bande : à pied, la ressource lointaine est hors de portée ; par le zaap B, elle est prise
+  const pos = new Set();
+  for (let x = 0; x < 60; x++) pos.add(x + ",0");
+  const cases = new Map([["2,0", [[1, 2]]], ["58,0", [[1, 9]]]]);
+  const zaaps = [{ x: 0, y: 0, nom: "A" }, { x: 59, y: 0, nom: "B" }];
+  const aPied = C.calculer({ pos, cases, zaaps: [zaaps[0]], longueur: 20 })[0];
+  assert.equal(aPied.points, 2);
+  const avec = C.calculer({ pos, cases, zaaps, longueur: 20, saut: 4 });
+  const r = avec.find(c => c.zaap.nom === "A") || avec[0];
+  assert.equal(r.points, 11, "le zaap B mène à la ressource lointaine");
+  assert.ok(r.sauts >= 1 && r.longueur <= 20);
+  assert.ok(r.troncons.every(t => t.pas.every((p, i) => !i || Math.abs(p[0] - t.pas[i - 1][0]) + Math.abs(p[1] - t.pas[i - 1][1]) === 1)), "à pied dans chaque tronçon");
+});

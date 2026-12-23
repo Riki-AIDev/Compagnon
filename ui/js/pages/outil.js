@@ -13,7 +13,7 @@
 
   const OUTIL = new URLSearchParams(location.search).get("outil") === "moisson" ? "moisson" : "dopeuls";   // une fenêtre par outil
   document.body.dataset.outil = OUTIL;
-  let S = { onglet: OUTIL, sens: false, imgv: 0, persos: [], perso: "", noms: { m: {}, p: {}, o: {} }, moisson: {}, dop: {}, manuel: {}, statut: "" };
+  let S = { onglet: OUTIL, sens: false, imgv: 0, persos: [], perso: "", noms: { m: {}, p: {}, o: {} }, moisson: {}, dop: {}, manuel: {}, zaaps: {}, zaapsVus: false, statut: "" };
   const ouvert = {};            // étapes de l'Éternelle moisson dépliées ou repliées à la main : { id: true/false }
   let saute = [];               // temples passés avec « Passer » (pour cette séance seulement)
   let filtre = "";
@@ -42,31 +42,37 @@
   }
 
   /* ───────────── Chasse aux Dopeuls ───────────── */
-  const dist = (a, b) => Math.abs(a.x - b.x) + Math.abs(a.y - b.y);
+  // ordre et chemins : donnees-transports.js (zaaps d'Amakna débloqués, dirigeable, bateau, plateforme, portails)
+  const TR = window.TRANSPORTS;
+  let trajetCache = null;
   function trajet() {
     const tous = D.dopeuls.temples.map(t => {
       const m = S.manuel[t.id];
       return (t.x === null || t.x === undefined) && m ? Object.assign({}, t, { x: m.x, y: m.y, manuel: true }) : t;
     });
-    const zaap = tous.filter(t => t.zaap);                                                // atteints par téléportation : faits en premier
-    let route = tous.filter(t => !t.zaap && t.x !== null && t.x !== undefined && !t.manuel);   // tour à pied, ordre calculé d'avance (parcours le plus court)
-    if (S.sens) route.reverse();
-    // un temple dont la position a été saisie à la main est inséré là où il rallonge le moins le trajet
-    tous.filter(t => t.manuel && !t.zaap).forEach(t => {
-      let meilleur = 0, cout = Infinity;
-      for (let i = 0; i <= route.length; i++) {
-        const c = i === 0 ? dist(t, route[0]) : i === route.length ? dist(route[i - 1], t) : dist(route[i - 1], t) + dist(t, route[i]) - dist(route[i - 1], route[i]);
-        if (c < cout) { cout = c; meilleur = i; }
-      }
-      route.splice(meilleur, 0, t);
-    });
-    return { route: zaap.concat(route), sans: tous.filter(t => (t.x === null || t.x === undefined) && !t.manuel) };
+    const connus = tous.filter(t => t.x !== null && t.x !== undefined);
+    const sig = JSON.stringify([connus.map(t => [t.id, t.x, t.y]), S.zaaps, S.sens]);
+    if (!trajetCache || trajetCache.sig !== sig) {
+      const r = TR.trajetDopeuls(connus, S.zaaps, S.sens);
+      trajetCache = { sig, route: r.route, chemins: TR.etapes(r.route, S.zaaps) };
+    }
+    return { route: trajetCache.route, chemins: trajetCache.chemins, sans: tous.filter(t => t.x === null || t.x === undefined) };
+  }
+  // phrase « comment y aller » et coordonnées à copier pour un temple
+  function commentYAller(c) {
+    const l = [];
+    if (c.zaap) l.push("/travel te téléporte au zaap « " + c.zaap.nom + " »" + (c.pied ? ", puis " + c.pied + " carte" + (c.pied > 1 ? "s" : "") + " à pied" : ""));
+    else if (c.pied) l.push(c.pied + " carte" + (c.pied > 1 ? "s" : "") + " à pied");
+    if (c.transport) l.push("/travel prend " + c.transport.nom + " (" + c.transport.x + "," + c.transport.y + ") tout seul jusqu'au temple");
+    return l.join(", ");
   }
   const nomTemple = t => t.nom || ("Temple du Dopeul n°" + t.monstre);
 
   function rendreDopeuls(corps) {
     const f = faitsD();
-    const { route } = trajet();
+    const { route, chemins } = trajet();
+    const cheminDe = x => chemins[route.indexOf(x)];
+    if (!S.zaapsVus) { rendreZaaps(corps, true); return; }
     const total = route.length, faits = route.filter(t => f[t.id]).length;
     const reste = route.filter(t => !f[t.id]);
     let suivant = reste.find(t => !saute.includes(t.id));
@@ -90,8 +96,11 @@
       carte.appendChild(el("small", "ou-sur", "Temple suivant · " + (faits + 1) + " sur " + total));
       const t = el("h2", "ou-grand");
       t.appendChild(el("span", "ou-temple", nomTemple(suivant)));
-      t.appendChild(boutonCoord(suivant.x, suivant.y));
+      const ch = cheminDe(suivant);
+      t.appendChild(boutonCoord(ch.cible.x, ch.cible.y));
       carte.appendChild(t);
+      const phrase = commentYAller(ch);
+      if (phrase) carte.appendChild(el("p", "ou-chemin", phrase.charAt(0).toUpperCase() + phrase.slice(1) + "."));
       const rangee = el("div", "ou-actions");
       const ok = el("button", "sol-bouton sol-valider", "✓ Fait, temple suivant"); ok.type = "button";
       ok.addEventListener("click", () => {
@@ -99,7 +108,7 @@
         agir({ t: "d", perso: S.perso, id: suivant.id, fait: true });
         // le /travel du temple suivant est copié automatiquement : il ne reste qu'à le coller dans le jeu
         const prochain = reste.find(x => x.id !== suivant.id);
-        if (prochain) copierTexte("/travel " + prochain.x + "," + prochain.y);
+        if (prochain) { const c = cheminDe(prochain); copierTexte("/travel " + c.cible.x + "," + c.cible.y); }
         rendre();
       });
       rangee.appendChild(ok);
@@ -113,8 +122,35 @@
     const annuler = el("button", "ou-petit", "‹ Temple précédent"); annuler.type = "button"; annuler.title = "Décoche le dernier temple fait";
     annuler.disabled = !deniers.length;
     annuler.addEventListener("click", () => { const d = deniers[deniers.length - 1]; delete f[d.id]; saute = []; agir({ t: "d", perso: S.perso, id: d.id, fait: false }); rendre(); });
-    bas.append(annuler);
+    const nz = TR.ZAAPS_AMAKNA.filter(z => S.zaaps[z.k]).length;
+    const bz = el("button", "ou-petit", "Zaaps débloqués (" + nz + "/" + TR.ZAAPS_AMAKNA.length + ")"); bz.type = "button";
+    bz.addEventListener("click", () => { S.zaapsVus = false; agir({ t: "zaaps-vus", vu: false }); rendre(); });
+    bas.append(annuler, bz);
     corps.appendChild(bas);
+  }
+
+  // avant la chasse : débloquer les zaaps d'Amakna (le trajet n'utilise que ceux cochés)
+  function rendreZaaps(corps) {
+    const carte = el("section", "ou-carte ou-zaaps");
+    carte.appendChild(el("h2", "", "Avant de commencer : les zaaps d'Amakna"));
+    carte.appendChild(el("p", "note", "Le trajet se sert des zaaps que tu as débloqués : /travel te téléporte au plus proche de chaque temple. Débloque ceux qui te manquent, puis coche-les."));
+    const liste = el("div", "ou-zaaps-liste");
+    TR.ZAAPS_AMAKNA.concat(TR.ZAAPS_LOINTAINS).forEach(z => {
+      const lab = el("label", "ou-zaap");
+      lab.appendChild(caseAvecTexte(S.zaaps[z.k], v => { if (v) S.zaaps[z.k] = true; else delete S.zaaps[z.k]; agir({ t: "zaap", k: z.k, fait: v }); rendre(); }));
+      lab.appendChild(el("span", "", z.nom + (z === TR.ZAAP_SOURCE ? " (facultatif : évite le portail)" : z === TR.ZAAP_FORGELANCE ? " (facultatif : évite le dirigeable)" : "")));
+      lab.appendChild(boutonCoord(z.x, z.y));
+      liste.appendChild(lab);
+    });
+    carte.appendChild(liste);
+    const rangee = el("div", "ou-actions");
+    const tout = el("button", "ou-petit", "Je les ai tous"); tout.type = "button";
+    tout.addEventListener("click", () => { TR.ZAAPS_AMAKNA.forEach(z => { S.zaaps[z.k] = true; agir({ t: "zaap", k: z.k, fait: true }); }); rendre(); });
+    const go = el("button", "sol-bouton sol-valider", "Commencer la chasse"); go.type = "button";
+    go.addEventListener("click", () => { S.zaapsVus = true; agir({ t: "zaaps-vus", vu: true }); rendre(); });
+    rangee.append(tout, go);
+    carte.appendChild(rangee);
+    corps.appendChild(carte);
   }
 
   /* ───────────── Éternelle moisson ───────────── */
@@ -229,7 +265,7 @@
     if (msg.type !== "outil-etat") return;
     if (!recu) { recu = true; agir({ t: "pret", onglet: OUTIL }); }      // la fenêtre est prête : Compagnon peut alors télécharger les noms
     if (msg.theme) appliquerThemePage(msg.theme);
-    ["persos", "perso", "noms", "moisson", "dop", "manuel", "statut", "sens", "imgv"].forEach(k => { if (msg[k] !== undefined) S[k] = msg[k]; });
+    ["persos", "perso", "noms", "moisson", "dop", "manuel", "statut", "sens", "imgv", "zaaps", "zaapsVus"].forEach(k => { if (msg[k] !== undefined) S[k] = msg[k]; });
     if (PERSO_UNIQUE) S.perso = "tous";
     rendre();
   });
