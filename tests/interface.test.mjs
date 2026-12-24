@@ -8,15 +8,17 @@ import http from "node:http";
 import { spawn } from "node:child_process";
 const ui = path.join(import.meta.dirname, "..", "ui"), env = process.env;
 const navigateur = [env.NAVIGATEUR, ...[env["ProgramFiles(x86)"], env.ProgramFiles].filter(Boolean).flatMap(d => [d + "\\Microsoft\\Edge\\Application\\msedge.exe", d + "\\Google\\Chrome\\Application\\chrome.exe"]), "/usr/bin/google-chrome"].find(f => f && fs.existsSync(f));
+// la page est servie avec la même politique de sécurité que dans l'application : tout ce qu'elle bloquerait fait échouer les tests
+const CSP = Object.entries(JSON.parse(fs.readFileSync(path.join(import.meta.dirname, "..", "src-tauri", "tauri.conf.json"), "utf8")).app.security.csp).map(([k, v]) => k + " " + v).join("; ");
 const TYPES = { ".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8", ".css": "text/css; charset=utf-8", ".png": "image/png" };
 // faux pont : retient les messages envoyés, et permet d'en recevoir comme de la part de Rust
-const PONT = `window.ENV=[];const R=[];window.chrome=window.chrome||{};Object.defineProperty(window.chrome,"webview",{value:{postMessage:m=>ENV.push(m),addEventListener:(t,f)=>R.push(f)}});window.recevoir=m=>R.forEach(f=>f({data:JSON.stringify(m)}));window.confirm=()=>true;`;
+const PONT = `window.ENV=[];const R=[];window.chrome=window.chrome||{};Object.defineProperty(window.chrome,"webview",{value:{postMessage:m=>ENV.push(m),addEventListener:(t,f)=>R.push(f)}});window.recevoir=m=>R.forEach(f=>f({data:JSON.stringify(m)}));window.confirm=()=>true;window.REFUS=[];document.addEventListener("securitypolicyviolation",e=>REFUS.push(e.violatedDirective+" : "+(e.blockedURI||e.sourceFile)));`;
 
 async function ouvrir() {
   const serveur = http.createServer((q, r) => {
     const f = path.join(ui, decodeURIComponent(new URL(q.url, "http://x").pathname));
     if (!f.startsWith(ui) || !fs.existsSync(f) || !fs.statSync(f).isFile()) { r.writeHead(404).end(); return; }
-    r.writeHead(200, { "Content-Type": TYPES[path.extname(f)] || "application/octet-stream" }).end(fs.readFileSync(f));
+    r.writeHead(200, { "Content-Type": TYPES[path.extname(f)] || "application/octet-stream", "Content-Security-Policy": CSP }).end(fs.readFileSync(f));
   });
   await new Promise(r => serveur.listen(0, "127.0.0.1", r));
   const profil = fs.mkdtempSync(path.join(os.tmpdir(), "compagnon-test-"));
@@ -67,7 +69,8 @@ test("interface", { skip: navigateur ? false : "aucun navigateur trouvé", timeo
   const p = await ouvrir();
   const erreurs = async () => { assert.deepEqual(p.erreurs.splice(0), []);
     // l'appli attrape elle-même les erreurs de ses minuteurs et les écrit dans son journal
-    assert.deepEqual(await p.lire('ENV.splice(0).filter(m => /^journal:(Erreur|Promesse)/.test(m))'), []); };
+    assert.deepEqual(await p.lire('ENV.splice(0).filter(m => /^journal:(Erreur|Promesse)/.test(m))'), []);
+    assert.deepEqual(await p.lire("REFUS.splice(0)"), [], "refusé par la politique de sécurité (tauri.conf.json)"); };
   try {
     await p.aller("index.html");
     await t.test("démarre avec une progression", async () => { assert.equal(await p.lire(DEPART), true); await erreurs(); });
@@ -309,7 +312,7 @@ test("interface", { skip: navigateur ? false : "aucun navigateur trouvé", timeo
       const r = await p.lire(`(()=>{etat.presents=["a","b"];sauverMaintenant();const s=JSON.parse(ENV.filter(m=>m.startsWith("sauver:")).at(-1).slice(7));return [s.presents,s.groupe.length,Object.keys(s.progression).length]})()`);
       assert.deepEqual(r, [["a", "b"], 3, 3]);
     });
-    for (const f of ["chasse.html", "solution.html", "outil.html?outil=dopeuls", "outil.html?outil=moisson", "ame.html", "trous.html", "guide.html", "hud.html", "barre.html", "pastille.html"])
+    for (const f of ["chasse.html", "solution.html", "outil.html?outil=dopeuls", "outil.html?outil=moisson", "ame.html", "trous.html", "guide.html", "hud.html", "barre.html", "pastille.html", "jour.html", "confirm.html?theme=ivoire&c=a|b", "notif.html?t=Essai&m=Texte"])
       await t.test("fenêtre " + f, async () => { await p.aller(f); await erreurs(); });
   } finally { await p.fermer(); }
 });
