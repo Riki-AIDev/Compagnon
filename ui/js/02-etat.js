@@ -236,7 +236,6 @@ function demarrer(msg) {
   afficherAlmanax();
   afficherBibliotheque();
   majQuetesAuDemarrage();
-  majAccueilObjectifs();
   if (typeof afficherMetiers === "function") afficherMetiers();
   demanderAlmanax();
   // l'appli s'ouvre tout de suite ; une mise à jour automatique des données se fait en arrière-plan (progression dans la notification)

@@ -210,7 +210,7 @@ let objTimer = null;
 function objMaj() {
   if (!etatCharge) return;
   clearTimeout(objTimer);
-  objTimer = setTimeout(() => { objAfficher(); if (typeof majAccueil === "function") majAccueil(); if (typeof majAccueilObjectifs === "function") majAccueilObjectifs(); objSyncJour(); }, 30);
+  objTimer = setTimeout(() => { objAfficher(); if (typeof majAccueil === "function") majAccueil(); objSyncJour(); }, 30);
 }
 /* Après une sauvegarde faite ailleurs (offrande de l'Almanax, donjon du trousseau…) : la page et la petite fenêtre suivent */
 let objTimerSauvegarde = null;

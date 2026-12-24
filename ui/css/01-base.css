@@ -195,14 +195,7 @@ button:focus-visible, input:focus-visible { outline: 3px solid var(--or-clair); 
 
 /* ── Cartes de personnage ── */
 .grille-groupe { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 14px; margin-bottom: 16px; }
-.perso-carte {
-  position: relative; padding: 14px; text-align: center;
-  background: rgba(255, 250, 235, .75); border: 2px solid #a98a4a; border-radius: 10px;
-  box-shadow: inset 0 0 0 2px rgba(201, 151, 43, .18);
-}
-.perso-carte.est-reference { border-color: var(--or); box-shadow: 0 0 0 3px rgba(201, 151, 43, .45); }
 .perso-ref { position: absolute; top: 8px; right: 10px; display: none; }
-.perso-carte.est-reference .perso-ref { display: inline-block; }
 .medaillon {
   width: 84px; height: 84px; margin: 6px auto 10px; border-radius: 50%;
   display: grid; place-items: center; font-size: 42px; line-height: 1;
@@ -210,11 +203,6 @@ button:focus-visible, input:focus-visible { outline: 3px solid var(--or-clair); 
   overflow: hidden;
 }
 .medaillon img { width: 100%; height: 100%; object-fit: cover; }
-.perso-carte input[type=text], .perso-carte input[type=number], .perso-carte select {
-  width: 100%; font: inherit; padding: 6px 8px; margin-bottom: 8px;
-  background: var(--parchemin-clair); border: 1px solid #8a6d36; border-radius: 6px; color: var(--encre);
-}
-.perso-carte input.nom-perso { font-weight: 700; text-align: center; font-size: 17px; }
 
 .badge.duo { background: var(--bois-clair); color: var(--parchemin); }
 

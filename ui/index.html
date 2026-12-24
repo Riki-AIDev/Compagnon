@@ -6,8 +6,7 @@
 <title>Compagnon</title>
 <link rel="stylesheet" href="css/compagnon.css">
 </head>
-<body data-theme="ardoise">
-<script>if (localStorage.getItem("compagnon-refonte") !== "0") document.body.classList.add("refonte");</script>
+<body class="principale" data-theme="ardoise">
   <div id="notif-images" class="notif" role="status" hidden>
     <div id="notif-texte" class="notif-texte"></div>
     <div id="notif-notes" class="notif-notes" tabindex="0" hidden></div>
@@ -42,6 +41,15 @@
       </svg>
       <h1>Compagnon<span class="badge-beta" title="Version bêta : merci de signaler les bugs sur le Discord">Beta</span></h1>
     </div>
+    <nav class="acc-outils" aria-label="Outils">
+      <button id="btn-barre" type="button"><i data-ico="compass"></i> Ouvrir la toolbox</button>
+      <button id="btn-chasse" type="button" title="Chasse au trésor, dans une fenêtre au-dessus du jeu"><i data-ico="map-location-dot"></i> Chasse au trésor</button>
+      <button id="btn-dopeuls" type="button" title="Trajet entre les temples, dans une fenêtre au-dessus du jeu"><i data-ico="dragon"></i> Dopeuls</button>
+      <button id="btn-moisson" type="button" title="Guide de l'Éternelle moisson, dans une fenêtre au-dessus du jeu"><i data-ico="arrows-rotate"></i> Éternelle moisson</button>
+      <button id="btn-trous" type="button" title="Affiche le bon chemin par-dessus le jeu dans les salles où l'on peut tomber"><i data-ico="layer-group"></i> Salles à trous</button>
+      <button id="btn-identite" type="button" title="Une image de ton personnage à montrer aux autres"><i data-ico="id-card"></i> Carte d'identité</button>
+      <button id="btn-forgemagie" type="button" title="Tutoriel pas à pas, suivi de ta forge et table des runes"><i data-ico="marteau"></i> Forgemagie</button>
+    </nav>
     <div class="perso-actif" id="perso-actif" hidden>
       <label for="select-perso-actif">Tu joues avec</label>
       <select id="select-perso-actif" title="L'Assistant et l'Encyclopédie suivent la progression et le niveau de ce personnage"></select>
@@ -66,34 +74,14 @@
     <!-- ACCUEIL -->
     <section id="accueil" class="page visible">
       <p class="acc-salut" id="acc-salut" hidden></p>
-      <article class="carte large groupe-accueil" aria-label="Mon groupe">
-        <div id="grille-groupe-accueil" class="grille-groupe lecture"></div>
-        <p class="note" id="acc-groupe-vide" hidden>Aucun personnage pour le moment. Ajoute-les dans Paramètres, section « Mon groupe ».</p>
-      </article>
-      <nav class="acc-outils" aria-label="Outils">
-        <button id="btn-barre" type="button"><i data-ico="compass"></i> Ouvrir la toolbox</button>
-        <button id="btn-chasse" type="button" title="Chasse au trésor, dans une fenêtre au-dessus du jeu"><i data-ico="map-location-dot"></i> Chasse au trésor</button>
-        <button id="btn-dopeuls" type="button" title="Trajet entre les temples, dans une fenêtre au-dessus du jeu"><i data-ico="dragon"></i> Dopeuls</button>
-        <button id="btn-moisson" type="button" title="Guide de l'Éternelle moisson, dans une fenêtre au-dessus du jeu"><i data-ico="arrows-rotate"></i> Éternelle moisson</button>
-        <button id="btn-trous" type="button" title="Affiche le bon chemin par-dessus le jeu dans les salles où l'on peut tomber"><i data-ico="layer-group"></i> Salles à trous</button>
-        <button id="btn-echanges" type="button" title="Trouver avec qui échanger tes archimonstres en double"><i data-ico="echange"></i> Échanges</button>
-        <button id="btn-identite" type="button" title="Une image de ton personnage à montrer aux autres"><i data-ico="id-card"></i> Carte d'identité</button>
-        <button id="btn-forgemagie" type="button" title="Tutoriel pas à pas, suivi de ta forge et table des runes"><i data-ico="marteau"></i> Forgemagie</button>
-      </nav>
       <div class="acc-blocs">
         <div class="acc-col-groupe"><article class="carte acc-carte-groupe" id="acc-groupe-carte"><div class="entete"><h2>Mon groupe</h2><button class="lien" data-aller="parametres" type="button">Modifier</button></div><div id="acc-groupe" class="acc-groupe-liste"></div></article></div>
-        <article class="carte acc-carte-journee"><div class="entete"><h2>Ma journée</h2><button class="lien" data-aller="agenda" type="button">Objectifs</button></div><div id="acc-journee" class="acc-corps"></div></article>
         <div class="acc-col-faire"><article class="carte" id="acc-almanax-carte"><div class="entete"><h2>Almanax du jour</h2><button class="lien" data-aller="agenda" type="button">Almanax</button></div><div id="acc-almanax" class="acc-corps"></div></article>
-        <article class="carte" id="acc-objectif-carte"><div class="entete"><h2>Objectif en cours</h2><button class="lien" data-aller="conseiller" type="button">Assistant</button></div><div id="acc-objectif" class="acc-corps"></div><div id="acc-faire-presque" class="acc-faire-presque"></div></article></div>
+        <article class="carte" id="acc-objectif-carte"><div class="entete"><h2>À faire</h2><button class="lien" data-aller="conseiller" type="button">Assistant</button></div><div id="acc-objectif" class="acc-corps"></div><div id="acc-faire-presque" class="acc-faire-presque"></div></article></div>
         <article class="carte" id="acc-journal-carte"><div class="entete"><h2>Session en cours</h2></div><div id="acc-journal" class="acc-journal" tabindex="0" aria-label="Ce qui s'est passé depuis l'ouverture de Compagnon (session en cours)"></div></article>
         <article class="carte" id="acc-jour-carte"><div class="entete"><h2>Mes objectifs du jour</h2><button class="lien" data-aller="agenda" type="button">Objectifs</button></div><div id="acc-jour" class="acc-corps"></div></article>
         <article class="carte" id="acc-atelier-carte"><div class="entete"><h2>Atelier</h2><button class="lien" data-aller="metiers" type="button">Atelier</button></div><div id="acc-atelier" class="acc-corps"></div></article>
-        <article class="carte" id="acc-presque-carte" hidden>
-          <div class="entete"><h2 title="Plus qu'une ou deux choses à faire">Presque terminés</h2></div>
-          <div id="acc-presque" class="acc-presque-liste"></div>
-        </article>
       </div>
-      <p class="note acc-pour" id="acc-pour" hidden></p>
       <div class="grille quatre accueil-suivi">
         <article class="carte"><h2>Donjons</h2><div class="jauge"><span id="acc-donjons-barre" style="width:0%"></span></div><p class="valeur" id="acc-donjons-valeur">Données en préparation…</p></article>
         <article class="carte"><h2>Quêtes</h2><div class="jauge"><span id="acc-quetes-barre" style="width:0%"></span></div><p class="valeur" id="acc-quetes-valeur">Données en préparation…</p></article>
@@ -278,8 +266,7 @@
         <h2>Apparence</h2>
         <p class="note">Choisis l'ambiance de l'application. Le choix est retenu.</p>
         <div id="choix-theme" class="choix-theme"></div>
-        <label class="case"><input type="checkbox" id="opt-refonte"> Nouvelle interface (essai) : menu sur le côté, accueil aéré</label>
-        <label class="case"><input type="checkbox" id="opt-musique"> Lecteur de musique sur l'accueil (nouvelle interface) : le morceau en cours sur ton PC (Spotify, Deezer, YouTube…), avec lecture, volume, aléatoire et répétition</label>
+        <label class="case"><input type="checkbox" id="opt-musique"> Lecteur de musique sur l'accueil : le morceau en cours sur ton PC (Spotify, Deezer, YouTube…), avec lecture, volume, aléatoire et répétition</label>
         <h3 class="sous-titre">Taille du texte</h3>
         <p class="note">Agrandit toutes les fenêtres de Compagnon, sauf le chemin posé sur le jeu.</p>
         <div id="choix-taille" class="choix-taille" role="group" aria-label="Taille du texte"></div>

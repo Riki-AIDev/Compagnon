@@ -18,7 +18,7 @@
 .splash.fini { opacity: 0; visibility: hidden; pointer-events: none; }
 .splash-centre { display: grid; justify-items: center; gap: 18px; }
 .splash-logo svg { width: 84px; height: 104px; filter: drop-shadow(0 0 22px color-mix(in srgb, var(--accent, #c9972b) 55%, transparent)); }
-#splash .splash-logo svg { width: 110px; height: 136px; }   /* plus fort que la taille du logo du menu (30-refonte.css) */
+#splash .splash-logo svg { width: 110px; height: 136px; }   /* plus fort que la taille du logo du menu (30-menu-accueil.css) */
 .splash-logo { animation: splash-logo .9s ease both; }
 .splash-titre { font-size: 30px; font-weight: 300; letter-spacing: .5em; padding-left: .5em; color: var(--ink, #eee); animation: splash-titre 1.4s .25s ease both; }
 .splash-texte { font-size: 12px; letter-spacing: .08em; opacity: .65; min-height: 1.2em; animation: splash-texte .8s .7s ease both; }
@@ -123,8 +123,6 @@
 .bandeau .perso-actif[hidden] { display: none; }
 .bandeau .perso-actif label { opacity: .75; white-space: nowrap; }
 .bandeau .perso-actif select { font: inherit; font-size: 13px; font-weight: 600; max-width: 230px; padding: 5px 8px; border-radius: 8px; border: 1px solid var(--accent, #c9972b); background: var(--field, #1b1b1b); color: var(--ink, #eee); cursor: pointer; }
-.acc-pour { margin: 16px 2px 8px; line-height: 1.4; opacity: .75; }
-.groupe-accueil .entete { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
 
 /* Almanax : description du bonus lisible dans les thèmes sombres */
 body[data-theme] .almanax-contenu .bonus { color: var(--muted, #aab); }

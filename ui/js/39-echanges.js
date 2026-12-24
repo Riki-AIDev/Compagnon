@@ -293,4 +293,3 @@ function recevoirEnvoiEchange(msg) {
   if (msg.ok) { echanges().envoi = msg.retrait ? 0 : Date.now(); echanges().publiee = msg.retrait ? "" : echangeEnvoyee; sauver(); }
   if (echangeFenetre) { echangeFenetre.rendre(); echangeFenetre.dire(msg.message, !msg.ok); }
 }
-document.getElementById("btn-echanges").addEventListener("click", () => aller("echanges"));

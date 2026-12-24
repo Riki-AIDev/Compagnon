@@ -1,4 +1,4 @@
-/* ═══ Lecteur de musique de l'accueil (nouvelle interface) ═══
+/* ═══ Lecteur de musique de l'accueil ═══
    Case « Lecteur de musique » dans Paramètres → Apparence (#opt-musique), désactivée par défaut ; enregistrée dans reglages.ini `[perso] musique` (reglages.musique).
    Pilote le lecteur en cours sur le PC (Spotify ou autre) par les contrôles multimédias de Windows (musique.rs).
    Carte à part, sous « Mon groupe » de l'accueil : pochette, titre, artiste, progression et durée, précédent / lecture-pause / suivant. */

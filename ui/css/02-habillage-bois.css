@@ -130,19 +130,6 @@ input:focus, select:focus { outline: 2px solid var(--or); outline-offset: 1px; }
 
 /* Cartes de personnage */
 .grille-groupe { gap: 18px; }
-.perso-carte {
-  display: flex; flex-direction: column; align-items: stretch; padding: 12px 14px 14px;
-  background: linear-gradient(rgba(255, 252, 240, .9), rgba(246, 232, 194, .75));
-  border: 2px solid #9c7d3f; border-radius: 12px;
-  box-shadow: 0 3px 6px rgba(80, 50, 10, .3), inset 0 0 0 3px rgba(255, 250, 230, .65);
-  transition: transform .15s, box-shadow .15s;
-}
-.perso-carte:hover { transform: translateY(-2px); box-shadow: 0 6px 10px rgba(80, 50, 10, .35), inset 0 0 0 3px rgba(255, 250, 230, .65); }
-.perso-carte.est-reference {
-  border-color: var(--or);
-  box-shadow: 0 0 0 3px rgba(201, 151, 43, .55), 0 6px 14px rgba(160, 110, 20, .45), inset 0 0 0 3px rgba(255, 250, 230, .65);
-}
-.perso-haut { display: flex; align-items: center; justify-content: space-between; min-height: 26px; }
 .perso-ref { position: static; }
 .medaillon {
   width: 96px; height: 96px; margin: 6px auto 12px;
@@ -150,7 +137,6 @@ input:focus, select:focus { outline: 2px solid var(--or); outline-offset: 1px; }
   box-shadow: 0 0 0 3px #4a2e17, 0 0 0 5px var(--or), 0 5px 8px rgba(0, 0, 0, .45), inset 0 0 14px rgba(0, 0, 0, .35);
   background-image: radial-gradient(circle at 35% 30%, rgba(255, 255, 255, .35), transparent 60%);
 }
-.perso-carte input.nom-perso { font-family: var(--titre); font-size: 18px; }
 
 /* Barres de défilement */
 ::-webkit-scrollbar { width: 14px; }
@@ -161,17 +147,12 @@ input:focus, select:focus { outline: 2px solid var(--or); outline-offset: 1px; }
 .liaison { color: #b89c5e; }
 @media (prefers-reduced-motion: reduce) {
   .page.visible { animation: none; }
-  .perso-carte, .raccourcis button, .choix button, .bouton, .onglets button { transition: none; }
+  .raccourcis button, .choix button, .bouton, .onglets button { transition: none; }
 }
 .bandeau h1 { text-shadow: none; }
-.perso-haut { min-height: 34px; }
 
 /* Groupe : grille régulière, toutes les cartes identiques */
 .grille-groupe { grid-template-columns: repeat(4, minmax(0, 1fr)); align-items: stretch; }
-.perso-carte { height: 100%; }
-.perso-haut { justify-content: center; }
-.perso-carte .perso-ref { display: inline-block; visibility: hidden; }
-.perso-carte.est-reference .perso-ref { visibility: visible; }
 @media (max-width: 1000px) { .grille-groupe { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 560px)  { .grille-groupe { grid-template-columns: 1fr; } }
 

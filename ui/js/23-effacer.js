@@ -17,7 +17,6 @@ function effacerDonneesUtilisateur() {
   afficherQuetes();
   afficherAvis();
   if (typeof afficherMetiers === "function") afficherMetiers();
-  majAccueilObjectifs();
   majAccueilQuetes();
   majAccueilMonstres();
   if (typeof majAccueilDonjons === "function") majAccueilDonjons();

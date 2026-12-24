@@ -1,10 +1,4 @@
 /* ═══ Accueil : groupe un peu plus compact, puis la journée, l'objectif, l'Atelier et la progression ═══ */
-.grille-groupe.lecture .perso-carte { padding: 6px 6px 8px; gap: 2px; }
-.grille-groupe.lecture .perso-haut { height: 18px; }
-.grille-groupe.lecture .zone-ailes { height: 72px; }
-.grille-groupe.lecture .nom-lu { height: 1.5em; }
-.grille-groupe.lecture .align-lu { min-height: 50px; margin-top: 2px; padding-top: 5px; gap: 2px; }
-.groupe-accueil.carte { padding-top: 16px; padding-bottom: 16px; }
 
 .acc-blocs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px; margin-top: 18px; align-items: stretch; }
 .acc-blocs > .carte, .acc-col-faire > .carte { margin: 0; min-width: 0; }
@@ -35,18 +29,14 @@
 .accueil-suivi.grille { margin-top: 10px; }
 .accueil-suivi.grille > .carte { padding: 14px 18px; }
 .accueil-suivi .valeur { margin: 6px 0 0; font-size: 15px; }
-.acc-carte-journee { grid-row: span 2; }
-#acc-presque-carte { grid-column: span 2; }
-.acc-presque-liste { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
 .acc-presque { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--field); }
 .acc-presque-voir { flex: 1; }
 .acc-presque .acc-texte strong, .acc-reste { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .acc-reste { font-size: 13px; color: var(--muted); }
 #accueil [hidden] { display: none !important; }
 @media (min-width: 981px) { .grille.accueil-suivi { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
-@media (max-width: 1150px) { .acc-blocs { grid-template-columns: repeat(2, minmax(0, 1fr)); } .acc-carte-journee { grid-row: auto; grid-column: span 2; } }
-@media (max-width: 760px) { .acc-blocs, .acc-presque-liste { grid-template-columns: minmax(0, 1fr); } .acc-blocs > .carte, .acc-col-faire > .carte { grid-column: auto !important; } }
-.groupe-accueil .grille-groupe.lecture { margin-bottom: 0; }
+@media (max-width: 1150px) { .acc-blocs { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 760px) { .acc-blocs { grid-template-columns: minmax(0, 1fr); } .acc-blocs > .carte, .acc-col-faire > .carte { grid-column: auto !important; } }
 
 /* Paramètres : toutes les images */
 .img-tout { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; margin: 10px 0 14px; padding: 14px 16px; border: 1px solid var(--line); border-radius: 12px; background: var(--field); }
