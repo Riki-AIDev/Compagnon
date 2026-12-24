@@ -138,7 +138,6 @@ body { font-family: var(--police); background: #123a4a; }
 .raccourcis button:nth-child(4), .raccourcis button:only-child, .choix button:nth-child(4) { background: linear-gradient(#b4f07a, #4cae3a 55%, #36892a); border-color: #25611b; box-shadow: 0 4px 0 #25611b, 0 7px 10px rgba(20, 70, 10, .3), inset 0 2px 0 rgba(255, 255, 255, .6); }
 .choix button.actif { background: linear-gradient(#fff08a, #ffc21f 55%, #f09a0c); color: #5a2a00; text-shadow: 0 1px 0 rgba(255, 255, 255, .7); outline: 3px solid #fff; outline-offset: -6px; }
 .bouton-petit { font-size: 14px; border-radius: 11px; box-shadow: 0 3px 0 #7a3d08, inset 0 2px 0 rgba(255, 255, 255, .55); }
-.suppr { background: linear-gradient(#ff8f7a, #e0453a 55%, #b92c22); border-color: #6b1409; box-shadow: 0 3px 0 #6b1409, inset 0 2px 0 rgba(255, 255, 255, .5); }
 .bouton:disabled { filter: grayscale(.7) brightness(1.05); opacity: .75; }
 
 /* Champs */

@@ -1,7 +1,7 @@
 //! Fichiers choisis par l'utilisateur (export et import de la progression) et journal des erreurs.
 //! Les boîtes de dialogue bloquent : à appeler hors du fil principal.
 
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 
 use chrono::Local;
 use serde_json::json;
@@ -42,7 +42,7 @@ fn choisir_fichier(app: &AppHandle, titre: &str, filtre: &str) -> Option<PathBuf
 }
 
 /// Contenu d'un fichier JSON choisi (taille limitée, doit commencer par « { »).
-fn lire_json(chemin: &PathBuf, limite: u64, pas_le_bon: &str) -> Result<String, String> {
+fn lire_json(chemin: &Path, limite: u64, pas_le_bon: &str) -> Result<String, String> {
     let taille = std::fs::metadata(chemin).map_err(|e| e.to_string())?.len();
     if taille > limite {
         return Err("Fichier trop volumineux.".into());
@@ -55,7 +55,7 @@ fn lire_json(chemin: &PathBuf, limite: u64, pas_le_bon: &str) -> Result<String, 
     Ok(contenu.to_string())
 }
 
-fn nom_de(chemin: &PathBuf) -> String {
+fn nom_de(chemin: &Path) -> String {
     chemin.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default()
 }
 

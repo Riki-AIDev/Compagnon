@@ -165,7 +165,7 @@ async function cidDessiner(canvas, p, s, r) {
   const blocs = [v.categories && s.categories && s.categories.length ? "categories" : "", v.dofus && s.dofus && s.dofus.length ? "dofus" : ""].filter(Boolean);
   const bas = CID_H - 62, hauteur = bas - y;
   let x = 50;
-  blocs.forEach((b, i) => {
+  blocs.forEach(b => {
     const l = blocs.length === 1 ? CID_L - 100 : b === "categories" ? 580 : CID_L - 100 - 580 - 24;
     cidRect(g, x, y, l, hauteur, 18); g.fillStyle = P.panneau; g.fill();
     if (b === "categories") cidCategories(g, s.categories, x + 22, y + 18, l - 44, hauteur - 32, P);

@@ -4,37 +4,14 @@
 .bandeau .bouton-param { position: absolute !important; right: 36px; top: 50%; margin: -15px 0 0 !important; transform: none !important; z-index: 3; }
 
 /* 1.10.0 — écran Objectifs : onglets, lignes larges à cocher */
-.obj-onglets { display: flex; gap: 10px; margin: 14px 0 12px; }
-.obj-onglets button { flex: 1; display: grid; grid-template-columns: 1fr auto; gap: 4px 10px; align-items: center; text-align: left; padding: 11px 14px 10px; font: inherit; cursor: pointer; color: inherit; background: rgba(128,128,128,.08); border: 1px solid rgba(128,128,128,.35); border-radius: 12px; }
-.obj-onglets button:hover { background: rgba(128,128,128,.16); }
-.obj-onglets button.actif { border-color: var(--accent, #c9972b); background: rgba(128,128,128,.18); }
 .obj-nom { font-weight: 700; font-size: 15px; }
 .obj-compte { font-weight: 700; font-size: 14px; opacity: .85; }
-.obj-barre { grid-column: 1 / -1; height: 5px; border-radius: 3px; background: rgba(128,128,128,.3); overflow: hidden; }
-.obj-barre i { display: block; height: 100%; width: 0; background: var(--accent, #c9972b); transition: width .25s; }
-.obj-onglets button.complet .obj-barre i { background: var(--good, #4f9a3f); }
-.obj-onglets button.complet .obj-compte::after { content: " ✓"; }
-.obj-carte[hidden] { display: none; }
-.obj-carte ul { margin-top: 12px; }
-.obj-carte li { padding: 4px 0; }
-.obj-carte li .case { font-size: 16.5px; min-height: 44px; padding: 4px 10px; border-radius: 10px; }
-.obj-carte li .case:hover { background: rgba(128,128,128,.12); }
-.obj-carte li .case input[type=checkbox] { width: 24px; height: 24px; min-width: 24px; min-height: 24px; }
-.obj-carte li .case.fait { opacity: .6; }
-.obj-carte .compteur { display: none; }
-@media (max-width: 720px) { .obj-onglets { flex-direction: column; } }
 #agenda .almanax-contenu { min-height: 0; margin-bottom: 8px; }
 #agenda .almanax { padding-top: 12px; padding-bottom: 12px; }
-.obj-carte li .case.fait { opacity: .75; }
 
 /* 1.10.0 — notifications et rappels */
-.badge-rappel { margin-left: auto; padding-left: 10px; font-size: 12.5px; opacity: .8; white-space: nowrap; }
-.liste li .saisie.rappel-heure { width: 96px; flex: none; }
-.liste li .saisie.rappel-jour { width: 132px; flex: none; }
 .rappel-recap { align-items: center; margin: 10px 0; }
 .rappel-recap .saisie { width: auto; }
-.liste li .saisie.rappel-travel { width: 170px; flex: none; }
-.liste li .saisie.rappel-heure { width: 118px; }
 
 /* Hors connexion : seul le contenu local est affiché */
 body.hors-ligne::before{content:"Hors ligne · contenu local uniquement";position:fixed;left:10px;bottom:8px;z-index:50;font-size:11px;padding:3px 9px;border-radius:10px;background:rgba(0,0,0,.55);color:#f1e6c8;pointer-events:none}
@@ -57,7 +34,6 @@ body.hors-ligne::before{content:"Hors ligne · contenu local uniquement";positio
 
 /* Accueil : section Outils */
 .outils{margin-top:6px}
-.titre-section{margin:18px 2px 10px;font-size:13px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;opacity:.8}
 .raccourcis button:disabled{opacity:.5;cursor:default;filter:saturate(.4)}
 .raccourcis button:disabled:hover{transform:none;filter:saturate(.4)}
 .raccourcis button small{display:block;font-size:11px;font-weight:600;opacity:.8}

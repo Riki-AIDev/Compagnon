@@ -94,7 +94,7 @@ window.addEventListener("focus", appliquerResets);
 
 afficherGroupe();
 afficherReglagesRappels();
-["quotidien", "hebdo"].forEach(afficherListe);
+objMaj();
 afficherBibliotheque();
 etatLiaison(pont ? "Chargement de ta progression…" : "Ouvre Compagnon depuis son raccourci : cette page seule ne peut rien enregistrer");
 setTimeout(() => {

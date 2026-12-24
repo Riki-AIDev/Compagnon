@@ -95,7 +95,7 @@
         else { const p = chemin(proche, b); troncons.push({ saut: zaapDe.get(p[0]), pas: p }); }
       }
       const vues = new Set(), etapes = [];
-      troncons.forEach(t => t.pas.forEach((k, i) => {
+      troncons.forEach(t => t.pas.forEach(k => {
         if (vues.has(k) || !cases.has(k)) return;
         vues.add(k); const [x, y] = xy(k);
         etapes.push(Object.assign({ x, y, recoltes: cases.get(k) }, t.saut && !etapes.some(e => e.troncon === t) ? { saut: t.saut } : {}, { troncon: t }));
@@ -164,11 +164,6 @@ if (typeof window !== "undefined" && typeof document !== "undefined") {
     const s = Math.max(CARTE_ZOOM_MIN, Math.min(CARTE_ZOOM_MAX, Math.min(w * .8 / (x1 - x0), h * .8 / ((y1 - y0) * CARTE_RATIO))));
     carteCentrer((x0 + x1) / 2 - .5, (y0 + y1) / 2 - .5, s);
   };
-  const resume = r => {
-    const tot = new Map();
-    r.etapes.forEach(e => e.recoltes.forEach(([id, q]) => tot.set(id, (tot.get(id) || 0) + q)));
-    return [...tot].sort((a, b) => b[1] - a[1]).map(([id, q]) => q + " " + carteNomObjet(id)).join(", ");
-  };
   /* bloc du panneau : longueur, calcul, circuits proposés, étapes du circuit choisi */
   window.carteBlocCircuits = function () {
     const C = carteCircuits, b = el("div", "cm-p-bloc cm-circuits");
@@ -229,7 +224,7 @@ if (typeof window !== "undefined" && typeof document !== "undefined") {
     return b;
   };
   /* tracé du circuit choisi : ligne case par case, numéros des cartes à récolter, zaap de départ */
-  window.carteDessinerCircuit = function (g, X, Y, s, sh, T) {
+  window.carteDessinerCircuit = function (g, X, Y, s, sh) {
     const a = carteCircuitActif();
     if (!a) return;
     const cx = p => X(p[0]) + s / 2, cy = p => Y(p[1]) + sh / 2;

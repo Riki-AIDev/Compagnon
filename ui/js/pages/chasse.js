@@ -4,7 +4,6 @@
   const pont = window.pontCompagnon || (window.chrome && window.chrome.webview);
   const envoyer = t => { if (pont) pont.postMessage(t); };
   const detachee = document.body.dataset.fenetre === "chasse";
-  const coord = boutonCoord;
   if (detachee) appliquerThemePage(new URLSearchParams(location.search).get("theme") || "ardoise");
 
   let chasseDonnees = null;

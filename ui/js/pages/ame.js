@@ -9,7 +9,6 @@
   const page = document.getElementById("am-page");
   const GOLEMS = { O: ["Or", "d'Or"], S: ["Sel", "de Sel"], G: ["Sang", "de Sang"], C: ["Séculaire", "séculaire"] };
   const SENS = { [M.DIRS[0]]: ["↖", "en haut à gauche"], [M.DIRS[1]]: ["↗", "en haut à droite"], [M.DIRS[2]]: ["↙", "en bas à gauche"], [M.DIRS[3]]: ["↘", "en bas à droite"] };
-  const COIN = { hg: "en haut à gauche", hd: "en haut à droite", bg: "en bas à gauche", bd: "en bas à droite" };
 
   const neuf = entrainement => ({ e: M.depart(), tour: 1, passes: "", golems: "", fini: "", entrainement: !!entrainement });
   let S = neuf(false), corrections = [], libre = false, histoire = [], manuel = null, outil = "jouer", correctionOuverte = false, aideOuverte = true, marquee = false;

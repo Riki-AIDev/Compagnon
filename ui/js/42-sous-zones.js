@@ -156,7 +156,7 @@ function szAller(z) {
 }
 /* Remplace guideChoisir en mode sous-zone (même forme de résultat) */
 function szChoisir() {
-  const c = guideEtat(), id = guidePerso(), C = szContenu(), envie = c.envie || "", duGenre = x => !envie || x.genre === envie;
+  const c = guideEtat(), id = guidePerso(), envie = c.envie || "", duGenre = x => !envie || x.genre === envie;
   let z = szCourante()[id];
   if (!z || !szExiste(z)) { z = szSuggestion(0, envie); if (z) { szCourante()[id] = z; sauver(); } }
   // un genre choisi dans le menu et rien de ce genre ici : la sous-zone la plus proche qui en a

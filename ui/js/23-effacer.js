@@ -11,7 +11,7 @@ function effacerDonneesUtilisateur() {
   appliquerTheme();
   afficherGroupe();
   appliquerResets();
-  ["quotidien", "hebdo"].forEach(afficherListe);
+  objMaj();
   afficherAlmanax();
   afficherBibliotheque();
   afficherQuetes();

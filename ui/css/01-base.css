@@ -116,9 +116,6 @@ button:focus-visible, input:focus-visible { outline: 3px solid var(--or-clair); 
 .choix { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; }
 .choix button.actif { background: var(--or); color: var(--bois-fonce); font-weight: 700; }
 
-/* Groupe */
-.suppr { font: inherit; padding: 5px 10px; color: #fff; background: var(--brique); border: none; border-radius: 6px; cursor: pointer; }
-
 /* Divers */
 #recherche-donjon {
   width: 100%; font: inherit; padding: 8px 10px; margin-bottom: 10px;
@@ -146,7 +143,6 @@ button:focus-visible, input:focus-visible { outline: 3px solid var(--or-clair); 
 .almanax-contenu .objet { margin-bottom: 6px; }
 .almanax-contenu img.icone { object-fit: contain; background: #f4e9c8; }
 .almanax-contenu .bonus { margin: 0; font-size: 14px; color: #5a4620; }
-.liste li.ligne-edition { display: flex; gap: 8px; align-items: center; }
 .saisie {
   flex: 1; font: inherit; padding: 6px 8px;
   background: var(--parchemin-clair); border: 1px solid #8a6d36; border-radius: 6px; color: var(--encre);

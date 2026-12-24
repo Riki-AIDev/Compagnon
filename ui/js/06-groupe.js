@@ -133,7 +133,7 @@ function blocAlignement(perso) {
 function laurier(valeur, type) {
   // couronne de laurier : deux branches qui partent du bas, feuilles par paires, ouverte en haut
   const cx = 32, cy = 25, r = 19, rad = d => d * Math.PI / 180;
-  let feuilles = "", tige = "";
+  let feuilles = "";
   const NB = 9;
   for (let i = 0; i < NB; i++) {
     const t = 8 + i * (136 / (NB - 1));                 // angle depuis le bas, en degrés

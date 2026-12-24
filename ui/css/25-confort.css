@@ -75,7 +75,6 @@ body[data-fenetre="barre"] { margin: 0; padding: 0; height: 100vh; overflow: hid
   .acc-presque-liste { grid-template-columns: minmax(0, 1fr); gap: 8px; }
 }
 .acc-presque { padding: 7px 12px; }
-#acc-presque-carte .entete-aide { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .page#accueil { margin-top: -14px; }
 .accueil-suivi.grille { margin-top: 12px; gap: 12px; }
 #accueil .accueil-suivi.grille > .carte { display: grid; grid-template-columns: auto minmax(40px, 1fr) auto; align-items: center; gap: 10px; padding: 9px 14px; margin: 0; }

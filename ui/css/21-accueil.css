@@ -17,9 +17,6 @@
 .acc-offrande { display: flex; align-items: center; gap: 12px; }
 .acc-offrande .icone { width: 40px; height: 40px; flex: none; object-fit: contain; }
 .acc-bonus, .acc-etape p { margin: 0; font-size: 13px; line-height: 1.35; color: var(--muted); display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; }
-.acc-liste { display: flex; flex-direction: column; gap: 4px; padding-top: 10px; border-top: 1px solid var(--line); }
-.acc-liste .note { margin: 0; }
-.acc-liste-tete { display: flex; justify-content: space-between; align-items: baseline; font-size: 14px; }
 .acc-corps .case { display: flex; align-items: center; gap: 8px; margin: 0; padding: 2px 0; font-size: 14px; }
 .acc-corps .case > span { min-width: 0; overflow-wrap: anywhere; }
 .acc-corps .case.fait > span { opacity: .6; text-decoration: line-through; }
@@ -40,7 +37,6 @@
 .accueil-suivi .valeur { margin: 6px 0 0; font-size: 15px; }
 .acc-carte-journee { grid-row: span 2; }
 #acc-presque-carte { grid-column: span 2; }
-#acc-presque-carte .entete-aide { margin: 0; font-size: 12.5px; }
 .acc-presque-liste { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
 .acc-presque { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--field); }
 .acc-presque-voir { flex: 1; }

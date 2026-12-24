@@ -180,7 +180,6 @@ function accPresque(g) {
   zone.replaceChildren(...lignes());
   faire.replaceChildren(el("small", "acc-etiquette", "Presque terminés"), ...lignes().slice(0, 4));
 }
-const journalObjectif = o => noterJournal("objectif", "Objectif : " + o.texte);     // ancien nom ; les objectifs notent eux-mêmes (objRegler)
 
 /* ── Total des succès ── */
 function accSucces() {

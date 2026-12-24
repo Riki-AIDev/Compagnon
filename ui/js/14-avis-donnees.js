@@ -15,8 +15,6 @@ function avisFait(n, idx, vus) {
 // construit le bestiaire à partir des succès d'avis importés
 function bestiaireAvis() {
   const idx = avisIndex();
-  const parents = new Map();
-  idx.forEach(n => (n.enfants || []).forEach(c => { if (!parents.has(c)) parents.set(c, n.id); }));
   const map = new Map();
   idx.forEach(n => {
     if (n.enfants && n.enfants.length) return;
@@ -35,8 +33,7 @@ function bestiaireAvis() {
       });
     });
   });
-  const lignee = n => { const l = []; let id = parents.get(n.id), garde = 0; while (id && garde++ < 10) { const p = idx.get(id); if (!p) break; l.push(p); id = parents.get(p.id); } return l; };
-  return { entrees: [...map.values()].sort((x, y) => (x.niveau - y.niveau) || x.nom.localeCompare(y.nom, "fr")), idx, lignee };
+  return { entrees: [...map.values()].sort((x, y) => (x.niveau - y.niveau) || x.nom.localeCompare(y.nom, "fr")), idx };
 }
 function entreeFaite(e) { const f = quetesFaites(); return e.quetes.length > 0 && e.quetes.every(q => f[q.id]); }
 /* Images des monstres : copie locale dans assets\monstres (nom = empreinte de l'adresse), adresse en ligne en secours */

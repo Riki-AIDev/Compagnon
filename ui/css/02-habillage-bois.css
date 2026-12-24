@@ -109,7 +109,6 @@
   box-shadow: 0 2px 0 #2a1708; text-shadow: 0 1px 1px rgba(0, 0, 0, .6); transition: filter .12s;
 }
 .bouton-petit:hover { filter: brightness(1.15); }
-.suppr { background: linear-gradient(#a8472f, #7a2c1a); box-shadow: 0 2px 0 #3d1409; }
 .lien { font-family: var(--titre); }
 
 /* Champs */
@@ -152,7 +151,6 @@ input:focus, select:focus { outline: 2px solid var(--or); outline-offset: 1px; }
   background-image: radial-gradient(circle at 35% 30%, rgba(255, 255, 255, .35), transparent 60%);
 }
 .perso-carte input.nom-perso { font-family: var(--titre); font-size: 18px; }
-.perso-carte .suppr { align-self: center; margin-top: 2px; }
 
 /* Barres de défilement */
 ::-webkit-scrollbar { width: 14px; }

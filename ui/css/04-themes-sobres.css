@@ -69,8 +69,6 @@ body[data-theme] .choix button:hover { background: var(--hover); }
 body[data-theme] .choix button.actif { background: var(--accent); color: var(--on); border-color: var(--accent); outline: 0; }
 body[data-theme] .bouton-petit { background: transparent; color: var(--accent); border: 1.5px solid var(--accent); }
 body[data-theme] .bouton-petit:hover { background: var(--accent); color: var(--on); }
-body[data-theme] .suppr { background: transparent; color: var(--bad); border: 1.5px solid var(--bad); }
-body[data-theme] .suppr:hover { background: var(--bad); color: #fff; }
 body[data-theme] .lien { background: none; border: 0; border-bottom: 1px solid var(--accent); border-radius: 0; color: var(--accent); padding: 0 2px; }
 body[data-theme] .lien:hover { background: none; color: var(--ink); }
 
@@ -139,7 +137,7 @@ body[data-theme] #parametres .carte:nth-of-type(3) h2 { border-left-color: var(-
 body[data-theme] #parametres .carte:nth-of-type(4) h2 { border-left-color: var(--a4) !important; }
 body[data-theme] #parametres .carte:nth-of-type(5) h2 { border-left-color: var(--a3) !important; }
 body[data-theme] #fiche-donjon h2, body[data-theme] .reco-entete h2, body[data-theme] .reco-entete h3 { color: var(--ink) !important; border: 0 !important; }
-body[data-theme] .bouton, body[data-theme] .bouton-petit, body[data-theme] .suppr, body[data-theme] .raccourcis button, body[data-theme] .choix button { box-shadow: none !important; }
+body[data-theme] .bouton, body[data-theme] .bouton-petit, body[data-theme] .raccourcis button, body[data-theme] .choix button { box-shadow: none !important; }
 
 /* Icônes de challenge : pastille claire pour rester lisibles sur fond sombre */
 body[data-theme="ardoise"] .icone-succes, body[data-theme="emeraude"] .icone-succes, body[data-theme="turquoise"] .icone-succes, body[data-theme="pourpre"] .icone-succes, body[data-theme="ebene"] .icone-succes {

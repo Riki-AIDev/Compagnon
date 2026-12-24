@@ -337,7 +337,7 @@ function carteSouris() {
     if (a && !a.bouge) {
       const [x, y] = local(ev), [cx, cy] = carteCase(x, y);
       carteEtat.choix = [cx, cy]; carteMajPanneau(); carteDessiner();
-      if (carteDonnees() && carteDonnees().pos.has(carteCle(cx, cy))) carteCopierTravel(cx, cy, x, y);
+      if (carteDonnees() && carteDonnees().pos.has(carteCle(cx, cy))) carteCopierTravel(cx, cy);
     }
   });
   c.addEventListener("pointerleave", () => { if (!appui) { carteEtat.survol = null; carteEtat.cible = null; carteDom.bulle.hidden = true; carteDessiner(); } });
@@ -1274,7 +1274,7 @@ function carteDessinerMaintenant() {
   });
   if (icones && cal.objectif && R.objectif && R.objectif.wm === carteVue.monde) carteEpingle(g, X(R.objectif.x) + s / 2, Y(R.objectif.y) + sh / 2, T.accent, T.surf);
   g.globalAlpha = 1;
-  if (typeof carteDessinerCircuit === "function" && rec) carteDessinerCircuit(g, X, Y, s, sh, T);      // circuit de récolte choisi (48-circuits-recolte.js)
+  if (typeof carteDessinerCircuit === "function" && rec) carteDessinerCircuit(g, X, Y, s, sh);      // circuit de récolte choisi (48-circuits-recolte.js)
   if (e.marque) carteCible(g, X(e.marque[0]), Y(e.marque[1]), s, sh, T.ink);
   if (e.survol && D.pos.has(carteCle(...e.survol))) { g.lineWidth = 2; g.strokeStyle = T.ink; g.strokeRect(X(e.survol[0]) + 1, Y(e.survol[1]) + 1, s - 2, sh - 2); }
   if (e.choix) { g.lineWidth = 3; g.strokeStyle = T.accent; g.strokeRect(X(e.choix[0]) + 1.5, Y(e.choix[1]) + 1.5, s - 3, sh - 3); }
@@ -1708,7 +1708,7 @@ function carteImageObjet(id) {
 
 /* clic sur une carte : la commande /travel est copiée, une notification le confirme en bas à droite */
 let carteToastMinuteur = null;
-function carteCopierTravel(x, y, mx, my) {
+function carteCopierTravel(x, y) {
   const commande = "/travel " + x + "," + y, t = carteDom.toast;
   copierTexte(commande);
   t.replaceChildren(el("span", "cm-toast-ok", "✓"), el("div", "", ""));

@@ -192,7 +192,6 @@ function objProchaineRemise(o) {
   if (r.t === "semaine") { const d = dernierResetHebdo(now, r.jour, r.heure); d.setDate(d.getDate() + 7); return d - now; }
   return 0;
 }
-const objPourTexte = o => o.pour === "compte" ? "Tout le compte" : o.pour === "tous" ? "Tous les personnages" : objCases(o).map(objNomCase).join(", ") || "Aucun personnage";
 function objDepart(o) {
   if (o.travel) { const [x, y] = o.travel.split(",").map(Number); return { x, y }; }
   if (!o.queteId || !referentielQuetes || !referentielQuetes.repetables) return null;
@@ -216,7 +215,6 @@ function objMaj() {
 /* Après une sauvegarde faite ailleurs (offrande de l'Almanax, donjon du trousseau…) : la page et la petite fenêtre suivent */
 let objTimerSauvegarde = null;
 function objSurSauvegarde() { clearTimeout(objTimerSauvegarde); objTimerSauvegarde = setTimeout(() => { objAfficher(); objSyncJour(); }, 120); }
-const afficherListe = () => objMaj();          // ancien nom, encore appelé à quelques endroits
 function objCategories() {
   const vues = etat.objVue.cats, presentes = [...new Set(etat.objectifs.map(o => o.cat))];
   return [...vues.filter(c => presentes.includes(c)), ...presentes.filter(c => !vues.includes(c))];

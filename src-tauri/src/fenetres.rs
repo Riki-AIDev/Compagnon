@@ -423,7 +423,7 @@ pub fn masquer_annexe(app: &AppHandle, label: &str) {
 pub fn est_affichee(f: &WebviewWindow) -> bool {
     use windows::Win32::UI::WindowsAndMessaging::{IsIconic, IsWindowVisible};
     f.hwnd().is_ok_and(|h| {
-        let h = windows::Win32::Foundation::HWND(h.0 as *mut core::ffi::c_void);
+        let h = windows::Win32::Foundation::HWND(h.0);
         unsafe { IsWindowVisible(h).as_bool() && !IsIconic(h).as_bool() }
     })
 }
@@ -502,7 +502,7 @@ pub fn fenetre(app: &AppHandle, label: &str) -> Option<WebviewWindow> {
 /// Affiche une fenêtre sans lui donner le focus (le jeu garde la main).
 pub fn montrer_sans_focus(f: &WebviewWindow) {
     if let Ok(h) = f.hwnd() {
-        let h = windows::Win32::Foundation::HWND(h.0 as *mut core::ffi::c_void);
+        let h = windows::Win32::Foundation::HWND(h.0);
         unsafe {
             let _ = windows::Win32::UI::WindowsAndMessaging::ShowWindow(h, windows::Win32::UI::WindowsAndMessaging::SW_SHOWNOACTIVATE);
         }
@@ -512,7 +512,7 @@ pub fn montrer_sans_focus(f: &WebviewWindow) {
 /// Cache une fenêtre affichée par `montrer_sans_focus` : Tauri la croit déjà cachée et son propre hide() ne fait rien.
 pub fn cacher(f: &WebviewWindow) {
     if let Ok(h) = f.hwnd() {
-        let h = windows::Win32::Foundation::HWND(h.0 as *mut core::ffi::c_void);
+        let h = windows::Win32::Foundation::HWND(h.0);
         unsafe {
             let _ = windows::Win32::UI::WindowsAndMessaging::ShowWindow(h, windows::Win32::UI::WindowsAndMessaging::SW_HIDE);
         }

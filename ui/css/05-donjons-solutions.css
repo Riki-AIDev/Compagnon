@@ -78,14 +78,4 @@ body[data-theme] .liste-succes .icone-succes, body[data-theme] .liste-succes .ic
 .blocage-rond { width: 38px; height: 38px; margin: 0 auto; border-radius: 50%; border: 4px solid rgba(127,127,127,.35); border-top-color: var(--accent, #c9972b); animation: blocage-tour 0.9s linear infinite; }
 @keyframes blocage-tour { to { transform: rotate(360deg); } }
 
-/* Choix d'un objectif dans la liste des quêtes répétables */
-.choix-quete { list-style: none; margin-top: 8px; padding: 8px 10px; border-left: 3px solid var(--accent, #c9972b); background: rgba(127,127,127,.08); border-radius: 0 8px 8px 0; }
-.choix-quete .saisie { width: 100%; box-sizing: border-box; margin-bottom: 6px; }
-.choix-quete .case.petit { font-size: 13px; opacity: .85; }
-.resultats-quetes { list-style: none; margin: 6px 0 0; padding: 0; }
-.resultats-quetes li { border: 0; padding: 0; display: block; }
-.resultat-quete { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; width: 100%; padding: 6px 8px; border: 0; border-radius: 6px; background: transparent; color: inherit; font: inherit; cursor: pointer; text-align: left; }
-.resultat-quete:hover { background: rgba(127,127,127,.2); }
-.resultat-quete small { opacity: .65; white-space: nowrap; }
-
 .point-depart{margin:6px 0 10px;font-size:.95em}
