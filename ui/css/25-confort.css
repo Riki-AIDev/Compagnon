@@ -73,7 +73,7 @@ body[data-fenetre="barre"] { margin: 0; padding: 0; height: 100vh; overflow: hid
 .presents-perso .medaillon { margin: 0; }
 /* option cochée : le libellé reste aussi lisible que les autres */
 body[data-theme] .pg-contenu .case:has(input:checked), body[data-theme] .presents .case:has(input:checked) { color: var(--ink); }
-body[data-theme] .raccourci-ligne input.saisie { flex: none; width: 170px; }
+body[data-theme] .raccourci-ligne input.saisie { flex: none; }
 .gd-niveau:not([hidden]) ~ .gd-pied { padding-top: 10px; }
 /* un petit groupe ne s'étire pas sur toute la largeur */
 .grille-groupe.lecture { justify-content: safe center; }

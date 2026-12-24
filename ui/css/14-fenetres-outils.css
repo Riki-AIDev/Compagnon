@@ -5,7 +5,6 @@ body[data-fenetre="outil"] { margin: 0; height: 100vh; overflow: hidden; backgro
 .ou-perso select { font: inherit; font-size: 14px; padding: 5px 8px; border-radius: 6px; border: 1px solid var(--line2); background: var(--field, var(--surf)); color: var(--ink); max-width: 200px; }
 .ou-carte { padding: 14px 16px; margin-bottom: 14px; border: 1px solid var(--line2); border-left: 4px solid var(--accent); border-radius: 10px; background: var(--surf); }
 .ou-carte h2 { margin: 4px 0 6px; font-size: 18px; font-weight: 600; }
-.ou-carte h2.ou-grand { font-size: 22px; }
 .ou-sur { display: block; color: var(--muted); font-size: 12.5px; text-transform: uppercase; letter-spacing: .04em; }
 .ou-actions { display: flex; gap: 10px; margin: 10px 0 6px; }
 .ou-ligne-titre { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 6px 0; }

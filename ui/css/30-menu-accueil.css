@@ -1,6 +1,6 @@
 /* ═══ Fenêtre principale : menu latéral et accueil ═══ */
 body.principale[data-theme] { --menu: 214px; }
-body.principale[data-theme] .cadre { display: grid; grid-template-columns: var(--menu) minmax(0, 1fr); grid-template-rows: auto auto minmax(0, 1fr) auto auto; height: 100%;
+body.principale[data-theme] .cadre { display: grid; grid-template-columns: var(--menu) minmax(0, 1fr); height: 100%;
   background: linear-gradient(to right, var(--head) var(--menu), var(--surf-bg) var(--menu)); }
 body.principale[data-theme] .bandeau { display: contents; }
 body.principale[data-theme] .titre-logo { grid-column: 1; grid-row: 1; padding: 22px 18px 18px; border-right: 1px solid var(--line); }
@@ -30,7 +30,7 @@ body.principale[data-theme] .parchemin { grid-column: 2; grid-row: 1 / -1; paddi
   body.principale[data-theme] .onglets button .fa, body.principale[data-theme] .onglets button svg { width: 20px; height: 20px; font-size: 18px; }
   body.principale[data-theme] .bandeau .perso-actif { padding: 8px 6px; }
   body.principale[data-theme] .bandeau .perso-actif select { font-size: 11px; padding: 4px 2px; }
-  body.principale[data-theme] .bandeau .bouton-param { font-size: 0; text-align: center; padding: 12px 0 16px; }
+  body.principale[data-theme] .bandeau .bouton-param { text-align: center; padding: 12px 0 16px; }
   body.principale[data-theme] .bandeau .bouton-param .fa, body.principale[data-theme] .bandeau .bouton-param svg { font-size: 18px; width: 20px; height: 20px; }
 }
 
@@ -43,10 +43,10 @@ body.principale .acc-salut .acc-toolbox { margin-left: auto; padding: 10px 20px;
 body.principale .acc-salut .acc-toolbox::before { content: "🧰 "; }
 /* statistiques */
 body.principale #accueil .accueil-suivi.grille { order: 1; display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 14px; margin: 0; }
-body.principale #accueil .accueil-suivi.grille > .carte { display: grid; grid-template-columns: minmax(0, 1fr); align-content: start; gap: 8px; margin: 0; padding: 16px 20px; background: linear-gradient(135deg, var(--active), var(--surf) 70%); border: 1px solid var(--line); box-shadow: none; }
+body.principale #accueil .accueil-suivi.grille > .carte { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; margin: 0; padding: 16px 20px; background: linear-gradient(135deg, var(--active), var(--surf) 70%); border: 1px solid var(--line); box-shadow: none; }
 body.principale #accueil .accueil-suivi.grille > .carte[hidden] { display: none; }
 body.principale #accueil .accueil-suivi h2 { margin: 0; border: 0; padding: 0; font-size: 12px; color: var(--accent); }
-body.principale #accueil .accueil-suivi .valeur { order: -1; margin: 0; font-size: 19px; font-weight: 700; color: var(--ink); white-space: normal; }
+body.principale #accueil .accueil-suivi .valeur { order: -1; margin: 0; font-weight: 700; color: var(--ink); white-space: normal; }
 body.principale #accueil .accueil-suivi .jauge { width: 100%; height: 8px; margin: 0; }
 /* cartes */
 body.principale #accueil .acc-blocs { order: 2; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr) minmax(0, 1fr); grid-template-rows: auto auto minmax(0, 1fr);
@@ -65,7 +65,7 @@ body.principale .acc-faire-presque:empty { display: none; }
 body.principale .acc-faire-presque .acc-presque { padding: 6px 10px; }
 body.principale .acc-blocs .jauge span, body.principale .accueil-suivi .jauge span { transition: width .8s cubic-bezier(.2, .8, .2, 1); }
 /* journal de la séance */
-body.principale .acc-journal { flex: 1; max-height: 430px; min-height: 160px; overflow-y: auto; display: grid; align-content: start; gap: 2px; padding-right: 4px; }
+body.principale .acc-journal { flex: 1; min-height: 160px; overflow-y: auto; display: grid; align-content: start; gap: 2px; padding-right: 4px; }
 body.principale .acc-journal-ligne { display: grid; grid-template-columns: 22px minmax(0, 1fr) auto; gap: 8px; align-items: baseline; padding: 6px 4px; border-bottom: 1px solid var(--line); font-size: 13.5px; animation: journal-arrive .5s ease-out; }
 body.principale .acc-journal-ico { color: var(--accent); text-align: center; }
 body.principale .j-niveau .acc-journal-ico { color: var(--a4); } body.principale .j-quete .acc-journal-ico { color: var(--a2); }

@@ -16,10 +16,10 @@
 /* v9.2 : Encyclopédie et sous-onglets */
 .sous-page { display: none; }
 .sous-page.visible { display: block; }
-.sous-onglets { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 16px; }
-.sous-onglets button { font: inherit; font-weight: 600; padding: 8px 16px; border-radius: 999px; cursor: pointer; border: 1px solid rgba(128,128,128,.55); background: transparent; color: inherit; opacity: .8; }
+.sous-onglets { margin: 0 0 16px; }
+.sous-onglets button { font: inherit; font-weight: 600; cursor: pointer; border: 1px solid rgba(128,128,128,.55); color: inherit; opacity: .8; }
 .sous-onglets button:hover { opacity: 1; }
-.sous-onglets button.actif { opacity: 1; background: var(--accent, #c9972b); color: var(--on, #2a1707); border-color: transparent; }
+.sous-onglets button.actif { opacity: 1; color: var(--on, #2a1707); border-color: transparent; }
 
 /* v9.7 : typographie uniforme dans les solutions de quête */
 .solution .solution-corps, .solution .solution-corps * { font-family: inherit; }

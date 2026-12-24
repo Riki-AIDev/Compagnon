@@ -9,7 +9,7 @@
 .carte-chasse.plus-proche { border-color: var(--accent, #c9972b); box-shadow: 0 0 0 2px var(--accent, #c9972b); }
 .chasse-tete { display: flex; align-items: center; gap: 10px; margin-bottom: 6px; }
 .chasse-puces { display: flex; flex-wrap: wrap; gap: 6px; }
-.puce-indice { font: inherit; font-size: 13px; padding: 3px 10px; border-radius: 999px; border: 1px solid rgba(128,128,128,.6); background: transparent; color: inherit; cursor: pointer; }
+.puce-indice { font: inherit; font-size: 13px; padding: 3px 10px; border-radius: 999px; border: 1px solid rgba(128,128,128,.6); background: transparent; color: inherit; }
 .puce-indice.cible { background: var(--accent, #c9972b); color: var(--on, #1a1a1a); border-color: transparent; font-weight: 700; }
 
 /* v10.3 : boussole */
@@ -35,11 +35,9 @@
 
 /* v10.5 : boussole sous la position de départ */
 #chasse .chasse-formulaire { flex-direction: column; align-items: center; gap: 16px; }
-#chasse .chasse-champs label { flex-direction: row; align-items: center; gap: 8px; display: flex; }
-#chasse .chasse-champs { display: flex; gap: 18px; justify-content: center; }
+#chasse .chasse-champs { display: flex; justify-content: center; }
 
 /* v11.0 : chasse détachée */
-.chasse-entete { display: flex; align-items: center; justify-content: center; gap: 14px; flex-wrap: wrap; }
 .chasse-entete h2 { margin: 0; }
 body[data-fenetre=chasse] .cadre { min-height: 100vh; }
 body[data-fenetre=chasse] #chasse .carte { max-width: none; border: 0; box-shadow: none; }

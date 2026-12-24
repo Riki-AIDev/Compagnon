@@ -1,9 +1,9 @@
 /* ═══ Accueil : groupe un peu plus compact, puis la journée, l'objectif, l'Atelier et la progression ═══ */
 
-.acc-blocs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px; margin-top: 18px; align-items: stretch; }
+.acc-blocs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); align-items: stretch; }
 .acc-blocs > .carte, .acc-col-faire > .carte { margin: 0; min-width: 0; }
 .acc-blocs .entete { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
-.acc-corps { display: flex; flex-direction: column; gap: 10px; align-items: stretch; }
+.acc-corps { display: flex; flex-direction: column; align-items: stretch; }
 .acc-corps > .bouton-petit, .acc-corps > .as-lien { align-self: flex-start; }
 .acc-texte { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; text-align: left; }
 .acc-texte strong { font-size: 15px; font-weight: 600; overflow-wrap: anywhere; }
@@ -11,7 +11,7 @@
 .acc-offrande { display: flex; align-items: center; gap: 12px; }
 .acc-offrande .icone { width: 40px; height: 40px; flex: none; object-fit: contain; }
 .acc-bonus, .acc-etape p { margin: 0; font-size: 13px; line-height: 1.35; color: var(--muted); display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; }
-.acc-corps .case { display: flex; align-items: center; gap: 8px; margin: 0; padding: 2px 0; font-size: 14px; }
+.acc-corps .case { display: flex; align-items: center; gap: 8px; margin: 0; font-size: 14px; }
 .acc-corps .case > span { min-width: 0; overflow-wrap: anywhere; }
 .acc-corps .case.fait > span { opacity: .6; text-decoration: line-through; }
 .acc-obj-tete, .acc-presque-voir { display: flex; align-items: center; gap: 12px; min-width: 0; padding: 0; border: 0; background: none; font: inherit; color: inherit; text-align: left; cursor: pointer; }
@@ -26,10 +26,9 @@
 .acc-corps .mt-moyen .mt-icone { width: 34px; height: 34px; }
 .acc-plus { align-self: center; font-size: 13px; color: var(--muted); }
 
-.accueil-suivi.grille { margin-top: 10px; }
 .accueil-suivi.grille > .carte { padding: 14px 18px; }
 .accueil-suivi .valeur { margin: 6px 0 0; font-size: 15px; }
-.acc-presque { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--field); }
+.acc-presque { display: flex; align-items: center; gap: 10px; border: 1px solid var(--line); border-radius: 10px; background: var(--field); }
 .acc-presque-voir { flex: 1; }
 .acc-presque .acc-texte strong, .acc-reste { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .acc-reste { font-size: 13px; color: var(--muted); }

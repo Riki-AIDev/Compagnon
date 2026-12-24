@@ -1,7 +1,5 @@
 /* Feuille de style de Compagnon : les fichiers sont chargés dans cet ordre (l'ordre compte, les derniers complètent ou remplacent les premiers). */
 @import url("01-base.css");
-@import url("02-habillage-bois.css");
-@import url("03-habillage-feerique.css");
 @import url("04-themes-sobres.css");
 @import url("05-donjons-solutions.css");
 @import url("06-accueil-parametres.css");

@@ -25,8 +25,6 @@ body.hors-ligne::before{content:"Hors ligne · contenu local uniquement";positio
 .alerte-donjon p{margin:4px 0 0}
 .alerte-donjon small{display:block;margin-top:4px;opacity:.75}
 
-@media (min-width: 981px){.grille.accueil-suivi{grid-template-columns:repeat(5,1fr)}}
-
 .entete-monstre{align-items:flex-start}
 .entete-monstre .reco-titre{flex:1;min-width:0}
 .entete-monstre > button{margin-left:auto;flex:none;align-self:flex-start}

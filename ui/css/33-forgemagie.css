@@ -83,7 +83,6 @@
 .fm-poids { font-weight: 800; font-size: 15px; }
 
 /* journal */
-.fm-ligne { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
 .fm-prise { display: flex; gap: 14px; }
 .fm-radio { display: inline-flex; align-items: center; gap: 6px; font-size: 14px; cursor: pointer; }
 .fm-histo { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 6px; max-height: 300px; overflow: auto; }
