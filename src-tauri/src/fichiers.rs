@@ -137,7 +137,7 @@ pub fn lire_capture_choisie(app: &AppHandle, a: &Appli, f: &str) {
 /// « carte-enregistrer:<nom>|<png en base64> » : la carte d'identité d'un personnage, enregistrée où l'utilisateur le choisit.
 pub fn enregistrer_carte(app: &AppHandle, a: &Appli, f: &str, param: &str) {
     use base64::Engine;
-    let reponse = |ok: bool, texte: &str| a.envoyer(f, &json!({ "type": "carte-enregistree", "ok": ok, "texte": texte }).to_string());
+    let reponse = |ok: bool, texte: &str| a.envoyer(f, json!({ "type": "carte-enregistree", "ok": ok, "texte": texte }).to_string());
     let (nom, donnees) = param.split_once('|').unwrap_or(("", param));
     let nom: String = nom.chars().filter(|c| c.is_alphanumeric() || matches!(c, '-' | '_' | '.')).take(60).collect();
     let nom = if nom.to_ascii_lowercase().ends_with(".png") { nom } else { "Carte-personnage.png".to_string() };
