@@ -225,7 +225,7 @@ function construireCarteId() {
   const perso = document.createElement("select"), serveur = document.createElement("input"), fond = document.createElement("select");
   serveur.type = "text"; serveur.maxLength = 30; serveur.placeholder = "Facultatif"; serveur.setAttribute("list", "cid-serveurs");
   const liste = document.createElement("datalist"); liste.id = "cid-serveurs";
-  (typeof ECHANGE_SERVEURS !== "undefined" ? ECHANGE_SERVEURS : []).forEach(n => liste.appendChild(new Option(n)));
+  ECHANGE_SERVEURS.flatMap(([, noms]) => noms).forEach(n => liste.appendChild(new Option(n)));
   CID_FONDS.forEach(([v, t]) => fond.appendChild(new Option(t, v)));
   perso.addEventListener("change", () => { cidReglages().perso = perso.value; sauver(); afficherCarteId(); });
   serveur.addEventListener("input", () => { cidReglages().serveur = serveur.value.slice(0, 30); sauver(); afficherCarteId(); });
