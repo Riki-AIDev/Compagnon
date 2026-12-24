@@ -43,7 +43,8 @@ jobs:
       - uses: swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         with:
           workspaces: src-tauri -> target
-      - name: Avertissements (clippy)
-        run: cargo clippy --locked --all-targets --manifest-path src-tauri/Cargo.toml -- -D warnings
+      # seuls le code mort et les erreurs probables bloquent : les règles de style changent à chaque version de Rust
+      - name: Erreurs et code mort (clippy)
+        run: cargo clippy --locked --all-targets --manifest-path src-tauri/Cargo.toml -- -D unused -D clippy::correctness -D clippy::suspicious
       - name: Tests du programme
         run: cargo test --locked --manifest-path src-tauri/Cargo.toml
