@@ -19,7 +19,7 @@ function importerCodeStuff(texte) {
 function stuffVersAtelier(s) {
   const ids = [...new Set(Object.values(s.objets))];
   if (!ids.length) { equipStatut("Ce stuff est vide."); return; }
-  if (typeof metiersOccupe === "function" && metiersOccupe()) { equipStatut("Un téléchargement est en cours : réessaie dans un instant."); return; }
+  if (metiersOccupe()) { equipStatut("Un téléchargement est en cours : réessaie dans un instant."); return; }
   ids.forEach(id => metiersAjouter(id, 1));
   equipStatut(ids.length + " objet(s) ajouté(s) à la liste de l'Atelier (les objets sans recette y seront signalés).");
 }

@@ -23,7 +23,7 @@ function noterHistorique(source, ajouts, poses) {
   l.unshift({ t: Math.max(Date.now(), (l[0] ? l[0].t : 0) + 1), s: source, n: titre, x: false, a });
   etat.historique = l.filter(e => e.a.length).slice(0, HISTO_MAX);
   const d = l[0].a.length && decrireHistorique(l[0]);
-  if (d && typeof noterJournal === "function") noterJournal(l[0].a.every(n => n.chemin[0] === "quetes") ? "quete" : "succes", nomPerso(source) + " : " + d.nom + (d.sous && d.sous !== "Quête" ? " · " + d.sous : ""));
+  if (d) noterJournal(l[0].a.every(n => n.chemin[0] === "quetes") ? "quete" : "succes", nomPerso(source) + " : " + d.nom + (d.sous && d.sous !== "Quête" ? " · " + d.sous : ""));
 }
 function aNouveaute(id, n) {
   let o = etat.progression[id];

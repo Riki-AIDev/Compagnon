@@ -16,6 +16,11 @@ for (const page of fs.readdirSync(ui).filter(f => f.endsWith(".html")))
     for (const [, nom] of texte.matchAll(/\b(?:window|racine)\.([\w$]+)\s*=[^=]/g)) partages[nom] = "writable";
   }
 
+// un fichier qui importe ou exporte est un module : il ne voit que ce qu'il importe
+const modules = ["ui/js", "ui/js/pages"].flatMap(d => fs.readdirSync(path.join(import.meta.dirname, d)).filter(f => f.endsWith(".js")).map(f => d + "/" + f))
+  .filter(f => f.includes("/pages/") || /^(import|export) /m.test(fs.readFileSync(path.join(import.meta.dirname, f), "utf8")));
+for (const [, noms] of fs.readFileSync(path.join(ui, "js", "globaux.js"), "utf8").matchAll(/Object\.assign\(window, \{([^}]+)\}/g)) noms.split(",").forEach(n => { partages[n.trim()] = "readonly"; });
+
 const regles = {
   ...js.configs.recommended.rules,
   "no-unused-vars": ["error", { vars: "local", args: "after-used", argsIgnorePattern: "^_", caughtErrors: "none" }],
@@ -27,7 +32,8 @@ const regles = {
 
 export default [
   { ignores: ["src-tauri/**", "docs/**", "node_modules/**"] },
-  { files: ["ui/js/**/*.js"], languageOptions: { sourceType: "script", globals: { ...globals.browser, ...partages, module: "readonly", require: "readonly" } }, rules: regles },
+  { files: ["ui/js/**/*.js"], ignores: modules, languageOptions: { sourceType: "script", globals: { ...globals.browser, ...partages } }, rules: regles },
+  { files: modules, languageOptions: { sourceType: "module", globals: { ...globals.browser, carteBoutonCoord: "readonly" } }, rules: { ...regles, "no-unused-vars": ["error", { args: "after-used", argsIgnorePattern: "^_", caughtErrors: "none" }] } },
   { files: ["relais/**/*.mjs"], languageOptions: { globals: { ...globals.worker } }, rules: regles },
   { files: ["tests/**/*.mjs", "eslint.config.mjs"], languageOptions: { globals: { ...globals.node } }, rules: { ...regles, "no-var": "off" } }
 ];

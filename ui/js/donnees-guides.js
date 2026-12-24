@@ -1,6 +1,6 @@
 /* Page de chaque quête sur Dofus pour les Noobs (https://www.dofuspourlesnoobs.com/<page>.html) : numéro de quête → page.
    Seules les adresses sont ici, tirées du plan public du site (2026-12-16) ; les guides restent chez eux. Quête absente = pas de bouton. */
-const GUIDES_QUETES = {
+export const GUIDES_QUETES = {
   18:"wogew-l-hewmite", 29:"on-recherche-padgref-demoel", 30:"on-recherche-frakacia-leukocytine", 32:"on-recherche-qil-bil", 33:"on-recherche-brumen-tinctorias",
   34:"on-recherche-fouduglen-l-ecureuil", 35:"on-recherche-ogivol-scalarcin", 55:"entraicircnement-avec-tarche", 56:"la-tenanciegravere-dame-cloude", 57:"du-pain-pour-les-braves",
   58:"ned-le-dentiste", 59:"entraicircnement-avec-torche", 60:"cartes-speacuteciales-damayiro", 61:"agrave-vol-doiseau", 62:"pas-de-faineacuteants-dans-les-rangs",

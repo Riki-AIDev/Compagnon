@@ -1,7 +1,6 @@
 /* Salles à trous : grille des cartes du jeu (560 cases, 14 par rangée), salles connues, recherche de chemin et dessin. Aucune dépendance.
    Cases relevées sur les images des guides de Dofus pour les Noobs ; les deux salles des Wabbits sont recoupées avec des captures du jeu (3.8). */
-const SalleTrous = (function () {
-  "use strict";
+export const SalleTrous = (function () {
   const W = 870, H = 615;                                    // une carte : 29 demi-cases de large, 41 demi-cases de haut
   const uv = c => { const v = Math.floor(c / 14); return [2 * (c % 14) + v % 2, v]; };
   const caseDe = (u, v) => u < 0 || v < 0 || u > 27 || v > 39 || (u + v) % 2 ? -1 : v * 14 + (u - v % 2) / 2;
@@ -69,4 +68,3 @@ const SalleTrous = (function () {
   }
   return { SALLES, chercher, voisins, dessiner, centre, caseDe };
 })();
-if (typeof module !== "undefined") module.exports = SalleTrous;

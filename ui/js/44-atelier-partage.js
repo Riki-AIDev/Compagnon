@@ -12,10 +12,10 @@ const apCreateur = () => !!apEtat().cle;
 function apPseudoParDefaut() {
   const e = apEtat();
   if (e.pseudo) return e.pseudo;
-  const p = typeof echanges === "function" ? String(echanges().pseudo || "") : "";
-  return typeof ECHANGE !== "undefined" && ECHANGE.pseudoValide(ECHANGE.nettoyer(p)) ? ECHANGE.nettoyer(p) : "";
+  const p = String(echanges().pseudo || "");
+  return ECHANGE.pseudoValide(ECHANGE.nettoyer(p)) ? ECHANGE.nettoyer(p) : "";
 }
-const apPseudoValide = p => typeof ECHANGE !== "undefined" && ECHANGE.pseudoValide(ECHANGE.nettoyer(p));
+const apPseudoValide = p => ECHANGE.pseudoValide(ECHANGE.nettoyer(p));
 function apCleNeuve() { const o = new Uint8Array(16); crypto.getRandomValues(o); return [...o].map(x => x.toString(16).padStart(2, "0")).join(""); }
 function apEnvoyer(action, donnee) {
   apAttente = true;

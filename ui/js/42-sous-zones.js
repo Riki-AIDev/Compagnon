@@ -79,7 +79,7 @@ function szContenu() {
   // pas proposée : un prérequis à finir, une condition non remplie (alignement, métier…) ou un niveau trop haut
   const condition = essai => essai && !(essai.avant && essai.avant.length) && essai.niveau <= niveau;
   const etatLot = (essai, o) => o ? (o.adaptatif ? "adapte" : "afaire") : essai && essai.avant && essai.avant.length || condition(essai) ? "bloque" : "plustard";
-  const raison = essai => essai && essai.avant && essai.avant.length ? "d'abord « " + ((typeof nomQueteGuide === "function" && nomQueteGuide(essai.avant[0])) || "une autre quête") + " »" : condition(essai) ? "condition non remplie (alignement, métier…)" : essai ? "niveau " + essai.niveau : "";
+  const raison = essai => essai && essai.avant && essai.avant.length ? "d'abord « " + (nomQueteGuide(essai.avant[0]) || "une autre quête") + " »" : condition(essai) ? "condition non remplie (alignement, métier…)" : essai ? "niveau " + essai.niveau : "";
   const g = classesDuGroupe(), dansSucces = new Set();
   // séries de quêtes
   (referentielQuetes.regions || []).forEach(r => r.succes.forEach(s => {

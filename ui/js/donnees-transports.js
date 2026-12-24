@@ -2,10 +2,8 @@
    Positions des zaaps : repères « Zaap » du jeu (DofusDB, genre gzaapsjeu de l'Encyclopédie).
    Transports (dirigeable, bateau, plateforme, portail, points de téléportation) : donnés par l'utilisateur le 2026-12-21.
    Dans Dofus Unity, « /travel x,y » téléporte de lui-même au zaap débloqué le plus proche de la destination,
-   puis le personnage marche. Utilisable dans node (module.exports) pour les tests. */
-(function (racine) {
-  "use strict";
-
+   puis le personnage marche. */
+export const TRANSPORTS = (() => {
   // zaaps d'Amakna à débloquer avant la chasse (proposés dans la fenêtre)
   const ZAAPS_AMAKNA = [
     { k: "sufokia", nom: "Sufokia", x: 13, y: 26 },
@@ -125,7 +123,5 @@
     return route.map(t => { const c = atteindre(de, t, zaaps); de = c.apres; return c; });
   }
 
-  const api = { ZAAPS_AMAKNA, ZAAP_SOURCE, ZAAP_FORGELANCE, ZAAPS_LOINTAINS, ACCES_TEMPLES, COUT_ZAAP, COUT_TRANSPORT, trajetDopeuls, etapes, atteindre };
-  racine.TRANSPORTS = api;
-  if (typeof module !== "undefined" && module.exports) module.exports = api;
-})(typeof window !== "undefined" ? window : globalThis);
+  return { ZAAPS_AMAKNA, ZAAP_SOURCE, ZAAP_FORGELANCE, ZAAPS_LOINTAINS, ACCES_TEMPLES, COUT_ZAAP, COUT_TRANSPORT, trajetDopeuls, etapes, atteindre };
+})();

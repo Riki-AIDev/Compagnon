@@ -1,7 +1,7 @@
 /* Échanges d'archimonstres : annonces (écriture, lecture) et rapprochement. Utilisé par l'application, par les tests et par le relais Discord (relais/).
    Une annonce = serveur, pseudo en jeu, jour, archimonstres proposés, archimonstres cherchés. Aucun texte libre : rien à modérer. */
-const ECHANGE = (() => {
-  const LISTE = typeof ARCHIMONSTRES !== "undefined" ? ARCHIMONSTRES : require("./donnees-archimonstres.js");
+import { ARCHIMONSTRES as LISTE } from "./donnees-archimonstres.js";
+export const ECHANGE = (() => {
   const PLACE = new Map(LISTE.map(([id], i) => [id, i])), OCTETS = Math.ceil(LISTE.length / 8);
   const NOMS = new Map(LISTE.map(([id, nom]) => [id, nom]));
   const PREFIXE = "COMPAGNON-ECHANGE:1.";
@@ -71,4 +71,3 @@ const ECHANGE = (() => {
   }
   return { LISTE, NOMS, jourDe, nettoyer, cle, serveurValide, pseudoValide, coder, lire, texte, rapprocher, messageJeu, ranger };
 })();
-if (typeof module !== "undefined") module.exports = ECHANGE;

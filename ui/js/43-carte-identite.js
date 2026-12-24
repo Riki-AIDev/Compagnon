@@ -20,8 +20,8 @@ function cidPerso() {
 function cidAvec(id, f) {
   const avant = etat.referenceId;
   etat.referenceId = id;
-  if (typeof oublierPoints === "function") oublierPoints();
-  try { return f(); } finally { etat.referenceId = avant; if (typeof oublierPoints === "function") oublierPoints(); }
+  oublierPoints();
+  try { return f(); } finally { etat.referenceId = avant; oublierPoints(); }
 }
 function cidStats(p) {
   return cidAvec(p.id, () => {
@@ -67,7 +67,7 @@ function cidImage(sources) {
   return cidImages.get(cle);
 }
 const cidImageClasse = c => c ? cidImage(["img/classes/" + c.id + ".png", RACINE_ASSETS + "classes/" + c.id + ".png"]) : Promise.resolve(null);
-const cidImageObjet = u => cidImage(typeof sourcesImage === "function" ? sourcesImage(u) : [u]);
+const cidImageObjet = u => cidImage(sourcesImage(u));
 
 /* ── Couleurs ── */
 function cidMelange(a, b, t) {
@@ -260,7 +260,7 @@ async function afficherCarteId() {
   const r = cidReglages(), p = cidPerso();
   d.perso.replaceChildren(...etat.groupe.map(x => new Option((x.nom || "Sans nom") + (classeDe(x.classe) ? " · " + classeDe(x.classe).nom : "") + " · niv. " + x.niveau, x.id)));
   if (p) d.perso.value = p.id;
-  if (!r.serveur && typeof echanges === "function" && echanges().serveur) r.serveur = String(echanges().serveur).slice(0, 30);
+  if (!r.serveur && echanges().serveur) r.serveur = String(echanges().serveur).slice(0, 30);
   if (document.activeElement !== d.serveur) d.serveur.value = r.serveur;
   d.fond.value = r.fond;
   CID_PARTIES.forEach(([k]) => { d.cases[k].checked = r.voir[k] !== false; });

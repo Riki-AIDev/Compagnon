@@ -13,7 +13,7 @@ function carteMajPanneau() {
       blocs.push(el("p", "cm-p-zone", info.n + (info.l ? " · niveau " + info.l : "")), el("p", "note", info.aire));
       const act = el("div", "cm-p-actions");
       act.append(carteBouton("Toute la zone en avant", () => carteMettreEnAvant("zone", info.aire, new Set([...D.infos.values()].filter(i => i.a === info.a).map(i => i.id)))));
-      if (typeof szMode === "function" && szMode() && szIndex().parId.has(sz)) act.append(carteBouton("Suivre dans l'Assistant", () => { szAller(sz); carteReperes = null; carteCalculerReperes(); carteDessiner(); etatLiaison("L'Assistant suit maintenant : " + info.n); }));
+      if (szMode() && szIndex().parId.has(sz)) act.append(carteBouton("Suivre dans l'Assistant", () => { szAller(sz); carteReperes = null; carteCalculerReperes(); carteDessiner(); etatLiaison("L'Assistant suit maintenant : " + info.n); }));
       blocs.push(act);
     } else blocs.push(el("p", "note", "Aucune carte connue à cette position."));
     if (ici.zaaps.length) {
@@ -51,7 +51,7 @@ function carteMajPanneau() {
       b.append(el("h4", "", "⤵ Aussi à cette position : " + i.n), el("p", "note", [i.aire, i.l ? "niveau " + i.l : "", carteCoordsSz(z).length + " cartes"].filter(Boolean).join(" · ")));
       const act = el("div", "cm-p-actions");
       act.append(carteBouton("Voir toute la sous-zone", () => carteMettreEnAvant("zone", i.n, new Set([z]))));
-      if (typeof szMode === "function" && szMode() && szIndex().parId.has(z)) act.append(carteBouton("Suivre dans l'Assistant", () => { szAller(z); carteReperes = null; carteCalculerReperes(); carteDessiner(); etatLiaison("L'Assistant suit maintenant : " + i.n); }));
+      if (szMode() && szIndex().parId.has(z)) act.append(carteBouton("Suivre dans l'Assistant", () => { szAller(z); carteReperes = null; carteCalculerReperes(); carteDessiner(); etatLiaison("L'Assistant suit maintenant : " + i.n); }));
       b.append(act);
       const mons = ency ? carteMonstresCache(z) : [];
       if (mons.length) { const ic = el("div", "cm-p-monstres"); mons.slice(0, 18).forEach(m => { const bt = boutonEncy("", () => ouvrirFicheEncy("bestiaire", m.id), "ency-farm-icone", m.n); bt.append(iconeBestiaire(m.id)); ic.append(bt); }); b.append(ic); }
@@ -102,7 +102,7 @@ function carteBouton(texte, f, classe, titre) { const b = el("button", classe ||
 function carteMonstres(sz) {
   const l = [], vus = new Set();
   Object.entries(ency.monstres).forEach(([id, m]) => {
-    if (!m.z.includes(sz) || vus.has(m.n) || (typeof encyAPart === "function" && encyAPart(m))) return;
+    if (!m.z.includes(sz) || vus.has(m.n) || encyAPart(m)) return;
     vus.add(m.n); l.push({ id: Number(id), n: m.n, niv: (m.g[0] || [0])[0] });
   });
   return l.sort((a, b) => a.niv - b.niv);

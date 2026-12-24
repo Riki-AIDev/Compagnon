@@ -152,9 +152,9 @@ function carteCalculerReperes() {
     (referentielQuetes.autres || []).forEach(q => prendre(q, null));
   }
   try {
-    const g = typeof guideChoisir === "function" && etat.groupe.length ? guideChoisir() : null;
+    const g = etat.groupe.length ? guideChoisir() : null;
     if (g && g.objectif && g.etape && g.etape.coords) r.objectif = { x: g.etape.coords[0], y: g.etape.coords[1], wm: carteMondeDe(0, g.etape.coords[0], g.etape.coords[1]) || "1", nom: g.objectif.nom, etape: g.etape.titre, o: g.objectif };
-    if (typeof szMode === "function" && szMode()) {
+    if (szMode()) {
       const z = szCourante()[guidePerso()];
       if (z) r.assistant = { nom: szNom(z), ids: new Set(szEstAire(z) ? szSousZonesDe(szAireId(z)).map(x => x.id) : [z]) };
     }

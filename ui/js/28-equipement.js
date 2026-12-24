@@ -73,7 +73,7 @@ function recevoirEquipements(msg) {
 }
 function equipLancerImport() {
   if (equipImport) return;
-  if ((typeof metiersOccupe === "function" && metiersOccupe()) || majAutoEnCours) { equipStatut("Un autre téléchargement est en cours : nouvel essai dans quelques secondes…"); setTimeout(equipLancerImport, 4000); return; }
+  if (metiersOccupe() || majAutoEnCours) { equipStatut("Un autre téléchargement est en cours : nouvel essai dans quelques secondes…"); setTimeout(equipLancerImport, 4000); return; }
   const types = [...new Set(Object.values(EQ_CATEGORIES).flatMap(c => c.types))].join(",");
   equipImport = { file: [["eobjets", "eobjets:" + types, "objets"], ["eeffets", "eeffets:", "effets"], ["ecarac", "ecarac:", "caractéristiques"], ["epanos", "epanos:", "panoplies"], ["eruns", "eruns:", "runes de forgemagie"]],
     etape: 0, recu: { eobjets: [], eeffets: [], ecarac: [], epanos: [], eruns: [] }, genre: "" };

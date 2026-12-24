@@ -4,8 +4,14 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
 import vm from "node:vm";
-import { createRequire } from "node:module";
-const require = createRequire(import.meta.url), racine = path.join(import.meta.dirname, ".."), lire = f => fs.readFileSync(path.join(racine, f), "utf8");
+import { SalleTrous } from "../ui/js/trous-moteur.js";
+import { AmeMoteur } from "../ui/js/ame-moteur.js";
+import { ECHANGE } from "../ui/js/echange-moteur.js";
+import { TRANSPORTS } from "../ui/js/donnees-transports.js";
+import { OUTILS_DONNEES } from "../ui/js/donnees-outils.js";
+import { GUIDES_QUETES } from "../ui/js/donnees-guides.js";
+import { CircuitsRecolte } from "../ui/js/circuits-moteur.js";
+const racine = path.join(import.meta.dirname, ".."), lire = f => fs.readFileSync(path.join(racine, f), "utf8");
 const js = ["ui/js", "ui/js/pages"].flatMap(d => fs.readdirSync(path.join(racine, d)).filter(f => f.endsWith(".js")).map(f => d + "/" + f));
 
 test("le numéro de version est le même partout, avec ses notes", () => {
@@ -18,17 +24,24 @@ test("le numéro de version est le même partout, avec ses notes", () => {
   assert.ok(HISTORIQUE.some(e => e[0] === VERSION), "notes de version manquantes pour " + VERSION);
 });
 
-test("chaque fichier JavaScript se lit sans erreur", () => js.forEach(f => new vm.Script(lire(f), { filename: f })));
+const estModule = f => /^(import|export) /m.test(lire(f)) || f.includes("/pages/");
+test("chaque script classique se lit sans erreur (les modules : npm run lint)", () => js.filter(f => !estModule(f)).forEach(f => new vm.Script(lire(f), { filename: f })));
+
+test("chaque page appelle les modules comme des modules, les autres comme des scripts", () => {
+  fs.readdirSync(path.join(racine, "ui")).filter(f => f.endsWith(".html")).forEach(p => {
+    for (const [, attributs, f] of lire("ui/" + p).matchAll(/<script([^>]*?) src="([^"]+)"/g)) assert.equal(attributs.includes('type="module"'), estModule("ui/" + f), p + " → " + f);
+  });
+});
 
 test("chaque fichier appelé par une page existe", () => {
   fs.readdirSync(path.join(racine, "ui")).filter(f => f.endsWith(".html")).forEach(p => {
-    for (const [, f] of lire("ui/" + p).matchAll(/<(?:script src|link rel="stylesheet" href)="([^"]+)"/g)) assert.ok(fs.existsSync(path.join(racine, "ui", f)), p + " → " + f);
+    for (const [, f] of lire("ui/" + p).matchAll(/<(?:script[^>]*? src|link rel="stylesheet" href)="([^"]+)"/g)) assert.ok(fs.existsSync(path.join(racine, "ui", f)), p + " → " + f);
   });
   for (const [, f] of lire("ui/css/compagnon.css").matchAll(/url\("([^"]+)"\)/g)) assert.ok(fs.existsSync(path.join(racine, "ui/css", f)), f);
 });
 
 test("salles à trous : chemins continus, aucun trou traversé", () => {
-  const M = require("../ui/js/trous-moteur.js");
+  const M = SalleTrous;
   M.SALLES.forEach(s => s.chemins.forEach(([nom, c]) => {
     assert.ok(!c.some(x => s.trous.includes(x)), s.id + " : trou sur « " + nom + " »");
     c.slice(1).forEach((x, i) => assert.ok(M.voisins(c[i]).some(v => v[0] === x), s.id + " : saut de " + c[i] + " à " + x));
@@ -51,12 +64,12 @@ test("validation en groupe : qui la reçoit, correction sans toucher à l'exista
 });
 
 test("une âme en peine : le moteur propose un coup dès le départ", () => {
-  const A = require("../ui/js/ame-moteur.js"), r = A.conseiller(A.creerPlan(), A.depart(), "GSOSGSOS");
+  const A = AmeMoteur, r = A.conseiller(A.creerPlan(), A.depart(), "GSOSGSOS");
   assert.ok(r && !r.enferme && r.tours.length > 0);
 });
 
 test("échanges : annonces relues à l'identique, même serveur seulement, entrées douteuses refusées", () => {
-  const E = require("../ui/js/echange-moteur.js"), [a, b, c, d] = E.LISTE.map(x => x[0]), j = E.jourDe(Date.now());
+  const E = ECHANGE, [a, b, c, d] = E.LISTE.map(x => x[0]), j = E.jourDe(Date.now());
   assert.equal(E.LISTE.length, 286); assert.equal(new Set(E.LISTE.map(x => x[0])).size, 286);
   const ann = (serveur, pseudo, propose, cherche, jour = j) => ({ serveur, pseudo, jour, propose, cherche });
   const moi = ann("Tal Kasha", "Ana", [a, b], [c, d]), zoe = ann("tal-kasha", "Zoé-Lia", [c], [a]), leo = ann("Tal Kasha", "Léo", [d], []), tom = ann("Autre", "Tom", [c, d], [a, b]);
@@ -70,12 +83,12 @@ test("échanges : annonces relues à l'identique, même serveur seulement, entr�
 });
 
 test("guides des quêtes : adresses simples", () => {
-  const G = new Function(lire("ui/js/donnees-guides.js") + ";return GUIDES_QUETES;")(), l = Object.values(G);
+  const G = GUIDES_QUETES, l = Object.values(G);
   assert.ok(l.length > 1300 && l.every(x => /^[A-Za-z0-9-]{1,120}$/.test(x))); assert.equal(G[375], "cliquetis-fou");
 });
 
 test("relais : liste commune et Discord, annonces valides seulement", async () => {
-  const E = require("../ui/js/echange-moteur.js"), { DatabaseSync } = await import("node:sqlite"), relais = (await import("../relais/relais.mjs")).default, vrai = globalThis.fetch, envois = []; let permis = true;
+  const E = ECHANGE, { DatabaseSync } = await import("node:sqlite"), relais = (await import("../relais/relais.mjs")).default, vrai = globalThis.fetch, envois = []; let permis = true;
   const db = new DatabaseSync(":memory:");                       // même langage SQL que la base D1 de Cloudflare
   const prepare = (sql, v = []) => ({ bind: (...x) => prepare(sql, x), run: async () => db.prepare(sql).run(...v), all: async () => ({ results: db.prepare(sql).all(...v) }), first: async () => db.prepare(sql).get(...v) || null });
   const BASE = { prepare, batch: async l => { for (const x of l) await x.run(); } }, oui = { limit: async () => ({ success: true }) };
@@ -105,9 +118,8 @@ test("relais : liste commune et Discord, annonces valides seulement", async () =
 });
 
 test("Dopeuls : trajet avec zaaps et transports", () => {
-  const T = require("../ui/js/donnees-transports.js"), ctx = { window: {} };
-  vm.runInNewContext(lire("ui/js/donnees-outils.js"), ctx);
-  const temples = ctx.window.OUTILS_DONNEES.dopeuls.temples;
+  const T = TRANSPORTS;
+  const temples = OUTILS_DONNEES.dopeuls.temples;
   const tous = Object.fromEntries(T.ZAAPS_AMAKNA.map(z => [z.k, true]));
   const sans = T.trajetDopeuls(temples, {}), avec = T.trajetDopeuls(temples, tous);
   assert.equal(avec.route.length, 20);
@@ -122,19 +134,19 @@ test("Dopeuls : trajet avec zaaps et transports", () => {
 });
 
 test("Dopeuls : Steamer par le sous-marin", () => {
-  const T = require("../ui/js/donnees-transports.js");
+  const T = TRANSPORTS;
   const c = T.etapes([{ id: 96471552, x: 26, y: 22 }], { village: true })[0];
   assert.equal(c.transport.nom, "le sous-marin"); assert.deepEqual(c.cible, { x: 26, y: 22 }, "/travel vers le temple : le sous-marin est pris tout seul");
 });
 
 test("Dopeuls : Forgelance par son zaap s'il est débloqué", () => {
-  const T = require("../ui/js/donnees-transports.js"), t = { id: 226493185, x: 33, y: -84 };
+  const T = TRANSPORTS, t = { id: 226493185, x: 33, y: -84 };
   assert.equal(T.etapes([t], { village: true, forgelance: true })[0].zaap.k, "forgelance");
   assert.equal(T.etapes([t], { village: true })[0].transport.nom, "le dirigeable");
 });
 
 test("Carte : circuits de récolte en boucle, à pied, sans passer par la mer", () => {
-  const C = require("../ui/js/48-circuits-recolte.js");
+  const C = CircuitsRecolte;
   // île de 10 × 10 avec un bras de mer (colonne 5 vide sauf en haut) ; ressources de part et d'autre
   const pos = new Set();
   for (let x = 0; x < 10; x++) for (let y = 0; y < 10; y++) if (x !== 5 || y === 0) pos.add(x + "," + y);
@@ -150,7 +162,7 @@ test("Carte : circuits de récolte en boucle, à pied, sans passer par la mer", 
 });
 
 test("Carte : circuits avec zaaps en cours de route", () => {
-  const C = require("../ui/js/48-circuits-recolte.js");
+  const C = CircuitsRecolte;
   // deux îlots reliés par une longue bande : à pied, la ressource lointaine est hors de portée ; par le zaap B, elle est prise
   const pos = new Set();
   for (let x = 0; x < 60; x++) pos.add(x + ",0");

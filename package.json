@@ -1,6 +1,7 @@
 {
   "name": "compagnon",
   "private": true,
+  "type": "module",
   "version": "2.8.1",
   "description": "Assistant de progression pour Dofus Unity (version Tauri)",
   "scripts": {

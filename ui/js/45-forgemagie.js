@@ -78,7 +78,7 @@ function afficherForgemagie() {
   });
   const tete = el("header", "fm-tete");
   const titre = el("div", "fm-titre"), logo = el("span", "fm-logo");
-  logo.innerHTML = typeof ICONES !== "undefined" && ICONES.marteau ? '<svg viewBox="' + ICONES.marteau[0] + '">' + ICONES.marteau[1] + "</svg>" : "⚒";
+  logo.innerHTML = '<svg viewBox="' + ICONES.marteau[0] + '">' + ICONES.marteau[1] + "</svg>";
   const textes = el("div", "");
   textes.append(el("h2", "", "Forgemagie"), el("p", "", "Apprends pas à pas, puis suis ta propre forge rune par rune."));
   titre.append(logo, textes);

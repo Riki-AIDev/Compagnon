@@ -68,7 +68,7 @@ function alignNoter(persos, texte, changer) {
   alignRafraichir();
 }
 function alignRafraichir() {
-  if (typeof oublierPoints === "function") oublierPoints();
+  oublierPoints();
   sauver(); afficherGroupe(); majBadgesReference(); afficherRoute(); afficherEncyVisible(); afficherConseiller();
   synchroSolution();
 }

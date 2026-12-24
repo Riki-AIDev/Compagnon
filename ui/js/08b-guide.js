@@ -133,7 +133,7 @@ function conditionsPerso(q, p, faites) {
     }
     if (couper(part, "&").length > 1) { lire(part); return; }
     const id = queteDe(part);
-    if (id && part.startsWith("Qa=") && typeof guidePas === "function" && (Number(guidePas()[id]) > 0 || guidePas()["s" + id] || guidePas()["d" + id])) return;   // quête commencée : suffit
+    if (id && part.startsWith("Qa=") && (Number(guidePas()[id]) > 0 || guidePas()["s" + id] || guidePas()["d" + id])) return;   // quête commencée : suffit
     if (id) { res.avant.push([id]); return; }
     const exclu = part.match(/^Qf!(\d+)$/);                   // quête impossible une fois une autre terminée (choix exclusifs)
     if (exclu) { if (faites && faites[exclu[1]]) res.ok = false; return; }
@@ -426,7 +426,7 @@ function guideOrdonner(liste, derniere) {
   const parNiveau = (x, y) => x.niveau - y.niveau || (y.fait > 0) - (x.fait > 0) || (x.total - x.fait) - (y.total - y.fait) || (x.genre === "donjon" && y.genre === "donjon" ? (Number(x.d.difficulte) || 3) - (Number(y.d.difficulte) || 3) : 0) || x.nom.localeCompare(y.nom, "fr");
   let ici = derniere;
   // la région en cours passe d'abord tant qu'il y reste quelque chose à ton niveau, quelle que soit la tranche
-  const niveau = typeof niveauReference === "function" ? niveauReference() : 200;
+  const niveau = niveauReference();
   if (derniere) {
     const surPlace = liste.filter(o => !attend(o) && o.regions.includes(derniere) && (o.niveau || 0) <= niveau).sort(parNiveau);
     surPlace.forEach(o => { o.lieu = derniere; o.autour = surPlace.length - 1; });
