@@ -1,0 +1,31 @@
+/* ═══ Contenu et chances des objets « loterie » (54-loterie.js) ═══ */
+.lot-bloc { container-type: inline-size; }
+.lot-haut { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px; margin-bottom: 10px; }
+.lot-tuiles { display: flex; flex-wrap: wrap; gap: 8px; }
+.lot-tuile { display: flex; flex-direction: column; padding: 6px 14px; border: 1px solid var(--line); border-radius: 10px; }
+.lot-tuile strong { font-size: 18px; font-variant-numeric: tabular-nums; }
+.lot-tuile span { font-size: 12.5px; color: var(--muted); }
+.lot-table .lot-nom { text-align: left; width: 100%; white-space: normal; }
+.lot-table td { padding: 3px 8px; }
+.lot-table tr[hidden] { display: none; }
+.lot-table .lot-famille { font-weight: 600; }
+.lot-table .lot-objet td { background: var(--field); font-size: 13.5px; }
+.lot-table .lot-objet .lot-nom { padding-left: 30px; }
+.lot-table .lot-objet strong { font-weight: 500; }
+.lot-lien { display: flex; align-items: center; gap: 10px; width: 100%; padding: 3px 6px; font: inherit; color: inherit; text-align: left; cursor: pointer; border: 0; border-radius: 8px; background: transparent; }
+.lot-lien:hover, .lot-lien:focus-visible { background: var(--hover); outline: none; }
+.lot-lien .icone-donjon { flex: none; width: 32px; height: 32px; }
+.lot-objet .lot-lien .icone-donjon { width: 26px; height: 26px; }
+.lot-lien.lot-seul { padding-left: 28px; }
+.lot-texte { min-width: 0; }
+.lot-texte small { margin-left: 8px; font-size: 12px; font-weight: 400; color: var(--muted); white-space: nowrap; }
+.lot-fleche { flex: none; width: 12px; color: var(--muted); transition: transform .15s; }
+.lot-lien[aria-expanded="true"] .lot-fleche { transform: rotate(90deg); }
+.lot-table .lot-marge { color: var(--muted); font-weight: 400; font-size: 13px; }
+.lot-jauge { display: inline-block; vertical-align: middle; width: 90px; height: 7px; margin-right: 10px; border-radius: 4px; overflow: hidden; background: var(--line); }
+.lot-jauge span { display: block; height: 100%; border-radius: 4px; background: var(--accent); }
+.lot-objet .lot-jauge span { opacity: .65; }
+.lot-chance strong { display: inline-block; min-width: 52px; }
+@container (max-width: 620px) { .lot-jauge { width: 48px; } .lot-table .lot-recus { display: none; } }
+@container (max-width: 480px) { .lot-jauge, .lot-table .lot-marge { display: none; } }
+@media (prefers-reduced-motion: reduce) { .lot-fleche { transition: none; } }

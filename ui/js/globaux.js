@@ -1,4 +1,4 @@
-/* Liaison entre les modules et la fenêtre principale : ses scripts numérotés (01 à 53) ne sont pas encore des modules et lisent ces noms
+/* Liaison entre les modules et la fenêtre principale : ses scripts numérotés (01 à 54) ne sont pas encore des modules et lisent ces noms
    comme des variables globales. Pour convertir un de ces scripts : lui faire importer directement ce dont il a besoin, puis retirer d'ici
    ce que plus aucun script classique n'utilise. Un nouveau fichier s'écrit directement en module. */
 import { RACINE_ASSETS, el, norm, boutonCoord, copierTexte, texteGras, liensQuete } from "./commun.js";
@@ -12,9 +12,11 @@ import { Elevage } from "./elevage-moteur.js";
 import { MONTURES, MONTURES_EFFETS, MONTURES_SUCCES } from "./donnees-montures.js";
 import { Passages } from "./passages-moteur.js";
 import { PASSAGES_LIVRES } from "./donnees-passages.js";
+import { Loterie } from "./loterie-moteur.js";
+import { LOTERIE } from "./donnees-loterie.js";
 
 Object.assign(window, {
   RACINE_ASSETS, el, norm, boutonCoord, copierTexte, texteGras, liensQuete, ICONES, icone,
   OUTILS_DONNEES, GUIDES_QUETES, ALIGN_OBJETS, ALIGN_DONJONS, ECHANGE, CircuitsRecolte,
-  Elevage, MONTURES, MONTURES_EFFETS, MONTURES_SUCCES, Passages, PASSAGES_LIVRES
+  Elevage, MONTURES, MONTURES_EFFETS, MONTURES_SUCCES, Passages, PASSAGES_LIVRES, Loterie, LOTERIE
 });

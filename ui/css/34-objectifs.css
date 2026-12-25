@@ -125,3 +125,6 @@ body[data-fenetre="jour"] { margin: 0; height: 100vh; overflow: hidden; backgrou
 body[data-fenetre="jour"] .sol-tete { align-items: center; justify-content: space-between; }
 body[data-fenetre="jour"] .sol-titre h1 { margin: 0; font-size: 18px; }
 .jr-restants { margin: 0; font-size: 12px; color: var(--muted); }
+/* petite fenêtre : colonnes des personnages plus fines, puis tableau qui défile dans son cadre */
+@media (max-width: 1250px) { .obj-col-perso { width: 66px; } .obj-col-perso span { max-width: 62px; font-size: 12px; } .obj-table td, .obj-table thead th { padding-left: 2px; padding-right: 2px; } }
+@media (max-width: 1000px) { .obj-table-carte { overflow-x: auto; } .obj-table .obj-col-nom { min-width: 170px; } }

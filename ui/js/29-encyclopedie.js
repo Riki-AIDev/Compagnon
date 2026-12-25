@@ -440,6 +440,8 @@ function ficheObjetEncy(id) {
   if (e) actions.push(boutonAction("+ Stuff", "Équipé ✓", "Équiper dans « " + stuffActif().nom + " » (onglet Équipement)", () => equiper(stuffActif(), Number(id))));
   const out = [enteteEncy(iconeOb(o.img, "grande"), o.nom, [o.type, o.niv ? "niveau " + o.niv : ""].filter(Boolean).join(" · "), actions)];
   if (o.desc) out.push(el("p", "ency-desc", o.desc));
+  const loterie = blocLoterie(id);
+  if (loterie) out.push(loterie);
   if (e) {
     const b = blocEncy("Effets", e.e.length || e.a ? eqListeEffets(e.e, e.a) : el("p", "note", "Aucun effet."));
     if (e.c) { const s = stuffActif(); b.appendChild(el("p", "note", "Condition : " + eqEvaluer(eqAnalyserCritere(e.c), s, eqTotaux(s)).texte)); }
@@ -454,7 +456,7 @@ function ficheObjetEncy(id) {
   const sert = (x.sert[id] || []).slice().sort((a, b) => bibliothequeRecettes.recettes[a[0]].niv - bibliothequeRecettes.recettes[b[0]].niv);
   if (sert.length) out.push(blocEncy("Sert à fabriquer " + pluriel(sert.length, "objet"), grilleEncy(sert.map(([i, q]) => () => tuileObjet(i, "× " + q, "il en faut " + q)), 24)));
   if (x.donne[id]) out.push(blocEncy("Récompense de succès", listeLiensSucces(x.donne[id])));
-  if (ency && !r && !butin.length && !x.donne[id]) out.push(el("p", "note", "Ni recette, ni butin, ni récompense de succès connus : l'objet vient d'une autre source (quête, récolte, marchand, événement…)."));
+  if (ency && !r && !butin.length && !x.donne[id] && !loterie) out.push(el("p", "note", "Ni recette, ni butin, ni récompense de succès connus : l'objet vient d'une autre source (quête, récolte, marchand, événement…)."));
   return out;
 }
 function fichePanoplieEncy(id) {
@@ -550,10 +552,10 @@ const ENCY_PAGES = {
   },
   objets: {
     chercher: "Rechercher une ressource, un consommable…", mot: "objet", pret: () => !!ency,
-    filtres: [{ cle: "sup", titre: "Filtrer par catégorie", options: () => [["", "Toutes les catégories"], ...[...new Set(encyTypesObjets().map(t => t[2]))].filter(Boolean).sort((a, b) => a.localeCompare(b, "fr")).map(s => [s, s])] },
-      { cle: "type", titre: "Filtrer par type", options: f => [["", "Tous les types"], ...optionsTriees(encyTypesObjets().filter(t => !f.sup || t[2] === f.sup).map(t => [t[0], t[1]]))] }],
-    lister: f => Object.entries(ency.objets).filter(([id, o]) => !estEquipement(id) && !encyTechnique(o) && (!f.type || o[1] === Number(f.type)) && (!f.sup || (ency.types[o[1]] || [])[1] === f.sup))
-      .map(([id, o]) => ({ id: Number(id), nom: o[0], niv: o[2], max: o[2], img: iconeItem(o[3]), sous: [(ency.types[o[1]] || [])[0], o[2] ? "niv. " + o[2] : ""].filter(Boolean).join(" · ") })),
+    filtres: [{ cle: "sup", titre: "Filtrer par catégorie", options: () => [["", "Toutes les catégories"], ["loterie", "🎁 Objet loterie"], ...[...new Set(encyTypesObjets().map(t => t[2]))].filter(Boolean).sort((a, b) => a.localeCompare(b, "fr")).map(s => [s, s])] },
+      { cle: "type", titre: "Filtrer par type", options: f => [["", "Tous les types"], ...optionsTriees(encyTypesObjets().filter(t => !f.sup || (f.sup === "loterie" ? Number(t[0]) === Loterie.TYPE : t[2] === f.sup)).map(t => [t[0], t[1]]))] }],
+    lister: f => Object.entries(ency.objets).filter(([id, o]) => !estEquipement(id) && !encyTechnique(o) && (!f.type || o[1] === Number(f.type)) && (!f.sup || (f.sup === "loterie" ? estLoterie(o) : (ency.types[o[1]] || [])[1] === f.sup)))
+      .map(([id, o]) => ({ id: Number(id), nom: o[0], niv: o[2], max: o[2], img: iconeItem(o[3]), ...(estLoterie(o) && LOTERIE[id] ? { badge: ["Relevé", "termine"], valeur: f.sup === "loterie" ? 1 : 0 } : {}), sous: [(ency.types[o[1]] || [])[0], o[2] ? "niv. " + o[2] : ""].filter(Boolean).join(" · ") })),
     icone: l => iconeOb(l.img), fiche: ficheObjetEncy
   },
   succes: {

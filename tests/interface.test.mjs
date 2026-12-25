@@ -52,6 +52,7 @@ async function ouvrir() {
   };
   return {
     erreurs, attendre,
+    taille: async (width, height) => { await (width ? cdp("Emulation.setDeviceMetricsOverride", { width, height, deviceScaleFactor: 1, mobile: false }) : cdp("Emulation.clearDeviceMetricsOverride")); await new Promise(r => setTimeout(r, 200)); },
     aller: async p => { await cdp("Page.navigate", { url: base + p }); await attendre(`location.href.endsWith(${JSON.stringify(p)}) && document.readyState === "complete"`, p); await new Promise(r => setTimeout(r, 400)); },
     lire: async expression => { const m = await cdp("Runtime.evaluate", { expression, awaitPromise: true, returnByValue: true }), x = m.result; if (x.exceptionDetails) throw new Error(x.exceptionDetails.exception?.description || x.exceptionDetails.text); return x.result.value; },
     fermer: async () => { await Promise.race([cdp("Browser.close"), new Promise(r => setTimeout(r, 3000))]); ws.close(); serveur.close(); serveur.closeAllConnections(); await new Promise(r => setTimeout(r, 800)); try { fs.rmSync(profil, { recursive: true, force: true, maxRetries: 5, retryDelay: 300 }); } catch { /* le système le nettoiera */ } }
@@ -76,6 +77,16 @@ test("interface", { skip: navigateur ? false : "aucun navigateur trouvé", timeo
     await t.test("démarre avec une progression", async () => { assert.equal(await p.lire(DEPART), true); await erreurs(); });
     for (const page of ["accueil", "conseiller", "agenda", "bestiaire", "donjons", "equipements", "panoplies", "objets", "succes", "quetes", "avis", "metiers", "equipement", "carte", "forgemagie", "elevage"])
       await t.test("page " + page, async () => { await p.lire(`(async()=>{aller("${page}");await new Promise(r=>setTimeout(r,250))})()`); await p.attendre(`document.getElementById("${page}").offsetHeight>0`, "page " + page); await erreurs(); });
+    await t.test("menu latéral entier et outils déroulants à toutes les tailles", async () => {
+      for (const [l, h] of [[1560, 960], [1280, 800], [1100, 720], [880, 576]]) {      // la dernière : fenêtre minimale, texte à 125 %
+        await p.taille(l, h);
+        assert.deepEqual(await p.lire(`[...document.querySelectorAll(".onglets button,#btn-outils,#select-perso-actif,.bouton-param")].filter(b=>{const r=b.getBoundingClientRect();return !r.height||r.bottom>innerHeight+1||b.scrollWidth>b.clientWidth+1||parseFloat(getComputedStyle(b).fontSize)<11}).map(b=>b.id||b.textContent.trim())`), [], "caché en " + l + " × " + h);
+        assert.equal(await p.lire('(o=>o.scrollHeight-o.clientHeight)(document.querySelector(".onglets"))'), 0);
+        assert.equal(await p.lire(`(async()=>{document.getElementById("btn-outils").click();await new Promise(r=>setTimeout(r,150));const m=menuOutils.getBoundingClientRect();return menuOutils.matches(":popover-open")&&m.top>=0&&m.bottom<=innerHeight&&m.left>=document.querySelector(".onglets").getBoundingClientRect().right-1})()`), true, "liste des outils en " + l + " × " + h);
+        assert.equal(await p.lire('(document.getElementById("btn-elevage").click(),menuOutils.matches(":popover-open")+" "+document.querySelector(".page.visible").id)'), "false elevage");
+      }
+      await p.taille(); await erreurs();
+    });
     for (const section of ["sync", "apparence", "groupe", "jeu", "avance"])
       await t.test("paramètres " + section, async () => { await p.lire(`(ouvrirParametres("${section}"),fermerPresentation())`); await erreurs(); });
     const OBJECTIFS_CHANTIER_TEST = await p.lire("OBJECTIFS_CHANTIER");   // page Objectifs en chantier : son étape de visite est retirée
@@ -454,6 +465,10 @@ test("interface", { skip: navigateur ? false : "aucun navigateur trouvé", timeo
     });
     await t.test("pourcentage des catégories de succès", async () => {
       assert.deepEqual(await p.lire('[[0,0],[0,50],[1,264],[10,264],[263,264],[264,264]].map(x=>pourcentSucces(...x))'), ["", "0 %", "< 1 %", "3 %", "99 %", "100 %"]);
+    });
+    await t.test("avis de recherche : une carte se retrouve malgré un surnom ou un titre", async () => {
+      const r = await p.lire(`[["Aermyne Scalptaras","Aermyne 'Braco' Scalptaras"],["Kongoku","le Grand Kongoku"],["Fouduglen","Fouduglen l'Écureuil"],["Roi Camole","le Roi Nidas"],["Kongoku","Kanigroula"],["Hin","Le Chinois"]].map(([c,n])=>carteDuMonstre(c,n))`);
+      assert.deepEqual(r, [true, true, true, false, false, false]);
     });
     await t.test("avis de recherche : réunis par succès, filtre des fragments de carte", async () => {
       const r = await p.lire(`(()=>{const avant=referentielQuetes.avis,f={nom:"Fragment 1/1",monstres:[]},q=(id,nom,niveau,frag)=>({id,nom:"On recherche "+nom,niveau,etapes:[],chasses:[{nom,chasse:frag?{carte:"Carte de "+nom,fragments:[f]}:null}]}),n=(id,nom,quetes)=>({id,nom,points:10,niveau:50,img:"",enfants:[],quetes,monstres:[]});

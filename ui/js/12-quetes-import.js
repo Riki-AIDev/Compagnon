@@ -76,6 +76,8 @@ const slugMonstre = nom => encodeURIComponent(norm(nom).replace(/\s+/g, " ").tri
 const sansArticle = nom => String(nom || "").replace(/^(?:(?:le|la|les|un|une)\s+|l['’]\s*)/i, "").trim();
 // deux noms désignent le même monstre : égaux (sans article) ou l'un commence par l'autre (« Guman » / « Guman le Cruel »)
 const memeMonstre = (a, b) => { a = norm(sansArticle(a)); b = norm(sansArticle(b)); return !!a && !!b && (a === b || (Math.min(a.length, b.length) >= 4 && (a.startsWith(b + " ") || b.startsWith(a + " ")))); };
+// carte de trésor et avis : la carte ne reprend pas toujours le surnom ou le titre (« Carte d'Aermyne Scalptaras » pour « Aermyne 'Braco' Scalptaras », « Carte de Kongoku » pour « le Grand Kongoku ») : tous ses mots doivent être dans le nom de l'avis
+const carteDuMonstre = (carte, nom) => { if (memeMonstre(carte, nom)) return true; const c = motsMonstre(carte), n = motsMonstre(nom); return c.length > 0 && c.some(m => m.length >= 5) && c.every(m => n.includes(m)); };
 // avis de groupe (« Guman », « Guerrier du KO ») : tous les monstres de la liste dont le nom contient les mots significatifs du nom cherché
 const motsMonstre = n => norm(sansArticle(n)).split(/[^a-z0-9]+/).filter(m => m.length >= 3 && !["des", "les"].includes(m)).map(m => m.length > 4 ? m.replace(/s$/, "") : m);   // « guerriers » = « guerrier »
 function groupeMonstres(liste, nom) {
@@ -435,7 +437,7 @@ function assemblerQuetes() {
   });
   const chasseDe = nomMonstre => {
     let best = null, meilleur = 0;
-    cartes.forEach(c => c.bases.forEach(b => { if (memeMonstre(b, nomMonstre) && norm(b).length > meilleur) { best = c; meilleur = norm(b).length; } }));
+    cartes.forEach(c => c.bases.forEach(b => { if (carteDuMonstre(b, nomMonstre) && norm(b).length > meilleur) { best = c; meilleur = norm(b).length; } }));
     if (!best) return null;
     const fragments = av.frags.filter(f => (f.recipeIds || []).includes(best.id)).sort((x, y) => nomFr(x.name).localeCompare(nomFr(y.name), "fr")).map(f => ({
       nom: nomFr(f.name),

@@ -42,14 +42,17 @@
       <h1>Compagnon<span class="badge-beta" title="Version bêta : merci de signaler les bugs sur le Discord">Beta</span></h1>
     </div>
     <nav class="acc-outils" aria-label="Outils">
-      <button id="btn-barre" type="button"><i data-ico="compass"></i> Ouvrir la toolbox</button>
-      <button id="btn-chasse" type="button" title="Chasse au trésor, dans une fenêtre au-dessus du jeu"><i data-ico="map-location-dot"></i> Chasse au trésor</button>
-      <button id="btn-dopeuls" type="button" title="Trajet entre les temples, dans une fenêtre au-dessus du jeu"><i data-ico="dragon"></i> Dopeuls</button>
-      <button id="btn-moisson" type="button" title="Guide de l'Éternelle moisson, dans une fenêtre au-dessus du jeu"><i data-ico="arrows-rotate"></i> Éternelle moisson</button>
-      <button id="btn-trous" type="button" title="Affiche le bon chemin par-dessus le jeu dans les salles où l'on peut tomber"><i data-ico="layer-group"></i> Salles à trous</button>
-      <button id="btn-identite" type="button" title="Une image de ton personnage à montrer aux autres"><i data-ico="id-card"></i> Carte d'identité</button>
-      <button id="btn-forgemagie" type="button" title="Tutoriel pas à pas, suivi de ta forge et table des runes"><i data-ico="marteau"></i> Forgemagie</button>
-      <button id="btn-elevage" type="button" title="Tutoriel de l'élevage de montures, calculateurs, minuteurs d'enclos et suivi de tes montures"><i data-ico="fer"></i> Élevage</button>
+      <button id="btn-outils" type="button" popovertarget="menu-outils" aria-haspopup="true"><i data-ico="outils"></i> Outils</button>
+      <div id="menu-outils" class="menu-outils" popover>
+        <button id="btn-barre" type="button"><i data-ico="compass"></i> Ouvrir la toolbox</button>
+        <button id="btn-chasse" type="button" title="Chasse au trésor, dans une fenêtre au-dessus du jeu"><i data-ico="map-location-dot"></i> Chasse au trésor</button>
+        <button id="btn-dopeuls" type="button" title="Trajet entre les temples, dans une fenêtre au-dessus du jeu"><i data-ico="dragon"></i> Dopeuls</button>
+        <button id="btn-moisson" type="button" title="Guide de l'Éternelle moisson, dans une fenêtre au-dessus du jeu"><i data-ico="arrows-rotate"></i> Éternelle moisson</button>
+        <button id="btn-trous" type="button" title="Affiche le bon chemin par-dessus le jeu dans les salles où l'on peut tomber"><i data-ico="layer-group"></i> Salles à trous</button>
+        <button id="btn-identite" type="button" title="Une image de ton personnage à montrer aux autres"><i data-ico="id-card"></i> Carte d'identité</button>
+        <button id="btn-forgemagie" type="button" title="Tutoriel pas à pas, suivi de ta forge et table des runes"><i data-ico="marteau"></i> Forgemagie</button>
+        <button id="btn-elevage" type="button" title="Tutoriel de l'élevage de montures, calculateurs, minuteurs d'enclos et suivi de tes montures"><i data-ico="fer"></i> Élevage</button>
+      </div>
     </nav>
     <div class="perso-actif" id="perso-actif" hidden>
       <label for="select-perso-actif">Tu joues avec</label>
@@ -545,6 +548,7 @@
 <script defer src="js/51-elevage.js"></script>
 <script defer src="js/52-elevage-calculs.js"></script>
 <script defer src="js/53-mon-elevage.js"></script>
+<script defer src="js/54-loterie.js"></script>
 <script defer src="js/44-atelier-partage.js"></script>
 <script defer src="js/47-carte-monde.js"></script>
 <script defer src="js/47b-carte-terres.js"></script>

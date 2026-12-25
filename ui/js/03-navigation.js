@@ -9,6 +9,7 @@ function aller(page) {
   const versAssistant = page === "conseiller" && !document.getElementById("conseiller").classList.contains("visible");
   document.querySelectorAll(".page").forEach(p => p.classList.toggle("visible", p.id === page));
   document.querySelectorAll(".onglets button").forEach(b => b.classList.toggle("actif", b.dataset.page === page));
+  document.getElementById("btn-outils").classList.toggle("actif", ["identite", "forgemagie", "elevage"].includes(page));
   if (page === "agenda" && typeof objAfficher === "function") objAfficher();
   if (sous) {
     derniereSousPage = sous;
@@ -31,6 +32,16 @@ function aller(page) {
   document.querySelector(".parchemin").scrollTop = 0;
 }
 document.querySelectorAll("#encyclopedie > .sous-onglets button").forEach(b => b.addEventListener("click", () => aller(b.dataset.sous)));
+// outils : liste déroulante posée à droite du menu, pour ne rien pousser ni cacher dans le menu
+const menuOutils = document.getElementById("menu-outils");
+menuOutils.addEventListener("toggle", e => {
+  if (e.newState !== "open") return;
+  const b = document.getElementById("btn-outils").getBoundingClientRect();
+  menuOutils.style.left = b.right + 14 + "px";
+  menuOutils.style.top = Math.max(8, Math.min(b.top, innerHeight - menuOutils.offsetHeight - 8)) + "px";
+});
+menuOutils.addEventListener("click", e => { if (e.target.closest("button")) menuOutils.hidePopover(); });
+window.addEventListener("resize", () => { if (menuOutils.matches(":popover-open")) menuOutils.hidePopover(); });
 // chasse au trésor : s'ouvre dans sa propre fenêtre (gérée par Rust)
 document.getElementById("btn-chasse").addEventListener("click", () => {
   if (!pont) { etatLiaison("Cette fenêtre ne s'ouvre que depuis Compagnon lancé normalement"); return; }

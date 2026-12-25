@@ -44,10 +44,6 @@ body[data-fenetre="barre"] { margin: 0; padding: 0; height: 100vh; overflow: hid
 .bo .bo-fermer { flex: .7; color: var(--muted); font-size: 13px; }
 
 /* Accueil : tout ce qui sert chaque jour tient sans défiler sur un écran courant */
-.acc-outils { display: grid; grid-template-columns: repeat(6, auto); gap: 10px; margin-top: 12px; }
-.acc-outils button { display: flex; align-items: center; justify-content: center; gap: 8px; min-width: 0; min-height: 40px; padding: 6px 10px; border: 1px solid var(--line2); border-radius: 10px; background: var(--surf); color: var(--ink); font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; }
-.acc-outils button:hover, .acc-outils button:focus-visible { border-color: var(--accent); background: var(--hover); }
-.acc-outils .fa { color: var(--accent); }
 .acc-blocs { gap: 12px; margin-top: 12px; }
 #accueil .acc-blocs > .carte, #accueil .acc-col-faire > .carte { padding: 14px 18px 16px; }
 #accueil .acc-blocs .entete { margin-bottom: 8px; }
@@ -67,7 +63,6 @@ body[data-fenetre="barre"] { margin: 0; padding: 0; height: 100vh; overflow: hid
 #accueil .accueil-suivi h2 { margin: 0; font-size: 12.5px; letter-spacing: .04em; }
 #accueil .accueil-suivi .jauge { margin: 0; }
 #accueil .accueil-suivi .valeur { margin: 0; font-size: 13.5px; white-space: nowrap; }
-@media (max-width: 1000px) { .acc-outils { grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); } }
 .acc-boutons .vide { margin: 0; align-self: center; }
 .parchemin:has(> #accueil.visible) { padding-bottom: 16px !important; }
 .presents-perso .medaillon { margin: 0; }
