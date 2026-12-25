@@ -48,7 +48,7 @@ function ouvrirOutil(onglet) {
   // un téléchargement lancé tout de suite bloquerait la création de la fenêtre
 }
 /* Outil propre à une quête : bouton proposé à côté de « Solution » et dans l'Assistant */
-const OUTILS_QUETES = { 439: ["moisson", "Ouvrir le suivi"], 1528: ["ame", "Aide au combat"], 1471: ["emeraude", "Aide au combat"], 657: ["barnabe", "Aide au combat"], 839: ["trous", "Chemin des salles à trous"] };
+const OUTILS_QUETES = { 439: ["moisson", "Ouvrir le suivi"], 1528: ["ame", "Aide au combat"], 1471: ["emeraude", "Aide au combat"], 839: ["trous", "Chemin des salles à trous"] };
 function ouvrirAme() {              // combat tactique « Une âme en peine » : la fenêtre calcule et retient tout elle-même
   if (!pont) { etatLiaison("Cette fenêtre ne s'ouvre que depuis Compagnon lancé normalement"); return; }
   envoyer("ame-ouvrir:" + JSON.stringify({ type: "ame-etat", theme: document.body.dataset.theme || "ardoise" }));
@@ -57,6 +57,7 @@ function ouvrirEmeraude() {         // combat tactique contre le Dark Vlad (Dofu
   if (!pont) { etatLiaison("Cette fenêtre ne s'ouvre que depuis Compagnon lancé normalement"); return; }
   envoyer("emeraude-ouvrir:" + JSON.stringify({ type: "emeraude-etat", theme: document.body.dataset.theme || "ardoise" }));
 }
+/* Barnabé (quête 657) n'est pas proposé aux joueurs (choix de l'utilisateur, 2026-12-25) : pour le remettre, ajouter 657: ["barnabe", "Aide au combat"] à OUTILS_QUETES. */
 function ouvrirBarnabe() {          // combat tactique « Barnabé dans l'espace » : la fenêtre retient tout elle-même
   if (!pont) { etatLiaison("Cette fenêtre ne s'ouvre que depuis Compagnon lancé normalement"); return; }
   envoyer("barnabe-ouvrir:" + JSON.stringify({ type: "barnabe-etat", theme: document.body.dataset.theme || "ardoise" }));

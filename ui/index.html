@@ -398,7 +398,7 @@
           <article class="carte">
             <div class="barre-recherche">
               <span class="loupe" aria-hidden="true">🔍</span>
-              <input id="recherche-avis" type="search" placeholder="Rechercher un monstre ou un fragment" aria-label="Rechercher un monstre recherché" autocomplete="off">
+              <input id="recherche-avis" type="search" placeholder="Rechercher un monstre, un succès ou un fragment" aria-label="Rechercher un monstre recherché" autocomplete="off">
               <button type="button" id="effacer-avis" class="effacer" hidden aria-label="Effacer la recherche">✕</button>
             </div>
             <div class="ligne-filtre">
@@ -406,6 +406,9 @@
                 <button type="button" data-filtre="tous" class="actif">Tous</button>
                 <button type="button" data-filtre="afaire">À faire</button>
                 <button type="button" data-filtre="fait">Terminés</button>
+              </div>
+              <div class="choix choix-filtre">
+                <button type="button" id="avis-fragments" aria-pressed="false" title="Seulement les monstres dont la carte se reconstitue avec des fragments à récupérer sur d'autres monstres">🧩 Fragments de carte</button>
               </div>
               <span id="compte-avis" class="compte"></span>
             </div>

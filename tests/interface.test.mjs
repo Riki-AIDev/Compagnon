@@ -455,9 +455,19 @@ test("interface", { skip: navigateur ? false : "aucun navigateur trouvé", timeo
     await t.test("pourcentage des catégories de succès", async () => {
       assert.deepEqual(await p.lire('[[0,0],[0,50],[1,264],[10,264],[263,264],[264,264]].map(x=>pourcentSucces(...x))'), ["", "0 %", "< 1 %", "3 %", "99 %", "100 %"]);
     });
+    await t.test("avis de recherche : réunis par succès, filtre des fragments de carte", async () => {
+      const r = await p.lire(`(()=>{const avant=referentielQuetes.avis,f={nom:"Fragment 1/1",monstres:[]},q=(id,nom,niveau,frag)=>({id,nom:"On recherche "+nom,niveau,etapes:[],chasses:[{nom,chasse:frag?{carte:"Carte de "+nom,fragments:[f]}:null}]}),n=(id,nom,quetes)=>({id,nom,points:10,niveau:50,img:"",enfants:[],quetes,monstres:[]});
+        referentielQuetes.avis=[n(1,"Premier",[q(91001,"Alpha",20,true),q(91002,"Beta",60,false)]),n(2,"Second",[q(91003,"Gamma",40,true)])];
+        const l=()=>[...document.querySelectorAll("#liste-avis li")].map(x=>x.classList.contains("avis-groupe")?"# "+x.querySelector("strong").textContent+" "+x.querySelector("small").textContent:x.querySelector(".nom-region").textContent.split(" ")[0]),b=document.getElementById("avis-fragments"),c=document.getElementById("recherche-avis"),cherche=v=>{c.value=v;c.dispatchEvent(new Event("input"))};
+        afficherAvis();const tous=l();b.click();const frag=l(),compte=document.getElementById("compte-avis").textContent;quetesFaites()[91001]=true;document.querySelector('#filtre-avis [data-filtre="afaire"]').click();const afaire=l();
+        document.querySelector('#filtre-avis [data-filtre="tous"]').click();b.click();document.querySelector(".avis-succes").click();const replie=l();cherche("premier");const trouve=l();cherche("");document.querySelector(".avis-succes").click();
+        delete quetesFaites()[91001];referentielQuetes.avis=avant;avisSelectionne=null;afficherAvis();return {tous,frag,compte,afaire,replie,trouve}})()`);
+      assert.deepEqual(r, { tous: ["# Premier 0 / 2", "Alpha", "Beta", "# Second 0 / 1", "Gamma"], frag: ["# Premier 0 / 2", "Alpha", "# Second 0 / 1", "Gamma"], compte: "2 / 3 monstres", afaire: ["# Second 0 / 1", "Gamma"], replie: ["# Premier 1 / 2", "# Second 0 / 1", "Gamma"], trouve: ["# Premier 1 / 2", "Alpha", "Beta"] });
+      await erreurs();
+    });
     await t.test("la fenêtre Solution propose l'outil de la quête", async () => {
-      const r = await p.lire(`(()=>{const q={id:657,nom:"Barnabé dans l'espace",etapes:[]};ouvrirSolution(q,null,[q]);const c=JSON.parse(ENV.filter(m=>m.startsWith("solution-ouvrir:")).at(-1).slice(16));recevoir({type:"outil-action",a:{outil:"quete",id:657}});return [c.quetes[0].outil,ENV.at(-1).split(":")[0]]})()`);
-      assert.deepEqual(r, ["Aide au combat", "barnabe-ouvrir"]);
+      const r = await p.lire(`(()=>{const q={id:1471,nom:"Ultime réminiscence",etapes:[]};ouvrirSolution(q,null,[q]);const c=JSON.parse(ENV.filter(m=>m.startsWith("solution-ouvrir:")).at(-1).slice(16));recevoir({type:"outil-action",a:{outil:"quete",id:1471}});return [c.quetes[0].outil,ENV.at(-1).split(":")[0],!!OUTILS_QUETES[657]]})()`);
+      assert.deepEqual(r, ["Aide au combat", "emeraude-ouvrir", false]);
     });
     await t.test("l'enregistrement garde tous les réglages", async () => {
       const r = await p.lire(`(()=>{etat.presents=["a","b"];sauverMaintenant();const s=JSON.parse(ENV.filter(m=>m.startsWith("sauver:")).at(-1).slice(7));return [s.presents,s.groupe.length,Object.keys(s.progression).length]})()`);

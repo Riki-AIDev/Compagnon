@@ -110,3 +110,13 @@ button.drop-monstre:hover .icone-donjon { border-color: #fff; }
 /* v23.6 : le bouton de coordonnées de l'encadré a la même taille que les pastilles */
 .infos-avis .coord { font: inherit; font-size: .9em; padding: 3px 10px; border-radius: 999px; }
 .infos-avis .coord { line-height: inherit; border-width: 1px; border-style: solid; box-sizing: border-box; min-height: 32px; display: inline-flex; align-items: center; }
+
+/* avis réunis par succès : titre qui reste visible pendant le défilement */
+body[data-theme] .liste-donjons li.avis-groupe { position: sticky; top: 0; z-index: 1; border-bottom: 0; background: var(--surf); }
+.avis-succes { display: flex; align-items: center; gap: 8px; width: 100%; padding: 7px 8px; border: 0; border-bottom: 2px solid var(--line2); background: transparent; color: var(--ink); font: inherit; text-align: left; cursor: pointer; }
+.avis-succes:hover { background: var(--hover); }
+.avis-succes strong { flex: 1; min-width: 0; }
+.avis-succes small { color: var(--muted); font-variant-numeric: tabular-nums; }
+.avis-succes.fait small { color: var(--accent); font-weight: 700; }
+.avis-fleche { width: 1em; color: var(--muted); }
+#avis .ligne-filtre { flex-wrap: wrap; gap: 8px; }

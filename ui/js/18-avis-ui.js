@@ -107,6 +107,17 @@ function construireFicheAvis(e, entrees, ouvrir) {
   }
   return blocs;
 }
+/* liste réunie par succès ; un titre se clique pour replier son groupe (retenu jusqu'à la fermeture) */
+const avisReplies = new Set();
+const avisAFragments = e => !!(e.chasse && e.chasse.fragments.length);
+function titreAvis(s, membres, ouvert) {
+  const faits = membres.filter(entreeFaite).length, b = el("button", "avis-succes" + (faits === membres.length ? " fait" : ""));
+  b.type = "button"; b.setAttribute("aria-expanded", String(ouvert));
+  b.append(iconeSucces(s, "petite"), el("strong", "", s.nom), el("small", "", faits + " / " + membres.length), el("span", "avis-fleche", ouvert ? "▾" : "▸"));
+  b.addEventListener("click", () => { if (avisReplies.has(s.id)) avisReplies.delete(s.id); else avisReplies.add(s.id); afficherAvis(); });
+  const li = el("li", "avis-groupe"); li.append(b);
+  return li;
+}
 function afficherAvis() {
   const liste = document.getElementById("liste-avis");
   if (!liste) return;
@@ -131,9 +142,12 @@ function afficherAvis() {
   const etatE = e => { const f = quetesFaites(); const nb = e.quetes.filter(q => f[q.id]).length; return entreeFaite(e) ? "fait" : nb ? "cours" : "afaire"; };
   const texteRecherche = e => norm([e.nom, e.succes.nom, ...e.quetes.map(q => q.nom),
     ...(e.chasse ? [e.chasse.carte, ...e.chasse.fragments.flatMap(f => [f.nom, ...f.monstres.map(m => m.nom)])] : [])].join(" "));
-  const visibles = entrees.filter(e => (!terme || texteRecherche(e).includes(terme)) && (filtre === "tous" || (filtre === "afaire" && etatE(e) !== "fait") || (filtre === "fait" && etatE(e) === "fait")));
+  const fragments = document.getElementById("avis-fragments").classList.contains("actif");
+  const visibles = entrees.filter(e => (!fragments || avisAFragments(e)) && (!terme || texteRecherche(e).includes(terme)) && (filtre === "tous" || (filtre === "afaire" && etatE(e) !== "fait") || (filtre === "fait" && etatE(e) === "fait")));
   document.getElementById("compte-avis").textContent = visibles.length + " / " + entrees.length + " monstres";
-  visibles.forEach(e => {
+  const groupes = new Map();                            // entrées déjà triées par niveau : les succès suivent leur monstre le plus facile
+  entrees.forEach(e => { const g = groupes.get(e.succes.id) || { s: e.succes, tous: [], vus: [] }; g.tous.push(e); if (visibles.includes(e)) g.vus.push(e); groupes.set(e.succes.id, g); });
+  const ajouter = e => {
     const li = el("li", "");
     const s = etatE(e);
     const b = el("button", "ligne-donjon" + (e.cle === avisSelectionne ? " actif" : ""));
@@ -143,6 +157,12 @@ function afficherAvis() {
     b.addEventListener("click", () => { avisSelectionne = e.cle; afficherAvis(); });
     li.appendChild(b);
     liste.appendChild(li);
+  };
+  groupes.forEach(g => {
+    if (!g.vus.length) return;
+    const ouvert = !!terme || !avisReplies.has(g.s.id);      // une recherche montre toujours ses résultats
+    liste.appendChild(titreAvis(g.s, g.tous, ouvert));
+    if (ouvert) g.vus.forEach(ajouter);
   });
   if (!visibles.length) liste.appendChild(el("li", "vide", "Aucun monstre ne correspond."));
 
@@ -160,4 +180,9 @@ document.querySelectorAll("#filtre-avis button").forEach(b => b.addEventListener
   document.querySelectorAll("#filtre-avis button").forEach(x => x.classList.toggle("actif", x === b));
   afficherAvis();
 }));
+document.getElementById("avis-fragments").addEventListener("click", ev => {
+  const b = ev.currentTarget;
+  b.setAttribute("aria-pressed", String(b.classList.toggle("actif")));
+  afficherAvis();
+});
 document.getElementById("effacer-avis").addEventListener("click", () => { const c = document.getElementById("recherche-avis"); c.value = ""; c.focus(); afficherAvis(); });
