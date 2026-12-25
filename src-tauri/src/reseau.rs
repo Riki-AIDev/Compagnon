@@ -126,7 +126,6 @@ pub fn atelier_partage(agent: &ureq::Agent, param: &str) -> String {
     if donnee.len() > 4000 {
         return echec("Demande trop longue.");
     }
-    let lire = |r: ureq::Response| r.into_string().ok().and_then(|t| serde_json::from_str::<Value>(&t).ok()).filter(Value::is_object);
     let resultat = match action {
         "lire" if donnee.len() == 8 && donnee.chars().all(|c| c.is_ascii_uppercase() || c.is_ascii_digit()) => agent.get(&format!("{adresse}/atelier?code={donnee}")).call(),
         "creer" | "rejoindre" | "cocher" | "liste" | "supprimer" if donnee.starts_with('{') => {
@@ -134,6 +133,31 @@ pub fn atelier_partage(agent: &ureq::Agent, param: &str) -> String {
         }
         _ => return echec("Demande non reconnue."),
     };
+    reponse_relais(resultat, "atelier-partage", action)
+}
+
+/// Éditeurs de la carte : « <action> <json> », seulement les adresses /editeur du relais.
+pub fn editeur(agent: &ureq::Agent, param: &str) -> String {
+    let adresse = relais();
+    let (action, donnee) = param.split_once(' ').unwrap_or((param, ""));
+    let echec = |m: &str| json!({ "type": "editeur", "action": action, "ok": false, "message": m }).to_string();
+    if adresse.is_empty() {
+        return echec("Le travail à plusieurs n'est pas disponible dans cette version.");
+    }
+    if !matches!(action, "entrer" | "envoyer" | "ajouter" | "retirer") || !donnee.starts_with('{') {
+        return echec("Demande non reconnue.");
+    }
+    if donnee.len() > 600_000 {
+        return echec("Trop de passages pour un seul envoi.");
+    }
+    let resultat = agent.post(&format!("{adresse}/editeur/{action}")).set("Content-Type", "application/json; charset=utf-8").send_string(donnee);
+    reponse_relais(resultat, "editeur", action)
+}
+
+/// Réponse du relais telle quelle pour l'interface, avec son genre, l'action, et le statut en cas de refus.
+#[allow(clippy::result_large_err)]
+fn reponse_relais(resultat: Result<ureq::Response, ureq::Error>, genre: &str, action: &str) -> String {
+    let lire = |r: ureq::Response| r.into_string().ok().and_then(|t| serde_json::from_str::<Value>(&t).ok()).filter(Value::is_object);
     let mut v = match resultat {
         Ok(r) => lire(r).unwrap_or_else(|| json!({ "ok": false, "message": "Réponse illisible du relais." })),
         Err(ureq::Error::Status(code, r)) => {
@@ -144,7 +168,7 @@ pub fn atelier_partage(agent: &ureq::Agent, param: &str) -> String {
         }
         Err(_) => json!({ "ok": false, "hors_ligne": true, "message": "Relais injoignable : vérifie ta connexion." }),
     };
-    v["type"] = json!("atelier-partage");
+    v["type"] = json!(genre);
     v["action"] = json!(action);
     v.to_string()
 }

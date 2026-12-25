@@ -97,7 +97,7 @@ function ouvrirSolution(q, succes, liste) {
     theme: document.body.dataset.theme || "ardoise",
     succes: succes ? succes.nom : "",
     index: Math.max(0, listeSolution.findIndex(x => x.id === q.id)),
-    quetes: listeSolution.map(x => ({ id: x.id, nom: x.nom, niveau: x.niveau || 0, besoin: x.besoin || [], etapes: x.etapes || [], guide: GUIDES_QUETES[x.id] || "" })),
+    quetes: listeSolution.map(x => ({ id: x.id, nom: x.nom, niveau: x.niveau || 0, besoin: x.besoin || [], etapes: x.etapes || [], guide: GUIDES_QUETES[x.id] || "", outil: (OUTILS_QUETES[x.id] || [])[1] || "" })),
     faits: Object.fromEntries(listeSolution.filter(x => faits[x.id]).map(x => [x.id, true]))
   };
   derniereSynchro = JSON.stringify(charge.faits);

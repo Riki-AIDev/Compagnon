@@ -94,7 +94,12 @@
     document.getElementById("sol-infos").textContent = infos.join(" · ");
     document.title = "Solution – " + q.nom;
     envoyer("solution-titre:" + q.nom);   // Rust l'ajoute au titre de la fenêtre
-    document.getElementById("sol-liens").replaceChildren(liensQuete(q.id, q.guide, envoyer, true));
+    const liens = document.getElementById("sol-liens");
+    liens.replaceChildren(liensQuete(q.id, q.guide, envoyer, true));
+    if (q.outil) {                                                           // outil propre à la quête : aide au combat, suivi…
+      const b = document.createElement("button"); b.type = "button"; b.className = "sol-outil"; b.textContent = q.outil;
+      b.addEventListener("click", () => envoyer("outil-action:" + JSON.stringify({ outil: "quete", id: q.id }))); liens.append(b);
+    }
     const corps = document.getElementById("sol-corps");
     corps.replaceChildren(corpsQuete(q));
     corps.scrollTop = 0;

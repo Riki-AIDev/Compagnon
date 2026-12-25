@@ -276,6 +276,9 @@ impl Appli {
         } else if let Some(param) = msg.strip_prefix("atelier-relais:") {
             let param = param.to_string();
             en_fond(app, fenetre, move |a, f| a.envoyer(f, reseau::atelier_partage(&a.http, &param)));
+        } else if let Some(param) = msg.strip_prefix("editeur-relais:") {
+            let param = param.to_string();
+            en_fond(app, fenetre, move |a, f| a.envoyer(f, reseau::editeur(&a.http, &param)));
         } else if let Some(serveur) = msg.strip_prefix("echange-liste:") {
             let serveur = serveur.to_string();
             en_fond(app, fenetre, move |a, f| a.envoyer(f, reseau::liste_annonces(&a.http, &serveur)));
@@ -310,7 +313,7 @@ impl Appli {
                 Ok(false) => {}
                 Err(e) => self.journaliser(&format!("Impossible d'ouvrir la fenêtre de chasse : {e}")),
             }
-        } else if let Some((annexe, json)) = [&fenetres::SOLUTION, &fenetres::DOPEULS, &fenetres::MOISSON, &fenetres::AME, &fenetres::TROUS, &fenetres::JOUR]
+        } else if let Some((annexe, json)) = [&fenetres::SOLUTION, &fenetres::DOPEULS, &fenetres::MOISSON, &fenetres::AME, &fenetres::EMERAUDE, &fenetres::BARNABE, &fenetres::TROUS, &fenetres::JOUR]
             .iter()
             .find_map(|a| msg.strip_prefix(&format!("{}-ouvrir:", a.label)).map(|j| (*a, j)))
         {
@@ -412,6 +415,9 @@ impl Appli {
         } else if let Some(param) = msg.strip_prefix("carte-enregistrer:") {
             let param = param.to_string();
             en_fond(app, fenetre, move |a, f| fichiers::enregistrer_carte(&a.app(), a, f, &param));
+        } else if let Some(texte) = msg.strip_prefix("passages-enregistrer:") {
+            let texte = texte.to_string();
+            en_fond(app, fenetre, move |a, f| fichiers::enregistrer_passages(&a.app(), a, f, &texte));
         } else if msg == "import-donnees" {
             en_fond(app, fenetre, |a, f| fichiers::importer_donnees(&a.app(), a, f));
         } else {
@@ -478,17 +484,19 @@ impl Appli {
                 "pastille-fermer" => fenetres::fermer_pastille(app, true),
                 _ => {}
             }
-        } else if fenetre == "trous" && msg.starts_with("hud-") {
+        } else if (fenetre == "trous" || hud::combat(fenetre).is_some()) && msg.starts_with("hud-") {
             if let Some(json) = msg.strip_prefix("hud-etat:") {
-                if let Err(e) = hud::afficher(app, json) {
+                if let Err(e) = hud::afficher(app, fenetre, json) {
                     self.journaliser(&format!("Impossible d'afficher le chemin sur le jeu : {e}"));
                 }
             } else if msg == "hud-cacher" {
-                hud::masquer(app);
+                hud::masquer(app, fenetre);
             } else if msg == "hud-recentrer" {
                 hud::recentrer(app);
             } else if let Some(p) = msg.strip_prefix("hud-bouger:") {
                 hud::bouger(app, p);
+            } else if let Some(t) = msg.strip_prefix("hud-touches:").filter(|_| hud::combat(fenetre).is_some() && hud::maitre() == fenetre) {
+                hud::regler_touches(app, t);
             }
         } else if fenetre == "hud" && msg != "hud-pret" {
             if msg == "hud-deplacer" {
@@ -497,10 +505,14 @@ impl Appli {
                 }
             } else if let Some(l) = msg.strip_prefix("hud-taille:") {
                 hud::taille(app, l);
+            } else if let Some(z) = msg.strip_prefix("hud-panneau:") {
+                hud::panneau(z);
             } else if msg == "hud-fini" {
-                self.envoyer("trous", r#"{"type":"hud-fini"}"#);
+                self.envoyer(hud::maitre(), r#"{"type":"hud-fini"}"#);
             } else if let Some(c) = msg.strip_prefix("hud-clic:").and_then(|c| c.parse::<u16>().ok()).filter(|c| *c < 560) {
-                self.envoyer("trous", format!(r#"{{"type":"hud-clic","c":{c}}}"#));
+                self.envoyer(hud::maitre(), format!(r#"{{"type":"hud-clic","c":{c}}}"#));
+            } else if let Some(a) = msg.strip_prefix("hud-action:").filter(|a| a.len() < 60 && a.chars().all(|c| c.is_ascii_alphanumeric() || c == ':')) {
+                self.envoyer(hud::maitre(), format!(r#"{{"type":"hud-action","a":"{a}"}}"#));
             }
         } else if fenetre == "guide" && msg != "guide-pret" {
             if msg == "guide-deplacer" {
@@ -650,8 +662,8 @@ fn main() {
         .plugin(tauri_plugin_clipboard_manager::init())
         .plugin(
             tauri_plugin_global_shortcut::Builder::new()
-                .with_handler(|app, _, e| {
-                    if e.state() == tauri_plugin_global_shortcut::ShortcutState::Pressed {
+                .with_handler(|app, touche, e| {
+                    if e.state() == tauri_plugin_global_shortcut::ShortcutState::Pressed && !hud::touche_appuyee(app, touche) {
                         let app = app.clone();
                         std::thread::spawn(move || barre::basculer(&app)); // une fenêtre ne peut pas être créée depuis ce rappel
                     }

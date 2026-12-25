@@ -48,10 +48,18 @@ function ouvrirOutil(onglet) {
   // un téléchargement lancé tout de suite bloquerait la création de la fenêtre
 }
 /* Outil propre à une quête : bouton proposé à côté de « Solution » et dans l'Assistant */
-const OUTILS_QUETES = { 439: ["moisson", "Ouvrir le suivi"], 1528: ["ame", "Aide au combat"], 839: ["trous", "Chemin des salles à trous"] };
+const OUTILS_QUETES = { 439: ["moisson", "Ouvrir le suivi"], 1528: ["ame", "Aide au combat"], 1471: ["emeraude", "Aide au combat"], 657: ["barnabe", "Aide au combat"], 839: ["trous", "Chemin des salles à trous"] };
 function ouvrirAme() {              // combat tactique « Une âme en peine » : la fenêtre calcule et retient tout elle-même
   if (!pont) { etatLiaison("Cette fenêtre ne s'ouvre que depuis Compagnon lancé normalement"); return; }
   envoyer("ame-ouvrir:" + JSON.stringify({ type: "ame-etat", theme: document.body.dataset.theme || "ardoise" }));
+}
+function ouvrirEmeraude() {         // combat tactique contre le Dark Vlad (Dofus Émeraude) : la fenêtre retient tout elle-même
+  if (!pont) { etatLiaison("Cette fenêtre ne s'ouvre que depuis Compagnon lancé normalement"); return; }
+  envoyer("emeraude-ouvrir:" + JSON.stringify({ type: "emeraude-etat", theme: document.body.dataset.theme || "ardoise" }));
+}
+function ouvrirBarnabe() {          // combat tactique « Barnabé dans l'espace » : la fenêtre retient tout elle-même
+  if (!pont) { etatLiaison("Cette fenêtre ne s'ouvre que depuis Compagnon lancé normalement"); return; }
+  envoyer("barnabe-ouvrir:" + JSON.stringify({ type: "barnabe-etat", theme: document.body.dataset.theme || "ardoise" }));
 }
 function ouvrirTrous(salle) {       // chemin posé sur le jeu dans les salles où l'on peut tomber
   if (!pont) { etatLiaison("Cette fenêtre ne s'ouvre que depuis Compagnon lancé normalement"); return; }
@@ -64,8 +72,12 @@ function boutonOutilQuete(id, classe) {
   if (!o) return null;
   const b = el("button", classe || "bouton-solution", o[1]);
   b.type = "button";
-  b.addEventListener("click", () => o[0] === "ame" ? ouvrirAme() : o[0] === "trous" ? ouvrirTrous("wabbit-1") : ouvrirOutil(o[0]));
+  b.addEventListener("click", () => ouvrirOutilQuete(id));
   return b;
+}
+function ouvrirOutilQuete(id) {     // aussi demandé par la fenêtre Solution
+  const o = OUTILS_QUETES[id];
+  if (o) o[0] === "ame" ? ouvrirAme() : o[0] === "emeraude" ? ouvrirEmeraude() : o[0] === "barnabe" ? ouvrirBarnabe() : o[0] === "trous" ? ouvrirTrous("wabbit-1") : ouvrirOutil(o[0]);
 }
 function syncOutil() {
   if (!pont) return;

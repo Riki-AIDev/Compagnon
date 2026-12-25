@@ -1,0 +1,83 @@
+/* Fenêtre « Dofus Émeraude » (emeraude.html) : combat tactique contre le Dark Vlad (quête 1471) */
+body[data-fenetre="emeraude"] { margin: 0; height: 100vh; overflow: hidden; background: var(--bg); color: var(--ink); }
+#em-page { height: 100vh; box-sizing: border-box; overflow-y: auto; padding: 10px 12px 14px; display: flex; flex-direction: column; gap: 8px; font-family: var(--police); font-size: 14px; background: var(--bg); }
+#em-page > * { flex: none; }
+.em-tete { display: flex; align-items: center; gap: 6px; }
+.em-tete > div { flex: 1; min-width: 0; }
+.em-tete h1 { margin: 0; font-size: 17px; font-weight: 600; letter-spacing: 0; text-transform: none; color: var(--ink); }
+.em-tete small, .em-note, .em-sur { color: var(--muted); font-size: 12.5px; }
+.em-petit, .em-bouton { font: inherit; cursor: pointer; border: 1px solid var(--line2); border-radius: 7px; background: var(--surf); color: var(--ink); white-space: nowrap; }
+.em-petit { font-size: 12.5px; padding: 4px 9px; }
+.em-bouton { font-weight: 600; padding: 8px 14px; }
+.em-petit:hover:not(:disabled), .em-bouton:hover:not(:disabled) { border-color: var(--accent); color: var(--accent); }
+.em-petit:disabled, .em-bouton:disabled { opacity: .35; cursor: default; }
+.em-petit.actif { background: var(--accent); border-color: var(--accent); color: var(--on); }
+.em-bouton.em-principal { flex: 1; background: var(--accent); border-color: var(--accent); color: var(--on); }
+.em-bouton.em-principal:hover:not(:disabled) { color: var(--on); filter: brightness(1.1); }
+.em-consigne { padding: 10px 12px; border: 1px solid var(--line2); border-left: 4px solid var(--accent); border-radius: 9px; background: var(--surf); }
+.em-consigne h2 { margin: 0 0 4px; padding: 0; border: 0; font-size: 17px; font-weight: 600; letter-spacing: 0; text-transform: none; color: var(--ink); }
+.em-consigne h2::before { display: none; }
+.em-consigne p { margin: 4px 0 0; line-height: 1.4; }
+.em-consigne.em-gagne { border-left-color: var(--good); }
+.em-consigne.em-perdu { border-left-color: #d9534f; }
+.em-etapes { list-style: none; margin: 2px 0 0; padding: 0; }
+.em-etapes li { display: flex; align-items: baseline; gap: 8px; font-size: 15.5px; line-height: 1.35; }
+.em-fleche { min-width: 20px; text-align: center; color: var(--accent); font-weight: 700; }
+.em-suite { color: var(--muted); font-size: 13px; }
+.em-alerte { font-size: 13px; color: #e0644f; font-weight: 600; }
+.em-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 9px; }
+.em-sorts-vlad { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-top: 8px; }
+.em-v-fd, .em-v-ek { border-color: #c4553e; }
+.em-boosts { padding: 7px 10px 8px; border: 1px solid var(--line); border-radius: 9px; background: var(--surf); }
+.em-compteurs { display: flex; flex-direction: column; gap: 4px; margin-top: 4px; }
+.em-compteur { display: flex; align-items: center; gap: 5px; font-size: 13px; }
+.em-c-nom { flex: 1; min-width: 0; }
+.em-compteur b { display: inline-block; min-width: 22px; text-align: center; }
+.em-compteur .em-petit { padding: 1px 8px; }
+.em-alerte-txt { color: #e0644f; }
+.em-etat-tout { display: flex; flex-direction: column; gap: 5px; }
+.em-etat { display: flex; justify-content: space-between; gap: 8px; font-size: 12.5px; color: var(--muted); white-space: nowrap; flex-wrap: wrap; }
+.em-etat b { color: var(--ink); }
+.em-etat .em-mauvais b { color: #e0644f; }
+.em-relances { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; }
+.em-relance { display: flex; flex-direction: column; align-items: center; padding: 3px 2px; border: 1px solid var(--line); border-radius: 7px; font-size: 12px; line-height: 1.25; color: var(--muted); }
+.em-relance b { color: var(--ink); font-size: 12.5px; }
+.em-relance.pret b { color: var(--good); }
+.em-boite { border: 1px solid var(--line); border-radius: 9px; background: #0b0d10; overflow: hidden; }
+.em-carte { display: block; width: 100%; height: auto; user-select: none; }
+.em-case { fill: #a9a58e; stroke: #6f6b58; stroke-width: 1; cursor: pointer; }
+.em-case.em-fonce { fill: #96927c; }
+.em-case:hover { fill: #c2bea5; }
+.em-case.em-danger { fill: #b8644f; }
+.em-case.em-danger.em-fonce { fill: #a95a46; }
+.em-trou { fill: #15181d; stroke: #2a2f37; }
+.em-bloc { fill: #3d3f3a; stroke: #2a2c28; }
+.em-cube { cursor: pointer; }
+.em-cube-g { fill: #4a4c46; } .em-cube-d { fill: #3a3c37; } .em-cube-h { fill: #6c6f66; stroke: #8b8e84; }
+.em-outil-case .em-cube { opacity: .75; }
+.em-chemin { fill: none; stroke: #43d3ea; stroke-width: 4; stroke-linejoin: round; stroke-linecap: round; opacity: .8; pointer-events: none; }
+.em-echange { stroke: #ffd54a; stroke-width: 3; stroke-dasharray: 6 5; pointer-events: none; }
+.em-tir { stroke: #ffd54a; stroke-width: 3; pointer-events: none; }
+.em-cible { fill: #43d3ea; stroke: #fff; stroke-width: 2; pointer-events: none; }
+.em-lance { fill: #ffd54a; stroke: #fff; stroke-width: 2; pointer-events: none; }
+.em-ombre { fill: rgba(0, 0, 0, .45); pointer-events: none; }
+.em-pion { stroke: #111; stroke-width: 2; pointer-events: none; }
+.em-moi { fill: #3fb86a; }
+.em-moi.em-protege { stroke: #ffd54a; stroke-width: 4; }
+.em-vlad { fill: #e0643a; }
+.em-lettre { font-size: 14px; font-weight: 700; text-anchor: middle; fill: #fff; pointer-events: none; }
+.em-details { border: 1px solid var(--line); border-radius: 9px; padding: 0 10px; background: var(--surf); font-size: 13px; }
+.em-details > summary { padding: 7px 0; cursor: pointer; font-weight: 600; }
+.em-details ul { margin: 0 0 8px; padding-left: 18px; line-height: 1.45; }
+.em-details .em-note { margin: 7px 0; }
+.em-modes, .em-reglages { display: flex; flex-wrap: wrap; gap: 6px 12px; }
+.em-modes { gap: 6px; }
+.em-reglages b { display: inline-block; min-width: 30px; text-align: center; }
+.em-reglages .em-petit { padding: 2px 8px; }
+.em-case-a-cocher { display: block; margin: 8px 0 0; }
+.em-details > .em-actions { margin-bottom: 10px; }
+/* tour du Dark Vlad : cases où il peut s'arrêter (orange : avec Vitesse) */
+.em-case.em-pas { fill: #dcd8bd; }
+.em-case.em-vite { fill: #dba25c; }
+.em-case.em-hors { opacity: .45; cursor: default; }
+.em-chemin.em-chemin-vlad { stroke: #ff5b4a; }

@@ -29,3 +29,9 @@ src-tauri/gen/
 # Relais Cloudflare : fichiers de travail et secrets locaux
 .wrangler/
 .dev.vars*
+
+# Passages de la carte en cours de saisie (transmis avant validation)
+/passages/
+
+# Simulations et rendus des aides au combat (outils de travail, captures du jeu)
+/combats/

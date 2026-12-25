@@ -134,6 +134,38 @@ pub fn lire_capture_choisie(app: &AppHandle, a: &Appli, f: &str) {
     a.envoyer(f, message);
 }
 
+/// « passages-enregistrer:<date>|<export> » : passages bloqués saisis sur la carte du monde, en fichier texte.
+/// Aucun dossier imposé : Windows rouvre le dernier utilisé.
+pub fn enregistrer_passages(app: &AppHandle, a: &Appli, f: &str, param: &str) {
+    let reponse = |ok: bool, texte: &str| a.envoyer(f, &json!({ "type": "passages-enregistres", "ok": ok, "texte": texte }).to_string());
+    let (date, export) = param.split_once('|').unwrap_or(("", ""));
+    if !export.starts_with("COMPAGNON-PASSAGES:1") || export.len() > 5_000_000 {
+        reponse(false, "Passages illisibles.");
+        return;
+    }
+    let date: String = date.chars().filter(|c| c.is_ascii_digit() || *c == '-').take(10).collect();
+    let Some(dest) = app
+        .dialog()
+        .file()
+        .set_title("Enregistrer les passages de la carte")
+        .add_filter("Fichier texte", &["txt"])
+        .set_file_name(format!("passages-{date}.txt"))
+        .blocking_save_file()
+        .and_then(|c| c.into_path().ok())
+    else {
+        a.envoyer(f, r#"{"type":"passages-enregistres","annule":true}"#);
+        return;
+    };
+    let dest = if dest.extension().is_some_and(|e| e.eq_ignore_ascii_case("txt")) { dest } else { dest.with_extension("txt") };
+    match std::fs::write(&dest, format!("{export}\n")) {
+        Ok(()) => reponse(true, &format!("Passages enregistrés : {}", dest.display())),
+        Err(e) => {
+            a.journaliser(&format!("Passages non enregistrés : {e}"));
+            reponse(false, &format!("Enregistrement impossible : {e}"));
+        }
+    }
+}
+
 /// « carte-enregistrer:<nom>|<png en base64> » : la carte d'identité d'un personnage, enregistrée où l'utilisateur le choisit.
 pub fn enregistrer_carte(app: &AppHandle, a: &Appli, f: &str, param: &str) {
     use base64::Engine;

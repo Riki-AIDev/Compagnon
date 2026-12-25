@@ -1,4 +1,4 @@
-//! Capture de la fenêtre de Dofus (sur clic de la pastille uniquement) et lecture du texte avec l'OCR intégré à Windows.
+//! Capture de la fenêtre de Dofus (sur clic de la pastille, ou sur la touche « lire les PV » de l'aide au combat) et lecture du texte avec l'OCR intégré à Windows.
 //! Rien n'est lu dans le jeu : seule l'image affichée à l'écran est copiée, et seulement quand l'utilisateur le demande.
 
 use std::sync::atomic::{AtomicIsize, Ordering};
@@ -19,7 +19,7 @@ use windows::Win32::Graphics::Gdi::{
 };
 use windows::Win32::System::Threading::{OpenProcess, QueryFullProcessImageNameW, PROCESS_NAME_WIN32, PROCESS_QUERY_LIMITED_INFORMATION};
 use windows::Win32::UI::WindowsAndMessaging::{
-    EnumWindows, GetAncestor, GetClassNameW, GetClientRect, GetForegroundWindow, GetWindowTextW, GetWindowThreadProcessId, IsIconic, IsWindow, IsWindowVisible,
+    EnumWindows, GetAncestor, GetClassNameW, GetClientRect, GetCursorPos, GetForegroundWindow, GetWindowTextW, GetWindowThreadProcessId, IsIconic, IsWindow, IsWindowVisible, SetForegroundWindow,
     WindowFromPoint, GA_ROOT,
 };
 
@@ -82,9 +82,8 @@ fn jeu_affiche(h: HWND) -> bool {
     }
 }
 
-/// Zone d'affichage de la fenêtre de Dofus active, sinon de la plus en avant : (gauche, haut, largeur, hauteur) en pixels,
-/// et vrai si son centre n'est pas caché par une autre application. Seule la position des fenêtres est lue.
-pub fn zone_du_jeu() -> Option<((f64, f64, f64, f64), bool)> {
+/// Fenêtre de Dofus active, sinon la plus en avant.
+fn fenetre_du_jeu() -> Option<HWND> {
     unsafe extern "system" fn voir(h: HWND, trouvee: LPARAM) -> BOOL {
         let bonne = jeu_affiche(h);
         if bonne {
@@ -99,9 +98,26 @@ pub fn zone_du_jeu() -> Option<((f64, f64, f64, f64), bool)> {
             let _ = EnumWindows(Some(voir), LPARAM(&mut v as *mut isize as isize));
             h = hwnd(v);
         }
-        if h.0.is_null() {
-            return None;
+        (!h.0.is_null()).then_some(h)
+    }
+}
+
+/// Remet la fenêtre du jeu au premier plan si c'est `depuis` (une fenêtre de Compagnon où l'on vient de cliquer) qui y est.
+pub fn revenir_au_jeu(depuis: isize) {
+    unsafe {
+        if GetForegroundWindow().0 as isize == depuis {
+            if let Some(h) = fenetre_du_jeu() {
+                let _ = SetForegroundWindow(h);
+            }
         }
+    }
+}
+
+/// Zone d'affichage de la fenêtre de Dofus active, sinon de la plus en avant : (gauche, haut, largeur, hauteur) en pixels,
+/// et vrai si son centre n'est pas caché par une autre application. Seule la position des fenêtres est lue.
+pub fn zone_du_jeu() -> Option<((f64, f64, f64, f64), bool)> {
+    let h = fenetre_du_jeu()?;
+    unsafe {
         let (mut r, mut p) = (RECT::default(), POINT::default());
         GetClientRect(h, &mut r).ok()?;
         if !ClientToScreen(h, &mut p).as_bool() {
@@ -149,7 +165,72 @@ pub fn capturer_fenetre(h: isize) -> Result<Vec<u8>, String> {
     let mut r = RECT::default();
     unsafe { DwmGetWindowAttribute(h, DWMWA_EXTENDED_FRAME_BOUNDS, &mut r as *mut RECT as *mut _, std::mem::size_of::<RECT>() as u32) }
         .map_err(|e| format!("Position de la fenêtre introuvable : {e}"))?;
-    let (l, haut) = (r.right - r.left, r.bottom - r.top);
+    copier_ecran(r.left, r.top, r.right - r.left, r.bottom - r.top)
+}
+
+/// Position de la souris à l'écran, en pixels.
+pub fn souris() -> Option<(f64, f64)> {
+    let mut p = POINT::default();
+    unsafe { GetCursorPos(&mut p) }.ok()?;
+    Some((p.x as f64, p.y as f64))
+}
+
+/// Mots affichés autour de la souris (640 × 420 pixels au plus, dans la fenêtre du jeu), en pixels de l'écran. Une seule copie, à la demande,
+/// lue de plusieurs façons.
+pub fn lire_autour((sx, sy): (f64, f64)) -> Result<Vec<Vec<Mot>>, String> {
+    let Some(((x, y, l, h), true)) = zone_du_jeu() else { return Err("La fenêtre de Dofus n'est pas au premier plan.".into()) };
+    if sx < x || sy < y || sx >= x + l || sy >= y + h {
+        return Err("Passe la souris sur un personnage du jeu.".into());
+    }
+    let (cl, ch) = (l.min(640.0), h.min(420.0));
+    let (cx, cy) = ((sx - cl / 2.0).clamp(x, x + l - cl).round(), (sy - ch / 2.0).clamp(y, y + h - ch).round());
+    let png = copier_ecran(cx as i32, cy as i32, cl as i32, ch as i32)?;
+    let lectures = lire_varie(&png, (sx - cx, sy - cy))?;
+    Ok(lectures.into_iter().map(|l| l.into_iter().map(|m| Mot { x: m.x + cx, y: m.y + cy, ..m }).collect()).collect())
+}
+
+/// Même image lue de cinq façons : sur le décor du jeu, l'OCR de Windows ne voit un petit texte que selon le cadrage et le contraste.
+/// Chaque façon : largeur et hauteur du cadre autour du point, agrandissement, couleurs (0 telles quelles, 1 gris inversé, 2 texte clair en noir).
+fn lire_varie(png: &[u8], centre: (f64, f64)) -> Result<Vec<Vec<Mot>>, String> {
+    let im = crate::reconnaissance::lire_png(png)?;
+    let facon = |(l, h, echelle, couleurs): (usize, usize, f64, u8)| -> Result<Vec<Mot>, String> {
+        let (l, h) = (im.w.min(l), im.h.min(h));
+        let place = |c: f64, taille: usize, total: usize| (c - taille as f64 / 2.0).clamp(0.0, (total - taille) as f64) as usize;
+        let (x0, y0) = (place(centre.0, l, im.w), place(centre.1, h, im.h));
+        let mut px = Vec::with_capacity(l * h * 4);
+        for y in y0..y0 + h {
+            for p in im.px[(y * im.w + x0) * 4..(y * im.w + x0 + l) * 4].chunks_exact(4) {
+                let (r, v, b) = (p[0], p[1], p[2]);
+                match couleurs {
+                    0 => px.extend([r, v, b, 255]),
+                    1 => px.extend([[255 - ((r as u32 * 30 + v as u32 * 59 + b as u32 * 11) / 100) as u8; 3].as_slice(), &[255]].concat()),
+                    _ => px.extend([[255 - r.min(v).min(b); 3].as_slice(), &[255]].concat()),
+                }
+            }
+        }
+        let mots = lire_mots(&encoder_png(&px, l as u32, h as u32)?, echelle)?;
+        Ok(mots.into_iter().map(|m| Mot { x: m.x + x0 as f64, y: m.y + y0 as f64, ..m }).collect())
+    };
+    let facons = [(360, 240, 2.0, 2), (360, 240, 2.0, 0), (360, 240, 2.0, 1), (240, 160, 2.0, 2), (640, 420, 4.0, 1)];
+    std::thread::scope(|s| {
+        let en_cours: Vec<_> = facons.map(|x| s.spawn({ let facon = &facon; move || facon(x) })).into_iter().collect();
+        en_cours.into_iter().map(|t| t.join().unwrap_or_else(|_| Err("La lecture a échoué.".into()))).collect()
+    })
+}
+
+fn encoder_png(pixels: &[u8], l: u32, h: u32) -> Result<Vec<u8>, String> {
+    let mut octets = Vec::new();
+    let mut encodeur = png::Encoder::new(&mut octets, l, h);
+    encodeur.set_color(png::ColorType::Rgba);
+    encodeur.set_depth(png::BitDepth::Eight);
+    let mut ecrivain = encodeur.write_header().map_err(|e| e.to_string())?;
+    ecrivain.write_image_data(pixels).map_err(|e| format!("L'enregistrement de la capture a échoué : {e}"))?;
+    drop(ecrivain);
+    Ok(octets)
+}
+
+/// Copie d'un rectangle de l'écran, en PNG.
+fn copier_ecran(gauche: i32, dessus: i32, l: i32, haut: i32) -> Result<Vec<u8>, String> {
     if l < 50 || haut < 50 {
         return Err("Fenêtre trop petite pour être capturée.".into());
     }
@@ -159,7 +240,7 @@ pub fn capturer_fenetre(h: isize) -> Result<Vec<u8>, String> {
         let memoire = CreateCompatibleDC(Some(ecran));
         let image = CreateCompatibleBitmap(ecran, l, haut);
         let ancien = SelectObject(memoire, image.into());
-        let copie = BitBlt(memoire, 0, 0, l, haut, Some(ecran), r.left, r.top, SRCCOPY | CAPTUREBLT);
+        let copie = BitBlt(memoire, 0, 0, l, haut, Some(ecran), gauche, dessus, SRCCOPY | CAPTUREBLT);
         SelectObject(memoire, ancien);
         let mut info = BITMAPINFO {
             bmiHeader: BITMAPINFOHEADER {
@@ -186,15 +267,7 @@ pub fn capturer_fenetre(h: isize) -> Result<Vec<u8>, String> {
         p.swap(0, 2);
         p[3] = 255;
     }
-    let mut png_octets = Vec::new();
-    {
-        let mut encodeur = png::Encoder::new(&mut png_octets, l as u32, haut as u32);
-        encodeur.set_color(png::ColorType::Rgba);
-        encodeur.set_depth(png::BitDepth::Eight);
-        let mut ecrivain = encodeur.write_header().map_err(|e| e.to_string())?;
-        ecrivain.write_image_data(&pixels).map_err(|e| format!("L'enregistrement de la capture a échoué : {e}"))?;
-    }
-    Ok(png_octets)
+    encoder_png(&pixels, l as u32, haut as u32)
 }
 
 /// Lit le texte d'une image (PNG, JPEG, BMP, WebP) avec l'OCR de Windows, agrandie 2 fois au plus (l'OCR limite la taille).
@@ -362,6 +435,20 @@ mod tests_ocr {
         let mots = super::lire_texte(&std::fs::read(chemin).unwrap()).unwrap();
         println!("{}", serde_json::to_string(&mots).unwrap());
         assert!(!mots.is_empty());
+    }
+
+    /// Test manuel : mots d'une image de 640 × 420 (COMPAGNON_IMAGE), lue comme les PV sous la souris.
+    #[test]
+    #[ignore]
+    fn pv() {
+        for chemin in std::env::var("COMPAGNON_IMAGE").expect("COMPAGNON_IMAGE").split(';') {
+            let debut = std::time::Instant::now();
+            let lectures = super::lire_varie(&std::fs::read(chemin).unwrap(), (320.0, 210.0)).unwrap();
+            let ms = debut.elapsed().as_millis();
+            let l: Vec<Vec<_>> = lectures.iter().map(|l| l.iter().map(|m| serde_json::json!({ "t": m.t, "x": m.x - 320.0, "y": m.y - 210.0, "w": m.w, "h": m.h })).collect()).collect();
+            println!("TEMPS {ms}");
+            println!("MOTS {}", serde_json::to_string(&l).unwrap());
+        }
     }
 
     /// Test manuel : message complet envoyé à l'interface pour une image (COMPAGNON_IMAGE), écrit dans COMPAGNON_SORTIE.

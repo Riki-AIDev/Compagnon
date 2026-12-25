@@ -17,3 +17,6 @@ body[data-fenetre="solution"] { margin: 0; height: 100vh; overflow: hidden; back
 .sol-valider { flex: 1.4; border-color: var(--accent); color: var(--accent); }
 .sol-valider:hover:not(:disabled) { background: var(--accent); color: var(--on); }
 .sol-valider.fait { background: var(--good, #6fae6b); border-color: var(--good, #6fae6b); color: var(--on-good, #0e1c0e); }
+
+.sol-outil { width: 100%; margin-top: 5px; padding: 5px 9px; border: 0; border-radius: 7px; background: var(--accent); color: var(--on); font: inherit; font-size: 12.5px; font-weight: 600; cursor: pointer; }
+.sol-outil:hover { filter: brightness(1.1); }

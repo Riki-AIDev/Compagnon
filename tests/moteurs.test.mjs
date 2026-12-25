@@ -55,6 +55,27 @@ test("une âme en peine : le moteur propose un coup dès le départ", () => {
   assert.ok(r && !r.enferme && r.tours.length > 0);
 });
 
+test("Dofus Émeraude : plan, portées et conseil contre le Dark Vlad", () => {
+  const M = require("../ui/js/emeraude-moteur.js"), P = M.creerPlan(), e = M.depart(), C = M.C;
+  assert.equal(P.sol.reduce((a, b) => a + b, 0), 175);
+  assert.equal(M.distance(e.moi, e.vlad), 10);
+  assert.equal(M.atteignables(P, e.moi, M.PM, e.vlad).size - 1, 38, "zone verte de 4 PM vue dans la vidéo");
+  assert.equal(M.ligneDeVue(P, C(0, 31), C(0, 34)), false, "la statue coupe la vue");
+  assert.equal(M.ligneDeVue(P, C(-1, 30), C(-1, 36)), true);
+  // Flammes Diagonales prête, rien d'autre : en diagonale à portée = touché ; protégé par Courage = rien
+  const cpt = { fd: 0, ek: 9, vit: 9 };
+  assert.equal(M.menace(P, C(-2, 30), C(1, 33 - 6), cpt, false), "fd");
+  assert.equal(M.menace(P, C(-2, 30), C(1, 33 - 6), cpt, true), "");
+  assert.equal(M.menace(P, C(1, 37), C(0, 28), { fd: 9, ek: 9, vit: 9 }, false), "");
+  // le conseil évite les deux gros sorts quand c'est possible
+  const r = M.conseiller(P, { ...e, compteurs: { fd: 1, ek: 1, vit: 5 } });
+  assert.ok(r && !r.menace);
+  // Courage échange les places
+  const pres = { ...e, moi: C(0, 33 - 1), vlad: C(0, 35) }, c = M.coups(P, { ...pres, moi: C(-1, 34), vlad: C(-1, 36) }).find(x => x.sort === "courage");
+  assert.ok(c && c.vlad === c.lance);
+  assert.equal(M.appliquer(e, { clair: false, sort: "ardeur", avant: [], apres: [], moi: e.moi, vlad: e.vlad }).pvVlad, 15000 - 1800);
+});
+
 test("échanges : annonces relues à l'identique, même serveur seulement, entrées douteuses refusées", () => {
   const E = require("../ui/js/echange-moteur.js"), [a, b, c, d] = E.LISTE.map(x => x[0]), j = E.jourDe(Date.now());
   assert.equal(E.LISTE.length, 286); assert.equal(new Set(E.LISTE.map(x => x[0])).size, 286);
@@ -163,4 +184,260 @@ test("Carte : circuits avec zaaps en cours de route", () => {
   assert.equal(r.points, 11, "le zaap B mène à la ressource lointaine");
   assert.ok(r.sauts >= 1 && r.longueur <= 20);
   assert.ok(r.troncons.every(t => t.pas.every((p, i) => !i || Math.abs(p[0] - t.pas[i - 1][0]) + Math.abs(p[1] - t.pas[i - 1][1]) === 1)), "à pied dans chaque tronçon");
+});
+
+test("Carte : passages bloqués, format, annulation, export et livraison", () => {
+  const P = require("../ui/js/passages-moteur.js"), livres = { 1: { surface: ["0,0|1,0", "5,5"] } };
+  assert.ok(Object.values(require("../ui/js/donnees-passages.js")).every(m => Object.entries(m).every(([e, l]) => ["surface", "sous"].includes(e) && l.every(P.lireEntree))), "le fichier livré est lisible");
+  assert.equal(P.lireEntree("0,0|2,0"), null, "cartes non voisines");
+  assert.equal(P.lireEntree("<b>"), null);
+  const p = P.creer(livres);
+  assert.deepEqual(p.entrees("1", "surface"), ["0,0|1,0", "5,5"]);
+  // débloquer un passage livré par erreur, bloquer une carte sous terre, un sens unique dans un autre monde
+  p.poser("1", "surface", P.lireEntree("0,0|1,0"), false);
+  p.poser("1", "sous", ["3,3"], true);
+  p.poser("2", "surface", ["-1,4>-1,5"], true);
+  assert.deepEqual(p.entrees("1", "surface"), ["5,5"]);
+  assert.deepEqual(p.entrees("2", "sous"), []);
+  assert.deepEqual(p.compter("2", "surface"), { murs: 0, sens: 1, cartes: 0 });
+  // conservé après un redémarrage, et transmissible
+  const sauve = JSON.parse(JSON.stringify(p.garder())), q = P.creer(livres, sauve), texte = p.exporter();
+  assert.deepEqual(q.tout(), p.tout());
+  assert.deepEqual(sauve, { bloque: { 1: { sous: ["3,3"] }, 2: { surface: ["-1,4>-1,5"] } }, ouvre: { 1: { surface: ["0,0|1,0"] } } });
+  const r = P.creer(livres);
+  assert.deepEqual(r.importer("  " + texte + "\n"), { ok: true, change: true, ignorees: 0 });
+  assert.deepEqual(r.tout(), p.tout());
+  assert.ok(r.annuler() && !r.peutAnnuler(), "un import s'annule d'un coup");
+  assert.deepEqual(r.tout(), P.creer(livres).tout());
+  assert.ok(r.retablir()); assert.deepEqual(r.tout(), p.tout());
+  assert.equal(r.importer("n'importe quoi").ok, false);
+  assert.equal(r.importer('COMPAGNON-PASSAGES:1\n{"bloque":{"1":{"surface":["0,0|9,9","x"],"ciel":["1,1"]}}}').ignorees, 3);
+  // une fois livrées, les modifications identiques disparaissent
+  assert.equal(P.creer(P.livrer(livres, texte), sauve).modifications(), 0);
+  // plusieurs bords d'un même geste s'annulent ensemble
+  p.debut(); p.poser("1", "surface", P.lireEntree("7,7|8,7"), true); p.poser("1", "surface", P.lireEntree("7,8|8,8"), true); p.fin();
+  assert.equal(p.compter("1", "surface").murs, 2); p.annuler(); assert.equal(p.compter("1", "surface").murs, 0);
+});
+
+test("Carte : les circuits contournent les passages bloqués", () => {
+  const C = require("../ui/js/48-circuits-recolte.js"), P = require("../ui/js/passages-moteur.js");
+  const pos = new Set(); for (let x = 0; x < 6; x++) for (let y = 0; y < 3; y++) pos.add(x + "," + y);
+  const cases = new Map([["5,0", [[1, 4]]]]), zaaps = [{ x: 0, y: 0, nom: "Z" }];
+  const lancer = p => C.calculer({ pos, cases, zaaps, longueur: 40, murs: p.murs("1", "surface") })[0];
+  const p = P.creer({}), mur = y => P.lireEntree("2," + y + "|3," + y);
+  assert.equal(lancer(p).longueur, 10);
+  p.poser("1", "surface", [...mur(0), ...mur(1)], true);
+  const d = lancer(p);
+  assert.equal(d.longueur, 18, "détour par la rangée du bas, à l'aller et au retour");
+  assert.ok(d.chemin.every((c, i) => !i || !p.murs("1", "surface").has(d.chemin[i - 1].join() + ">" + c.join())), "aucun passage bloqué emprunté");
+  p.poser("1", "surface", ["3,2"], true);
+  assert.equal(lancer(p), undefined, "carte infranchissable : plus de chemin");
+  p.poser("1", "surface", ["3,2"], false); p.poser("1", "surface", [...mur(0), ...mur(1)], false);
+  assert.equal(lancer(p).longueur, 10, "tout débloqué");
+  // sens unique : l'aller reste direct, le retour fait le détour
+  p.poser("1", "surface", ["3,0>2,0", "3,1>2,1"], true);
+  assert.equal(lancer(p).longueur, 14);
+  p.poser("1", "surface", ["0,0"], true);
+  assert.equal(lancer(p), undefined, "zaap sur une carte infranchissable");
+});
+
+test("relais : éditeurs de la carte, propositions, refus et rang retiré", async () => {
+  const P = require("../ui/js/passages-moteur.js"), { DatabaseSync } = await import("node:sqlite"), relais = (await import("../relais/relais.mjs")).default, ed = await import("../relais/editeurs.mjs");
+  const db = new DatabaseSync(":memory:");
+  const prepare = (sql, v = []) => ({ bind: (...x) => prepare(sql, x), run: async () => ({ meta: { changes: Number(db.prepare(sql).run(...v).changes) } }), all: async () => ({ results: db.prepare(sql).all(...v) }), first: async () => db.prepare(sql).get(...v) || null });
+  const env = { BASE: { prepare }, ATELIER: { limit: async () => ({ success: true }) } };
+  const demander = async (action, d) => { const r = await relais.fetch(new Request("https://r/editeur/" + action, { method: "POST", body: typeof d === "string" ? d : JSON.stringify(d) }), env); return { statut: r.status, ...(await r.json()) }; };
+  const chef = ed.codeNeuf();
+  db.exec(ed.TABLE); db.prepare("INSERT INTO editeurs VALUES ('CHEF', ?, 'Chef', 'admin', 1, ?, ?, 0, 0)").run(await ed.empreinte(chef), ed.VIDE, ed.VIDE);
+  // sans code valable, rien
+  for (const d of ["x", "null"]) assert.equal((await demander("entrer", d)).statut, 400);
+  for (const code of ["", ed.codeNeuf(), "' OR 1=1 --"]) assert.equal((await demander("entrer", { code })).statut, 403);
+  // le responsable crée un éditeur ; un éditeur ne peut pas en créer
+  assert.equal((await demander("ajouter", { code: chef, nom: "<b>" })).statut, 400);
+  const max = (await demander("ajouter", { code: chef, nom: "Max" })).nouveau;
+  assert.match(max, /^EDIT(-[A-Z2-9]{5}){4}$/);
+  assert.equal((await demander("ajouter", { code: chef, nom: "max" })).statut, 400, "nom déjà pris");
+  assert.equal((await demander("ajouter", { code: max, nom: "Ami" })).statut, 403);
+  assert.equal((await demander("retirer", { code: max, id: "CHEF" })).statut, 403);
+  assert.ok(!JSON.stringify(db.prepare("SELECT * FROM editeurs").all()).includes(max), "le code n'est jamais gardé");
+  // Max envoie ; un second PC en retard est prévenu au lieu d'effacer
+  const pMax = P.creer({}); pMax.poser("1", "surface", [...P.lireEntree("0,0|1,0"), ...P.lireEntree("5,5|5,6")], true);
+  const e1 = await demander("envoyer", { code: max, base: 0, passages: pMax.garder() }); assert.equal(e1.statut, 200);
+  const tard = await demander("envoyer", { code: max, base: 0, passages: { bloque: {}, ouvre: {} } });
+  assert.equal(tard.statut, 409); assert.deepEqual(tard.passages, pMax.garder());
+  assert.equal((await demander("envoyer", { code: max, base: e1.maj, passages: { bloque: { 1: { surface: ["<script>"] } } } })).statut, 400);
+  assert.equal((await demander("envoyer", "x".repeat(600001))).statut, 413);
+  // le responsable voit la proposition, en accepte une, refuse l'autre
+  const vu = await demander("entrer", { code: chef }), pChef = P.creer({}), prop = pChef.propositions(vu.autres[0].passages, vu.refus);
+  assert.equal(vu.autres[0].nom, "Max"); assert.equal(P.compte(prop), 2);
+  pChef.poser("1", "surface", P.lireEntree("0,0|1,0"), true);
+  const refus = pChef.propositions(vu.autres[0].passages, null);
+  assert.deepEqual(refus.bloque, { 1: { surface: ["5,5|5,6"] } });
+  assert.equal((await demander("envoyer", { code: chef, base: 0, passages: pChef.garder(), refus })).statut, 200);
+  assert.equal((await demander("envoyer", { code: max, base: e1.maj, passages: pMax.garder(), refus: P.unir([]) })).statut, 200);
+  const chezMax = await demander("entrer", { code: max });
+  assert.deepEqual(chezMax.refus, refus, "un éditeur ne touche pas aux refus");
+  assert.ok(!("id" in chezMax.autres[0]) && chezMax.autres[0].nom === "Chef");
+  assert.ok(pMax.oublier(chezMax.refus)); assert.deepEqual(pMax.entrees("1", "surface"), ["0,0|1,0"]);
+  assert.equal(P.compte(pChef.propositions(pMax.garder(), refus)), 0, "plus rien à valider");
+  // rang retiré : le code ne marche plus, ses passages restent ; nouveau code, puis effacement
+  const id = vu.autres[0].id;
+  assert.equal((await demander("retirer", { code: chef, id })).autres[0].actif, false);
+  assert.equal((await demander("envoyer", { code: max, base: 0, passages: {} })).statut, 403);
+  const bis = (await demander("ajouter", { code: chef, id })).nouveau; assert.equal((await demander("entrer", { code: bis })).nom, "Max");
+  assert.equal((await demander("entrer", { code: max })).statut, 403);
+  assert.equal((await demander("retirer", { code: chef, id, effacer: true })).autres.length, 0);
+  assert.equal((await demander("retirer", { code: chef, id: "CHEF", effacer: true })).statut, 404, "le responsable ne s'efface pas");
+});
+
+test("Élevage : sérénité, durées des jauges et chances", () => {
+  const E = require("../ui/js/elevage-moteur.js"), h = s => (s / 3600).toFixed(2);
+  assert.deepEqual([-2001, -2000, -1, 1, 2000, 2001].map(s => ["endurance", "maturite", "amour"].filter(j => E.peut(j, s)).join("+")), ["endurance", "endurance+maturite", "endurance+maturite", "maturite+amour", "maturite+amour", "amour"]);
+  assert.deepEqual([0, 1, 2, 3].map(i => h(E.dureePalier(i))), ["22.22", "8.33", "3.70", "1.39"]);
+  assert.deepEqual([E.chance(1, 1), E.chance(200, 1, true), E.chance(167, 167, true), E.chance(200, 200, true, true)], [30.3, 80.15, 100, 100]);
+  assert.equal(E.genetons(9, 1), 502);
+  // les conseils mènent toujours à une monture féconde, sans jamais trop s'éloigner de zéro
+  for (let s = -5000; s <= 5000; s += 250) {
+    let m = { serenite: s, endurance: 0, maturite: 0, amour: 0 }, n = 0;
+    while (!E.feconde(m) && n++ < 10) m = E.avancer(m, E.conseil(m), 0, 1e6, true);
+    assert.ok(E.feconde(m) && m.temps < 12 * 3600, "départ " + s);
+  }
+  // calculateurs
+  assert.deepEqual(E.pourPoints(20000, 80000), { secondes: 20000, gagne: 20000, reste: 60000, atteint: true });
+  assert.deepEqual(E.pourPoints(20000, 90000), { secondes: 15000, gagne: 20000, reste: 70000, atteint: true }, "10 000 points à +20, puis 10 000 à +10");
+  assert.deepEqual(E.pourPoints(50000, 20000), { secondes: 20000, gagne: 20000, reste: 0, atteint: false });
+  assert.equal(h(E.pourPoints(200000, 200000).secondes), "35.65");
+  for (const s of [-5000, -1500, 0, 700, 5000]) for (const pal of [0, 1, 2, 3]) { const p = E.programme({ serenite: s, endurance: 0, maturite: 0, amour: 0 }, pal); assert.ok(E.feconde(p.fin) && p.etapes.every((e, i) => e.s > 0 && (!i || e.j.join() !== p.etapes[i - 1].j.join())) && p.etapes.reduce((a, e) => a + e.s, 0) === p.secondes, s + " palier " + pal); }
+  assert.deepEqual(E.programme({ serenite: -4000, endurance: 0, maturite: 0, amour: 0 }, 0).etapes.map(e => [e.j.join("+"), e.a]), [["endurance+plus", -2000], ["endurance+maturite", -2000], ["plus+maturite", 10], ["amour+xp", 10]]);
+  assert.deepEqual(E.programme({ serenite: 10, endurance: 20000, maturite: 20000, amour: 20000 }, 0).etapes, []);
+  assert.deepEqual([E.niveauPour(100), E.niveauPour(100, true), E.niveauPour(100, true, true), E.niveauPour(60)], [234, 167, 100, 100]);
+  assert.equal(E.auMoinsUn(.5, 2), .75);
+  const vide = E.avancer({ serenite: 3000, endurance: 0, maturite: 0, amour: 0 }, ["endurance"], 3, 600);
+  assert.deepEqual([vide.endurance, vide.carburant], [0, 0], "une jauge inutile ne se vide pas");
+});
+test("Mon élevage : données des montures et plan de croisements", () => {
+  const E = require("../ui/js/elevage-moteur.js"), { MONTURES, MONTURES_EFFETS, MONTURES_SUCCES } = require("../ui/js/donnees-montures.js");
+  assert.deepEqual(Object.values(MONTURES).map(l => l.length), [66, 120, 120]);
+  for (const [f, l] of Object.entries(MONTURES)) {
+    const m = new Map(l.map(x => [x[0], { g: x[2], croix: x[5] }])), id = n => l.find(x => x[1] === n)[0];
+    for (const x of l) {
+      assert.ok(x[3] > 0 && x[4].split(",").every(b => MONTURES_EFFETS[b.split("|")[1]]) && (x[2] === 1) === !x[5].length, f + " " + x[1]);
+      assert.ok(x[5].every(p => p[0] !== p[1] && Math.max(m.get(p[0]).g, m.get(p[1]).g) === x[2] - 1), "parents de " + x[1]);
+      const r = E.planifier({ montures: m, cible: x[0], p: .5, clones: true, stock: {} }); assert.ok(r.total > 0 && Number.isFinite(r.couples), x[1]);
+    }
+    assert.equal(Object.keys(MONTURES_SUCCES[f]).length, 10);
+    if (f !== "dragodinde") continue;
+    const plan = o => { const r = E.planifier({ montures: m, cible: id("Ébène"), p: 1, clones: false, stock: {}, ...o }); return [r.total, r.couples]; };
+    assert.deepEqual([plan({}), plan({ p: .5 }), plan({ p: .5, clones: true })], [[4, 3], [16, 10], [12, 10]]);
+    assert.deepEqual(plan({ stock: { [id("Amande et Dorée")]: [1, 0, 0], [id("Dorée")]: [0, 1, 0] } }), [1, 2], "ce qu'on a déjà est déduit");
+    assert.deepEqual([plan({ stock: { [id("Dorée")]: [0, 0, 4] } }), plan({ clones: true, stock: { [id("Dorée")]: [0, 0, 4] } })], [[4, 3], [2, 3]], "les stériles ne comptent que clonées");
+  }
+});
+
+test("Barnabé : plan, sorts, tours et conseil", () => {
+  const M = require("../ui/js/barnabe-moteur.js"), P = M.creerPlan(), C = M.C, e = M.depart();
+  const poser = (actif, places) => { const x = M.copier(e); x.actif = actif; x.pa = M.TYPES[actif].pa; x.pm = M.TYPES[actif].pm; Object.entries(places).forEach(([k, c]) => { if (!x.u[k]) x.u[k] = M.unite(k, c); x.u[k].c = c; }); return x; };
+  Object.values(e.u).forEach(x => assert.ok(P.sol[x.c], "chacun part du sol"));
+  // dégâts moyens : Bleuph 31 à 36, 800 de caractéristique, 9 % de vulnérabilité moyenne eau / air de Soissanth
+  assert.equal(M.degats(poser("eca", { eca: C(0, 0) }), "eca", "soissanth", M.SORTS.bleuph), 329);
+  const t = M.copier(e); t.u.trantroa.pv = 900;
+  assert.ok(M.degats(t, "trantroa", "barnabe", M.SORTS.haleine) - M.degats(e, "trantroa", "barnabe", M.SORTS.haleine) === 990, "Trantroa blessé frappe plus fort");
+  // vue coupée par un bloc et par un combattant, pas par un fossé
+  const bloc = [...P.bloc.keys()].find(c => P.bloc[c] && P.sol[c - 1] && P.sol[c + 1]);
+  assert.equal(M.vue(P, bloc - 1, bloc + 1), false);
+  assert.equal(M.vue(P, C(-6, 0), C(-6, 4), new Set([C(-6, 2)])), false);
+  assert.equal(M.vue(P, C(-6, 0), C(-6, 4)), true);
+  // Trait de Recul pousse de 4 cases, arrêté par un combattant ; Morve attire au contact
+  const r = poser("cra", { cra: C(-6, -2), seith: C(-6, 0), vindeux: C(-6, 3) });
+  assert.equal(M.lancer(P, r, "recul", C(-6, 0)).u.seith.c, C(-6, 2));
+  const m = poser("barnabe", { barnabe: C(-6, -2), seith: C(-6, 3) });
+  assert.equal(M.lancer(P, m, "morve", C(-6, 3)).u.seith.c, C(-6, -1));
+  // ordre de jeu : les gladiateurs jouent après l'Entraîneur, le dernier invoqué en premier
+  const un = M.conseiller(P, e);
+  assert.deepEqual(un.etapes.map(x => x.k), ["cra", "feca", "eca"]);
+  assert.deepEqual(un.apres.ordre.slice(0, 5), ["moi", "eca", "feca", "cra", "trantroa"]);
+  let s = M.suivant(un.apres); assert.equal(s.actif, "eca");
+  // une case d'arrivée choisie est respectée, l'absence de choix aussi
+  const but = [...M.atteignables(P, s.u.eca.c, 3, M.occupees(s, "eca")).keys()].at(-1);
+  assert.equal(M.conseiller(P, s, { arrivee: but }).apres.u.eca.c, but);
+  assert.ok(M.conseiller(P, s, null));
+  // un démon presque mort et à portée est achevé
+  const f = poser("eca", { eca: C(-6, 0), seith: C(-6, 2) }); f.u.seith.pv = 200;
+  assert.equal(M.conseiller(P, f).apres.u.seith.pv, 0);
+  const g = M.copier(e); M.DEMONS.forEach(k => { g.u[k].pv = 0; }); assert.equal(M.issue(g), "gagne");
+  g.u.barnabe.pv = 0; assert.equal(M.issue(g), "perdu");
+});
+
+test("Barnabé : un trou arrête la marche et les poussées, jamais la vue", () => {
+  const M = require("../ui/js/barnabe-moteur.js"), P = M.creerPlan(), C = M.C, sol = (i, j) => M.existe(i, j) && P.sol[C(i, j)], vide = (i, j) => M.existe(i, j) && !P.sol[C(i, j)] && !P.bloc[C(i, j)];
+  let n = 0;
+  for (let c = 0; c < M.NC; c++) for (const [a, b] of [[1, 0], [0, 1]]) {
+    const i = M.I(c), j = M.J(c);
+    if (!vide(i, j) || !sol(i - a, j - b) || !sol(i + a, j + b)) continue;          // un trou large d'une case, sol des deux côtés
+    const de = C(i - a, j - b), vers = C(i + a, j + b); n++;
+    assert.equal(M.vue(P, de, vers), true, `on voit par-dessus le trou ${i},${j}`);
+    assert.ok(!M.atteignables(P, de, 2).has(vers) && !M.atteignables(P, de, 9).has(c), "on ne marche pas dessus");
+    if (sol(i - 2 * a, j - 2 * b)) {
+      const e = M.depart(); e.actif = "cra"; e.pa = 10; e.u.cra = M.unite("cra", C(i - 2 * a, j - 2 * b)); Object.keys(e.u).forEach(k => { if (k !== "cra" && k !== "seith") e.u[k].pv = k === "barnabe" ? 5100 : 0; }); e.u.seith.c = de;
+      assert.equal(M.lancer(P, e, "recul", de).u.seith.c, de, "la poussée s'arrête au bord du trou");
+    }
+  }
+  assert.ok(n >= 6, n + " traversées de trou vérifiées");
+  console.log("traversées vérifiées :", n);
+});
+
+test("Barnabé : dans des combats entiers, personne ne traverse un trou ni un bloc", () => {
+  const M = require("../ui/js/barnabe-moteur.js"), P = M.creerPlan(); let pas = 0, poussees = 0;
+  for (let g = 0; g < 4; g++) {
+    let e = M.depart();
+    for (let n = 0; n < 90 && !M.issue(e); n++) {
+      const k = e.actif;
+      if (M.TYPES[k].camp === 2) { const l = [...M.atteignables(P, e.u[k].c, e.pm, M.occupees(e, k)).keys()], b = e.u.barnabe.c; l.sort((x, y) => M.distance(x, b) - M.distance(y, b)); e = M.demonJoue(e, l[g % Math.min(4, l.length)], []); }
+      else {
+        const r = M.conseiller(P, e); let ici = e.u[k].c;
+        r.etapes.forEach(t => {
+          if (t.t === "va") t.chemin.forEach(c => { assert.ok(P.sol[c] && M.distance(ici, c) === 1); ici = c; pas++; });
+          (t.deplaces || []).forEach(([, a, b]) => { const di = Math.sign(M.I(b) - M.I(a)), dj = Math.sign(M.J(b) - M.J(a)); assert.ok(!di || !dj); for (let c = a; c !== b;) { c = M.C(M.I(c) + di, M.J(c) + dj); assert.ok(P.sol[c], "poussé sur un trou"); } poussees++; });
+        });
+        e = r.apres;
+      }
+      Object.keys(e.u).forEach(q => assert.ok(P.sol[e.u[q].c]));
+      e = M.suivant(e);
+    }
+  }
+  assert.ok(pas > 100 && poussees > 5, pas + " pas, " + poussees + " poussées");
+});
+
+test("Barnabé : tours de 5 actions et deux déplacements au plus, l'Ecaflip fait avancer l'Entraîneur", () => {
+  const M = require("../ui/js/barnabe-moteur.js"), plan = M.creerPlan();
+  let e = M.depart(), vus = 0;
+  for (let n = 0; n < 60 && !M.issue(e); n++) {
+    if (M.TYPES[e.actif].camp !== 2) {
+      const r = M.conseiller(plan, e, M.COURTS);
+      if (e.actif !== "moi") { vus++; const l = r.etapes.filter(t => t.s !== "saut"); assert.ok(l.length <= 6 && l.filter(t => t.t === "va").length <= 2, e.actif + " : " + r.etapes.length); }
+      e = r.apres;
+    }
+    if (!M.issue(e)) e = M.suivant(e);
+  }
+  assert.ok(vus > 10);
+  let f = M.depart(); f = M.suivant(M.conseiller(plan, f, M.COURTS).apres);
+  const r = M.conseiller(plan, f, M.COURTS);
+  assert.equal(r.etapes.filter(t => t.s === "saut" && t.c === f.u.moi.c).length, 3);
+  assert.equal(r.apres.u.moi.plusPm, 3);
+});
+
+test("lecture des PV sous la souris : nom, nombre, pièges", () => {
+  const { lire, voter } = require(path.join(racine, "ui/js/lecture-pv.js")), persos = [["seith", "Seith", 3900], ["trantroa", "Trantroa", 3900], ["soissanth", "Soissanth", 3900], ["cra", "Crâ", 2100]];
+  const m = (...l) => l.flatMap(([y, t, x = 0]) => { let d = x; return t.split(" ").map(s => { const w = s.length * 9, r = { t: s, x: d, y, w, h: 14 }; d += w + 6; return r; }); });
+  assert.deepEqual(lire(m([0, "Seith"], [20, "2 450 / 3 900 PV"]), persos, ""), { cle: "seith", pv: 2450 });
+  assert.deepEqual(lire(m([0, "Trantr0a (Niv. 200)"], [20, "3900"]), persos, "trantroa"), { cle: "trantroa", pv: 3900 });
+  assert.deepEqual(lire(m([0, "Soissanlh"], [20, "712"], [40, "12 PA 5 PM"]), persos, ""), { cle: "soissanth", pv: 712 });
+  assert.deepEqual(lire(m([0, "Seith (1875)"], [20, "20 % Terre"]), persos, ""), { cle: "seith", pv: 1875 });
+  assert.deepEqual(lire(m([-40, "1980"]), persos, "cra"), { cle: "cra", pv: 1980 });
+  assert.ok(lire(m([-40, "1980"]), persos, "").erreur);                         // ni nom ni case : rien n'est deviné
+  assert.ok(lire(m([0, "Seith"], [20, "9999"]), persos, "").erreur);            // au-dessus du maximum
+  assert.ok(lire([], persos, "seith").erreur);
+  const a = m([0, "Seith"], [20, "245"]), b = m([0, "Seith"], [20, "2 450"]);
+  assert.deepEqual(voter([[], a, b, b], persos, ""), { cle: "seith", pv: 2450 });
+  assert.ok(voter([[], []], persos, "").erreur && voter([], persos, "").erreur);
 });

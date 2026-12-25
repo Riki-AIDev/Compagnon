@@ -145,6 +145,7 @@
 .fm-encart.desaccord { border-color: #9b6ee0; background: rgba(155, 110, 224, .1); }
 .fm-encart.retenir { border-color: #e0a43f; background: rgba(224, 164, 63, .12); }
 .fm-encart.donnees { border-color: #5c9be6; background: rgba(92, 155, 230, .1); align-items: flex-start; }
+.fm-encart.estime { border-color: #2fb5a5; background: rgba(47, 181, 165, .1); }
 
 .fm-outil { padding: 14px; border-radius: 12px; background: var(--field, rgba(128,128,128,.08)); border: 1px solid var(--line, rgba(128,128,128,.25)); display: flex; flex-direction: column; gap: 10px; }
 .fm-outil .fm-champ { max-width: 420px; }

@@ -1,13 +1,15 @@
 /* ═══ Tutoriel de forgemagie (onglet « Tutoriel » de la page Forgemagie, 45-forgemagie.js) ═══
    Chapitres pas à pas, chacun avec un exemple ou un petit outil calculé sur les données du jeu (poids et runes de DofusDB), puis un mini-quiz.
    Règles : recoupées le 2026-12-19 dans plusieurs guides publics (crédités en bas de page) ; quand ils ne sont pas d'accord, le texte le dit.
-   Aucun pourcentage de réussite inventé : seul le « environ 1 % » des exos PA / PM est repris (cité par tous les guides lus).
+   Aucun pourcentage de réussite inventé : « environ 1 % » pour les exos PA / PM (cité par tous les guides lus), et les estimations de DoFocus (vidéo lue par sa
+   transcription le 2026-12-24 : 225 896 clics relevés chez des streamers, non officiel), toujours affichées comme telles (fmEstime). Pas de calculateur de chances (choix de l'utilisateur).
    Progression : etat.forge.lus (chapitres lus), etat.forge.chap (chapitre ouvert). */
 const FM_SOURCES = [
   ["Gamosaurus : Forgemagie, le guide complet", "https://www.gamosaurus.com/jeux/dofus/forgemagie-le-guide-complet-dofus"],
   ["Huzounet : La forgemagie", "https://huzounet.fr/guides/forgemagie"],
   ["Tofus : La forgemagie, comment ça marche", "https://www.tofus.fr/fiches/forge"],
-  ["Helleria : Overmax et exotique", "https://helleria.wordpress.com/about/forgemagie/overmax-et-exotique/"]
+  ["Helleria : Overmax et exotique", "https://helleria.wordpress.com/about/forgemagie/overmax-et-exotique/"],
+  ["DoFocus : la formule de la forgemagie (vidéo, estimation)", "https://www.youtube.com/watch?v=39Sx0dJGaJ4"]
 ];
 const FM_CARACS_EXEMPLE = [118, 126, 123, 119, 125, 124, 174, 138, 115, 111, 128];
 
@@ -15,6 +17,7 @@ function fmBloc(classe, ...enfants) { const d = el("div", classe); enfants.forEa
 const fmAstuce = t => fmBloc("fm-encart astuce", el("strong", "", "💡 Astuce"), el("p", "", t));
 const fmAttention = t => fmBloc("fm-encart attention", el("strong", "", "⚠️ Attention"), el("p", "", t));
 const fmDesaccord = t => fmBloc("fm-encart desaccord", el("strong", "", "🔎 Les guides ne sont pas d'accord"), el("p", "", t));
+const fmEstime = (...l) => { const u = el("ul", ""); l.forEach(t => u.append(el("li", "", t))); return fmBloc("fm-encart estime", el("strong", "", "📊 Estimation de DoFocus"), el("small", "note", "Tirée de 225 896 runes passées en vidéo par des streamers. Ce n'est pas une règle officielle."), u); };
 const fmRetenir = (...l) => { const u = el("ul", ""); l.forEach(t => u.append(el("li", "", t))); return fmBloc("fm-encart retenir", el("strong", "", "📌 À retenir"), u); };
 function fmBesoinDonnees() {
   const b = fmBloc("fm-encart donnees", el("p", "", equipImport ? "Téléchargement des poids et des runes depuis DofusDB…" : "Cet exemple utilise les vrais poids du jeu : il faut télécharger les données d'équipement (une fois, environ une minute)."));
@@ -50,6 +53,19 @@ function fmLigneRunes(id) {
   return d;
 }
 
+/* pour chaque taille de rune de Force (+1, +3, +10 d'après le jeu) : ligne à partir de laquelle elle passe moins bien (14 fois), puis où en changer (18 fois) */
+function fmTailles() {
+  const t = el("table", "fm-mini large"), th = document.createElement("tr"); th.append(el("th", "", "Rune de Force"), el("th", "", "À l'aise jusqu'à"), el("th", "", "À remplacer vers")); t.append(th);
+  [["Simple (+1)", 1], ["Pa (+3)", 3], ["Ra (+10)", 10]].forEach(([n, v]) => { const tr = document.createElement("tr"); tr.append(el("td", "", n), el("td", "", 14 * v + " Force"), el("td", "", v === 10 ? "pas de rune plus grosse" : 18 * v + " Force")); t.append(tr); });
+  return t;
+}
+/* chances estimées par DoFocus : [cas, critique, neutre, échec] */
+function fmChancesEstimees() {
+  const t = el("table", "fm-mini large"), th = document.createElement("tr"); ["Ta ligne", "Critique", "Neutre", "Échec"].forEach(x => th.append(el("th", "", x))); t.append(th);
+  [["Sous 80 % de son maximum", "47 %", "50 %", "3 %"], ["De 80 % au maximum", "25 %", "50 %", "25 %"], ["En over de 15 de poids", "2 %", "environ 31 %", "environ 67 %"]].forEach(l => { const tr = document.createElement("tr"); l.forEach(x => tr.append(el("td", "", x))); t.append(tr); });
+  return t;
+}
+
 /* ── Les chapitres : { id, titre, sous, corps: () => [nœuds], quiz: [{ q, r: [réponses], bonne, pourquoi }] } ── */
 const FM_CHAPITRES = [
   { id: "bases", titre: "C'est quoi la forgemagie ?", sous: "Le principe et où ça se passe",
@@ -80,6 +96,7 @@ const FM_CHAPITRES = [
         maj(); out.push(outil);
       }
       out.push(el("p", "", "Le poids d'un objet est la somme du poids de toutes ses lignes. Plus il est proche du poids qu'il aurait avec tous ses jets au maximum, plus les runes ont du mal à passer."),
+        fmEstime("Tant que l'objet est moyen, la qualité de ses autres lignes ne change presque rien. C'est quand il devient presque parfait que tout se durcit : les derniers points coûtent le plus cher.", "Sur une ligne négative, le poids d'une rune compte pour moitié : une rune de poids 6 n'en retire que 3 ailleurs. Remonter un malus coûte donc deux fois moins.", "Un objet sous le niveau 170 est plus facile à améliorer."),
         fmAstuce("Retiens quelques repères : un point de Force, d'Intelligence, de Chance ou d'Agilité pèse 1. Un PA pèse 100. C'est pour ça qu'un PA en plus est si difficile à obtenir."),
         fmRetenir("Poids d'une ligne = valeur × poids d'un point.", "Le poids de l'objet est la somme de ses lignes.", "Plus l'objet est proche de son maximum, plus c'est dur."));
       return out;
@@ -99,13 +116,17 @@ const FM_CHAPITRES = [
         out.push(fmBloc("fm-outil", el("strong", "", "🔍 Les runes d'une caractéristique, d'après le jeu"), fmChoixCarac(carac, c => { carac = c; maj(); }), zone));
         maj();
       }
-      out.push(el("p", "", "Le poids d'une rune = ce qu'elle ajoute × le poids d'un point. Une rune Ra pèse donc dix fois plus qu'une rune simple, et passe plus difficilement sur un objet déjà bien rempli."),
-        fmAstuce("Grosse rune quand l'objet est loin de son maximum, petite rune quand il s'en approche : tu dépasses moins et tu risques moins de pertes."),
-        fmRetenir("Simple, Pa (×3), Ra (×10).", "3 runes d'une taille se fusionnent en 1 de la taille au-dessus.", "Plus la rune est grosse, plus elle pèse."));
+      out.push(el("p", "", "Le poids d'une rune = ce qu'elle ajoute × le poids d'un point. Une rune Ra pèse donc dix fois plus qu'une rune simple : quand elle coûte, elle coûte dix fois plus à l'objet."),
+        el("h4", "", "Quelle taille choisir ?"),
+        el("p", "", "Regarde combien de fois la rune tient dans ta ligne. Une rune trop petite pour une grosse ligne passe mal, même si elle pèse peu. Beaucoup de joueurs changent de taille quand la ligne vaut 20 fois la rune."),
+        fmEstime("La difficulté monte en fait dès 14 fois la valeur de la rune, un peu plus à chaque fois. Change de taille vers 18 ou 19 fois, sans attendre 20."),
+        fmTailles(),
+        fmAstuce("Petite ligne, petite rune ; grosse ligne, grosse rune. Près du maximum, prends la plus grosse rune qui ne le dépasse pas."),
+        fmRetenir("Simple, Pa (×3), Ra (×10).", "3 runes d'une taille se fusionnent en 1 de la taille au-dessus.", "Plus la rune est grosse, plus elle pèse.", "Change de taille quand la ligne approche 20 fois la valeur de la rune."));
       return out;
     },
     quiz: [{ q: "Combien de runes Pa faut-il fusionner pour une rune Ra ?", r: ["2", "3", "10"], bonne: 1, pourquoi: "3 runes d'une taille donnent 1 rune de la taille au-dessus." },
-      { q: "Ton objet est presque au maximum : quelle rune choisir ?", r: ["Une rune Ra", "Une petite rune", "Peu importe"], bonne: 1, pourquoi: "Près du maximum, une petite rune pèse peu : moins de pertes et pas de dépassement inutile." }] },
+      { q: "Ta ligne est à 40 Force sur 60. Quelle rune choisir ?", r: ["La rune simple (+1)", "La rune Pa (+3)", "Peu importe"], bonne: 1, pourquoi: "40 fois la rune simple : elle passerait mal. La Pa n'y tient que 13 fois." }] },
 
   { id: "resultats", titre: "Ce qui peut arriver", sous: "Les trois résultats d'une rune",
     corps: () => [
@@ -115,9 +136,12 @@ const FM_CHAPITRES = [
         fmBloc("fm-issue sn", el("strong", "", "🟡 Succès neutre"), el("p", "", "La rune passe, mais l'objet perd environ le même poids ailleurs (dans une autre ligne, ou dans le reliquat)."), el("p", "fm-ex", "Exemple : Force 40 → 41, mais Sagesse 10 → 9.")),
         fmBloc("fm-issue ec", el("strong", "", "❌ Échec"), el("p", "", "La rune ne passe pas, et l'objet perd quand même du poids."), el("p", "fm-ex", "Exemple : Force reste à 40, et Vitalité 200 → 195."))),
       el("p", "", "Quand l'objet n'a pas de ligne au poids équivalent, la perte peut dépasser le poids de la rune : c'est comme ça que le reliquat se remplit (chapitre suivant)."),
-      el("p", "", "Personne ne connaît les vrais pourcentages : ils dépendent du poids de la rune, du niveau de l'objet et de la distance à ses jets maximum. Ce qui est sûr : plus l'objet est proche de son maximum, plus les succès critiques se font rares."),
+      el("h4", "", "Quelles chances ?"),
+      el("p", "", "Le jeu ne publie pas ses pourcentages. Ce qui est sûr : plus la ligne et l'objet sont proches de leur maximum, plus les succès critiques se font rares. DoFocus les a estimés, pour un objet encore moyen et une rune de taille adaptée :"),
+      fmChancesEstimees(),
+      fmEstime("Le cap important est à 80 % du maximum de la ligne : à partir de là, les succès critiques passent d'environ une rune sur deux à une sur quatre.", "Un succès critique garde toujours au moins 2 % de chances (1 sur 50), sauf pour un exo PA, PM ou PO.", "Une grosse rune fait plus souvent sauter un PA naturel : environ 4 % des succès neutres et échecs avec une rune de poids 20, contre 0,5 % avec une rune de poids 1."),
       fmAttention("Ce qui est retiré en premier lors d'un succès neutre ou d'un échec : une ligne en over ou en exo, avant le reste (Gamosaurus, Tofus, Helleria). Retiens-le pour le chapitre 6."),
-      fmRetenir("Succès critique : ça passe, rien ne bouge.", "Succès neutre : ça passe, mais ça coûte ailleurs.", "Échec : ça ne passe pas et ça coûte quand même.")
+      fmRetenir("Succès critique : ça passe, rien ne bouge.", "Succès neutre : ça passe, mais ça coûte ailleurs.", "Échec : ça ne passe pas et ça coûte quand même.", "Au-delà de 80 % du maximum d'une ligne, les critiques deviennent nettement plus rares.")
     ],
     quiz: [{ q: "La rune passe mais la Sagesse baisse : c'est…", r: ["Un succès critique", "Un succès neutre", "Un échec"], bonne: 1, pourquoi: "Ça passe, mais l'objet perd du poids ailleurs : succès neutre." },
       { q: "Un échec, c'est…", r: ["La rune ne passe pas, sans rien perdre", "La rune ne passe pas et l'objet perd du poids", "L'objet est détruit"], bonne: 1, pourquoi: "La rune ne passe pas et retire quand même du poids à l'objet." }] },
@@ -162,8 +186,10 @@ const FM_CHAPITRES = [
         out.push(t, el("p", "note", "Calculé avec les poids du jeu : par exemple 101 ÷ 0,2 = 505 Vitalité, comme dans l'exemple de Gamosaurus. Pour le PA (poids 100), la ligne ne peut donc pas dépasser 1 PA : un objet qui a déjà 1 PA ne peut pas en avoir un 2e, et un objet sans PA peut en recevoir un seul en exo."));
       }
       out.push(fmDesaccord("Tofus (et une partie des guides) ajoute que l'over et l'exo d'un même objet ne peuvent pas dépasser 101 à eux tous ; Huzounet parle d'une limite par caractéristique. Dans le doute, vise un seul over ou exo par objet."),
+        fmEstime("Dès le premier point au-dessus du maximum, la difficulté fait un bond, puis elle monte encore à chaque point de poids. À 15 de poids au-dessus, il ne reste que 2 % de succès critique et deux runes sur trois échouent."),
         el("h4", "", "Les exos PA, PM, PO"),
         el("p", "", "Un exo PA ou PM réussit en succès critique environ une fois sur cent : c'est le seul chiffre que tous les guides donnent. Il faut prévoir beaucoup de runes (et de reliquat)."),
+        fmEstime("Dès qu'un objet porte un exo PA, le jeu le traite comme un objet parfait, même si ses jets sont mauvais. Toutes les autres runes passent alors beaucoup moins bien : une raison de plus de finir l'objet avant. Si tu dois reprendre un objet qui a déjà un exo PA, mieux vaut d'abord faire sauter l'exo."),
         el("p", "", "Un personnage ne profite que d'un exo PA, d'un exo PM et d'un exo PO à la fois, même s'il en porte plusieurs (Gamosaurus, guide officiel de DOFUS Touch)."),
         fmAttention("En cas de succès neutre ou d'échec, une ligne en over ou en exo est retirée avant les autres. Passe donc toujours la rune d'over ou d'exo en DERNIER, quand tout le reste est comme tu le veux."),
         el("h4", "", "Rune de transcendance"),
@@ -181,14 +207,15 @@ const FM_CHAPITRES = [
         ["Choisis ton objectif", "Note les jets que tu veux (ex. : Force au maximum, Vitalité au maximum). Décide ce qui compte peu (ex. : Prospection) : ce sera ta ligne « tampon »."],
         ["Garde une ligne tampon", "Une petite caractéristique de faible poids que tu acceptes de perdre : en cas de succès neutre, c'est souvent elle qui encaisse (Tofus)."],
         ["Remonte d'abord les lignes lourdes", "Commence par les caractéristiques qui pèsent le plus, quand l'objet est encore loin de son maximum (Tofus)."],
-        ["Grosses runes, puis petites", "Ra ou Pa tant que la ligne est loin de son maximum, petites runes à l'approche."],
+        ["Monte les lignes ensemble", "Amène-les toutes vers 80 % de leur maximum avant d'en finir une : d'après DoFocus, les runes passent bien mieux sous ce cap."],
+        ["Adapte la taille des runes", "Rune simple sur une petite ligne, Pa puis Ra quand elle grossit (chapitre 3). Pour les derniers points, prends une rune qui ne dépasse pas le maximum."],
         ["Surveille le journal", "Après chaque rune : qu'est-ce qui a bougé ? Le reliquat a-t-il monté ? Note-le (l'onglet « À toi de jouer » t'aide à compter)."],
         ["Profite du reliquat", "Quand un échec a rempli le reliquat, c'est le moment de remonter ce qui a baissé."],
         ["Over ou exo en dernier", "Seulement quand tout le reste est terminé, et de préférence avec du reliquat."],
         ["Ne touche pas à l'objet entre-temps", "Ne l'équipe pas, ne l'échange pas, ne le mets pas en vente avant d'avoir fini."]
       ].forEach(([t, d], i) => { const li = el("li", ""); li.append(el("span", "fm-num", String(i + 1)), fmBloc("", el("strong", "", t), el("p", "", d))); o.append(li); }); return o; })(),
       fmAstuce("Entraîne-toi d'abord sur un objet bon marché de bas niveau : les runes coûtent peu et tu comprendras vite comment le reliquat se remplit."),
-      fmRetenir("Objectif clair et ligne tampon.", "Lourd d'abord, grosses puis petites runes.", "Over ou exo à la fin.")
+      fmRetenir("Objectif clair et ligne tampon.", "Lourd d'abord, toutes les lignes vers 80 %, puis les derniers points.", "Over ou exo à la fin.")
     ],
     quiz: [{ q: "À quoi sert la ligne « tampon » ?", r: ["À encaisser les pertes à la place des lignes importantes", "À ajouter un PA", "À rien"], bonne: 0, pourquoi: "C'est une petite ligne qu'on accepte de perdre." },
       { q: "Par quoi commencer ?", r: ["L'exo PA", "Les caractéristiques les plus lourdes", "La ligne tampon"], bonne: 1, pourquoi: "On remonte d'abord ce qui pèse le plus, l'over ou l'exo à la fin." }] },
@@ -265,7 +292,9 @@ const FM_CHAPITRES = [
       (() => { const g = el("div", "fm-erreurs"); [
         ["Passer l'exo en premier", "Il saute au premier succès neutre ou échec. Toujours à la fin."],
         ["Équiper ou échanger l'objet en pleine forge", "Le reliquat peut disparaître."],
-        ["Utiliser une rune Ra près du maximum", "Elle pèse lourd : risque de pertes et de dépassement inutile."],
+        ["Prendre une rune qui dépasse le maximum", "Tu passes en over sans le vouloir : la rune réussit moins et la ligne saute en premier."],
+        ["Garder une rune simple sur une grosse ligne", "Au-delà de 14 à 20 fois sa valeur, elle passe de moins en moins bien. Prends la taille au-dessus."],
+        ["Finir une ligne avant de toucher aux autres", "Les derniers points sont les plus durs : monte d'abord tout vers 80 %."],
         ["Ne pas lire le journal", "Tu ne sais plus où est parti le poids, ni ce que vaut ton reliquat."],
         ["Vouloir tout au maximum", "Accepte une ligne tampon : c'est elle qui protège les autres."],
         ["Se lancer sur un objet cher", "Entraîne-toi sur des objets de bas niveau d'abord."],
@@ -277,31 +306,38 @@ const FM_CHAPITRES = [
 ];
 
 /* ── Affichage du tutoriel ── */
-function fmTutoriel() {
-  const f = fmEtat(), lus = new Set(f.lus || []);
-  let n = Math.max(0, Math.min(FM_CHAPITRES.length - 1, Number(f.chap) || 0));
-  const ch = FM_CHAPITRES[n];
+const fmTutoriel = () => tutoAfficher({ chapitres: FM_CHAPITRES, etat: fmEtat(), rafraichir: afficherForgemagie, page: "forgemagie", sources: FM_SOURCES,
+  fin: { titre: "À toi de jouer", sous: "Suis ta forge rune par rune", aller: () => { fmOnglet = "forge"; } },
+  note: "Poids et runes : données du jeu via DofusDB. Règles : recoupées dans ces guides publics (reformulées, merci à leurs auteurs). Elles datent pour la plupart de Dofus 2 : vérifie en jeu si quelque chose a changé. Les blocs « Estimation de DoFocus » viennent d'une seule source, non recoupée." });
+/* Tutoriel à chapitres (aussi pour l'élevage, 51-elevage.js) : t = { chapitres, etat: { lus, chap }, rafraichir, page, sources, note, fin (facultatif) } */
+function tutoAfficher(t) {
+  const enHaut = () => { const z = document.querySelector(".parchemin"); if (z) z.scrollTop = 0; };
+  const f = t.etat, CH = t.chapitres, lus = new Set(f.lus || []);
+  let n = Math.max(0, Math.min(CH.length - 1, Number(f.chap) || 0));
+  const ch = CH[n];
   const grille = el("div", "fm-tuto");
   /* sommaire */
   const som = el("nav", "carte fm-sommaire");
-  const fait = FM_CHAPITRES.filter(c => lus.has(c.id)).length;
-  const barre = el("div", "fm-progression"), plein = el("span", ""); plein.style.width = Math.round(100 * fait / FM_CHAPITRES.length) + "%"; barre.append(plein);
-  som.append(el("strong", "fm-som-titre", "Tutoriel"), el("span", "note", fait + " / " + FM_CHAPITRES.length + " chapitres terminés"), barre);
-  FM_CHAPITRES.forEach((c, i) => {
+  const fait = CH.filter(c => lus.has(c.id)).length;
+  const barre = el("div", "fm-progression"), plein = el("span", ""); plein.style.width = Math.round(100 * fait / CH.length) + "%"; barre.append(plein);
+  som.append(el("strong", "fm-som-titre", "Tutoriel"), el("span", "note", fait + " / " + CH.length + " chapitres terminés"), barre);
+  CH.forEach((c, i) => {
     const b = el("button", "fm-som-ligne" + (i === n ? " actif" : "") + (lus.has(c.id) ? " lu" : "")); b.type = "button";
     b.append(el("span", "fm-num", lus.has(c.id) ? "✓" : String(i + 1)), fmBloc("", el("strong", "", c.titre), el("small", "", c.sous)));
-    b.addEventListener("click", () => { f.chap = i; sauver(); afficherForgemagie(); });
+    b.addEventListener("click", () => { f.chap = i; sauver(); t.rafraichir(); enHaut(); });
     som.append(b);
   });
-  const jouer = el("button", "fm-som-ligne jouer"); jouer.type = "button";
-  jouer.append(el("span", "fm-num", "▶"), fmBloc("", el("strong", "", "À toi de jouer"), el("small", "", "Suis ta forge rune par rune")));
-  jouer.addEventListener("click", () => { fmOnglet = "forge"; afficherForgemagie(); });
-  som.append(jouer);
+  if (t.fin) {
+    const jouer = el("button", "fm-som-ligne jouer"); jouer.type = "button";
+    jouer.append(el("span", "fm-num", "▶"), fmBloc("", el("strong", "", t.fin.titre), el("small", "", t.fin.sous)));
+    jouer.addEventListener("click", () => { t.fin.aller(); t.rafraichir(); });
+    som.append(jouer);
+  }
   /* chapitre */
   const art = el("article", "carte fm-chapitre");
   art.style.setProperty("--teinte", ["#e0a43f", "#3f8fe0", "#4caf50", "#e05c8a", "#9b6ee0", "#e0583f", "#2fb5a5", "#d9822b", "#5c9be6", "#c9a227"][n % 10]);
   const tete = el("header", "fm-chap-tete");
-  tete.append(el("span", "fm-chap-num", "Chapitre " + (n + 1) + " / " + FM_CHAPITRES.length), el("h3", "", ch.titre), el("p", "", ch.sous));
+  tete.append(el("span", "fm-chap-num", "Chapitre " + (n + 1) + " / " + CH.length), el("h3", "", ch.titre), el("p", "", ch.sous));
   art.append(tete, ...ch.corps());
   /* quiz */
   const quiz = fmBloc("fm-quiz", el("strong", "fm-quiz-titre", "🎯 Petit quiz"));
@@ -310,8 +346,8 @@ function fmTutoriel() {
   ch.quiz.forEach((x, qi) => {
     const bloc = fmBloc("fm-question", el("p", "fm-q", (qi + 1) + ". " + x.q)), rep = el("div", "fm-reponses"), expl = el("p", "fm-pourquoi");
     let repondu = false;
-    x.r.forEach((t, ri) => {
-      const b = el("button", "fm-reponse", t); b.type = "button";
+    x.r.forEach((texte, ri) => {
+      const b = el("button", "fm-reponse", texte); b.type = "button";
       b.addEventListener("click", () => {
         if (repondu) return; repondu = true;
         const ok = ri === x.bonne; if (ok) bonnes++;
@@ -320,7 +356,7 @@ function fmTutoriel() {
         expl.textContent = (ok ? "Bravo ! " : "Pas tout à fait. ") + x.pourquoi;
         if ([...quiz.querySelectorAll(".fm-reponses")].every(r => r.querySelector(".bonne"))) {
           verdict.textContent = bonnes === ch.quiz.length ? "Parfait, chapitre terminé ✓" : bonnes + " / " + ch.quiz.length + " : chapitre terminé quand même, relis si besoin.";
-          if (!lus.has(ch.id)) { f.lus = [...lus, ch.id]; sauver(); setTimeout(afficherForgemagie, 1600); }
+          if (!lus.has(ch.id)) { f.lus = [...lus, ch.id]; sauver(); setTimeout(t.rafraichir, 1600); }
         }
       });
       rep.append(b);
@@ -330,23 +366,23 @@ function fmTutoriel() {
   quiz.append(verdict);
   art.append(quiz);
   /* navigation */
-  const nav = el("div", "fm-chap-nav");
+  const nav = el("div", "fm-chap-nav"), dernier = n === CH.length - 1;
   const prec = el("button", "bouton-petit", "← Précédent"); prec.type = "button"; prec.disabled = n === 0;
-  prec.addEventListener("click", () => { f.chap = n - 1; sauver(); afficherForgemagie(); document.getElementById("forgemagie").scrollTop = 0; });
-  const suiv = el("button", "bouton", n === FM_CHAPITRES.length - 1 ? "À toi de jouer →" : "Suivant →"); suiv.type = "button";
+  prec.addEventListener("click", () => { f.chap = n - 1; sauver(); t.rafraichir(); enHaut(); });
+  const suiv = el("button", "bouton", !dernier ? "Suivant →" : t.fin ? t.fin.titre + " →" : "Terminer ✓"); suiv.type = "button";
   suiv.addEventListener("click", () => {
     if (!lus.has(ch.id)) { f.lus = [...lus, ch.id]; }
-    if (n === FM_CHAPITRES.length - 1) fmOnglet = "forge"; else f.chap = n + 1;
-    sauver(); afficherForgemagie();
+    if (!dernier) f.chap = n + 1; else if (t.fin) t.fin.aller();
+    sauver(); t.rafraichir(); enHaut();
   });
   nav.append(prec, suiv);
   art.append(nav);
   /* sources */
   const src = el("details", "fm-sources"), sum = document.createElement("summary");
   sum.textContent = "Sources et crédits";
-  src.append(sum, el("p", "note", "Poids et runes : données du jeu via DofusDB. Règles : recoupées dans ces guides publics (reformulées, merci à leurs auteurs). Elles datent pour la plupart de Dofus 2 : vérifie en jeu si quelque chose a changé."));
+  src.append(sum, el("p", "note", t.note));
   const ul = el("ul", "");
-  FM_SOURCES.forEach(([t, u]) => { const li = el("li", ""), a = el("a", "", t); a.href = "#"; a.title = u; a.addEventListener("click", ev => { ev.preventDefault(); copierTexte(u).then(() => { a.textContent = t + " (adresse copiée)"; }); }); li.append(a); ul.append(li); });
+  t.sources.forEach(([nom, u]) => { const li = el("li", ""), a = el("a", "", nom); a.href = "#"; a.title = u; a.addEventListener("click", ev => { ev.preventDefault(); copierTexte(u).then(() => { a.textContent = nom + " (adresse copiée)"; }); }); li.append(a); ul.append(li); });
   src.append(ul);
   art.append(src);
   grille.append(som, art);

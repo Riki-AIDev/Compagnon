@@ -18,6 +18,7 @@ const carteVue = Object.assign({ monde: "1", etage: "surface", recoltes: [], cal
 if (!Array.isArray(carteVue.recoltes)) carteVue.recoltes = [];
 if (carteVue.calques.caches === undefined) carteVue.calques.caches = true;
 if (carteVue.calques.zaaps === undefined) carteVue.calques.zaaps = true;
+if (carteVue.calques.passages === undefined) carteVue.calques.passages = true;
 delete carteVue.recolte;                   // ancien réglage (une seule ressource)
 let carteDom = null, carteCache = null, carteReperes = null, carteDl = null, carteDessinDemande = false;
 const carteEtat = { s: 0, ox: 0, oy: 0, survol: null, choix: null, marque: null, ressource: null, zone: null, cible: null };
@@ -199,7 +200,7 @@ function carteConstruire() {
   d.recherche.addEventListener("blur", () => setTimeout(() => { d.resultats.hidden = true; }, 200));
   rech.append(d.recherche, d.resultats);
   d.calques = el("div", "cm-calques");
-  [["zaaps", "Zaaps"], ["donjons", "Donjons"], ["quetes", "Départs de quêtes"], ["faites", "Quêtes déjà faites"], ["objectif", "Objectif de l'Assistant"], ["assistant", "Zone de l'Assistant"], ["caches", "Souterrains"]].forEach(([k, nom]) => {
+  [["zaaps", "Zaaps"], ["donjons", "Donjons"], ["quetes", "Départs de quêtes"], ["faites", "Quêtes déjà faites"], ["objectif", "Objectif de l'Assistant"], ["assistant", "Zone de l'Assistant"], ["caches", "Souterrains"], ["passages", "Passages bloqués"]].forEach(([k, nom]) => {
     const l = el("label", "cm-calque cm-calque-" + k), c = document.createElement("input");
     c.type = "checkbox"; c.checked = !!carteVue.calques[k];
     c.addEventListener("change", () => { carteVue.calques[k] = c.checked; carteGarder(); carteDessiner(); carteMajFiltres(); });
@@ -208,7 +209,8 @@ function carteConstruire() {
   });
   d.recolte = carteMenuRecoltes();
   d.filtres = el("div", "cm-filtres");
-  outils.append(d.monde, d.etage, rech, d.recolte, d.calques, d.filtres);
+  const ed = carteBarreEdition();                 // mode « Modifier les passages » (49-passages.js)
+  outils.append(d.monde, d.etage, rech, d.recolte, ed.bouton, d.calques, d.filtres);
 
   const corps = el("div", "cm-corps");
   d.cadre = el("div", "cm-cadre");
@@ -221,7 +223,7 @@ function carteConstruire() {
     const b = el("button", "", t); b.type = "button"; b.title = titre; b.addEventListener("click", f); zoom.append(b);
   });
   d.toast = el("div", "cm-toast"); d.toast.hidden = true; d.toast.setAttribute("role", "status");
-  d.cadre.append(d.canvas, d.bulle, zoom, d.vide);
+  d.cadre.append(d.canvas, d.bulle, zoom, ed.barre, d.vide);
   document.body.append(d.toast);
   d.panneau = el("aside", "cm-panneau");
   corps.append(d.cadre, d.panneau);
@@ -251,6 +253,7 @@ function carteAfficher() {
   carteMajRecoltes();
   carteMajFiltres();
   carteMajPanneau();
+  carteMajEdition();
   carteDessiner();
 }
 function carteVide() {
@@ -323,26 +326,34 @@ function carteSouris() {
   const c = carteDom.canvas;
   let appui = null;
   const local = ev => { const r = c.getBoundingClientRect(); return [ev.clientX - r.left, ev.clientY - r.top]; };
-  c.addEventListener("pointerdown", ev => { if (ev.button !== 0) return; const [x, y] = local(ev); appui = { x, y, ox: carteEtat.ox, oy: carteEtat.oy, bouge: false }; c.setPointerCapture(ev.pointerId); });
+  // mode « Modifier les passages » : le bouton gauche trace, le droit (ou l'outil Déplacer) déplace la carte
+  c.addEventListener("pointerdown", ev => { if (ev.button !== 0 && !carteEdition.actif) return; if (appui || carteEdition.trait) return; const [x, y] = local(ev);
+    if (carteEdition.actif && ev.button === 0 && carteEdition.outil !== "bouger") { c.setPointerCapture(ev.pointerId); carteEditerDebut(x, y); return; }
+    appui = { x, y, ox: carteEtat.ox, oy: carteEtat.oy, bouge: false }; c.setPointerCapture(ev.pointerId); });
   c.addEventListener("pointermove", ev => {
     const [x, y] = local(ev);
+    if (carteEdition.trait) { carteEditerVers(x, y); return; }
     if (appui) {
       if (Math.abs(x - appui.x) + Math.abs(y - appui.y) > 4) appui.bouge = true;
       if (appui.bouge) { carteEtat.ox = appui.ox + x - appui.x; carteEtat.oy = appui.oy + y - appui.y; c.classList.add("glisse"); carteDom.bulle.hidden = true; carteDessiner(); return; }
     }
+    if (carteEdition.actif) { carteEditerSurvol(x, y); return; }
     carteSurvoler(x, y);
   });
+  c.addEventListener("contextmenu", ev => { if (carteEdition.actif) ev.preventDefault(); });
+  c.addEventListener("pointercancel", () => { appui = null; c.classList.remove("glisse"); if (carteEdition.trait) carteEditerFin(); });
   c.addEventListener("pointerup", ev => {
+    if (carteEdition.trait) { carteEditerFin(); return; }
     const a = appui; appui = null; c.classList.remove("glisse");
-    if (a && !a.bouge) {
+    if (a && !a.bouge && !carteEdition.actif) {
       const [x, y] = local(ev), [cx, cy] = carteCase(x, y);
       carteEtat.choix = [cx, cy]; carteMajPanneau(); carteDessiner();
       if (carteDonnees() && carteDonnees().pos.has(carteCle(cx, cy))) carteCopierTravel(cx, cy, x, y);
     }
   });
-  c.addEventListener("pointerleave", () => { if (!appui) { carteEtat.survol = null; carteEtat.cible = null; carteDom.bulle.hidden = true; carteDessiner(); } });
+  c.addEventListener("pointerleave", () => { if (!appui && !carteEdition.trait) { carteEdition.cible = null; carteEtat.survol = null; carteEtat.cible = null; carteDom.bulle.hidden = true; carteDessiner(); } });
   c.addEventListener("wheel", ev => { ev.preventDefault(); const [x, y] = local(ev); carteZoomer(ev.deltaY < 0 ? 1.18 : 1 / 1.18, x, y); }, { passive: false });
-  c.addEventListener("dblclick", ev => { const [x, y] = local(ev); carteZoomer(1.8, x, y); });
+  c.addEventListener("dblclick", ev => { if (carteEdition.actif) return; const [x, y] = local(ev); carteZoomer(1.8, x, y); });
 }
 function carteIci(x, y) {
   const R = carteReperes || {}, ici = p => p.x === x && p.y === y;
@@ -1274,9 +1285,10 @@ function carteDessinerMaintenant() {
   });
   if (icones && cal.objectif && R.objectif && R.objectif.wm === carteVue.monde) carteEpingle(g, X(R.objectif.x) + s / 2, Y(R.objectif.y) + sh / 2, T.accent, T.surf);
   g.globalAlpha = 1;
+  carteDessinerPassages(g, X, Y, s, sh, w, h);                 // passages bloqués (49-passages.js)
   if (typeof carteDessinerCircuit === "function" && rec) carteDessinerCircuit(g, X, Y, s, sh, T);      // circuit de récolte choisi (48-circuits-recolte.js)
   if (e.marque) carteCible(g, X(e.marque[0]), Y(e.marque[1]), s, sh, T.ink);
-  if (e.survol && D.pos.has(carteCle(...e.survol))) { g.lineWidth = 2; g.strokeStyle = T.ink; g.strokeRect(X(e.survol[0]) + 1, Y(e.survol[1]) + 1, s - 2, sh - 2); }
+  if (e.survol && !carteEdition.actif && D.pos.has(carteCle(...e.survol))) { g.lineWidth = 2; g.strokeStyle = T.ink; g.strokeRect(X(e.survol[0]) + 1, Y(e.survol[1]) + 1, s - 2, sh - 2); }
   if (e.choix) { g.lineWidth = 3; g.strokeStyle = T.accent; g.strokeRect(X(e.choix[0]) + 1.5, Y(e.choix[1]) + 1.5, s - 3, sh - 3); }
   if (sous) D.nomsSous.filter(z => z.t * s * sh > 500 || s >= 10).sort((a, b) => b.t - a.t).forEach(z => ecrire(z.n, X(z.c[0]), Y(z.c[1]), 12, false));
   else if (s >= 16) D.nomsSz.filter(z => z.t * s * sh > 1600).sort((a, b) => b.t - a.t).forEach(z => ecrire(z.n, X(z.c[0]), Y(z.c[1]), 12, false));

@@ -26,6 +26,8 @@ if (pont) {
     else if (msg.type === "raccourci") recevoirRaccourci(msg);
     else if (msg.type === "musique") recevoirMusique(msg);
     else if (msg.type === "carte-enregistree") recevoirCarteId(msg);
+    else if (msg.type === "editeur") recevoirEditeur(msg);
+    else if (msg.type === "passages-enregistres") cartePassagesEnregistres(msg);
     else if (msg.type === "atelier-partage") recevoirAtelierPartage(msg);
     else if (msg.type === "pastille") { reglages.pastille = !!msg.actif; const c = document.getElementById("opt-pastille"); if (c) c.checked = !!msg.actif; }
     else if (msg.type === "capture-erreur" && msg.auto) notifier("Capture impossible", msg.message, true);
@@ -42,7 +44,7 @@ if (pont) {
     else if (msg.type === "info-sauvegarde") statutSauvegarde(msg.message, !msg.ok);
     else if (msg.type === "demarrage-etat") { reglages.lancerDemarrage = !!msg.actif; const c = document.getElementById("opt-demarrage"); if (c) c.checked = !!msg.actif; }
     else if (msg.type === "solution-valider") basculerQuete(Number(msg.id), !!msg.fait, listeSolution);
-    else if (msg.type === "outil-action") { if (msg.a && msg.a.outil === "jour") objActionJour(msg.a); else actionOutil(msg.a || {}); }
+    else if (msg.type === "outil-action") { if (msg.a && msg.a.outil === "jour") objActionJour(msg.a); else if (msg.a && msg.a.outil === "quete") ouvrirOutilQuete(Number(msg.a.id)); else actionOutil(msg.a || {}); }
     else if (msg.type === "guide-action") actionGuide(msg.a);
     else if (msg.type === "equipements") recevoirEquipements(msg);
     else if (msg.type === "encyclopedie") recevoirEncyclopedie(msg);

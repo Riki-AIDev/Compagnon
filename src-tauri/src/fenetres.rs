@@ -28,11 +28,13 @@ pub const SOLUTION: Annexe = Annexe { label: "solution", page: "solution.html", 
 pub const DOPEULS: Annexe = Annexe { label: "dopeuls", page: "outil.html?outil=dopeuls", titre: "Compagnon - Chasse aux Dopeuls", largeur: 470.0, hauteur: 235.0, minimum: (420.0, 200.0), marge_droite: 40.0, haut: 50.0 };
 pub const MOISSON: Annexe = Annexe { label: "moisson", page: "outil.html?outil=moisson", titre: "Compagnon - Éternelle moisson", largeur: 520.0, hauteur: 820.0, minimum: (400.0, 460.0), marge_droite: 110.0, haut: 80.0 };
 pub const AME: Annexe = Annexe { label: "ame", page: "ame.html", titre: "Compagnon - Une âme en peine", largeur: 480.0, hauteur: 800.0, minimum: (400.0, 480.0), marge_droite: 40.0, haut: 50.0 };
+pub const EMERAUDE: Annexe = Annexe { label: "emeraude", page: "emeraude.html", titre: "Compagnon - Dofus Émeraude", largeur: 480.0, hauteur: 820.0, minimum: (400.0, 480.0), marge_droite: 40.0, haut: 50.0 };
+pub const BARNABE: Annexe = Annexe { label: "barnabe", page: "barnabe.html", titre: "Compagnon - Barnabé dans l'espace", largeur: 560.0, hauteur: 900.0, minimum: (420.0, 480.0), marge_droite: 40.0, haut: 40.0 };
 pub const JOUR: Annexe = Annexe { label: "jour", page: "jour.html", titre: "Compagnon - Ma journée", largeur: 380.0, hauteur: 560.0, minimum: (300.0, 260.0), marge_droite: 40.0, haut: 90.0 };
 pub const TROUS: Annexe = Annexe { label: "trous", page: "trous.html", titre: "Compagnon - Salles à trous", largeur: 460.0, hauteur: 760.0, minimum: (380.0, 440.0), marge_droite: 30.0, haut: 50.0 };
 
 fn annexe(label: &str) -> Option<&'static Annexe> {
-    [&CHASSE, &SOLUTION, &DOPEULS, &MOISSON, &AME, &TROUS, &JOUR].into_iter().find(|a| a.label == label)
+    [&CHASSE, &SOLUTION, &DOPEULS, &MOISSON, &AME, &EMERAUDE, &BARNABE, &TROUS, &JOUR].into_iter().find(|a| a.label == label)
 }
 
 /// La taille du texte vient de changer : la fenêtre grandit (ou rétrécit) d'autant, sans sortir de son écran.
@@ -148,7 +150,7 @@ pub fn appliquer_taille_fenetre(app: &AppHandle, choisie: bool) {
 }
 
 pub fn est_annexe(label: &str) -> bool {
-    matches!(label, "chasse" | "solution" | "dopeuls" | "moisson" | "ame" | "trous" | "guide" | "jour")
+    matches!(label, "chasse" | "solution" | "dopeuls" | "moisson" | "ame" | "emeraude" | "barnabe" | "trous" | "guide" | "jour")
 }
 
 /// Taille du texte choisie dans les Paramètres (1 = normale).
@@ -413,9 +415,9 @@ pub fn masquer_annexe(app: &AppHandle, label: &str) {
         return;
     }
     let _ = f.hide();
-    if label == "trous" {
-        crate::hud::masquer(app); // sans sa fenêtre de réglage, le chemin ne pourrait plus être retiré
-        app.state::<Appli>().envoyer("trous", r#"{"type":"hud-ferme"}"#);
+    if label == "trous" || crate::hud::combat(label).is_some() {
+        crate::hud::masquer(app, label); // sans sa fenêtre de réglage, le chemin ne pourrait plus être retiré
+        app.state::<Appli>().envoyer(label, r#"{"type":"hud-ferme"}"#);
     }
 }
 
@@ -505,6 +507,23 @@ pub fn montrer_sans_focus(f: &WebviewWindow) {
         let h = windows::Win32::Foundation::HWND(h.0 as *mut core::ffi::c_void);
         unsafe {
             let _ = windows::Win32::UI::WindowsAndMessaging::ShowWindow(h, windows::Win32::UI::WindowsAndMessaging::SW_SHOWNOACTIVATE);
+        }
+    }
+}
+
+/// La souris traverse la fenêtre (elle va au jeu) ou s'arrête dessus. À utiliser à la place de set_ignore_cursor_events : celui-ci réécrit tout le
+/// style de la fenêtre et, comme Tauri la croit cachée (voir `montrer_sans_focus`), il la fait disparaître.
+pub fn laisser_passer_souris(f: &WebviewWindow, passe: bool) {
+    use windows::Win32::UI::WindowsAndMessaging::*;
+    let Ok(h) = f.hwnd() else { return };
+    let h = windows::Win32::Foundation::HWND(h.0 as *mut core::ffi::c_void);
+    let bits = (WS_EX_TRANSPARENT.0 | WS_EX_LAYERED.0) as i32;
+    unsafe {
+        let avant = GetWindowLongW(h, GWL_EXSTYLE);
+        let apres = if passe { avant | bits } else { avant & !bits };
+        if apres != avant {
+            SetWindowLongW(h, GWL_EXSTYLE, apres);
+            let _ = SetWindowPos(h, None, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE | SWP_FRAMECHANGED);
         }
     }
 }

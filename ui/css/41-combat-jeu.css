@@ -1,0 +1,10 @@
+/* Réglages de l'aide posée sur le jeu (combat-jeu.js), dans les fenêtres Barnabé et Émeraude */
+.cj-jeu { padding: 9px 11px; border: 1px solid var(--line); border-radius: 9px; background: var(--surf); }
+.cj-ligne { display: flex; flex-wrap: wrap; align-items: center; gap: 7px; }
+.cj-bouton { font: inherit; font-size: 13px; padding: 6px 11px; border: 1px solid var(--line2); border-radius: 7px; background: var(--field); color: var(--ink); cursor: pointer; }
+.cj-bouton:hover { background: var(--hover); }
+.cj-bouton.cj-principal { background: var(--accent); border-color: var(--accent); color: #17130a; font-weight: 700; }
+.cj-jeu label { font-size: 12.5px; color: var(--muted); }
+.cj-jeu select { font: inherit; font-size: 12.5px; padding: 3px 5px; border: 1px solid var(--line2); border-radius: 6px; background: var(--field); color: var(--ink); }
+.cj-jeu p { margin: 6px 0 0; font-size: 12.5px; line-height: 1.4; color: var(--muted); }
+.cj-jeu .cj-alerte { color: #e0644f; font-weight: 600; }

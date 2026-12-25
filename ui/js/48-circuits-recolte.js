@@ -2,7 +2,7 @@
    Demande de l'utilisateur (2026-12-22) : pour les ressources choisies dans la carte, proposer des boucles qui reviennent
    à leur départ (les premières ressources ont repoussé au retour), le plus longues possible dans la limite réglée,
    à pied : le seul zaap utilisé est celui du départ. On ne marche que sur des cartes connues (jamais la mer ni les trous) ;
-   les obstacles à l'intérieur d'une carte ne sont pas connus. Ressources : /recoltable de DofusDB (ency.recoltes).
+   DofusDB ne donne pas les passages bloqués : seuls ceux signalés sur la carte (49-passages.js) sont évités. Ressources : /recoltable de DofusDB (ency.recoltes).
    Le moteur (CircuitsRecolte) est utilisable dans node pour les tests. */
 (function (racine) {
   "use strict";
@@ -10,17 +10,18 @@
   const xy = k => k.split(",").map(Number);
 
   /* distances à pied depuis une ou plusieurs cartes (largeur d'abord), jusqu'à max cartes ;
-     parent pour refaire le chemin, origine = carte de départ la plus proche */
-  function parcours(pos, departs, max) {
+     parent pour refaire le chemin, origine = carte de départ la plus proche ;
+     murs : Set des blocages, « x,y>X,Y » (on ne va pas de l'une à l'autre) ou « x,y » (carte infranchissable) */
+  function parcours(pos, departs, max, murs = new Set()) {
     if (!Array.isArray(departs)) departs = [departs];
     const dist = new Map(), parent = new Map(), origine = new Map(), file = [];
-    departs.forEach(k => { if (pos.has(k) && !dist.has(k)) { dist.set(k, 0); origine.set(k, k); file.push(k); } });
+    departs.forEach(k => { if (pos.has(k) && !murs.has(k) && !dist.has(k)) { dist.set(k, 0); origine.set(k, k); file.push(k); } });
     for (let i = 0; i < file.length; i++) {
       const k = file[i], d = dist.get(k);
       if (d >= max) continue;
       const [x, y] = xy(k);
       for (const v of [cle(x + 1, y), cle(x - 1, y), cle(x, y + 1), cle(x, y - 1)]) {
-        if (!pos.has(v) || dist.has(v)) continue;
+        if (!pos.has(v) || dist.has(v) || murs.has(v) || murs.has(k + ">" + v)) continue;
         dist.set(v, d + 1); parent.set(v, k); origine.set(v, origine.get(k)); file.push(v);
       }
     }
@@ -34,21 +35,22 @@
 
   /* pos : Set ou Map des cartes du monde (« x,y ») ; cases : Map « x,y » → [[objet, quantité, souterrain]] des ressources choisies ;
      zaaps : [{ x, y, nom }] ; longueur : cartes à parcourir au plus (aller et retour compris) ; nb : circuits voulus ;
-     saut : coût en cartes d'un /travel par zaap en cours de route (0 = à pied seulement, comme demandé au départ) */
-  function calculer({ pos, cases, zaaps, longueur = 60, nb = 3, saut = 0 }) {
+     saut : coût en cartes d'un /travel par zaap en cours de route (0 = à pied seulement, comme demandé au départ) ;
+     murs : passages bloqués et cartes infranchissables (voir parcours) */
+  function calculer({ pos, cases, zaaps, longueur = 60, nb = 3, saut = 0, murs = new Set() }) {
     const valeur = k => (cases.get(k) || []).reduce((n, r) => n + r[1], 0);
     const cache = new Map();
-    const P = k => { let p = cache.get(k); if (!p) cache.set(k, p = parcours(pos, k, longueur)); return p; };
+    const P = k => { let p = cache.get(k); if (!p) cache.set(k, p = parcours(pos, k, longueur, murs)); return p; };
     const pied = (a, b) => { const v = P(a).dist.get(b); return v === undefined ? Infinity : v; };
-    const zcles = zaaps.map(z => cle(z.x, z.y)).filter(k => pos.has(k)), zaapDe = new Map(zaaps.map(z => [cle(z.x, z.y), z]));
+    const zcles = zaaps.map(z => cle(z.x, z.y)).filter(k => pos.has(k) && !murs.has(k)), zaapDe = new Map(zaaps.map(z => [cle(z.x, z.y), z]));
     // /travel en route : téléportation au zaap le plus proche de la destination, puis marche
-    const proche = saut > 0 && zcles.length ? parcours(pos, zcles, longueur) : null;
+    const proche = saut > 0 && zcles.length ? parcours(pos, zcles, longueur, murs) : null;
     const viaZaap = b => { const v = proche && proche.dist.get(b); return v === undefined || v === null ? Infinity : saut + v; };
     const d = (a, b) => Math.min(pied(a, b), viaZaap(b));
     const total = t => t.reduce((n, k, i) => n + d(k, t[(i + 1) % t.length]), 0);
     const resultats = [];
     zcles.forEach(zk => {
-      const z = zaapDe.get(zk), depuis = parcours(pos, zk, Math.floor(longueur / 2));
+      const z = zaapDe.get(zk), depuis = parcours(pos, zk, Math.floor(longueur / 2), murs);
       const proximite = k => Math.min(depuis.dist.has(k) ? depuis.dist.get(k) : Infinity, viaZaap(k));
       let cands = [...cases.keys()].filter(k => k !== zk && proximite(k) <= longueur / 2);
       if (!cands.length) return;
@@ -136,26 +138,36 @@ if (typeof window !== "undefined" && typeof document !== "undefined") {
     return ids.includes(r) ? r : 0;
   };
   window.carteCircuitSauts = () => carteVue.circuitZaaps === true;
-  window.carteCircuitCle = function () { return [carteVue.monde, carteVue.recoltes.join("."), carteVue.circuitLongueur || 60, carteCircuitSauts(), carteCircuitRessource()].join("|"); };
+  const reglages = () => [carteVue.monde, carteVue.recoltes.join("."), carteVue.circuitLongueur || 60, carteCircuitSauts(), carteCircuitRessource()].join("|") + "#";
+  window.carteCircuitCle = () => reglages() + cartePassages.version();
+  /* un passage vient d'être bloqué ou débloqué : refaire les circuits affichés, une fois la saisie en pause */
+  let minuteur = 0;
+  window.carteCircuitsPerimes = function () {
+    clearTimeout(minuteur);
+    const affiches = () => carteCircuits.liste && carteCircuits.cle.startsWith(reglages());
+    if (affiches()) minuteur = setTimeout(() => { if (affiches() && carteCircuits.cle !== carteCircuitCle()) carteCalculerCircuits(true); }, 700);
+  };
   window.carteCircuitActif = function () {
     const C = carteCircuits;
     return C.liste && C.cle === carteCircuitCle() && C.choisi >= 0 ? C.liste[C.choisi] : null;
   };
-  window.carteCalculerCircuits = function () {
+  window.carteCalculerCircuits = function (suite) {          // suite : même circuit après un changement de passage, sans bouger la vue
     const rec = carteRecolte(), D = carteDonnees();
     if (!rec || !D) return;
     const r1 = carteCircuitRessource(), garder = new Set(r1 ? [r1] : carteCircuitIds()), cases = new Map();
     rec.cases.forEach((l, k) => { const la = l.filter(r => garder.has(r[0])); if (la.length) cases.set(k, la); });
-    const C = carteCircuits;
+    const C = carteCircuits, avant = suite && C.liste ? { rien: C.liste.length > 0 && C.choisi < 0, zaap: C.liste[C.choisi] && C.liste[C.choisi].zaap } : null;
     C.calcul = true; carteMajPanneau();
     setTimeout(() => {
       const zaaps = carteDuMonde((carteReperes && carteReperes.zaaps) || []).filter(z => !z.sortie);
       try {
-        C.liste = CircuitsRecolte.calculer({ pos: D.pos, cases, zaaps, longueur: carteVue.circuitLongueur || 60, nb: 3, saut: carteCircuitSauts() ? CIRCUIT_SAUT : 0 });
+        C.liste = CircuitsRecolte.calculer({ pos: D.pos, cases, zaaps, longueur: carteVue.circuitLongueur || 60, nb: 3, saut: carteCircuitSauts() ? CIRCUIT_SAUT : 0, murs: cartePassages.murs(carteVue.monde, "surface") });
       } catch (err) { C.liste = []; console.error(err); }
       C.cle = carteCircuitCle(); C.choisi = C.liste.length ? 0 : -1; C.calcul = false;
+      if (avant && avant.rien) C.choisi = -1;
+      else if (avant && avant.zaap) C.choisi = Math.max(C.choisi, C.liste.findIndex(r => r.zaap.x === avant.zaap.x && r.zaap.y === avant.zaap.y));
       carteMajPanneau(); carteDessiner();
-      const a = carteCircuitActif(); if (a) carteCadrerCircuit(a);
+      const a = carteCircuitActif(); if (a && !suite) carteCadrerCircuit(a);
     }, 30);
   };
   window.carteCadrerCircuit = function (c) {
@@ -174,8 +186,9 @@ if (typeof window !== "undefined" && typeof document !== "undefined") {
     const C = carteCircuits, b = el("div", "cm-p-bloc cm-circuits");
     const tete = el("div", "cm-circ-titre");
     tete.append(el("h4", "", "🔁 Circuits de récolte"));
-    const av = el("p", "cm-circ-avert", "⚠ À titre indicatif : les barrières du jeu (falaises, rivières, murs…) ne sont pas prises en compte.");
-    av.title = "Un passage tracé entre deux cartes voisines peut demander un détour en jeu. Récoltes d'après DofusDB (2022-2023).";
+    const nbMurs = cartePassages.entrees(carteVue.monde, "surface").length;
+    const av = el("p", "cm-circ-avert", "⚠ À titre indicatif : seuls les passages bloqués signalés sur la carte sont évités (" + nbMurs + " ici). D'autres barrières du jeu peuvent t'obliger à un détour.");
+    av.title = "Un passage manque ? Ajoute-le avec « Modifier les passages », au-dessus de la carte. Récoltes d'après DofusDB (2022-2023).";
     b.append(tete, av);
     const ids = carteCircuitIds(), minerais = carteVue.recoltes.filter(carteEstMinerai).length;
     if (!ids.length) { b.append(el("p", "note", "Pas de circuit pour les minerais (mines trop éparpillées) : choisis du bois, des céréales, des plantes ou des poissons.")); return b; }

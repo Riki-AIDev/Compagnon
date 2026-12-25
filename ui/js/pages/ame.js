@@ -1,5 +1,6 @@
 /* Fenêtre « Une âme en peine » : aide au combat tactique contre le Minogolem séculaire.
-   Le joueur indique les golems annoncés dans le jeu, la fenêtre calcule le coup à jouer. Rien n'est lu dans le jeu. */
+   Le joueur indique les golems annoncés dans le jeu, la fenêtre calcule le coup à jouer. Rien n'est lu dans le jeu.
+   L'aide peut aussi être posée sur le jeu (combat-jeu.js) : gestes un par un, golems annoncés saisis dans le panneau. */
 (function () {
   "use strict";
   const M = AmeMoteur, QUETE = 1528, CLE = "compagnon-ame";
@@ -11,16 +12,19 @@
   const SENS = { [M.DIRS[0]]: ["↖", "en haut à gauche"], [M.DIRS[1]]: ["↗", "en haut à droite"], [M.DIRS[2]]: ["↙", "en bas à gauche"], [M.DIRS[3]]: ["↘", "en bas à droite"] };
   const COIN = { hg: "en haut à gauche", hd: "en haut à droite", bg: "en bas à gauche", bd: "en bas à droite" };
 
-  const neuf = entrainement => ({ e: M.depart(), tour: 1, passes: "", golems: "", fini: "", entrainement: !!entrainement });
+  const neuf = entrainement => ({ e: M.depart(), tour: 1, passes: "", golems: "", fini: "", rang: 0, pret: false, entrainement: !!entrainement });
+  /* cale : décalage du plan sur la carte du jeu, trouvé d'un clic sur la momie ; outilJeu : correction demandée depuis le jeu */
+  let cale = { du: 0, dv: 2 }, outilJeu = "", malCale = false;
   let S = neuf(false), corrections = [], libre = false, histoire = [], manuel = null, outil = "jouer", correctionOuverte = false, aideOuverte = true, marquee = false;
   try {
     const l = JSON.parse(localStorage.getItem(CLE) || "{}");
     if (Array.isArray(l.corrections)) corrections = l.corrections.filter(Number.isInteger);
     if (l.S && l.S.e && Number.isInteger(l.S.e.p) && l.S.e.coins) S = l.S;
+    if (l.cale && Number.isInteger(l.cale.du) && Number.isInteger(l.cale.dv) && (l.cale.du + l.cale.dv) % 2 === 0) cale = l.cale;
     libre = !!l.libre; aideOuverte = l.aide !== false;
   } catch (_) { /* première ouverture */ }
   let plan = M.creerPlan(corrections), memoire = { cle: "", r: null };
-  const garder = () => { try { localStorage.setItem(CLE, JSON.stringify({ S, corrections, libre, aide: aideOuverte })); } catch (_) { /* rien */ } };
+  const garder = () => { try { localStorage.setItem(CLE, JSON.stringify({ S, corrections, libre, cale, aide: aideOuverte })); } catch (_) { /* rien */ } };
   const photo = () => { histoire.push(JSON.stringify(S)); if (histoire.length > 80) histoire.shift(); };
 
   /* ── Golems annoncés ── */
@@ -32,14 +36,14 @@
     photo();
     const d = debutSerie(), s = libre ? d + g : M.completerSerie(d + g);
     S.golems += s.slice(d.length);
-    manuel = null; afficher();
+    S.rang = 0; manuel = null; afficher();
   }
   function effacer() {
     if (!S.golems) return;
     photo();
     const pos = (S.passes + S.golems).length % 4;
     S.golems = S.golems.slice(0, Math.max(0, S.golems.length - (!libre && pos === 0 ? 3 : 1)));   // les golems complétés tout seuls partent avec le deuxième
-    manuel = null; afficher();
+    S.rang = 0; manuel = null; afficher();
   }
   function tirer() { while (S.golems.length < annonces()) S.golems += M.SERIES[Math.floor(Math.random() * M.SERIES.length)]; }
 
@@ -75,7 +79,7 @@
     if (!coup || !S.golems || S.fini) return;
     photo();
     const n = M.finirTour(plan, S.e.coins, S.golems[0], coup);
-    delete n.mur;
+    delete n.mur; S.rang = 0;
     S.e = n;
     if (n.p === M.SORTIE) S.fini = "gagne";
     else if (n.pv <= 0) S.fini = "perdu";
@@ -106,6 +110,74 @@
     }
     manuel = null; afficher();
   }
+
+  /* ── Aide posée sur le jeu ── */
+  const GRILLE = { NI: M.L, NJ: M.H, I: c => (Math.floor(c / M.L) - c % M.L) / 2, J: c => (Math.floor(c / M.L) + c % M.L) / 2, C: (i, j) => (i + j) * M.L + j - i, existe: (i, j) => i + j >= 0 && i + j < M.H && j - i >= 0 && j - i < M.L };
+  const ICONES = { placidite: 15541, rapide: 2894, pousse: 12864 };
+  function gestes(coup) {
+    const l = []; let p = S.e.p, g = null;
+    const sort = s => { if (g && !g.sort) g.sort = s; else l.push(g = { sort: s }); };
+    coup.etapes.forEach(x => {
+      if (x.t === "va") { if (!g || g.sort) l.push(g = { de: p, va: { c: x.c, chemin: [] } }); g.va.chemin.push(x.c); g.va.c = p = x.c; }
+      else if (x.t === "placidite") sort({ c: p, img: ICONES.placidite, nom: "Placidité", sur: "", fois: x.n });
+      else if (x.t === "rapide") sort({ c: p, img: ICONES.rapide, nom: "Déplacement rapide", sur: "", fois: 1 });
+      else sort({ c: x.c, img: ICONES.pousse, nom: "Décalage", sur: "mur " + SENS[x.c - p][1], fois: 1 });
+    });
+    return l;
+  }
+  function dessinJeu(D, touche, retour) {
+    if (S.fini) return { titre: S.fini === "gagne" ? "Case verte atteinte !" : "Plus de PV", touches: retour + " : revenir en arrière" };
+    if (!S.pret) {
+      for (let c = 0; c < plan.sol.length; c++) if (plan.sol[c]) D.poly(c, .9, "h-grille");
+      D.poly(M.SORTIE, .9, "h-place"); D.nom(M.SORTIE, "Case verte"); D.poly(S.e.p, .9, "h-va"); D.nom(S.e.p, "Toi");
+      for (let n = 0; n < 560; n++) D.brute(n, "h-libre");
+      return { saisie: true, titre: "Avant le combat", gros: [["Clique sur ta momie"]], suite: "La grille se pose dessus : les cases tracées doivent suivre le sol du jeu.", alerte: malCale ? "Trop loin du départ : clique bien la case sous ta momie." : "", touches: touche + " : c'est aligné, on commence" };
+    }
+    if (outilJeu) {
+      for (let c = 0; c < plan.sol.length; c++) if (plan.sol[c]) D.cliquable(c, .9, M.aMur(S.e.murs, c) ? "h-mur" : c === S.e.p ? "h-ici" : "h-pas");
+      return { saisie: true, titre: "Corriger", gros: [[outilJeu === "moi" ? "Où est ta momie ?" : "Ajoute ou retire un mur"]], suite: "Clique la case. Les murs connus sont en marron.", boutons: [["outil:non", "Annuler"]], touches: touche + " : ne rien changer" };
+    }
+    const max = annonces(), manque = !S.entrainement && S.golems.length < max, nb = S.golems.length + 1, boutons = [], coup = coupVoulu();
+    const file = Array.from({ length: max }, (_, k) => [S.golems[k] ? GOLEMS[S.golems[k]][0] : "?", (S.golems[k] ? "g-" + S.golems[k] : "") + (k ? "" : " premier") + (k && (S.tour - 1 + k) % 4 === 0 ? " coupe" : "")]);
+    if (manque) ["O", "S", "G"].forEach(g => boutons.push(["golem:" + g, GOLEMS[g][0], "g-" + g, !possible(g)]));
+    if (!S.entrainement && S.golems) boutons.push(["effacer:un", "⌫ Golem", "petit"]);
+    boutons.push(["outil:moi", "Ma case", "petit"], ["outil:mur", "Un mur", "petit"], ["outil:caler", "Recaler", "petit"]);
+    const commun = { survol: true, titre: "Tour " + S.tour + " · " + S.e.pv + " PV", file, boutons, note: manque ? "Golem dans " + nb + (nb > 1 ? " tours ?" : " tour ?") : "" };
+    if (!S.golems) return { ...commun, gros: [["Quels golems ?"]], suite: "Survole les états du Minogolem séculaire, puis clique ici les golems annoncés.", touches: retour + " : retour" };
+    if (!coup) return { ...commun, gros: [["Aucune issue"]], alerte: "Tu es enfermé : lance Ragequit et recommence.", touches: retour + " : retour" };
+    const l = gestes(coup), rang = Math.min(S.rang || 0, Math.max(0, l.length - 1)), g = l[rang], f = M.finirTour(plan, S.e.coins, S.golems[0], coup).mur, c = conseil();
+    if (f >= 0) { D.poly(f, .85, "h-mur"); D.nom(f, "Mur"); }
+    if (g) { D.apres(l[rang + 1]); D.geste(g); }
+    return { ...commun, compte: l.length > 1 ? (rang + 1) + "/" + l.length : "", gros: g ? jeu.lignesGeste(g) : [["Passe ton tour"]], suite: l[rang + 1] ? "Ensuite : " + jeu.resume(l[rang + 1]) : "",
+      alerte: c && c.enferme ? "Tu vas être enfermé : attends Décalage, ou recommence." : manque && S.golems.length < Math.min(4, max) ? "Ajoute les golems annoncés." : "", touches: touche + (rang < l.length - 1 ? " : suite" : " : tour fini") + " · " + retour + " : retour" };
+  }
+  function suiteJeu() {
+    if (S.fini) return;
+    if (!S.pret) { S.pret = true; malCale = false; afficher(); return; }
+    if (outilJeu) { outilJeu = ""; afficher(); return; }
+    const coup = coupVoulu(); if (!coup || !S.golems) return;
+    if ((S.rang || 0) < gestes(coup).length - 1) { S.rang = (S.rang || 0) + 1; afficher(); } else jouer();
+  }
+  function retourJeu() {
+    if (outilJeu) outilJeu = ""; else if (S.pret && !S.fini && S.rang > 0) S.rang--; else { annuler(); return; }
+    afficher();
+  }
+  function actionJeu(a, k) {
+    if (S.fini || !S.pret) return;
+    if (a === "golem" && !S.entrainement && "OSG".includes(k) && k) ajouter(k);
+    else if (a === "effacer" && !S.entrainement) effacer();
+    else if (a === "outil") { if (k === "caler") S.pret = false; outilJeu = k === "moi" || k === "mur" ? k : ""; afficher(); }
+  }
+  function brutJeu(n) {                                                        // calage : la case du jeu cliquée est celle de la momie
+    if (S.pret || S.fini) return false;
+    const v = Math.floor(n / 14), du = 2 * (n % 14) + v % 2 - S.e.p % M.L, dv = v - Math.floor(S.e.p / M.L);
+    malCale = Math.abs(du) > 3 || dv < -2 || dv > 6;
+    if (!malCale) { cale = { du, dv }; jeu.caler(du, dv); }
+    afficher(); return true;
+  }
+  function clicJeu(c) { if (!outilJeu || S.fini) return; const avant = outil; outil = outilJeu; outilJeu = ""; S.rang = 0; clic(c); outil = avant; afficher(); }
+  const jeu = aideSurJeu({ M: GRILLE, qui: "ame", ...cale, envoyer, plan: () => plan, dessin: dessinJeu, suivant: suiteJeu, precedent: retourJeu, action: actionJeu, clic: clicJeu, brut: brutJeu, afficher: () => afficher(),
+    images: Object.values(ICONES), note: "Tes clics vont au jeu, sauf sur le panneau de l'aide." });
 
   /* ── Affichage ── */
   const bouton = (texte, f, classe, titre) => { const b = el("button", classe || "am-bouton", texte); b.type = "button"; if (titre) b.title = titre; b.addEventListener("click", f); return b; };
@@ -262,9 +334,9 @@
     t.append(el("h1", "", "Une âme en peine"), el("small", "", S.entrainement ? "Entraînement : golems tirés au hasard" : "Combat contre le Minogolem séculaire"));
     tete.append(t, bouton("Nouveau combat", () => commencer(false), "am-petit"), bouton("S'entraîner", () => commencer(true), "am-petit", "Un combat fictif pour s'exercer"));
     const boite = el("div", "am-boite"); boite.appendChild(carte());
-    page.replaceChildren(tete, blocTours(), blocConsigne(), blocEtat(), boite, blocCorriger(), blocAide());
+    page.replaceChildren(tete, blocTours(), blocConsigne(), blocEtat(), ...(pont ? [jeu.bloc()] : []), boite, blocCorriger(), blocAide());
     page.scrollTop = haut;
-    garder();
+    garder(); jeu.maj();
   }
   document.addEventListener("keydown", ev => {
     if (ev.ctrlKey || ev.altKey || ev.metaKey || /^(INPUT|SUMMARY)$/.test(ev.target.tagName)) return;
@@ -277,8 +349,9 @@
   });
   if (pont) pont.addEventListener("message", e => {
     let m; try { m = JSON.parse(e.data); } catch (_) { return; }
-    if (m.type === "ame-etat") appliquerThemePage(m.theme);
+    if (m.type === "ame-etat") appliquerThemePage(m.theme); else jeu.recevoir(m);
   });
   afficher();
+  envoyer("hud-cacher");                                                     // page rechargée : rien ne doit rester sur le jeu
   envoyer("outil-pret");
 })();

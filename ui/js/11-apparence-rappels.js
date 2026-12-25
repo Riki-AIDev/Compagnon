@@ -88,6 +88,7 @@ function afficherReglagesRappels() {
 setInterval(() => {
   appliquerResets();
   verifierRappels();
+  if (typeof elRappels === "function") elRappels();          // minuteurs d'enclos (52-elevage-calculs.js)
   if (dateAlmanax(0) !== dateJourAffichee) demanderAlmanax();
 }, 30000);
 window.addEventListener("focus", appliquerResets);

@@ -204,6 +204,16 @@ function demarrer(msg) {
         journal: (Array.isArray(f.journal) ? f.journal : []).filter(j => j && typeof j === "object").slice(0, 200).map(j => ({ t: nb(j.t), rune: nb(j.rune), prise: !!j.prise, avant: nb(j.avant), apres: nb(j.apres) })),
         base: f.base === null || f.base === undefined ? null : nb(f.base),
         lus: (Array.isArray(f.lus) ? f.lus : []).map(String).filter(x => /^[a-z]{2,20}$/.test(x)).slice(0, 20), chap: Math.max(0, Math.min(30, Math.round(nb(f.chap)))), exemple: nb(f.exemple) }; })(),
+    elevage: (() => { const e = objetSimple(charge.elevage);       // tutoriel d'élevage (51-elevage.js)
+      return { lus: (Array.isArray(e.lus) ? e.lus : []).map(String).filter(x => /^[a-z]{2,20}$/.test(x)).slice(0, 20), chap: Math.max(0, Math.min(30, Math.round(Number(e.chap) || 0))),
+        famille: ["dragodinde", "muldo", "volkorne"].includes(e.famille) ? e.famille : "dragodinde",       // Mon élevage (53-mon-elevage.js)
+        stock: Object.fromEntries(Object.entries(objetSimple(e.stock)).filter(([k, v]) => /^\d{4,6}$/.test(k) && Array.isArray(v)).slice(0, 320).map(([k, v]) => [k, [0, 1, 2].map(i => Math.max(0, Math.min(999, Math.round(Number(v[i]) || 0))))])),
+        nees: (Array.isArray(e.nees) ? e.nees : []).map(Number).filter(Number.isInteger).slice(0, 400),
+        cibles: Object.fromEntries(Object.entries(objetSimple(e.cibles)).filter(([k, v]) => ["dragodinde", "muldo", "volkorne"].includes(k) && Number.isInteger(v))),
+        choix: Object.fromEntries(Object.entries(objetSimple(e.choix)).filter(([k, v]) => /^\d{4,6}$/.test(k) && Number.isInteger(v)).slice(0, 60)),
+        chance: ["a", "b", "c", "d"].includes(e.chance) ? e.chance : "b", clones: e.clones !== false,
+        minuteurs: (Array.isArray(e.minuteurs) ? e.minuteurs : []).filter(m => m && [0, 1, 2, 3, 4, 5].includes(m.enclos) && m.debut > 0 && m.fin > 0).slice(0, 6).map(m => ({ enclos: m.enclos, debut: Number(m.debut), fin: Number(m.fin), titre: String(m.titre || "").slice(0, 120), dit: !!m.dit, n: Math.max(0, Math.round(Number(m.n) || 0)),
+          plan: (Array.isArray(m.plan) ? m.plan : []).filter(x => x && x.s > 0 && Array.isArray(x.j)).slice(0, 30).map(x => ({ s: Number(x.s), j: x.j.filter(j => ["moins", "plus", "endurance", "maturite", "amour", "xp"].includes(j)).slice(0, 2) })) })) }; })(),
     atelierPartage: (() => { const a = objetSimple(charge.atelierPartage);       // atelier partagé (44-atelier-partage.js) ; la clé n'existe que chez son créateur
       return { code: /^[A-HJ-NP-Z2-9]{8}$/.test(a.code) ? a.code : "", cle: /^[0-9a-f]{32}$/.test(a.cle) ? a.cle : "", pseudo: String(a.pseudo || "").slice(0, 25) }; })(),
     route: charge.route && typeof charge.route === "object" ? { filtre: String(charge.route.filtre || "tout"), masquer: !!charge.route.masquer } : { filtre: "tout", masquer: false },   // feuille de route des quêtes

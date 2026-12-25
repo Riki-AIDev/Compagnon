@@ -1,12 +1,19 @@
-//! Chemin posé sur le jeu : fenêtre transparente au premier plan, commandée par la fenêtre « Salles à trous ».
-//! Elle ne lit rien dans le jeu ; seule la position de la fenêtre de Dofus sert à la placer au même endroit relatif.
+//! Dessin posé sur le jeu : fenêtre transparente au premier plan, commandée par la fenêtre « Salles à trous » ou par l'aide au
+//! combat de Barnabé (une seule à la fois).
+//! Elle ne lit rien dans le jeu ; seule la position de la fenêtre de Dofus sert à la placer au même endroit relatif. Au début de son
+//! tour, le joueur peut demander (une touche, une capture) la lecture des PV du personnage sous sa souris.
 
 use std::{
-    sync::atomic::{AtomicBool, Ordering},
+    sync::{
+        atomic::{AtomicBool, Ordering},
+        Mutex,
+    },
     time::Duration,
 };
 
+use serde_json::json;
 use tauri::{AppHandle, Manager, PhysicalPosition, PhysicalSize, WebviewUrl, WebviewWindow, WebviewWindowBuilder};
+use tauri_plugin_global_shortcut::{GlobalShortcutExt, Shortcut};
 
 use crate::{capture, donnees, fenetres, Appli};
 
@@ -18,8 +25,126 @@ const RATIO: f64 = 870.0 / 615.0;
 const CALAGE: (f64, f64, f64) = (0.0, -0.0074, 1.2463);
 
 static SUIVI: AtomicBool = AtomicBool::new(false);
+/// Fenêtre d'aide à un combat (étapes et touches du clavier) ; None pour les autres.
+pub fn combat(label: &str) -> Option<&'static str> {
+    match label {
+        "barnabe" => Some("barnabe"),
+        "emeraude" => Some("emeraude"),
+        "ame" => Some("ame"),
+        _ => None,
+    }
+}
+/// Fenêtre qui commande le dessin : « trous », « barnabe », « emeraude » ou « ame ».
+static MAITRE: Mutex<&'static str> = Mutex::new("trous");
+/// Partie de la fenêtre qui reçoit la souris en mode « survol » (gauche, haut, largeur, hauteur, en parts de la fenêtre) ; ailleurs, elle va au jeu.
+static PANNEAU: Mutex<Cadre> = Mutex::new((0.0, 0.0, 0.0, 0.0));
+/// Touches de l'aide au combat (étape suivante, étape précédente, lire les PV), déclarées à Windows seulement pendant que l'aide est sur le jeu.
+static TOUCHES: Mutex<Vec<Shortcut>> = Mutex::new(Vec::new());
+
+pub fn maitre() -> &'static str {
+    *MAITRE.lock().unwrap()
+}
+
+/// Réserve les touches (« F8|F7 » ou « F8|F7|F9 ») ou les rend toutes (texte vide). Elles ne servent qu'à avancer dans l'aide : rien n'est envoyé au jeu.
+pub fn regler_touches(app: &AppHandle, texte: &str) {
+    let voulues: Vec<&str> = texte.split('|').filter(|t| !t.is_empty()).take(3).collect();
+    // le verrou n'est jamais gardé pendant un appel à Windows : la touche appuyée au même moment l'attendrait
+    let anciennes = std::mem::take(&mut *TOUCHES.lock().unwrap());
+    for r in anciennes {
+        let _ = app.global_shortcut().unregister(r);
+    }
+    let mut prises = Vec::new();
+    let mut erreur = String::new();
+    for t in &voulues {
+        match t.parse::<Shortcut>() {
+            Ok(r) if !app.global_shortcut().is_registered(r) && app.global_shortcut().register(r).is_ok() => prises.push(r),
+            _ => {
+                erreur = format!("La touche {t} est déjà utilisée par un autre logiciel : choisis-en une autre.");
+                break;
+            }
+        }
+    }
+    if !erreur.is_empty() {
+        for r in prises.drain(..) {
+            let _ = app.global_shortcut().unregister(r);
+        }
+    }
+    let actives = prises.len() >= 2;
+    *TOUCHES.lock().unwrap() = prises;
+    app.state::<Appli>().envoyer(maitre(), json!({ "type": "combat-touches", "actives": actives, "erreur": erreur }).to_string());
+}
+
+/// Après un changement du raccourci de la barre d'outils (qui libère tout), les touches du combat sont redéclarées.
+pub fn redeclarer_touches(app: &AppHandle) {
+    let prises = TOUCHES.lock().unwrap().clone();
+    for r in prises {
+        let _ = app.global_shortcut().register(r);
+    }
+}
+
+/// Vrai si la touche appuyée est l'une des touches du combat : l'aide avance, recule d'une étape ou lit les PV sous la souris.
+pub fn touche_appuyee(app: &AppHandle, r: &Shortcut) -> bool {
+    let Some(rang) = TOUCHES.lock().unwrap().iter().position(|t| t == r) else { return false };
+    if rang == 2 {
+        lire_pv(app);
+        return true;
+    }
+    app.state::<Appli>().envoyer(maitre(), json!({ "type": "combat-touche", "sens": if rang == 0 { "suivant" } else { "precedent" } }).to_string());
+    true
+}
 
 type Cadre = (f64, f64, f64, f64); // gauche, haut, largeur, hauteur en pixels
+
+/// L'aide affichée propose-t-elle de lire les PV en ce moment ? (vérification des PV, ou tour du joueur)
+fn lecture_proposee(app: &AppHandle) -> bool {
+    let etat = app.state::<Appli>().annexes.lock().unwrap().get("hud").map(|e| e.0.clone()).unwrap_or_default();
+    serde_json::from_str::<serde_json::Value>(&etat).is_ok_and(|v| v["mode"] == "survol" || (v["mode"] == "jeu" && v["bandeau"]["lire"] == true))
+}
+
+/// Place du panneau dans la fenêtre, donnée par la page (« gauche,haut,largeur,hauteur » en millièmes).
+pub fn panneau(param: &str) {
+    let v: Vec<f64> = param.split(',').filter_map(|x| x.parse::<f64>().ok()).filter(|x| (0.0..=1000.0).contains(x)).map(|x| x / 1000.0).collect();
+    if let [x, y, l, h] = v[..] {
+        *PANNEAU.lock().unwrap() = (x, y, l, h);
+    }
+}
+
+/// Position d'un point de l'écran dans la fenêtre transparente, en parts de sa taille.
+fn dans_fenetre(f: &WebviewWindow, (x, y): (f64, f64)) -> Option<(f64, f64)> {
+    let (p, t) = (f.inner_position().ok()?, f.inner_size().ok()?);
+    Some(((x - p.x as f64) / t.width.max(1) as f64, (y - p.y as f64) / t.height.max(1) as f64))
+}
+
+fn sur_panneau((x, y): (f64, f64)) -> bool {
+    let (px, py, pl, ph) = *PANNEAU.lock().unwrap();
+    x >= px && y >= py && x < px + pl && y < py + ph
+}
+
+/// Touche « lire les PV », seulement quand l'aide la propose : une capture autour de la souris, les mots lus vont à la fenêtre du combat.
+fn lire_pv(app: &AppHandle) {
+    if !lecture_proposee(app) {
+        return;
+    }
+    let app = app.clone();
+    std::thread::spawn(move || {
+        let Some(f) = app.get_webview_window("hud") else { return };
+        let Some(s) = capture::souris() else { return };
+        let m = match capture::lire_autour(s) {
+            // le panneau de l'aide est aussi à l'écran : ses propres nombres ne comptent pas
+            Ok(lectures) => {
+                let garder = |mots: Vec<capture::Mot>| -> Vec<serde_json::Value> { mots
+                    .into_iter()
+                    .filter(|m| !dans_fenetre(&f, (m.x + m.w / 2.0, m.y + m.h / 2.0)).is_some_and(sur_panneau))
+                    .map(|m| json!({ "t": m.t, "x": m.x - s.0, "y": m.y - s.1, "w": m.w, "h": m.h }))
+                    .collect() };
+                let lectures: Vec<_> = lectures.into_iter().map(garder).collect();
+                json!({ "type": "pv-lus", "lectures": lectures, "souris": dans_fenetre(&f, s) })
+            }
+            Err(e) => json!({ "type": "pv-lus", "erreur": e }),
+        };
+        app.state::<Appli>().envoyer(maitre(), m.to_string());
+    });
+}
 
 /// Zone de jeu : Dofus la limite au plus grand rectangle 4/3 en hauteur, centré (bandes noires en haut et en bas si la fenêtre est étroite).
 fn zone_utile((x, y, l, h): Cadre) -> Cadre {
@@ -75,6 +200,7 @@ fn suivre(app: &AppHandle) {
     let app = app.clone();
     std::thread::spawn(move || {
         let mut vu = None;
+        let mut libre = None;
         loop {
             std::thread::sleep(Duration::from_millis(120));
             let etat = app.state::<Appli>().annexes.lock().unwrap().get("hud").map(|e| e.0.clone()).unwrap_or_default();
@@ -85,6 +211,16 @@ fn suivre(app: &AppHandle) {
             if let (Some(z), false, true) = (zone, placement, visible) {
                 poser(&app, &f, zone_utile(z.0));
             }
+            if etat.contains(r#""mode":"survol""#) {
+                // la souris va au jeu, sauf au-dessus du panneau des PV
+                let passe = !capture::souris().and_then(|s| dans_fenetre(&f, s)).is_some_and(sur_panneau);
+                if libre != Some(passe) {
+                    libre = Some(passe);
+                    fenetres::laisser_passer_souris(&f, passe);
+                }
+            } else {
+                libre = None;
+            }
             if vu != Some(visible) {
                 vu = Some(visible);
                 if visible {
@@ -92,7 +228,7 @@ fn suivre(app: &AppHandle) {
                 } else {
                     fenetres::cacher(&f);
                 }
-                app.state::<Appli>().envoyer("trous", format!(r#"{{"type":"hud-jeu","visible":{visible}}}"#));
+                app.state::<Appli>().envoyer(maitre(), format!(r#"{{"type":"hud-jeu","visible":{visible}}}"#));
             }
         }
         SUIVI.store(false, Ordering::SeqCst);
@@ -119,9 +255,18 @@ fn memoriser(app: &AppHandle, f: &WebviewWindow) {
     }
 }
 
-/// Affiche le chemin. `mode` : « jeu » laisse passer les clics, « placer » et « modifier » les reçoivent.
-pub fn afficher(app: &AppHandle, json: &str) -> Result<(), String> {
+/// Affiche le dessin de la fenêtre `qui`. `mode` : « jeu » laisse passer les clics ; « placer », « modifier » et « saisie » les reçoivent ;
+/// « survol » les laisse passer sauf sur le panneau.
+pub fn afficher(app: &AppHandle, qui: &str, json: &str) -> Result<(), String> {
     let appli = app.state::<Appli>();
+    let qui = combat(qui).unwrap_or("trous");
+    let ancien = std::mem::replace(&mut *MAITRE.lock().unwrap(), qui);
+    if ancien != qui {
+        appli.envoyer(ancien, r#"{"type":"hud-ferme"}"#); // l'autre outil laisse sa place
+        if combat(ancien).is_some() {
+            regler_touches(app, "");
+        }
+    }
     let mode = serde_json::from_str::<serde_json::Value>(json).ok().and_then(|v| v["mode"].as_str().map(String::from)).unwrap_or_default();
     let (pret, avant) = {
         let mut annexes = appli.annexes.lock().unwrap();
@@ -153,7 +298,14 @@ pub fn afficher(app: &AppHandle, json: &str) -> Result<(), String> {
     } else if avant.is_empty() {
         poser(app, &f, repere(app)); // première ouverture, ou réaffichage après avoir été masqué
     }
-    f.set_ignore_cursor_events(mode == "jeu").map_err(|e| e.to_string())?;
+    if mode != "survol" || !avant.contains(r#""mode":"survol""#) {
+        fenetres::laisser_passer_souris(&f, mode == "jeu" || mode == "survol");
+    }
+    if (avant.contains(r#""mode":"saisie""#) || avant.contains(r#""mode":"survol""#)) && mode == "jeu" {
+        if let Ok(h) = f.hwnd() {
+            capture::revenir_au_jeu(h.0 as isize); // les clics du tour du démon sont finis : le clavier retourne au jeu
+        }
+    }
     fenetres::montrer_sans_focus(&f);
     if pret {
         appli.envoyer("hud", json);
@@ -162,7 +314,14 @@ pub fn afficher(app: &AppHandle, json: &str) -> Result<(), String> {
     Ok(())
 }
 
-pub fn masquer(app: &AppHandle) {
+/// Retire le dessin de la fenêtre `qui` (sans effet si c'est l'autre outil qui l'utilise).
+pub fn masquer(app: &AppHandle, qui: &str) {
+    if maitre() != qui {
+        return;
+    }
+    if combat(qui).is_some() {
+        regler_touches(app, "");
+    }
     let Some(f) = app.get_webview_window("hud") else { return };
     let avant = app.state::<Appli>().annexes.lock().unwrap().get_mut("hud").map(|e| std::mem::take(&mut e.0)).unwrap_or_default();
     if avant.contains(r#""mode":"placer""#) {

@@ -7,3 +7,64 @@ html, body { margin: 0; width: 100%; height: 100%; overflow: hidden; background:
 #poignee { left: 50%; transform: translateX(-50%); background: #101418; color: #fff; border: 1px solid #43d3ea; cursor: move; white-space: nowrap; }
 #fini { right: 8px; background: #43d3ea; color: #06222a; border: 0; cursor: pointer; }
 #coin { position: absolute; right: 0; bottom: 0; width: 34px; height: 34px; pointer-events: auto; cursor: nwse-resize; background: linear-gradient(135deg, transparent 50%, #43d3ea 50%); }
+
+/* Aide à un combat (combat-jeu.js) : tailles en largeur de fenêtre, pour suivre celle du jeu */
+#bandeau { position: fixed; left: .6vw; top: .8vw; width: 27vw; box-sizing: border-box; padding: .6vw .8vw; border-radius: .7vw; border-left: .35vw solid #43d3ea; background: rgba(12, 16, 22, .88); color: #e9edf2; font-size: max(11px, 1.15vw); line-height: 1.35; pointer-events: none; }
+#bandeau[hidden] { display: none; }
+#bandeau.ennemi { border-left-color: #ff5b4a; }
+#bandeau .titre { display: flex; justify-content: space-between; color: #b9c4cf; font-weight: 600; }
+#bandeau .compte { color: #43d3ea; }
+#bandeau .gros { display: flex; align-items: center; gap: .5vw; margin: .25vw 0; font-size: 1.45em; font-weight: 700; color: #fff; line-height: 1.2; }
+#bandeau .gros img { width: 2.6vw; height: 2.6vw; border-radius: .3vw; }
+#bandeau .suite { font-size: .92em; color: #a9b4c0; }
+#bandeau .alerte { color: #ff9180; font-weight: 600; }
+#bandeau .touches { margin-top: .3vw; font-size: .88em; color: #a9b4c0; }
+.h-grille { fill: none; stroke: rgba(120, 225, 255, .8); stroke-width: 1; }
+.h-chemin { fill: none; stroke: #43d3ea; stroke-width: 5; stroke-linejoin: round; stroke-linecap: round; }
+.h-va { fill: rgba(67, 211, 234, .5); stroke: #0d2c33; stroke-width: 2; }
+.h-vise { fill: rgba(255, 213, 74, .28); stroke: #ffd54a; stroke-width: 4; }
+.h-pastille { fill: #ffd54a; stroke: #111; stroke-width: 1.5; }
+.h-pastille.h-bleu { fill: #43d3ea; }
+.h-num { font: 700 13px "Segoe UI", sans-serif; text-anchor: middle; fill: #111; }
+.h-nom { font: 700 14px "Segoe UI", sans-serif; text-anchor: middle; fill: #fff; stroke: #10151b; stroke-width: 4; paint-order: stroke; stroke-linejoin: round; }
+.h-qui { font: 700 11px "Segoe UI", sans-serif; text-anchor: middle; fill: #fff; stroke: #10151b; stroke-width: 3; paint-order: stroke; }
+.h-qui.h-rouge { fill: #ffb0a5; }
+.h-pas { fill: rgba(255, 255, 255, .16); stroke: rgba(255, 255, 255, .75); stroke-width: 1.5; }
+.h-pas:hover { fill: rgba(255, 91, 74, .45); }
+.h-ici { fill: rgba(255, 91, 74, .5); stroke: #ff5b4a; stroke-width: 3; }
+.h-allie { fill: rgba(47, 127, 208, .3); stroke: #6db4ff; stroke-width: 2.5; }
+.h-allie:hover { fill: rgba(47, 127, 208, .6); }
+.h-touche { fill: rgba(255, 91, 74, .45); stroke: #ff5b4a; stroke-width: 3; }
+.h-bouton { fill: #18212b; stroke: #6db4ff; stroke-width: 1.5; }
+.h-bouton.h-oui { fill: #c93a2b; stroke: #fff; }
+.h-texte { font: 600 12px "Segoe UI", sans-serif; text-anchor: middle; fill: #fff; }
+.h-nom.h-gros { font-size: 22px; fill: #ffd54a; }
+.h-cadre { fill: #10151b; stroke: #ffd54a; stroke-width: 2; }
+.h-apres { fill: none; stroke: rgba(255, 255, 255, .55); stroke-width: 2; stroke-dasharray: 5 4; }
+.h-libre { fill: transparent; }
+.h-libre:hover { fill: rgba(255, 91, 74, .35); }
+.h-demon { fill: rgba(255, 150, 60, .25); stroke: #ffa04a; stroke-width: 2.5; }
+.h-demon:hover { fill: rgba(255, 150, 60, .55); }
+.h-place { fill: rgba(88, 214, 141, .25); stroke: #58d68d; stroke-width: 2.5; }
+.h-loin { fill: transparent; }
+.h-loin:hover { fill: rgba(47, 127, 208, .5); }
+.h-pas.h-vite { fill: rgba(255, 170, 60, .16); stroke: rgba(255, 170, 60, .7); }
+#bandeau .champs { display: grid; grid-template-columns: 1fr 1fr; gap: .35vw .8vw; margin: .4vw 0; pointer-events: auto; }
+#bandeau .champs label { display: flex; align-items: center; justify-content: space-between; color: #9ecbff; font-weight: 600; }
+#bandeau .champs label.ennemi { color: #ffb0a5; }
+#bandeau .champs input { width: 5vw; box-sizing: border-box; padding: .15vw .3vw; border: 1px solid #55626f; border-radius: .3vw; background: #0a0e13; color: #fff; font: inherit; text-align: right; }
+#bandeau .champs input:focus { outline: 2px solid #ffd54a; border-color: transparent; }
+#bandeau .champs input.lu { border-color: #58d68d; color: #8ff0b5; }
+#bandeau .file { display: flex; gap: .3vw; margin: .35vw 0; }
+#bandeau .file span { flex: 1; padding: .15vw 0; border-radius: .3vw; text-align: center; font-size: .86em; font-weight: 700; background: #26303a; color: #8b97a3; }
+#bandeau .file span.premier { outline: 2px solid #43d3ea; }
+#bandeau .file span.coupe { margin-left: .5vw; }
+#bandeau .boutons { display: flex; flex-wrap: wrap; gap: .35vw; margin: .4vw 0; pointer-events: auto; }
+#bandeau .boutons button { flex: 1 1 28%; padding: .3vw .4vw; border: 1px solid #55626f; border-radius: .35vw; background: #1b232c; color: #e9edf2; font: inherit; font-weight: 700; cursor: pointer; }
+#bandeau .boutons button:hover:not(:disabled) { border-color: #ffd54a; }
+#bandeau .boutons button:disabled { opacity: .3; cursor: default; }
+#bandeau .g-O { background: #d9a92b !important; color: #1d1503 !important; }
+#bandeau .g-S { background: #dfe6ec !important; color: #16202a !important; }
+#bandeau .g-G { background: #b3303c !important; color: #fff !important; }
+.h-mur { fill: rgba(160, 95, 45, .45); stroke: #d08a4e; stroke-width: 2.5; stroke-dasharray: 6 4; }
+#bandeau .boutons button.petit { flex: 1 1 auto; padding: .15vw .25vw; font-size: .8em; font-weight: 600; color: #b9c4cf; }

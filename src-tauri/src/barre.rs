@@ -117,6 +117,7 @@ pub fn raccourci_actif(app: &AppHandle) -> bool {
 /// Déclare le raccourci à Windows (un seul à la fois). Échoue s'il est illisible ou déjà pris par un autre logiciel.
 pub fn activer_raccourci(app: &AppHandle, texte: &str) -> Result<(), String> {
     let _ = app.global_shortcut().unregister_all();
+    crate::hud::redeclarer_touches(app);
     if texte == "aucun" {
         return Ok(());
     }

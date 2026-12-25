@@ -71,7 +71,7 @@ test("interface", { skip: navigateur ? false : "aucun navigateur trouvé", timeo
   try {
     await p.aller("index.html");
     await t.test("démarre avec une progression", async () => { assert.equal(await p.lire(DEPART), true); await erreurs(); });
-    for (const page of ["accueil", "conseiller", "agenda", "bestiaire", "donjons", "equipements", "panoplies", "objets", "succes", "quetes", "avis", "metiers", "equipement", "carte"])
+    for (const page of ["accueil", "conseiller", "agenda", "bestiaire", "donjons", "equipements", "panoplies", "objets", "succes", "quetes", "avis", "metiers", "equipement", "carte", "forgemagie", "elevage"])
       await t.test("page " + page, async () => { await p.lire(`(async()=>{aller("${page}");await new Promise(r=>setTimeout(r,250))})()`); await p.attendre(`document.getElementById("${page}").offsetHeight>0`, "page " + page); await erreurs(); });
     for (const section of ["sync", "apparence", "groupe", "jeu", "avance"])
       await t.test("paramètres " + section, async () => { await p.lire(`(ouvrirParametres("${section}"),fermerPresentation())`); await erreurs(); });
@@ -79,13 +79,13 @@ test("interface", { skip: navigateur ? false : "aucun navigateur trouvé", timeo
     for (const vide of [false, true]) await t.test("visite guidée " + (vide ? "sans personnage" : "avec un groupe"), async () => {
       const r = await p.lire(`(async()=>{const g=etat.groupe;if(${vide}){etat.groupe=[];majSelectReference()}
         etat.presentationFaite=false;presentation.demarree=false;lancerPresentationSiBesoin();await new Promise(r=>setTimeout(r,1100));
-        const vus=[],soucis=[];for(let n=0;n<20&&visite.ouverte;n++){placerVisite();const e=ETAPES_VISITE[visite.etape],b=document.querySelector(".vi-bulle").getBoundingClientRect();vus.push(e.id);
+        const vus=[],soucis=[];for(let n=0;n<30&&visite.ouverte;n++){placerVisite();const e=ETAPES_VISITE[visite.etape],b=document.querySelector(".vi-bulle").getBoundingClientRect();vus.push(e.id);
           if(b.top<0||b.left<0||b.bottom>innerHeight+1||b.right>innerWidth+1)soucis.push(e.id+" : bulle hors de l'écran");
           const c=[...document.querySelectorAll(".vi-voile g path")].pop();if(c){const z=c.getBoundingClientRect();if(b.left<z.right&&z.left<b.right&&b.top<z.bottom-1&&z.top<b.bottom-1)soucis.push(e.id+" : cible cachée")}
           visiteAller(1);await new Promise(r=>setTimeout(r,60))}
         const o=[vus.length,vus.includes("perso"),soucis,etat.presentationFaite,document.querySelector(".cadre").inert,presentation.ouverte,document.querySelectorAll("#parametres > #param-groupe, #parametres > #param-apparence").length];
         fermerPresentation();etat.groupe=g;delete etat.progression[ID_SANS_GROUPE];noterInstantaneProgression();majSelectReference();return o})()`);
-      assert.deepEqual(r, [(vide ? 18 : 19) - (OBJECTIFS_CHANTIER_TEST ? 1 : 0), !vide, [], true, false, vide, vide ? 1 : 2]); await erreurs();
+      assert.deepEqual(r, [(vide ? 19 : 20) - (OBJECTIFS_CHANTIER_TEST ? 1 : 0), !vide, [], true, false, vide, vide ? 1 : 2]); await erreurs();
     });
     await t.test("notes de mise à jour ligne par ligne", async () => {
       const r = await p.lire(`(()=>{const o=[lignesNotes("Assistant : ordre revu. Les régions suivent. Historique : tout s'annule.")];
@@ -230,6 +230,98 @@ test("interface", { skip: navigateur ? false : "aucun navigateur trouvé", timeo
       assert.deepEqual(r, { rangees: '{"1":{"0,0":[11,1,[10]],"1,0":[10,0,[]],"0,1":[12,3,[]]},"2":{"3,3":[20,1,[]]},"7":{"9,9":[10,3,[]]}}', canvas: true, vide: true, sz: 3,
         panneau: "[7, 1] · Bois d'Essai", resultats: ["Montagne Fictive"], zone: "Montagne Fictive", incarnam: "2", coord: true, recuesBrutes: 3, recoltesIci: 2, zaapProche: true, zaapCherche: true, cachee: "⤵ Aussi à cette position : Souterrain d'Essai", cacheeCherchee: "Souterrain d'Essai 1", etage: true, autres: "Monde des Douze300 cartes|Incarnam1 carte|Mine d'Essai2 cartes", autreMonde: "13 2 🗺Mine d'Essai▾ true false", menu: "Bois:1,Minerai:1", recolte: "2 true", plusieurs: ["9101,9102", "9101,9102", true], copie: true }); await erreurs();
     });
+    await t.test("carte du monde : modifier les passages bloqués", async () => {
+      const r = await p.lire(`(async () => {
+        const a = ms => new Promise(f => setTimeout(f, ms)), o = {}, avant = ency, lu = encyLu, monde = { 1: {}, 2: {} };
+        for (let x = 0; x < 6; x++) for (let y = 0; y < 3; y++) monde[1][x + "," + y] = 10;
+        ency = { ...(avant || { version: ENCY_VERSION, monstres: {}, races: {}, cats: {}, succes: {}, conditions: true, entrees: {}, alignement: {}, pnj: {} }), monde, mondeSous: { 1: {}, 2: {} }, zaaps: [[1, 0, 0, 10, 555, [10], 0]], zaapsV: 2, mondesNoms: { 1: "Monde des Douze" },
+          zones: { 10: ["Plaine des Tests", 0, 1] }, aires: { 1: "Amaknessai" }, objets: { 9101: ["Frêne d'essai", 38, 1, 0, ""] }, types: { 38: ["Bois", "Ressources"] }, recoltes: { 1: { "5,0": [[9101, 4, 0]] }, 2: {} } };
+        encyLu = true; carteRafraichir(); aller("carte"); carteEtat.s = 0; carteAfficher(); await a(100);
+        const c = carteDom.canvas, capture = c.setPointerCapture; c.setPointerCapture = () => {};
+        carteCentrer(2.5, 1, 60);
+        const ev = (t, x, y, b = 0) => { const r = c.getBoundingClientRect(), e = carteEtat; c.dispatchEvent(new PointerEvent(t, { bubbles: true, button: b, clientX: r.left + e.ox + x * e.s, clientY: r.top + e.oy + y * e.s * CARTE_RATIO })); };
+        const clic = (x, y) => { ev("pointerdown", x, y); ev("pointerup", x, y); }, etatP = () => cartePassages.entrees("1", "surface").join(" ");
+        carteChoisirRecoltes([9101]); carteCalculerCircuits(); await a(120);
+        o.direct = carteCircuitActif().longueur;
+        o.cache = document.querySelector(".cm-ed-bouton").hidden;                 // simple joueur : pas d'outil
+        document.querySelector(".cm-ed-bouton").click(); carteCentrer(2.5, 1, 60);
+        carteDom.toast.hidden = true; carteEtat.choix = null;
+        // glisser le long du bord vertical entre les colonnes 2 et 3, sur deux cartes
+        ev("pointerdown", 3.02, .5); ev("pointermove", 2.98, 1); ev("pointermove", 3.01, 1.6); ev("pointerup", 3.01, 1.6);
+        o.glisse = etatP();
+        o.compte = document.querySelector(".cm-ed-compte").textContent;
+        o.sansCopie = carteDom.toast.hidden && carteEtat.choix === null;
+        await a(1000); o.detour = carteCircuitActif().longueur;
+        o.averti = document.querySelector(".cm-circ-avert").textContent.includes("(2 ici)");
+        o.stocke = localStorage.getItem("compagnon-passages");
+        clic(3.02, .5); o.debloque = etatP();
+        document.querySelector(".cm-ed [aria-label=Annuler]").click(); o.annule = etatP();
+        document.querySelector(".cm-ed [aria-label=Rétablir]").click(); o.retabli = etatP();
+        carteEdition.outil = "carte"; clic(4.5, 1.5); carteEdition.outil = "sens"; clic(.95, 2.5); o.outils = etatP();
+        clic(.5, 2.5); clic(8.01, 1.5); o.vide = etatP() === o.outils;
+        const x0 = carteEtat.ox; ev("pointerdown", 1, 1, 2); ev("pointermove", 2, 1); ev("pointerup", 2, 1, 2); o.deplace = carteEtat.ox !== x0 && etatP() === o.outils;
+        const texte = cartePassages.exporter(); while (cartePassages.annuler());
+        const z = document.querySelector(".cm-ed-transmettre"); z.querySelector("textarea").value = texte; [...z.querySelectorAll("button")].find(b => b.textContent.startsWith("Importer")).click(); o.importe = etatP() === o.outils;
+        [...z.querySelectorAll("button")].find(b => b.textContent.includes("fichier")).click();
+        const envoi = ENV.filter(m => String(m).startsWith("passages-enregistrer:")).pop() || "";
+        o.fichier = /^passages-enregistrer:\\d{4}-\\d\\d-\\d\\d\\|COMPAGNON-PASSAGES:1\\n/.test(envoi) && envoi.endsWith(texte);
+        recevoir({ type: "passages-enregistres", ok: true, texte: "Passages enregistrés : essai.txt" }); o.confirme = document.querySelector(".cm-ed-etat").textContent;
+        while (cartePassages.annuler());
+        document.querySelector(".cm-ed-fin").click(); o.fini = document.querySelector(".cm-ed").hidden && !carteEdition.actif;
+        localStorage.removeItem("compagnon-passages"); c.setPointerCapture = capture;
+        carteChoisirRecoltes([]); carteEtat.s = 0; aller("accueil"); ency = avant; encyLu = lu; carteRafraichir();
+        return o;
+      })()`);
+      assert.deepEqual(r, { direct: 10, cache: true, glisse: "2,0|3,0 2,1|3,1", compte: "2 passages bloqués · 0 sens unique · 0 carte infranchissable", sansCopie: true, detour: 18, averti: true,
+        stocke: '{"bloque":{"1":{"surface":["2,0|3,0","2,1|3,1"]}},"ouvre":{}}', debloque: "2,1|3,1", annule: "2,0|3,0 2,1|3,1", retabli: "2,1|3,1", outils: "2,1|3,1 4,1 0,2>1,2", vide: true, deplace: true, importe: true, fichier: true, confirme: "Passages enregistrés : essai.txt", fini: true });
+      await erreurs();
+    });
+    await t.test("carte du monde : éditeurs, propositions, refus, rang retiré", async () => {
+      const r = await p.lire(`(async () => {
+        const a = ms => new Promise(f => setTimeout(f, ms)), o = {}, avant = ency, lu = encyLu, monde = { 1: {}, 2: {} }, vide = { bloque: {}, ouvre: {} };
+        for (let x = 0; x < 6; x++) for (let y = 0; y < 3; y++) monde[1][x + "," + y] = 10;
+        ency = { ...(avant || { version: ENCY_VERSION, monstres: {}, races: {}, cats: {}, succes: {}, conditions: true, entrees: {}, alignement: {}, pnj: {}, objets: {}, types: {}, recoltes: {} }), monde, mondeSous: { 1: {}, 2: {} }, zaaps: [], zaapsV: 2, mondesNoms: { 1: "Monde des Douze" }, zones: { 10: ["Plaine des Tests", 0, 1] }, aires: { 1: "Amaknessai" } };
+        encyLu = true; carteRafraichir(); aller("carte"); carteEtat.s = 0; carteAfficher(); await a(80);
+        const envoi = act => { const m = ENV.filter(m => String(m).startsWith("editeur-relais:" + act + " ")).pop(); return m && JSON.parse(m.slice(m.indexOf("{"))); };
+        const entre = plus => recevoir({ type: "editeur", action: "entrer", ok: true, nom: "Chef", rang: "admin", maj: EDS.maj, passages: vide, refus: vide, autres: [], ...plus });
+        const bt = (z, t) => [...document.querySelectorAll(z + " button")].find(b => b.textContent.includes(t)), etatP = () => cartePassages.entrees("1", "surface").join(" ");
+        // code refusé, puis accepté
+        const champ = () => document.querySelector("#param-editeur input"); champ().value = "edit-aaaaa"; bt("#param-editeur", "Activer").click();
+        o.demande = envoi("entrer").code; recevoir({ type: "editeur", action: "entrer", ok: false, statut: 403, message: "Code d'éditeur non reconnu." });
+        o.refuse = [edActif(), document.querySelector("#param-editeur .erreur").textContent, champ().value];
+        bt("#param-editeur", "Activer").click(); entre({}); o.admin = [edAdmin(), document.querySelector(".cm-ed-bouton").hidden];
+        // proposition de Max : trois passages et une carte
+        document.querySelector(".cm-ed-bouton").click();
+        const max = { id: "M", nom: "Max", rang: "editeur", actif: true, maj: Date.now(), vu: 0, passages: { bloque: { 1: { surface: ["0,0|1,0", "2,0|3,0", "2,1|3,1", "5,2"] } }, ouvre: {} } };
+        entre({ autres: [max] }); carteCentrer(2.5, 1, 60); await a(50);
+        const eq = document.querySelectorAll(".cm-ed-ligne > button")[2]; o.compteur = eq.textContent; eq.click();
+        o.panneau = document.querySelector(".ed-qui small").textContent.startsWith("4 à valider");
+        const pt = (x, y) => [carteEtat.ox + x * carteEtat.s, carteEtat.oy + y * carteEtat.s * CARTE_RATIO], clic = (x, y) => { carteEditerDebut(...pt(x, y)); carteEditerFin(); };
+        carteEdition.outil = "mur"; clic(1, .5); o.accepte = [etatP(), eq.textContent];
+        carteEditerSurvol(...pt(3, .5)); o.qui = document.querySelector(".cm-ed-etat").textContent;
+        carteEdition.outil = "refuser"; clic(3, .5); clic(5.5, 2.5); o.refus = [JSON.stringify(EDS.refus.bloque), eq.textContent, etatP()];
+        bt(".cm-ed-equipe", "Tout accepter").click(); o.tout = [etatP(), eq.textContent];
+        edEnvoyer(); const e = envoi("envoyer"); o.envoye = [JSON.stringify(e.passages.bloque), JSON.stringify(e.refus.bloque)];
+        // modifié ailleurs : réuni puis renvoyé
+        recevoir({ type: "editeur", action: "envoyer", ok: false, statut: 409, maj: 7, passages: { bloque: { 1: { surface: ["4,0|4,1"] } }, ouvre: {} }, refus: vide });
+        o.reuni = [etatP().includes("4,0|4,1"), envoi("envoyer").base]; recevoir({ type: "editeur", action: "envoyer", ok: true, maj: 8 }); o.maj = EDS.maj;
+        document.querySelector(".ed-nom").value = "Zoé"; bt(".cm-ed-equipe", "Créer son code").click(); o.cree = envoi("ajouter").nom;
+        recevoir({ type: "editeur", action: "ajouter", ok: true, nom: "Chef", rang: "admin", maj: 8, passages: cartePassages.garder(), refus: EDS.refus, autres: [max], nouveau: "EDIT-CODE", pour: "Zoé" }); o.nouveau = document.querySelector(".ed-nouveau code").textContent;
+        // simple éditeur : un passage refusé disparaît de chez lui, pas d'outil de refus
+        recevoir({ type: "editeur", action: "entrer", ok: true, nom: "Max", rang: "editeur", maj: 8, passages: cartePassages.garder(), refus: { bloque: { 1: { surface: ["4,0|4,1"] } }, ouvre: {} }, autres: [] });
+        o.oublie = [etatP().includes("4,0|4,1"), document.querySelector("[data-outil=refuser]").hidden, !document.querySelector(".ed-nom")];
+        // rang retiré : l'outil disparaît, les passages restent
+        recevoir({ type: "editeur", action: "envoyer", ok: false, statut: 403, message: "x" }); o.retire = [edActif(), document.querySelector(".cm-ed-bouton").hidden, etatP().length > 0, carteEdition.actif];
+        clearTimeout(EDV.minuteur); clearInterval(EDV.tic); Object.assign(EDS, { code: "", nom: "", rang: "", maj: 0, refus: null, retire: false }); EDV.autres = []; EDV.nouveau = null; EDV.enCours = ""; EDV.serie++;
+        while (cartePassages.annuler()); localStorage.removeItem("compagnon-passages"); localStorage.removeItem("compagnon-editeur"); edDire("");
+        carteEtat.s = 0; aller("accueil"); ency = avant; encyLu = lu; carteRafraichir();
+        return o;
+      })()`);
+      assert.deepEqual(r, { demande: "EDIT-AAAAA", refuse: [false, "Code d'éditeur non reconnu.", "EDIT-AAAAA"], admin: [true, false], compteur: "👥 Équipe (4)", panneau: true, accepte: ["0,0|1,0", "👥 Équipe (3)"],
+        qui: "[3, 0] ↔ [2, 0] : ouvert · proposé par Max", refus: ['{"1":{"surface":["2,0|3,0","5,2"]}}', "👥 Équipe (1)", "0,0|1,0"], tout: ["0,0|1,0 2,1|3,1", "👥 Équipe"],
+        envoye: ['{"1":{"surface":["0,0|1,0","2,1|3,1"]}}', '{"1":{"surface":["2,0|3,0","5,2"]}}'], reuni: [true, 7], maj: 8, cree: "Zoé", nouveau: "EDIT-CODE", oublie: [false, true, true], retire: [false, true, true, false] });
+      await erreurs();
+    });
     await t.test("carte du monde : circuit de récolte", async () => {
       const r = await p.lire(`(async () => {
         const a = ms => new Promise(f => setTimeout(f, ms)), o = {}, avant = ency, lu = encyLu, monde = { 1: {}, 2: {} };
@@ -244,6 +336,61 @@ test("interface", { skip: navigateur ? false : "aucun navigateur trouvé", timeo
         return o;
       })()`);
       assert.deepEqual(r, { circuit: ["Plaine des Tests", 8, 4], etapes: 1, averti: true }); await erreurs();
+    });
+    await t.test("élevage : chapitres, quiz et monture féconde", async () => {
+      const r = await p.lire(`(async () => {
+        const o = { vides: [] }, a = ms => new Promise(f => setTimeout(f, ms)), bouton = t => [...document.querySelectorAll("#elevage button")].find(b => b.textContent.startsWith(t));
+        aller("elevage");
+        for (let i = 0; i < EL_CHAPITRES.length; i++) {
+          etat.elevage.chap = i; afficherElevage(); await a(30);
+          if (document.querySelector("#elevage .fm-chapitre").textContent.length < 400 || document.querySelector("#elevage .fm-chapitre").textContent.includes("undefined")) o.vides.push(i);
+          if (document.querySelector("#elevage .fm-chapitre").scrollWidth > document.querySelector("#elevage .fm-chapitre").clientWidth + 1) o.vides.push("déborde " + i);
+          if (EL_CHAPITRES[i].quiz.some(q => !q.r[q.bonne])) o.vides.push("quiz " + i);
+        }
+        etat.elevage = { lus: [], chap: 5 }; afficherElevage(); let n = 0;
+        while (!document.querySelector("#elevage .el-simu-msg").textContent.includes("féconde !") && n++ < 12) { bouton("💡").click(); bouton("Jusqu'au").click(); }
+        o.msg = document.querySelector("#elevage .el-simu-msg").textContent;
+        EL_CHAPITRES[5].quiz.forEach((q, i) => document.querySelectorAll("#elevage .fm-question")[i].querySelectorAll("button")[q.bonne].click());
+        const z = document.querySelector(".parchemin"); z.scrollTop = 300; o.defile = z.scrollTop > 0; o.lus = etat.elevage.lus.slice(); bouton("Suivant").click(); o.haut = z.scrollTop; o.chap = etat.elevage.chap; etat.elevage = { lus: [], chap: 0 }; await a(1700); aller("accueil"); return o;
+      })()`);
+      assert.deepEqual(r, { vides: [], msg: "🎉 Les trois jauges sont pleines : ta monture est féconde ! Il t'a fallu 11 h 40 d'enclos.", defile: true, lus: ["feconde"], haut: 0, chap: 6 }); await erreurs();
+    });
+    await t.test("élevage : calculateurs, minuteur et rappel", async () => {
+      const r = await p.lire(`(async () => {
+        const o = {}, bouton = t => [...document.querySelectorAll("#elevage button")].find(b => b.textContent.startsWith(t));
+        aller("elevage"); bouton("Calculateurs").click();
+        const c = document.querySelector("#elevage .ec-champs input"); c.value = "-4000"; c.dispatchEvent(new Event("input"));
+        o.etapes = document.querySelectorAll("#elevage .ec-etapes li").length > 2; bouton("Lancer l'étape 1").click();
+        const m = () => etat.elevage.minuteurs; o.lance = m().length === 1 && m()[0].fin > Date.now() && !m()[0].dit;
+        const notifs = () => ENV.filter(x => x.startsWith("notif:Élevage")).length, avant = notifs();
+        elRappels(); o.tot = notifs() - avant; m()[0].fin = Date.now() - 1000; elRappels(); elRappels(); o.fini = notifs() - avant;
+        o.texte = ENV.filter(x => x.startsWith("notif:Élevage")).pop().includes("Ensuite, active"); bouton("Étape suivante").click(); o.n = m()[0].n; 
+        o.deborde = document.querySelector("#el-contenu").scrollWidth > document.querySelector("#el-contenu").clientWidth + 1; o.vide = document.querySelector("#el-contenu").textContent.match(/undefined|NaN/);
+        bouton("Arrêter").click(); o.reste = m().length; bouton("Tutoriel").click(); await new Promise(f => setTimeout(f, 1700)); aller("accueil"); return o;
+      })()`);
+      assert.deepEqual(r, { etapes: true, lance: true, tot: 0, fini: 1, texte: true, n: 1, deborde: false, vide: null, reste: 0 }); await erreurs();
+    });
+    await t.test("forgemagie : chaque chapitre s'ouvre, estimations signalées", async () => {
+      const r = await p.lire(`(() => {
+        const o = { vides: [], sansSource: 0, estimations: 0 }, z = document.querySelector("#forgemagie"); aller("forgemagie"); fmOnglet = "tuto";
+        FM_CHAPITRES.forEach((c, i) => { fmEtat().chap = i; afficherForgemagie(); const a = z.querySelector(".fm-chapitre"); if (!a || a.textContent.length < 300 || /undefined|NaN/.test(a.textContent)) o.vides.push(c.id); const e = [...a.querySelectorAll(".estime")]; o.estimations += e.length; o.sansSource += e.filter(x => !/DoFocus/.test(x.textContent) || !/pas une règle officielle/.test(x.textContent)).length; });
+        fmEtat().chap = 0; aller("accueil"); return o;
+      })()`);
+      assert.deepEqual(r, { vides: [], sansSource: 0, estimations: 5 }); await erreurs();
+    });
+    await t.test("mon élevage : montures, naissance, annulation et couleurs", async () => {
+      const r = await p.lire(`(async () => {
+        const o = {}, z = document.querySelector("#el-contenu"), b = t => [...z.querySelectorAll("button")].find(x => x.textContent.startsWith(t)), a = t => z.querySelector('[aria-label="' + t + '"]');
+        aller("elevage"); b("Mon élevage").click(); const id = n => MONTURES.dragodinde.find(x => x[1] === n)[0], st = n => (etat.elevage.stock[id(n)] || []).join();
+        a("Ajouter un mâle Amande").click(); a("Ajouter une femelle Dorée").click(); o.stock = [st("Amande"), st("Dorée")];
+        a("Naissance d'une femelle Amande et Dorée").click(); o.ne = [st("Amande"), st("Dorée"), st("Amande et Dorée")]; o.nees = etat.elevage.nees.length;
+        b("Annuler").click(); o.annule = [st("Amande"), st("Amande et Dorée")];
+        const s = z.querySelector('select[aria-label="Monture visée"]'), cibles = {};
+        for (const f of ["Muldos", "Volkornes", "Dragodindes"]) { b(f).click(); const c = z.querySelector('select[aria-label="Monture visée"]'); c.value = c.options[c.options.length - 1].value; c.dispatchEvent(new Event("change")); if (/undefined|NaN|Infinity/.test(z.textContent)) cibles[f] = 1; if (z.scrollWidth > z.clientWidth + 1) cibles["déborde " + f] = 1; }
+        o.cibles = cibles; z.querySelectorAll(".me-gen")[1].open = true; b("Tout cocher"); [...z.querySelectorAll(".me-gen")[1].querySelectorAll("button")].find(x => x.textContent === "Tout cocher").click(); o.plein = z.querySelectorAll(".me-gen.plein").length;
+        etat.elevage = { lus: [], chap: 0 }; elOnglet = "tuto"; afficherElevage(); await new Promise(f => setTimeout(f, 1700)); aller("accueil"); return o;
+      })()`);
+      assert.deepEqual(r, { stock: ["1,0,0", "0,1,0"], ne: ["0,0,1", "0,0,1", "0,1,0"], nees: 3, annule: ["1,0,0", ""], cibles: {}, plein: 1 }); await erreurs();
     });
     await t.test("valider pour le groupe puis corriger", async () => {
       const r = await p.lire(`(()=>{const a=id=>progressionDe(id).donjons[1]?.succes?.includes(11)||false,etats=()=>["a","b","c"].map(a).join();
@@ -305,11 +452,113 @@ test("interface", { skip: navigateur ? false : "aucun navigateur trouvé", timeo
     await t.test("pourcentage des catégories de succès", async () => {
       assert.deepEqual(await p.lire('[[0,0],[0,50],[1,264],[10,264],[263,264],[264,264]].map(x=>pourcentSucces(...x))'), ["", "0 %", "< 1 %", "3 %", "99 %", "100 %"]);
     });
+    await t.test("la fenêtre Solution propose l'outil de la quête", async () => {
+      const r = await p.lire(`(()=>{const q={id:657,nom:"Barnabé dans l'espace",etapes:[]};ouvrirSolution(q,null,[q]);const c=JSON.parse(ENV.filter(m=>m.startsWith("solution-ouvrir:")).at(-1).slice(16));recevoir({type:"outil-action",a:{outil:"quete",id:657}});return [c.quetes[0].outil,ENV.at(-1).split(":")[0]]})()`);
+      assert.deepEqual(r, ["Aide au combat", "barnabe-ouvrir"]);
+    });
     await t.test("l'enregistrement garde tous les réglages", async () => {
       const r = await p.lire(`(()=>{etat.presents=["a","b"];sauverMaintenant();const s=JSON.parse(ENV.filter(m=>m.startsWith("sauver:")).at(-1).slice(7));return [s.presents,s.groupe.length,Object.keys(s.progression).length]})()`);
       assert.deepEqual(r, [["a", "b"], 3, 3]);
     });
-    for (const f of ["chasse.html", "solution.html", "outil.html?outil=dopeuls", "outil.html?outil=moisson", "ame.html", "trous.html", "guide.html", "hud.html", "barre.html", "pastille.html"])
+    for (const f of ["chasse.html", "solution.html", "outil.html?outil=dopeuls", "outil.html?outil=moisson", "ame.html", "emeraude.html", "barnabe.html", "trous.html", "guide.html", "hud.html", "barre.html", "pastille.html"])
       await t.test("fenêtre " + f, async () => { await p.aller(f); await erreurs(); });
+    await t.test("Dark Vlad sur le jeu : case, sort, relance, touches", async () => {
+      await p.aller("emeraude.html");
+      const r = await p.lire(`(()=>{localStorage.removeItem("compagnon-emeraude");const S=()=>JSON.parse(localStorage.getItem("compagnon-emeraude")).S,hud=()=>JSON.parse(ENV.filter(m=>m.startsWith("hud-etat:")).at(-1).slice(9)),touche=s=>recevoir({type:"combat-touche",sens:s}),agir=a=>recevoir({type:"hud-action",a}),M=EmeraudeMoteur;
+        const b=t=>[...document.querySelectorAll("button")].find(x=>x.textContent===t).click();b("Nouveau combat");b("Afficher sur le jeu");
+        const m0=hud().mode;agir("sort:fd");const tot=S().sort;touche("suivant");const m1=hud().mode;     // placement : rien n'est saisi
+        const cases=hud().formes.filter(f=>f[1].case!==undefined).map(f=>f[1].case),v0=S().e.vlad;
+        recevoir({type:"hud-clic",c:0});const loin=S().vers;recevoir({type:"hud-clic",c:cases[0]});const va=S().vers;
+        agir("sort:fd");agir("plus:fd");agir("plus:fd");agir("sort:xx");const relu=S().relu.fd,sort=S().sort;
+        touche("suivant");const e=S().e,phase=S().phase,malus=e.malus,bouge=e.vlad===va&&va!==v0,fd=e.compteurs.fd;
+        touche("precedent");const retour=S().phase;touche("precedent");const vide=S().sort===""&&S().vers===null;
+        agir("sort:pm");touche("suivant");let n=0;while(S().phase==="moi"&&n++<5)touche("suivant");
+        return {m0,tot,m1,valides:cases.every(c=>c>=0&&c<560),loin,relu,sort,phase,malus,bouge,fd,retour,vide,fini:S().phase}})()`);
+      assert.deepEqual(r, { m0: "jeu", tot: "", m1: "saisie", valides: true, loin: null, relu: 2, sort: "fd", phase: "moi", malus: 1, bouge: true, fd: 2, retour: "vlad", vide: true, fini: "vlad" });
+      await erreurs();
+    });
+    await t.test("Barnabé : un échange de places désélectionne le pion", async () => {
+      await p.aller("barnabe.html");
+      const r = await p.lire(`(()=>{const M=BarnabeMoteur,S=()=>JSON.parse(localStorage.getItem("compagnon-barnabe")).S,b=t=>[...document.querySelectorAll("button")].find(x=>x.textContent===t).click(),
+          pion=k=>{const l=M.TYPES[k].lettre;const e=[...document.querySelectorAll(".ba-pion")].find(g=>g.textContent.trim()===l).querySelector("ellipse"),x=+e.getAttribute("cx"),y=+e.getAttribute("cy");[...document.querySelectorAll(".ba-case")].find(p=>{const [a,b]=p.getAttribute("points").split(" ")[0].split(",").map(Number);return Math.abs(a-x)<1&&Math.abs(b+14.55-y)<1;}).dispatchEvent(new MouseEvent("click",{bubbles:true}));},choisis=()=>document.querySelectorAll(".ba-choisi").length;
+        b("Recommencer");const a=S().e.u.seith.c,v=S().e.u.vindeux.c;pion("seith");const un=choisis();pion("vindeux");const apres=choisis(),u=S().e.u,ech=u.seith.c===v&&u.vindeux.c===a;
+        pion("trantroa");const autre=choisis();pion("trantroa");return {un,apres,ech,autre,annule:choisis(),stable:S().e.u.trantroa.c===M.depart().u.trantroa.c}})()`);
+      assert.deepEqual(r, { un: 1, apres: 0, ech: true, autre: 1, annule: 0, stable: true });
+      await erreurs();
+    });
+    await t.test("Une âme en peine sur le jeu : calage, golems, gestes, corrections", async () => {
+      await p.aller("ame.html");
+      const r = await p.lire(`(()=>{localStorage.removeItem("compagnon-ame");const M=AmeMoteur,L=()=>JSON.parse(localStorage.getItem("compagnon-ame")),hud=()=>JSON.parse(ENV.filter(m=>m.startsWith("hud-etat:")).at(-1).slice(9)),touche=s=>recevoir({type:"combat-touche",sens:s}),agir=a=>recevoir({type:"hud-action",a}),b=t=>[...document.querySelectorAll("button")].find(x=>x.textContent===t).click(),
+          num=(c,du,dv)=>{const u=c%29+du,v=Math.floor(c/29)+dv;return v*14+(u-v%2)/2;};
+        b("Nouveau combat");b("Afficher sur le jeu");const m0=hud().mode,brutes=hud().formes.filter(f=>f[1].case!==undefined).length;
+        recevoir({type:"hud-clic",c:5});const loin=!!hud().bandeau.alerte;
+        recevoir({type:"hud-clic",c:num(M.DEPART,-1,3)});const cale=L().cale,toi=hud().formes.find(f=>f[1].class==="h-va")[1].points.split(" ")[0];
+        touche("suivant");const demande=[hud().mode,hud().bandeau.gros[0][0],hud().bandeau.boutons.length];touche("suivant");const tour1=L().S.tour;
+        agir("golem:G");agir("golem:S");const serie=L().S.golems;agir("golem:X");agir("golem:O");agir("golem:G");const plein=L().S.golems.length,reste=hud().bandeau.boutons.some(x=>x[0].startsWith("golem"));
+        const g=hud().formes.some(f=>f[1].class==="h-va"||f[1].class==="h-vise"),mur=hud().formes.some(f=>f[1].class==="h-mur");
+        for(let i=0;i<6&&L().S.tour===1;i++)touche("suivant");const apres=L().S.tour,murs=L().S.e.murs;
+        agir("outil:mur");const saisie=hud().mode;const libre=M.creerPlan().sol.findIndex((x,c)=>x&&c!==L().S.e.p&&!M.aMur(L().S.e.murs,c));recevoir({type:"hud-clic",c:num(libre,-1,3)});const ajoute=M.aMur(L().S.e.murs,libre),retour=hud().mode;
+        touche("precedent");const annule=L().S.e.murs===murs;
+        return {m0,brutes,loin,cale,toi,demande,tour1,serie,plein,reste,g,mur:mur===(murs!==""),apres,saisie,ajoute,retour,annule}})()`);
+      assert.deepEqual(r, { m0: "saisie", brutes: 560, loin: true, cale: { du: -1, dv: 3 }, toi: "420," + (40 * 15 - 13.5), demande: ["survol", "Quels golems ?", 6], tour1: 1, serie: "GSOS", plein: 8, reste: false, g: true, mur: true, apres: 2, saisie: "saisie", ajoute: true, retour: "survol", annule: true });
+      await erreurs();
+    });
+    await t.test("Émeraude : PV lus sous la souris pendant ton tour", async () => {
+      await p.aller("emeraude.html");
+      const r = await p.lire(`(()=>{localStorage.removeItem("compagnon-emeraude");const S=()=>JSON.parse(localStorage.getItem("compagnon-emeraude")).S,hud=()=>JSON.parse(ENV.filter(m=>m.startsWith("hud-etat:")).at(-1).slice(9)),touche=s=>recevoir({type:"combat-touche",sens:s}),b=t=>[...document.querySelectorAll("button")].find(x=>x.textContent===t).click(),mot=(t,x,y)=>({t,x,y,w:t.length*9,h:14}),lire=(...l)=>recevoir({type:"pv-lus",lectures:[l],souris:null});
+        b("Nouveau combat");b("Afficher sur le jeu");lire(mot("Vlad",0,0),mot("9000",0,18));const trop=S().e.pvVlad;
+        touche("suivant");touche("suivant");const phase=S().phase,propose=hud().bandeau.lire,mode=hud().mode;
+        lire(mot("Dark",0,0),mot("Vlad",40,0),mot("13",0,18),mot("200",22,18));lire(mot("Reflet",0,0),mot("de",58,0),mot("Prysmaradoth",80,0),mot("8700",0,18));const vlad=S().e.pvVlad,moi=S().e.pvMoi;
+        lire(mot("Vlad",0,0));const garde=S().e.pvVlad;return {trop,phase,propose,mode,vlad,moi,garde,note:/non lus/.test(hud().bandeau.note)}})()`);
+      assert.deepEqual(r, { trop: 15000, phase: "moi", propose: true, mode: "jeu", vlad: 13200, moi: 8700, garde: 13200, note: true });
+      await erreurs();
+    });
+    await t.test("Barnabé : démons qui se suivent saisis ensemble, après coup", async () => {
+      await p.aller("barnabe.html");
+      const r = await p.lire(`(()=>{localStorage.removeItem("compagnon-barnabe");const M=BarnabeMoteur,S=()=>JSON.parse(localStorage.getItem("compagnon-barnabe")).S,hud=()=>JSON.parse(ENV.filter(m=>m.startsWith("hud-etat:")).at(-1).slice(9)),touche=s=>recevoir({type:"combat-touche",sens:s}),b=t=>[...document.querySelectorAll("button")].find(x=>x.textContent===t).click(),
+          jeu=c=>{const u=M.J(c)-M.I(c)+5,v=M.I(c)+M.J(c)+29;recevoir({type:"hud-clic",c:v*14+(u-v%2)/2});},libre=n=>hud().formes.filter(f=>f[1].class==="h-pas")[n][1].case;
+        b("Recommencer");b("Afficher sur le jeu");for(let i=0;i<60&&!(S().saisie&&S().e.actif==="vindeux");i++)touche("suivant");
+        const groupe=S().saisie.groupe.join(),noms=hud().bandeau.gros.length,u0=S().e.u,rien=hud().formes.some(f=>f[1].class==="h-pas");
+        jeu(u0.seith.c);const choisi=S().saisie.choisi;recevoir({type:"hud-clic",c:libre(2)});const s1=S().saisie,bouge=s1.pos.seith!==undefined&&s1.pos.seith!==u0.seith.c&&s1.choisi==="";
+        jeu(u0.vindeux.c);jeu(u0.soissanth.c);const s2=S().saisie,ech=s2.pos.vindeux===u0.soissanth.c&&s2.pos.soissanth===u0.vindeux.c;
+        jeu(u0.barnabe.c);const allie=S().saisie.choisi;jeu(u0.barnabe.c);const lache=S().saisie.choisi;
+        touche("suivant");const u=S().e.u,fin=S().e.actif,ok=u.seith.c===s1.pos.seith&&u.vindeux.c===u0.soissanth.c&&u.soissanth.c===u0.vindeux.c&&u.barnabe.c===u0.barnabe.c;
+        touche("precedent");const revenu=S().saisie.pos.seith===s1.pos.seith;return {groupe,noms,rien,choisi,bouge,ech,allie,lache,fin,ok,revenu}})()`);
+      assert.deepEqual(r, { groupe: "vindeux,seith,soissanth", noms: 3, rien: false, choisi: "seith", bouge: true, ech: true, allie: "barnabe", lache: "", fin: "moi", ok: true, revenu: true });
+      await erreurs();
+    });
+    await t.test("Barnabé : PV recopiés sur le jeu au début de ton tour", async () => {
+      await p.aller("barnabe.html");
+      const r = await p.lire(`(()=>{localStorage.removeItem("compagnon-barnabe");const S=()=>JSON.parse(localStorage.getItem("compagnon-barnabe")).S,hud=()=>JSON.parse(ENV.filter(m=>m.startsWith("hud-etat:")).at(-1).slice(9)),touche=s=>recevoir({type:"combat-touche",sens:s}),agir=a=>recevoir({type:"hud-action",a}),b=t=>[...document.querySelectorAll("button")].find(x=>x.textContent===t).click();
+        b("Recommencer");b("Afficher sur le jeu");for(let i=0;i<60&&!S().verif;i++)touche("suivant");
+        const mode=hud().mode,n=hud().bandeau.champs.length;agir("pv:seith:1500");agir("pv:cra:99999");agir("pv:moi:5");agir("pv:trantroa:abc");
+        const mot=(t,x,y)=>({t,x,y,w:t.length*9,h:14}),champ=k=>hud().bandeau.champs.find(c=>c[0]===k),lire=(mots,s)=>recevoir({type:"pv-lus",lectures:[[],mots],souris:s});
+        lire([mot("Vindeux",10,-60),mot("1",10,-40),mot("234",22,-40),mot("PV",52,-40)],null);
+        const M=BarnabeMoteur,c=S().e.u.feca.c,X=(M.J(c)-M.I(c)+6)*30,Y=(M.I(c)+M.J(c)+30)*15;lire([mot("900",-10,-50)],[X/870,(Y-15)/615]);const lu=[champ("vindeux")[2],champ("vindeux")[5],champ("feca")[2],champ("feca")[5]];lire([],null);
+        touche("suivant");const u=S().e.u;return {mode,n,lu,seith:u.seith.pv,cra:u.cra.pv,moi:u.moi.pv,tr:u.trantroa.pv,actif:S().e.actif,verif:S().verif,suite:hud().bandeau.champs===undefined}})()`);
+      assert.deepEqual(r, { mode: "survol", n: 8, lu: [1234, true, 900, true], seith: 1500, cra: 2100, moi: 1, tr: 3900, actif: "moi", verif: null, suite: true });
+      await erreurs();
+    });
+    await t.test("Barnabé sur le jeu : cases, touches, clics du tour d'un démon", async () => {
+      await p.aller("barnabe.html");
+      const r = await p.lire(`(()=>{localStorage.removeItem("compagnon-barnabe");const S=()=>JSON.parse(localStorage.getItem("compagnon-barnabe")).S,hud=()=>JSON.parse(ENV.filter(m=>m.startsWith("hud-etat:")).at(-1).slice(9)),touche=s=>recevoir({type:"combat-touche",sens:s});
+        [...document.querySelectorAll("button")].find(b=>b.textContent==="Recommencer").click();
+        touche("suivant");const avant=S().prep;                                  // aide pas encore sur le jeu : la touche ne fait rien
+        [...document.querySelectorAll("button")].find(b=>b.textContent==="Afficher sur le jeu").click();
+        const touches=ENV.includes("hud-touches:F8|F7|F9"),m0=hud().mode;
+        touche("suivant");const appels=[S().e.actif,hud().bandeau.compte];
+        touche("suivant");const rang=S().rang;touche("precedent");const recul=S().rang;
+        for(let i=0;i<40&&hud().mode!=="saisie";i++)touche("suivant");
+        const demon=S().e.actif,cases=hud().formes.filter(f=>f[1].case!==undefined).map(f=>f[1].case),c0=S().e.u[demon].c;
+        recevoir({type:"hud-clic",c:hud().formes.find(f=>f[1].class==="h-pas")[1].case});const bouge=S().saisie.pos[demon]!==c0;
+        const c1=S().saisie.pos[demon];recevoir({type:"hud-clic",c:0});const reste=S().saisie.pos[demon]===c1;            // hors de la carte : refusé
+        recevoir({type:"hud-action",a:BarnabeMoteur.sortsDe(demon)[0]+":barnabe"});const touche1=S().saisie.touches[demon].length,pv=S().e.u.barnabe.pv;
+        recevoir({type:"hud-action",a:"poison:barnabe"});const inconnu=S().saisie.touches[demon].length;
+        touche("suivant");const perdu=S().e.u.barnabe.pv<pv;
+        recevoir({type:"hud-ferme"});const n=ENV.length;touche("suivant");
+        return {avant,touches,m0,appels,rang,recul,demon,valides:cases.every(c=>c>=0&&c<560),bouge,reste,touche1,inconnu,perdu,apres:ENV.length===n}})()`);
+      assert.deepEqual(r, { avant: true, touches: true, m0: "jeu", appels: ["moi", "1/3"], rang: 1, recul: 0, demon: "trantroa", valides: true, bouge: true, reste: true, touche1: 1, inconnu: 1, perdu: true, apres: true });
+      await erreurs();
+    });
   } finally { await p.fermer(); }
 });

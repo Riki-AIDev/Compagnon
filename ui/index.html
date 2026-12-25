@@ -79,6 +79,7 @@
         <button id="btn-echanges" type="button" title="Trouver avec qui échanger tes archimonstres en double"><i data-ico="echange"></i> Échanges</button>
         <button id="btn-identite" type="button" title="Une image de ton personnage à montrer aux autres"><i data-ico="id-card"></i> Carte d'identité</button>
         <button id="btn-forgemagie" type="button" title="Tutoriel pas à pas, suivi de ta forge et table des runes"><i data-ico="marteau"></i> Forgemagie</button>
+        <button id="btn-elevage" type="button" title="Tutoriel de l'élevage de montures, calculateurs, minuteurs d'enclos et suivi de tes montures"><i data-ico="fer"></i> Élevage</button>
       </nav>
       <div class="acc-blocs">
         <div class="acc-col-groupe"><article class="carte acc-carte-groupe" id="acc-groupe-carte"><div class="entete"><h2>Mon groupe</h2><button class="lien" data-aller="parametres" type="button">Modifier</button></div><div id="acc-groupe" class="acc-groupe-liste"></div></article></div>
@@ -249,6 +250,8 @@
         </div>
         <p class="note">Pour chaque objectif, « Modifier la liste » permet de choisir l'heure d'un rappel (et le jour pour un objectif hebdomadaire) et d'ajouter une commande /travel, qui se copie d'un clic. Un objectif déjà coché n'est pas rappelé. Les notifications Windows dépendent de tes réglages (mode Ne pas déranger / assistant de concentration).</p>
       </article>
+
+      <article class="carte large" id="param-editeur"></article>
 
       <article class="carte large" id="param-credits">
         <h2>Remerciements</h2>
@@ -435,6 +438,8 @@
     <section id="identite" class="page"><div id="cid-contenu"></div></section>
     <!-- FORGEMAGIE : tutoriel (46-forgemagie-tutoriel.js), forge suivie à la main, table des runes (45-forgemagie.js) -->
     <section id="forgemagie" class="page"><div id="fm-contenu"></div></section>
+    <!-- ÉLEVAGE : tutoriel (51-elevage.js, calculs dans elevage-moteur.js) -->
+    <section id="elevage" class="page"><div id="el-contenu"></div></section>
     <!-- CARTE DU MONDE : dessinée sans image, positions de DofusDB (47-carte-monde.js) -->
     <section id="carte" class="page"><div id="carte-contenu"></div></section>
 
@@ -550,8 +555,17 @@
 <script src="js/43-carte-identite.js"></script>
 <script src="js/45-forgemagie.js"></script>
 <script src="js/46-forgemagie-tutoriel.js"></script>
+<script src="js/elevage-moteur.js"></script>
+<script src="js/51-elevage.js"></script>
+<script src="js/52-elevage-calculs.js"></script>
+<script src="js/donnees-montures.js"></script>
+<script src="js/53-mon-elevage.js"></script>
 <script src="js/44-atelier-partage.js"></script>
+<script src="js/donnees-passages.js"></script>
+<script src="js/passages-moteur.js"></script>
 <script src="js/47-carte-monde.js"></script>
 <script src="js/48-circuits-recolte.js"></script>
+<script src="js/49-passages.js"></script>
+<script src="js/50-editeurs.js"></script>
 </body>
 </html>

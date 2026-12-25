@@ -9,6 +9,7 @@
      POST /atelier/creer {cle, pseudo, liste}   GET /atelier?code=…   POST /atelier/rejoindre {code, pseudo}
      POST /atelier/cocher {code, pseudo, id, fait}   POST /atelier/liste {code, cle, liste}   POST /atelier/supprimer {code, cle} */
 import ECHANGE from "../ui/js/echange-moteur.js";
+import { editeur, MAX_CORPS } from "./editeurs.mjs";      // éditeurs de la carte du monde : adresses /editeur/…
 const DUREE = 14 * 864e5, PAUSE_DISCORD = 30 * 60000, CLE = /^[0-9a-f]{32}$/;
 const json = (status, corps) => new Response(JSON.stringify(corps), { status, headers: { "content-type": "application/json; charset=utf-8" } });
 const reponse = (status, message) => json(status, { ok: status === 200, message });
@@ -163,6 +164,14 @@ export default {
         if (corps.length > 4000) return reponse(413, "Demande trop longue.");
         return await atelier(env, u.pathname, u, corps);
       }
+      if (u.pathname.startsWith("/editeur/")) {
+        if (requete.method !== "POST") return reponse(404, "Adresse inconnue.");
+        if (!await permis(env.ATELIER, ip)) return trop();
+        if (Number(requete.headers.get("content-length") || 0) > MAX_CORPS) return reponse(413, "Trop de passages.");
+        const corps = await requete.text();
+        if (corps.length > MAX_CORPS) return reponse(413, "Trop de passages.");
+        return await editeur(env, u.pathname, corps, json);
+      }
       if (requete.method !== "POST" || !["/annonce", "/retirer"].includes(u.pathname)) return reponse(404, "Adresse inconnue.");
       if (Number(requete.headers.get("content-length") || 0) > 640) return reponse(413, "Annonce trop longue.");
       const corps = await requete.text();
@@ -178,6 +187,6 @@ export default {
       if (lues.length !== 1 || !a.pseudo || !a.propose.length || ECHANGE.cle(a.serveur).length < 2 || Math.abs(ECHANGE.jourDe(Date.now()) - a.jour) > 1) return reponse(400, "Annonce non reconnue.");
       if (!await permis(env.PAR_JOUEUR, ip) || !await permis(env.AU_TOTAL, "tous")) return trop();
       return await publier(env, a, cle);
-    } catch (e) { console.error(String(e)); return reponse(503, u.pathname.startsWith("/atelier") ? "Atelier partagé indisponible pour l'instant." : "Liste commune indisponible pour l'instant."); }
+    } catch (e) { console.error(String(e)); return reponse(503, u.pathname.startsWith("/atelier") ? "Atelier partagé indisponible pour l'instant." : u.pathname.startsWith("/editeur") ? "Travail à plusieurs indisponible pour l'instant." : "Liste commune indisponible pour l'instant."); }
   }
 };
