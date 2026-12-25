@@ -24,8 +24,7 @@ const EMERAUDE_PLAN = [
   "        #####       ",
   "           ##       "
 ];
-const EmeraudeMoteur = (function () {
-  "use strict";
+export const EmeraudeMoteur = (function () {
   const IMIN = -7, JMIN = 21, NI = EMERAUDE_PLAN.length, NJ = EMERAUDE_PLAN[0].length;
   const existe = (i, j) => i >= IMIN && i < IMIN + NI && j >= JMIN && j < JMIN + NJ;
   const C = (i, j) => (i - IMIN) * NJ + (j - JMIN);                         // numéro de case
@@ -198,7 +197,5 @@ const EmeraudeMoteur = (function () {
   }
   const depart = () => ({ moi: DEPART_MOI, vlad: DEPART_VLAD, relances: { ardeur: 0, ferocite: 0, vivacite: 0, vigueur: 0, courage: 0 }, clairvoyance: false,
     compteurs: { fd: null, ek: null, vit: null }, courageux: false, pvMoi: PV_MOI, pvVlad: PV_VLAD, malus: 0 });
-  return { IMIN, JMIN, NI, NJ, C, I, J, existe, DEPART_MOI, DEPART_VLAD, PV_MOI, PV_VLAD, PM, PM_VLAD, BONUS_PM, RELANCE, DEGATS, SORTS, ORDRE, REGLAGES,
-    creerPlan, distance, enLigne, enDiagonale, ligneDeVue, atteignables, peutLancer, pret, menace, casesDangereuses, approche, coups, appliquer, tourSuivant, conseiller, depart };
+  return { IMIN, JMIN, NI, NJ, C, I, J, existe, DEPART_VLAD, PV_MOI, PV_VLAD, PM, PM_VLAD, BONUS_PM, RELANCE, DEGATS, SORTS, ORDRE, REGLAGES, creerPlan, distance, enLigne, ligneDeVue, atteignables, pret, menace, casesDangereuses, coups, appliquer, tourSuivant, conseiller, depart };
 })();
-if (typeof module !== "undefined") module.exports = EmeraudeMoteur;

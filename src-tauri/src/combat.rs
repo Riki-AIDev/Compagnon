@@ -25,11 +25,11 @@ fn couleurs_dominantes(img: &Image, n: usize) -> Vec<[i32; 3]> {
     for p in img.px.chunks_exact(4) {
         let k = ((p[0] as usize >> 4) << 8) | ((p[1] as usize >> 4) << 4) | (p[2] as usize >> 4);
         cases[k].0 += 1;
-        for c in 0..3 {
-            cases[k].1[c] += p[c] as u64;
+        for (total, v) in cases[k].1.iter_mut().zip(p) {
+            *total += *v as u64;
         }
     }
-    cases.sort_by(|a, b| b.0.cmp(&a.0));
+    cases.sort_by_key(|c| std::cmp::Reverse(c.0));
     let mut r: Vec<[i32; 3]> = Vec::new();
     for (nb, somme) in cases.into_iter().take(40) {
         if nb == 0 || r.len() >= n {

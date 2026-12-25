@@ -197,7 +197,7 @@ pub fn reperer(img: &Image) -> Option<Disposition> {
                 for q in (s as f32 * 1.06).round() as i32..=(s as f32 * 1.17).round() as i32 {
                     let qf = q as f32;
                     let mut garder = |t: f32, y_haut: f32, y_bas: f32| {
-                        if meilleur.map_or(true, |m| t > m.0) {
+                        if meilleur.is_none_or(|m| t > m.0) {
                             meilleur = Some((t, Disposition { s, q, x_g, x_d, y_haut: y_haut.round() as i32, y_bas: y_bas.round() as i32, rang: None }));
                         }
                     };
@@ -231,7 +231,7 @@ pub fn reperer(img: &Image) -> Option<Disposition> {
         let mut y = (d.y_bas as f32 + 1.3 * s as f32).round() as i32;
         while y <= (h - s - 2).min((d.y_bas as f32 + 2.8 * s as f32) as i32) {
             let t: f32 = (0..6).map(|k| b.note_t(d.x_g as f32 + dx as f32 + k as f32 * p, y as f32, s)).sum();
-            if rang.map_or(true, |r| t > r.0) {
+            if rang.is_none_or(|r| t > r.0) {
                 rang = Some((t, dx as f32, p, y));
             }
             y += 1;
@@ -358,8 +358,8 @@ fn fond_case(img: &Image, x: i32, y: i32, s: i32) -> ([f32; 3], f32) {
                 continue;
             }
             let o = (yy as usize * img.w + xx as usize) * 4;
-            for q in 0..3 {
-                t[q] += img.px[o + q] as f32;
+            for (total, px) in t.iter_mut().zip(&img.px[o..o + 3]) {
+                *total += *px as f32;
             }
             n += 1.0;
         }

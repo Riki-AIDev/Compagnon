@@ -4,8 +4,7 @@
    En interne, un blocage est un « atome » : "x,y>X,Y" (on ne va pas de la première carte à la seconde) ou "x,y" (carte
    infranchissable). Les modifications locales sont gardées à part des passages livrés (donnees-passages.js) : true = bloqué
    en plus, false = débloqué ; ce qui est devenu identique aux passages livrés disparaît tout seul. */
-(function (racine) {
-  "use strict";
+export const Passages = (() => {
   const ETAGES = ["surface", "sous"], ENTETE = "COMPAGNON-PASSAGES:1";
   const CASE = /^-?\d{1,4},-?\d{1,4}$/;
   const propre = k => k.split(",").map(n => String(Number(n) || 0)).join(",");
@@ -171,7 +170,5 @@
   /* passages livrés + un export validé = nouvel objet à écrire dans donnees-passages.js */
   function livrer(livres, texte) { const p = creer(livres); if (!p.importer(texte).ok) throw new Error("Export illisible"); return p.tout(); }
 
-  const api = { creer, livrer, lireEntree, unir, compte };
-  racine.Passages = api;
-  if (typeof module !== "undefined" && module.exports) module.exports = api;
-})(typeof window !== "undefined" ? window : globalThis);
+  return { creer, livrer, lireEntree, unir, compte };
+})();

@@ -26,8 +26,7 @@ const BARNABE_PLAN = [
   "        #########     ",
   "            #####     "
 ];
-const BarnabeMoteur = (function () {
-  "use strict";
+export const BarnabeMoteur = (function () {
   const IMIN = -18, JMIN = -10, NI = BARNABE_PLAN.length, NJ = BARNABE_PLAN[0].length, NC = NI * NJ;
   const existe = (i, j) => i >= IMIN && i < IMIN + NI && j >= JMIN && j < JMIN + NJ;
   const C = (i, j) => (i - IMIN) * NJ + (j - JMIN), I = c => Math.floor(c / NJ) + IMIN, J = c => c % NJ + JMIN;
@@ -360,7 +359,7 @@ const BarnabeMoteur = (function () {
      attirer par l'Entraîneur, comme le disent des joueurs), force = marge sur ses dommages, alea = tirage entre 0 et 1 (simulations) */
   const PREVUS = ["proche", "leurre", "degats"];
   function demonProbable(plan, e, pol, force, alea) {
-    const k = e.actif, leurre = pol === "proche" || pol === "leurre" || pol === "hasard", interet = (q, d) => (pol === q ? 2000 : 0) + (pol === "faible" ? 1500 * (1 - e.u[q].pv / TYPES[q].pv) : 0) + (pol === "proche" ? 1500 - 60 * distance(e.u[k].c, e.u[q].c) : 0) + (q === "moi" ? (pol === "leurre" ? 2500 : pol === "hasard" ? 300 : 0) : 0);
+    const k = e.actif, leurre = pol === "proche" || pol === "leurre" || pol === "hasard", interet = q => (pol === q ? 2000 : 0) + (pol === "faible" ? 1500 * (1 - e.u[q].pv / TYPES[q].pv) : 0) + (pol === "proche" ? 1500 - 60 * distance(e.u[k].c, e.u[q].c) : 0) + (q === "moi" ? (pol === "leurre" ? 2500 : pol === "hasard" ? 300 : 0) : 0);
     e = copier(e);
     for (let n = 0; n < 3 && !issue(e); n++) {
       const occ = occupees(e, k); let b = null;
@@ -458,6 +457,5 @@ const BarnabeMoteur = (function () {
     touches.forEach(([s, a]) => { if (!vivant(e, a)) return; blesser(e, a, degats(e, k, a, SORTS[s])); if (SORTS[s].retraitPa) e.u[a].moinsPa += SORTS[s].retraitPa; });
     return e;
   }
-  return { demonProbable, APPELS, COURTS, NI, NJ, NC, IMIN, JMIN, C, I, J, existe, TYPES, SORTS, GLADIATEURS, DEMONS, CASES_DEPART, REGLAGES, sortsDe, creerPlan, distance, vue, aPortee, atteignables, zone, depart, unite, copier, vivant, demons, allies, issue, occupees, suivant, degats, lancer, disponible, visees, casesDangereuses, dangerSur, conseiller, invoquer, demonJoue };
+  return { demonProbable, APPELS, COURTS, NI, NJ, NC, IMIN, JMIN, C, I, J, existe, TYPES, SORTS, DEMONS, CASES_DEPART, REGLAGES, sortsDe, creerPlan, distance, vue, atteignables, zone, depart, unite, copier, vivant, demons, allies, issue, occupees, suivant, degats, lancer, disponible, visees, casesDangereuses, dangerSur, conseiller, demonJoue };
 })();
-if (typeof module !== "undefined" && module.exports) module.exports = BarnabeMoteur;

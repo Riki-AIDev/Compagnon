@@ -75,7 +75,7 @@ function construireFicheAvis(e, entrees, ouvrir) {
     // « Fragment de carte de X 2/4 » → « Fragment 2 » : on n'affiche pas le total
     const numero = fr => { const m = fr.nom.match(/(\d+)\s*\/\s*\d+\s*$/); return m ? "Fragment " + m[1] : fr.nom; };
     const colonnes = el("div", "fragments-colonnes");
-    c.fragments.forEach((fr, i) => {
+    c.fragments.forEach(fr => {
       const bloc = el("div", "bloc-fragment");
       bloc.appendChild(el("h5", "titre-fragment", numero(fr)));
       const grille = el("div", "grille-drops");
@@ -111,7 +111,7 @@ function afficherAvis() {
   const liste = document.getElementById("liste-avis");
   if (!liste) return;
   const fiche = document.getElementById("fiche-avis");
-  const { entrees, idx, lignee } = bestiaireAvis();
+  const { entrees, idx } = bestiaireAvis();
   const feuilles = [...idx.values()].filter(n => !(n.enfants && n.enfants.length));
   const faites = feuilles.filter(n => avisFait(n, idx)).length;
   document.getElementById("avis-barre").style.width = feuilles.length ? (100 * faites / feuilles.length) + "%" : "0%";

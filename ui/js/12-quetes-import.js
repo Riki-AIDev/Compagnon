@@ -57,7 +57,7 @@ function reduireQuete(x) {
           objectifs: (e.objectives || []).filter(Boolean).map(o => {
             // position : « coords » pour les combats, sinon la carte de l'objectif (PNJ, objets à rapporter…)
             const p = o.coords && o.coords.x !== undefined ? { x: o.coords.x, y: o.coords.y } : (o.map && o.map.posX !== undefined ? { x: o.map.posX, y: o.map.posY } : null);
-            if (o.map && o.map.posX !== undefined && typeof importQuetes !== "undefined" && importQuetes && importQuetes.cartes) importQuetes.cartes.set(o.map.id, { x: o.map.posX, y: o.map.posY, carte: fr(o.map.name) });
+            if (o.map && o.map.posX !== undefined && importQuetes && importQuetes.cartes) importQuetes.cartes.set(o.map.id, { x: o.map.posX, y: o.map.posY, carte: fr(o.map.name) });
             return { texte: fr(o.text), x: p ? p.x : null, y: p ? p.y : null, carte: o.map && o.map.name ? fr(o.map.name) : "", carteId: o.map ? o.map.id : 0 };
           })
         };

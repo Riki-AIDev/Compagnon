@@ -1,10 +1,9 @@
 /* v13.4 : boutons de sous-catégories de taille égale */
 .sous-onglets { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; }
-.sous-onglets button { box-sizing: border-box; width: 180px; text-align: center; padding: 10px 12px; border-radius: 12px; letter-spacing: .02em;
+.sous-onglets button { box-sizing: border-box; text-align: center; letter-spacing: .02em;
   background: linear-gradient(180deg, rgba(255,255,255,.06), rgba(255,255,255,.01)); box-shadow: inset 0 1px 0 rgba(255,255,255,.07); transition: background .15s, transform .15s, opacity .15s; }
 .sous-onglets button:hover { transform: translateY(-1px); }
 .sous-onglets button.actif { background: linear-gradient(180deg, var(--accent, #c9972b), #a87b1f); box-shadow: 0 2px 8px rgba(201,151,43,.35); }
-@media (max-width: 560px) { .sous-onglets button { width: calc(50% - 5px); } }
 #encyclopedie > .separateur-chasse, #quetes > .separateur-chasse { margin: 14px auto 18px; }
 
 /* v13.5 : la barre de défilement réserve sa place, le contenu ne bouge plus quand elle apparaît */
@@ -12,7 +11,7 @@ html { scrollbar-gutter: stable; }
 body[data-theme] .parchemin, .parchemin, .liste-donjons, .exclus ul { scrollbar-gutter: stable; }
 
 /* v19.0 : bestiaire d'avis de recherche */
-#fiche-avis h4 { margin: 18px 0 6px; padding-top: 10px; border-top: 1px solid rgba(128,128,128,.25); }
+#fiche-avis h4 { border-top: 1px solid rgba(128,128,128,.25); }
 #fiche-avis .reco-entete + h4 { border-top: 0; }
 
 /* v21.0 : bestiaire d'avis, recherche améliorée, table de drop en images */
@@ -26,7 +25,6 @@ body[data-theme] .parchemin, .parchemin, .liste-donjons, .exclus ul { scrollbar-
 .ligne-filtre { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; }
 .ligne-filtre select { flex: 1; font: inherit; padding: 6px 8px; border-radius: 6px; border: 1px solid #8a6d36; background: var(--parchemin-clair); }
 .ligne-filtre .compte { opacity: .75; font-size: .9em; white-space: nowrap; }
-.icone-donjon.moyenne { width: 56px; height: 56px; }
 .grille-drops { display: flex; flex-wrap: wrap; gap: 12px; margin: 8px 0 12px 26px; }
 .drop-monstre { display: flex; flex-direction: column; align-items: center; gap: 3px; width: 72px; padding: 0; background: none; border: none; font: inherit; color: inherit; }
 button.drop-monstre { cursor: pointer; }
@@ -63,7 +61,7 @@ button.drop-monstre:hover .icone-donjon { border-color: #fff; }
 .bouton-capture.fait { color: inherit; background: rgba(95, 170, 110, .25); border-color: #5faa6e; }
 
 /* v22.2 : boutons « capturé » de même largeur */
-.bouton-capture { width: 190px; text-align: center; }
+.bouton-capture { text-align: center; }
 
 /* v22.4 : un bloc par fragment, séparés par un trait */
 .titre-fragment { margin: 12px 0 6px; font-size: 1.05em; color: var(--or, #c9a227); }
@@ -74,12 +72,9 @@ button.drop-monstre:hover .icone-donjon { border-color: #fff; }
 #fiche-avis h4 { margin: 10px 0 4px; padding-top: 6px; }
 #fiche-avis .reco-entete { margin-bottom: 2px; }
 #fiche-avis .point-depart { margin: 4px 0; }
-.fragments-colonnes { display: flex; flex-wrap: wrap; align-items: flex-start; }
-.fragments-colonnes .bloc-fragment { padding: 0 16px; border-left: 1px solid rgba(128,128,128,.4); min-width: 110px; }
-.fragments-colonnes .bloc-fragment:first-child { padding-left: 0; border-left: 0; }
-.fragments-colonnes .titre-fragment { margin: 0 0 6px; font-size: 1em; }
-.fragments-colonnes .grille-drops { gap: 8px; margin: 0; max-width: 270px; }
-.fragments-colonnes .drop-monstre { width: 56px; }
+.fragments-colonnes { flex-wrap: wrap; align-items: flex-start; }
+.fragments-colonnes .bloc-fragment:first-child { border-left: 0; }
+.fragments-colonnes .titre-fragment { font-size: 1em; }
 .fragments-colonnes .icone-donjon.moyenne { width: 48px; height: 48px; }
 .fragments-colonnes .drop-taux { font-size: .8em; }
 
@@ -113,5 +108,5 @@ button.drop-monstre:hover .icone-donjon { border-color: #fff; }
 .pastille-zone { padding: 3px 10px; border-radius: 999px; font-size: .9em; background: rgba(80,160,170,.18); border: 1px solid rgba(80,160,170,.55); }
 
 /* v23.6 : le bouton de coordonnées de l'encadré a la même taille que les pastilles */
-.infos-avis .coord { font: inherit; font-size: .9em; line-height: normal; padding: 3px 10px; border-radius: 999px; }
+.infos-avis .coord { font: inherit; font-size: .9em; padding: 3px 10px; border-radius: 999px; }
 .infos-avis .coord { line-height: inherit; border-width: 1px; border-style: solid; box-sizing: border-box; min-height: 32px; display: inline-flex; align-items: center; }

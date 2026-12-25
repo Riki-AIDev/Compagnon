@@ -41,7 +41,7 @@ const AME_PLAN = [
   "             # #             ",
   "              #              "
 ];
-const AmeMoteur = (function () {
+export const AmeMoteur = (function () {
   "use strict";
   const L = 29, H = AME_PLAN.length;                                       // une case = ligne * L + colonne ; seules les cases de même parité existent
   const DEPART = (H - 1) * L + 14, SORTIE = 14;
@@ -164,4 +164,3 @@ const AmeMoteur = (function () {
   }
   return { L, H, DEPART, SORTIE, DIRS, COINS, SERIES, PV, creerPlan, depart, coups, finirTour, jouerGolem, conseiller, completerSerie, distances, aMur, avecMur, sansMur };
 })();
-if (typeof module !== "undefined") module.exports = AmeMoteur;

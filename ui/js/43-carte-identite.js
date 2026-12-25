@@ -20,8 +20,8 @@ function cidPerso() {
 function cidAvec(id, f) {
   const avant = etat.referenceId;
   etat.referenceId = id;
-  if (typeof oublierPoints === "function") oublierPoints();
-  try { return f(); } finally { etat.referenceId = avant; if (typeof oublierPoints === "function") oublierPoints(); }
+  oublierPoints();
+  try { return f(); } finally { etat.referenceId = avant; oublierPoints(); }
 }
 function cidStats(p) {
   return cidAvec(p.id, () => {
@@ -67,7 +67,7 @@ function cidImage(sources) {
   return cidImages.get(cle);
 }
 const cidImageClasse = c => c ? cidImage(["img/classes/" + c.id + ".png", RACINE_ASSETS + "classes/" + c.id + ".png"]) : Promise.resolve(null);
-const cidImageObjet = u => cidImage(typeof sourcesImage === "function" ? sourcesImage(u) : [u]);
+const cidImageObjet = u => cidImage(sourcesImage(u));
 
 /* ── Couleurs ── */
 function cidMelange(a, b, t) {
@@ -165,7 +165,7 @@ async function cidDessiner(canvas, p, s, r) {
   const blocs = [v.categories && s.categories && s.categories.length ? "categories" : "", v.dofus && s.dofus && s.dofus.length ? "dofus" : ""].filter(Boolean);
   const bas = CID_H - 62, hauteur = bas - y;
   let x = 50;
-  blocs.forEach((b, i) => {
+  blocs.forEach(b => {
     const l = blocs.length === 1 ? CID_L - 100 : b === "categories" ? 580 : CID_L - 100 - 580 - 24;
     cidRect(g, x, y, l, hauteur, 18); g.fillStyle = P.panneau; g.fill();
     if (b === "categories") cidCategories(g, s.categories, x + 22, y + 18, l - 44, hauteur - 32, P);
@@ -225,7 +225,7 @@ function construireCarteId() {
   const perso = document.createElement("select"), serveur = document.createElement("input"), fond = document.createElement("select");
   serveur.type = "text"; serveur.maxLength = 30; serveur.placeholder = "Facultatif"; serveur.setAttribute("list", "cid-serveurs");
   const liste = document.createElement("datalist"); liste.id = "cid-serveurs";
-  (typeof ECHANGE_SERVEURS !== "undefined" ? ECHANGE_SERVEURS : []).forEach(n => liste.appendChild(new Option(n)));
+  ECHANGE_SERVEURS.flatMap(([, noms]) => noms).forEach(n => liste.appendChild(new Option(n)));
   CID_FONDS.forEach(([v, t]) => fond.appendChild(new Option(t, v)));
   perso.addEventListener("change", () => { cidReglages().perso = perso.value; sauver(); afficherCarteId(); });
   serveur.addEventListener("input", () => { cidReglages().serveur = serveur.value.slice(0, 30); sauver(); afficherCarteId(); });
@@ -260,7 +260,7 @@ async function afficherCarteId() {
   const r = cidReglages(), p = cidPerso();
   d.perso.replaceChildren(...etat.groupe.map(x => new Option((x.nom || "Sans nom") + (classeDe(x.classe) ? " · " + classeDe(x.classe).nom : "") + " · niv. " + x.niveau, x.id)));
   if (p) d.perso.value = p.id;
-  if (!r.serveur && typeof echanges === "function" && echanges().serveur) r.serveur = String(echanges().serveur).slice(0, 30);
+  if (!r.serveur && echanges().serveur) r.serveur = String(echanges().serveur).slice(0, 30);
   if (document.activeElement !== d.serveur) d.serveur.value = r.serveur;
   d.fond.value = r.fond;
   CID_PARTIES.forEach(([k]) => { d.cases[k].checked = r.voir[k] !== false; });

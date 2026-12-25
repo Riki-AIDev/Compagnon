@@ -139,7 +139,7 @@ pub fn telecharger_images(agent: &ureq::Agent, assets: &Path, param: &str, envoy
                     }
                 }
                 let n = fait.fetch_add(1, Ordering::SeqCst) + 1;
-                if n % 10 == 0 && n < total {
+                if n.is_multiple_of(10) && n < total {
                     envoyer(json!({ "type": "images-monstres", "fin": false, "fait": n, "total": total }).to_string());
                 }
             });

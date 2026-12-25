@@ -1,5 +1,5 @@
 /* Les 286 archimonstres de l'Éternelle moisson : [identifiant, nom, image]. L'ORDRE NE DOIT JAMAIS CHANGER : les annonces d'échange désignent chaque archimonstre par sa place dans cette liste. */
-const ARCHIMONSTRES = [[2354,"Sousourizoto le Collant",71],
+export const ARCHIMONSTRES = [[2354,"Sousourizoto le Collant",71],
 [2336,"Mosketère le Dévoué",22],
 [2310,"Arakule la Revancharde",15],
 [2315,"Boudalf le Blanc",73],
@@ -285,4 +285,3 @@ const ARCHIMONSTRES = [[2354,"Sousourizoto le Collant",71],
 [2483,"Bakaglace le Congelé",688],
 [2470,"Kaonucléair l'Instable",680],
 [2477,"Tsumani l'Inondeur",687]];
-if (typeof module !== "undefined") module.exports = ARCHIMONSTRES;

@@ -79,7 +79,7 @@ function szContenu() {
   // pas proposée : un prérequis à finir, une condition non remplie (alignement, métier…) ou un niveau trop haut
   const condition = essai => essai && !(essai.avant && essai.avant.length) && essai.niveau <= niveau;
   const etatLot = (essai, o) => o ? (o.adaptatif ? "adapte" : "afaire") : essai && essai.avant && essai.avant.length || condition(essai) ? "bloque" : "plustard";
-  const raison = essai => essai && essai.avant && essai.avant.length ? "d'abord « " + ((typeof nomQueteGuide === "function" && nomQueteGuide(essai.avant[0])) || "une autre quête") + " »" : condition(essai) ? "condition non remplie (alignement, métier…)" : essai ? "niveau " + essai.niveau : "";
+  const raison = essai => essai && essai.avant && essai.avant.length ? "d'abord « " + (nomQueteGuide(essai.avant[0]) || "une autre quête") + " »" : condition(essai) ? "condition non remplie (alignement, métier…)" : essai ? "niveau " + essai.niveau : "";
   const g = classesDuGroupe(), dansSucces = new Set();
   // séries de quêtes
   (referentielQuetes.regions || []).forEach(r => r.succes.forEach(s => {
@@ -156,7 +156,7 @@ function szAller(z) {
 }
 /* Remplace guideChoisir en mode sous-zone (même forme de résultat) */
 function szChoisir() {
-  const c = guideEtat(), id = guidePerso(), C = szContenu(), envie = c.envie || "", duGenre = x => !envie || x.genre === envie;
+  const c = guideEtat(), id = guidePerso(), envie = c.envie || "", duGenre = x => !envie || x.genre === envie;
   let z = szCourante()[id];
   if (!z || !szExiste(z)) { z = szSuggestion(0, envie); if (z) { szCourante()[id] = z; sauver(); } }
   // un genre choisi dans le menu et rien de ce genre ici : la sous-zone la plus proche qui en a

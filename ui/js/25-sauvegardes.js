@@ -21,7 +21,7 @@ function rapportImport() {
   if (!etat.rapportImport || typeof etat.rapportImport !== "object") etat.rapportImport = {};
   return etat.rapportImport;
 }
-function importDesNomsOutils() { return (typeof outilsImport !== "undefined" && !!outilsImport) || (typeof metiersImport !== "undefined" && !!metiersImport); }   // téléchargements annexes (noms des outils, recettes) : hors rapport
+function importDesNomsOutils() { return !!outilsImport || (typeof metiersImport !== "undefined" && !!metiersImport); }   // téléchargements annexes (noms des outils, recettes) : hors rapport
 
 /* appelée par envoyer() : on repère les demandes d'import */
 function noterEnvoi(texte) {

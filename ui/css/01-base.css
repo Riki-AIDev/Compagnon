@@ -1,132 +1,91 @@
+/* ═══ Base : éléments communs à toutes les fenêtres (les couleurs de chaque thème sont dans 04-themes-sobres.css) ═══ */
 :root {
-  --bois-fonce: #2b1a0e;
-  --bois: #4a2e17;
-  --bois-clair: #6b4423;
-  --or: #c9972b;
-  --or-clair: #e6c25a;
-  --parchemin: #ead9ae;
-  --parchemin-clair: #f4e9c8;
-  --encre: #33220f;
-  --vert: #5c7a3a;
-  --brique: #8f3a27;
-  --police: "Palatino Linotype", "Book Antiqua", Palatino, Georgia, serif;
+  --brique: #8f3a27; --bois-clair: #8a5424; --bois-noir: #1d1007;
+  --or: #ffb81c; --or-clair: #ffd95a; --vert: #4cae3a; --parchemin-clair: #fff8e0;
+  --police: "Trebuchet MS", "Segoe UI", Verdana, sans-serif;
+  --titre: "Cooper Black", "Bookman Old Style", "Palatino Linotype", Georgia, serif;
 }
 * { box-sizing: border-box; }
 html, body { height: 100%; margin: 0; }
 body {
-  font-family: var(--police);
-  color: var(--encre);
-  background: var(--bois-fonce);
-  font-size: 16px;
-  line-height: 1.5;
+  line-height: 1.5; font-size: 18px; font-family: var(--police);
 }
 .cadre {
   height: 100%;
   display: flex;
   flex-direction: column;
-  padding: 10px;
-  background:
-    repeating-linear-gradient(90deg, #3a2412 0 3px, #2f1c0d 3px 9px);
+  box-shadow: inset 0 0 40px rgba(0, 0, 0, .55);
 }
 
 /* Bandeau titre */
 .bandeau {
   display: flex; align-items: center; justify-content: space-between;
-  padding: 10px 28px;
-  background: linear-gradient(#5a3a1d, #3b2412);
-  border: 2px solid var(--or);
-  border-bottom: none;
-  border-radius: 10px 10px 0 0;
 }
 .bandeau h1 {
-  margin: 0; font-size: 34px; font-weight: 700; letter-spacing: .5px;
-  color: var(--or-clair);
-  text-shadow: 0 2px 0 #1b0f06;
+  margin: 0; paint-order: stroke fill; text-shadow: none;
 }
 
 /* Onglets */
 .onglets {
-  display: flex; gap: 4px; padding: 6px 14px 0;
-  background: #3b2412;
-  border-left: 2px solid var(--or); border-right: 2px solid var(--or);
+  display: flex;
 }
 .onglets button {
-  flex: 1; padding: 11px 8px;
-  font: inherit; font-size: 15px; color: var(--parchemin);
-  background: var(--bois); border: 1px solid #1b0f06; border-bottom: none;
-  border-radius: 8px 8px 0 0; cursor: pointer;
-}
-.onglets button:hover { background: var(--bois-clair); }
-.onglets button.actif {
-  background: var(--parchemin); color: var(--encre); font-weight: 700;
+  flex: 1;
+  font: inherit; cursor: pointer;
 }
 button:focus-visible, input:focus-visible { outline: 3px solid var(--or-clair); outline-offset: 2px; }
 
 /* Parchemin */
 .parchemin {
-  flex: 1; overflow-y: auto; padding: 22px 26px;
-  background:
-    radial-gradient(ellipse at top, var(--parchemin-clair), var(--parchemin) 70%);
-  border: 2px solid var(--or); border-top: none;
-  border-radius: 0 0 10px 10px;
+  flex: 1; overflow-y: auto;
 }
 .page { display: none; }
-.page.visible { display: block; }
+.page.visible { display: block; animation: apparition .25s ease-out; }
 
 /* Cartes */
 .carte {
-  background: rgba(255, 250, 235, .55);
-  border: 1px solid #a98a4a;
-  border-radius: 8px;
-  padding: 16px 18px;
   margin-bottom: 18px;
-  box-shadow: inset 0 0 0 2px rgba(201, 151, 43, .18);
+  position: relative;
 }
-.carte h2 { margin: 0 0 10px; font-size: 20px; }
 .grille { display: grid; gap: 18px; }
 .grille.deux { grid-template-columns: repeat(2, 1fr); }
 .grille.trois { grid-template-columns: repeat(3, 1fr); }
 .grille.quatre { grid-template-columns: repeat(4, 1fr); }
-.deux-colonnes { display: grid; grid-template-columns: 1fr 2fr; gap: 18px; }
+.deux-colonnes { display: grid; }
 
 /* Jauges */
-.jauge { height: 16px; background: #cdb883; border: 1px solid #8a6d36; border-radius: 8px; overflow: hidden; }
-.jauge span { display: block; height: 100%; background: linear-gradient(var(--vert), #3f5a25); transition: width .25s; }
+.jauge { overflow: hidden; }
+.jauge span { display: block; height: 100%; transition: width .25s;
+  border-right: 0; }
 .valeur, .compteur { margin: 8px 0 0; }
 
 /* Listes et cases */
 .liste ul { list-style: none; margin: 10px 0 0; padding: 0; }
-.liste li { padding: 6px 0; border-bottom: 1px dashed #b39a5c; }
+.liste li { padding: 6px 0; }
 .case { display: flex; align-items: center; gap: 10px; cursor: pointer; min-height: 32px; }
 .case input { width: 22px; height: 22px; accent-color: var(--vert); }
 .case input:checked + * , .case:has(input:checked) { color: #6b5a33; }
 
 /* Almanax */
 .objet { display: flex; align-items: center; gap: 14px; margin-bottom: 12px; }
-.icone { width: 56px; height: 56px; border: 2px solid var(--or); border-radius: 8px; background: #cdb883; }
-.etiquette { display: inline-block; margin: 0; padding: 3px 12px; background: var(--or); color: var(--bois-fonce); border-radius: 12px; font-weight: 700; }
+.icone { width: 56px; height: 56px; }
+.etiquette { display: inline-block; margin: 0; padding: 3px 12px; font-weight: 700; }
 
 /* Boutons */
 .raccourcis button, .choix button, .bouton {
-  font: inherit; font-size: 16px; padding: 14px 16px;
-  color: var(--parchemin); background: linear-gradient(var(--bois-clair), var(--bois));
-  border: 2px solid var(--or); border-radius: 8px; cursor: pointer;
+  font: inherit; font-size: 16px; padding: 14px 16px; cursor: pointer;
 }
 .raccourcis button:hover, .choix button:hover, .bouton:hover { background: var(--bois-clair); }
 .choix { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; }
-.choix button.actif { background: var(--or); color: var(--bois-fonce); font-weight: 700; }
-
-/* Groupe */
-.suppr { font: inherit; padding: 5px 10px; color: #fff; background: var(--brique); border: none; border-radius: 6px; cursor: pointer; }
+.choix button.actif { font-weight: 700; text-shadow: 0 1px 0 rgba(255, 255, 255, .7); outline-offset: -6px; }
 
 /* Divers */
 #recherche-donjon {
   width: 100%; font: inherit; padding: 8px 10px; margin-bottom: 10px;
-  background: var(--parchemin-clair); border: 1px solid #8a6d36; border-radius: 6px;
 }
-.liste-donjons { list-style: none; margin: 0; padding: 0; }
-.vide { color: #6b5a33; font-style: italic; margin: 0; }
-.note { color: #6b5a33; font-size: 14px; margin: 4px 0 0; }
+.liste-donjons { list-style: none; margin: 0; padding: 0; overflow-y: auto; max-height: 68vh; }
+.vide { font-style: italic; margin: 0; }
+.note { margin: 4px 0 0; }
 
 @media (max-width: 980px) {
   .grille.trois, .grille.quatre, .grille.deux, .deux-colonnes, .choix { grid-template-columns: 1fr; }
@@ -135,91 +94,230 @@ button:focus-visible, input:focus-visible { outline: 3px solid var(--or-clair); 
 @media (prefers-reduced-motion: reduce) { .jauge span { transition: none; } }
 
 /* ── Phase 2 ── */
-.entete { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+.entete { display: flex; justify-content: space-between; gap: 12px; }
 .lien {
-  font: inherit; font-size: 14px; color: var(--bois); background: none;
-  border: none; text-decoration: underline; cursor: pointer; padding: 4px 6px;
+  font: inherit; font-size: 14px; cursor: pointer;
 }
-.lien:hover { color: var(--brique); }
 .statut { display: flex; align-items: center; gap: 8px; margin: -6px 0 14px; }
 .almanax-contenu { min-height: 64px; margin-bottom: 12px; }
 .almanax-contenu .objet { margin-bottom: 6px; }
 .almanax-contenu img.icone { object-fit: contain; background: #f4e9c8; }
-.almanax-contenu .bonus { margin: 0; font-size: 14px; color: #5a4620; }
-.liste li.ligne-edition { display: flex; gap: 8px; align-items: center; }
+.almanax-contenu .bonus { margin: 0; font-size: 14px; }
 .saisie {
   flex: 1; font: inherit; padding: 6px 8px;
-  background: var(--parchemin-clair); border: 1px solid #8a6d36; border-radius: 6px; color: var(--encre);
 }
 .liste li .case { flex: 1; }
 .bouton-petit {
-  font: inherit; font-size: 14px; padding: 5px 12px; color: var(--parchemin);
-  background: var(--bois); border: 1px solid var(--or); border-radius: 6px; cursor: pointer;
+  font: inherit; cursor: pointer;
 }
-.bouton-petit:hover { background: var(--bois-clair); }
 .liste.edition > .entete .lien { color: var(--brique); font-weight: 700; }
 .liste li.vide { border-bottom: none; }
 .case.fait span { text-decoration: line-through; color: #6b5a33; }
 
-.liaison { padding: 4px 14px 0; font-size: 12px; color: #c9b27a; text-align: right; }
+.liaison { font-size: 12px; text-align: right; }
 
 /* ── Phase 3 : donjons ── */
 #filtre-donjon {
   width: 100%; font: inherit; padding: 8px 10px; margin-bottom: 10px;
-  background: var(--parchemin-clair); border: 1px solid #8a6d36; border-radius: 6px; color: var(--encre);
 }
-.liste-donjons { max-height: 58vh; overflow-y: auto; }
-.liste-donjons li { border-bottom: 1px dashed #b39a5c; }
-.ligne-donjon {
-  display: flex; width: 100%; align-items: center; justify-content: space-between; gap: 8px;
-  font: inherit; text-align: left; padding: 9px 8px; color: var(--encre);
+.ligne-donjon { width: 100%; justify-content: space-between;
+  font: inherit; text-align: left; padding: 9px 8px;
   background: none; border: none; cursor: pointer;
 }
-.ligne-donjon:hover { background: rgba(201, 151, 43, .18); }
-.ligne-donjon.actif { background: rgba(201, 151, 43, .32); font-weight: 700; }
-.badge { flex: none; font-size: 12px; padding: 2px 9px; border-radius: 10px; background: #cdb883; color: var(--encre); }
-.badge.termine { background: var(--vert); color: #fff; }
-.badge.semaine { background: var(--or); color: var(--bois-fonce); }
-#fiche-donjon h2 { font-size: 24px; }
+.ligne-donjon.actif { font-weight: 700; }
+.badge { flex: none; }
 .liste-succes { list-style: none; margin: 12px 0 0; padding: 0; }
-.liste-succes li { padding: 7px 0; border-bottom: 1px dashed #b39a5c; }
-.liste-succes .case { align-items: flex-start; }
+.liste-succes li { padding: 7px 0; }
 .liste-succes img { width: 32px; height: 32px; flex: none; }
 .succes-texte small { display: block; color: #6b5a33; }
-.tag-duo { display: inline-block; margin-left: 6px; padding: 0 8px; font-size: 12px; border-radius: 8px; background: var(--bois-clair); color: var(--parchemin); }
+.tag-duo { display: inline-block; margin-left: 6px; padding: 0 8px; font-size: 12px; }
 .fiche-actions { margin: 12px 0; }
 
 /* ── Phase 4 : conseiller ── */
 .reference { margin-top: 18px; padding-top: 12px; border-top: 1px dashed #b39a5c; }
 .reference label { font-weight: 700; margin-right: 8px; }
 .reference select {
-  font: inherit; padding: 7px 10px; background: var(--parchemin-clair);
-  border: 1px solid #8a6d36; border-radius: 6px; color: var(--encre);
+  font: inherit; padding: 7px 10px;
 }
 
 /* ── Cartes de personnage ── */
-.grille-groupe { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 14px; margin-bottom: 16px; }
-.perso-carte {
-  position: relative; padding: 14px; text-align: center;
-  background: rgba(255, 250, 235, .75); border: 2px solid #a98a4a; border-radius: 10px;
-  box-shadow: inset 0 0 0 2px rgba(201, 151, 43, .18);
-}
-.perso-carte.est-reference { border-color: var(--or); box-shadow: 0 0 0 3px rgba(201, 151, 43, .45); }
-.perso-ref { position: absolute; top: 8px; right: 10px; display: none; }
-.perso-carte.est-reference .perso-ref { display: inline-block; }
+.grille-groupe { display: grid; margin-bottom: 16px; gap: 18px; grid-template-columns: repeat(4, minmax(0, 1fr)); align-items: stretch; }
+.perso-ref { top: 8px; right: 10px; display: none; position: static; }
 .medaillon {
-  width: 84px; height: 84px; margin: 6px auto 10px; border-radius: 50%;
   display: grid; place-items: center; font-size: 42px; line-height: 1;
-  border: 3px solid var(--or); box-shadow: 0 2px 0 rgba(0,0,0,.35), inset 0 0 12px rgba(0,0,0,.25);
   overflow: hidden;
+  width: 96px; height: 96px; margin: 6px auto 12px;
+  background-image: radial-gradient(circle at 35% 30%, rgba(255, 255, 255, .35), transparent 60%);
 }
-.medaillon img { width: 100%; height: 100%; object-fit: cover; }
-.perso-carte input[type=text], .perso-carte input[type=number], .perso-carte select {
-  width: 100%; font: inherit; padding: 6px 8px; margin-bottom: 8px;
-  background: var(--parchemin-clair); border: 1px solid #8a6d36; border-radius: 6px; color: var(--encre);
-}
-.perso-carte input.nom-perso { font-weight: 700; text-align: center; font-size: 17px; }
-
-.badge.duo { background: var(--bois-clair); color: var(--parchemin); }
 
 .medaillon img { object-fit: contain; width: 86%; height: 86%; }
+::selection { background: var(--or); color: var(--bois-noir); }
+
+/* Cadre et bandeau */
+.bandeau::after {
+  content: ""; position: absolute; left: 30px; right: 30px; bottom: 5px; height: 2px;
+  background: linear-gradient(90deg, transparent, var(--or), transparent);
+}
+
+/* Onglets : marque-pages en cuir */
+.onglets button {
+  transition: background .15s, transform .15s;
+}
+.onglets button.actif { transform: none;
+  border-top: 3px solid var(--or); border-color: #6b2f08; border-top-width: 3px;
+}
+
+/* Parchemin */
+@keyframes apparition { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+
+/* Boutons */
+.raccourcis button, .choix button, .bouton {
+  transition: transform .12s, box-shadow .12s, filter .12s;
+}
+.bouton-petit { transition: filter .12s;
+}
+.lien { font-family: var(--titre); }
+
+/* Champs */
+input:focus, select:focus { outline-offset: 1px; }
+
+/* Listes */
+.case input { cursor: pointer; }
+.ligne-donjon { transition: background .12s; }
+
+/* Barres de défilement */
+::-webkit-scrollbar { width: 14px; }
+
+@media (prefers-reduced-motion: reduce) {
+  .page.visible { animation: none; }
+  .raccourcis button, .choix button, .bouton, .onglets button { transition: none; }
+}
+
+/* Groupe : grille régulière, toutes les cartes identiques */
+@media (max-width: 1000px) { .grille-groupe { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 560px)  { .grille-groupe { grid-template-columns: 1fr; } }
+
+/* Synchronisation */
+.barre-groupe { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; }
+.omega { display: block; margin: -2px 0 8px; font-size: 13px; text-align: right; }
+
+/* Lecture d'une capture */
+.capture-resultat { margin-top: 12px; padding: 14px 16px; }
+.capture-resultat h3 { margin: 0 0 8px; font-family: var(--titre); }
+.capture-resultat table { width: 100%; border-collapse: collapse; margin-bottom: 10px; }
+.capture-resultat th, .capture-resultat td { padding: 5px 8px; text-align: left; }
+.capture-resultat input[type=number] { width: 80px; padding: 4px 6px; }
+.capture-resultat .actions { display: flex; gap: 10px; flex-wrap: wrap; }
+
+/* Visuels des donjons */
+.icone-donjon { display: inline-flex; align-items: center; justify-content: center; flex: none; overflow: hidden; }
+.icone-donjon.petite { width: 34px; height: 34px; }
+.icone-donjon.grande { width: 84px; height: 84px; border-width: 4px; }
+.icone-donjon img { width: 100%; height: 100%; object-fit: contain; }
+.icone-secours { font-size: 18px; }
+.icone-donjon.grande .icone-secours { font-size: 44px; }
+.ligne-donjon { display: flex; align-items: center; }
+.ligne-donjon > span:nth-child(2) { flex: 1; text-align: left; overflow-wrap: anywhere; }
+.reco-entete { display: flex; align-items: center; gap: 16px; margin-bottom: 8px; }
+.reco-entete h2, .reco-entete h3 { margin: 0; }
+.reco-titre > * { margin: 0 0 4px; }
+.liste-succes .case { align-items: center; gap: 8px; }
+
+.icone-erreur { display:inline-flex; width:28px; height:28px; align-items:center; justify-content:center; border:1px dashed #a33; color:#a33; border-radius:6px; font-weight:700; }
+
+.detail-defi { display:block; margin-top:2px; font-style:italic; }
+
+/* Cases à cocher : toujours la même taille, même devant un long texte */
+.case input[type=checkbox] { flex: none; width: 22px; height: 22px; min-width: 22px; min-height: 22px; margin: 0; }
+#parametres .carte { margin-bottom: 14px; }
+#parametres .barre-groupe { margin: 10px 0; display:flex; gap:10px; flex-wrap:wrap; justify-content: flex-start; }
+
+/* Statut du donjon : plus carré */
+.badge { padding: 3px 10px; letter-spacing: .2px; }
+
+/* Badges d'état : tous de la même taille */
+.badge { display: inline-block; box-sizing: border-box; padding-left: 6px; padding-right: 6px; text-align: center; white-space: nowrap; }
+
+/* Icônes de la liste : à la hauteur de la ligne */
+.ligne-donjon .icone-donjon.petite { width: 48px; height: 48px; }
+.ligne-donjon .icone-secours { font-size: 26px; }
+
+/* Interface plus grande et plus aérée */
+.note { font-size: 15px; }
+.deux-colonnes { grid-template-columns: minmax(400px, 1fr) 2fr; gap: 22px; }
+.ligne-donjon { font-size: 17px; padding-top: 6px; padding-bottom: 6px; gap: 12px; }
+.badge { font-size: 13px; min-width: 112px; }
+.liste-succes small, .succes-texte small { font-size: 15px; }
+@media (max-width: 1100px) { .deux-colonnes { grid-template-columns: 1fr; } }
+
+.exclus { margin-top: 10px; }
+.exclus summary { cursor: pointer; font-weight: 700; }
+.exclus ul { max-height: 260px; overflow-y: auto; margin: 6px 0 0; padding-left: 22px; }
+
+.etoiles { white-space: nowrap;
+  display: inline-block; border-radius: 12px; vertical-align: middle;
+  font-size: 1.2em; line-height: 1.3; }
+
+/* Bandeau : paysage féerique */
+.bandeau {
+  position: relative; overflow: hidden;
+}
+.bandeau::before {
+  content: ""; position: absolute; inset: 0; z-index: 0; pointer-events: none;
+  background: url("data:image/svg+xml;charset=utf-8,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20width='1600'%20height='120'%20viewBox='0%200%201600%20120'%3E%0A%3Cg%20fill='white'%20fill-opacity='.92'%3E%0A%3Cg%20transform='translate(120%2026)'%3E%3Cellipse%20cx='40'%20cy='18'%20rx='40'%20ry='14'/%3E%3Cellipse%20cx='22'%20cy='12'%20rx='18'%20ry='12'/%3E%3Cellipse%20cx='56'%20cy='10'%20rx='20'%20ry='13'/%3E%3C/g%3E%0A%3Cg%20transform='translate(520%2012)'%3E%3Cellipse%20cx='50'%20cy='20'%20rx='50'%20ry='15'/%3E%3Cellipse%20cx='28'%20cy='13'%20rx='22'%20ry='13'/%3E%3Cellipse%20cx='70'%20cy='11'%20rx='24'%20ry='14'/%3E%3C/g%3E%0A%3Cg%20transform='translate(940%2030)'%3E%3Cellipse%20cx='34'%20cy='16'%20rx='34'%20ry='12'/%3E%3Cellipse%20cx='18'%20cy='11'%20rx='15'%20ry='10'/%3E%3Cellipse%20cx='48'%20cy='9'%20rx='16'%20ry='11'/%3E%3C/g%3E%0A%3Cg%20transform='translate(1320%2016)'%3E%3Cellipse%20cx='44'%20cy='18'%20rx='44'%20ry='14'/%3E%3Cellipse%20cx='24'%20cy='12'%20rx='19'%20ry='12'/%3E%3Cellipse%20cx='60'%20cy='10'%20rx='21'%20ry='13'/%3E%3C/g%3E%0A%3C/g%3E%3C/svg%3E") 0 0 / auto 100% repeat-x;
+  animation: nuages 140s linear infinite;
+}
+@keyframes nuages { from { background-position-x: 0; } to { background-position-x: -1600px; } }
+.bandeau h1 { position: relative; z-index: 1; }
+
+/* Onglets : chacun sa couleur et son emblème */
+.onglets button {
+  display: flex; align-items: center; line-height: 1.15;
+}
+.onglets button::before { filter: drop-shadow(0 2px 1px rgba(0, 0, 0, .5)); font-size: 26px; line-height: 1; }
+.onglets button[data-page=accueil]::before { content: "🏡"; }
+.onglets button[data-page=agenda]::before { content: "📜"; }
+.onglets button[data-page=conseiller]::before { content: "🧭"; }
+.onglets button[data-page=donjons]::before { content: "🏰"; }
+.onglets button[data-page=quetes]::before { content: "⭐"; }
+
+/* Cartes */
+.grille > .carte:nth-child(3n+2) h2, .deux-colonnes > .carte:nth-child(2) h2 { background: linear-gradient(#4fd6d0, #12a39d); border-color: #0a6764; box-shadow: 0 3px 0 #0a6764, inset 0 2px 0 rgba(255, 255, 255, .5); }
+.grille > .carte:nth-child(3n) h2 { background: linear-gradient(#8fe068, #46a832); border-color: #2a6a1c; box-shadow: 0 3px 0 #2a6a1c, inset 0 2px 0 rgba(255, 255, 255, .5); }
+#parametres .carte:nth-of-type(2) h2 { background: linear-gradient(#4fd6d0, #12a39d); border-color: #0a6764; }
+#parametres .carte:nth-of-type(3) h2 { background: linear-gradient(#8fe068, #46a832); border-color: #2a6a1c; }
+#parametres .carte:nth-of-type(4) h2 { background: linear-gradient(#b98af0, #7a45d0); border-color: #4a2390; }
+.entete { align-items: flex-start; }
+#fiche-donjon h2, .reco-entete h2, .reco-entete h3 {
+  all: unset; display: block;
+}
+
+/* Boutons façon gel */
+.raccourcis button:hover, .choix button:hover, .bouton:hover, .bouton-petit:hover { filter: brightness(1.1) saturate(1.1); transform: translateY(-2px); }
+.raccourcis button:active, .choix button:active, .bouton:active, .bouton-petit:active { transform: translateY(3px); box-shadow: 0 1px 0 #7a3d08, inset 0 2px 0 rgba(255, 255, 255, .5); }
+.raccourcis button:nth-child(2), .choix button:nth-child(2) { background: linear-gradient(#7fe9e3, #12b3ad 55%, #0c8c87); border-color: #0a5e5a; box-shadow: 0 4px 0 #0a5e5a, 0 7px 10px rgba(0, 60, 60, .3), inset 0 2px 0 rgba(255, 255, 255, .6); }
+.raccourcis button:nth-child(3), .choix button:nth-child(3) { background: linear-gradient(#c9a2f5, #8a52d6 55%, #6a36b0); border-color: #432070; box-shadow: 0 4px 0 #432070, 0 7px 10px rgba(50, 20, 90, .3), inset 0 2px 0 rgba(255, 255, 255, .6); }
+.raccourcis button:nth-child(4), .raccourcis button:only-child, .choix button:nth-child(4) { background: linear-gradient(#b4f07a, #4cae3a 55%, #36892a); border-color: #25611b; box-shadow: 0 4px 0 #25611b, 0 7px 10px rgba(20, 70, 10, .3), inset 0 2px 0 rgba(255, 255, 255, .6); }
+.bouton:disabled { filter: grayscale(.7) brightness(1.05); opacity: .75; }
+
+/* Badges d'état (formes carrées conservées) */
+.badge.termine { border-color: #25611b; }
+.badge.semaine { border-color: #7a3d08; }
+.badge.duo { border-color: #432070; }
+
+/* Cartes de personnage */
+.perso-ref { font-weight: 700; }
+
+/* Tableau de lecture de capture, almanax, exclus */
+.almanax .etiquette { font-size: 15px; }
+
+/* Défilement et pied */
+::-webkit-scrollbar-track { background: #3b2210; border-left: 1px solid #1d1007; }
+::-webkit-scrollbar-thumb { background: linear-gradient(90deg, #ffd45a, #ff8a14); border: 2px solid #3b2210; border-radius: 8px; }
+::-webkit-scrollbar-thumb:hover { background: linear-gradient(90deg, #fff08a, #ffa020); }
+
+/* Ajustements */
+.onglets button { gap: 2px; text-align: center; justify-content: center; }
+.entete h2 { margin: 0 0 6px 0; }
+.carte.large:has(> .entete:only-child) { padding-top: 16px; }
+.lien { font-weight: 700; text-decoration: none; }

@@ -47,7 +47,13 @@ Compagnon vérifie au démarrage si une nouvelle version est publiée et te prop
 ```
 src-tauri/    programme (Rust, Tauri) : fenêtres, fichiers, téléchargements, capture et lecture de texte
 ui/           interface (HTML, CSS, JavaScript)
+relais/       liste commune des échanges et ateliers partagés (Cloudflare Worker)
+tests/        tests de l'interface et des calculs
 ```
+
+Dans `ui/js`, les moteurs de calcul, les données et les petites fenêtres (`pages/`) sont des modules. Les fichiers numérotés de la fenêtre principale sont encore des scripts classiques, chargés dans l'ordre de `index.html` ; `globaux.js` leur donne accès aux modules.
+
+Avant d'envoyer une modification : `npm run lint` (erreurs et code mort) et `npm test`.
 
 Pour compiler soi-même : [Rust](https://rustup.rs), [Node.js](https://nodejs.org) et les outils C++ de Visual Studio, puis `npm install` et `npm run build`.
 

@@ -12,7 +12,7 @@ function majSelectReference() {
   etat.groupe.forEach(p => sel.appendChild(new Option(p.nom + (classeDe(p.classe) ? " · " + classeDe(p.classe).nom : "") + " (niv. " + p.niveau + ")", p.id)));
   sel.value = etat.groupe.some(p => p.id === etat.referenceId) ? etat.referenceId : "";
   // bandeau : personnage avec lequel on joue (du plus bas au plus haut niveau), et rappel au-dessus des compteurs de l'accueil
-  const zone = document.getElementById("perso-actif"), choix = document.getElementById("select-perso-actif"), pour = document.getElementById("acc-pour");
+  const zone = document.getElementById("perso-actif"), choix = document.getElementById("select-perso-actif");
   if (zone && choix) {
     const tries = [...etat.groupe].sort((a, b) => (niveauPerso(a) - niveauPerso(b)) || String(a.nom).localeCompare(String(b.nom), "fr"));
     choix.replaceChildren(...tries.map(p => new Option((p.nom || "Sans nom") + " · niv. " + p.niveau, p.id)));
@@ -20,11 +20,7 @@ function majSelectReference() {
     if (auto) choix.value = auto.id;
   }
   if (typeof majPresents === "function") majPresents();
-  if (pour) {
-    pour.hidden = true;                    // dit par le bandeau ; reste en bulle d'aide des compteurs
-    if (auto) pour.textContent = "Donjons, quêtes et monstres : progression de " + (auto.nom || "ce personnage") + " (niveau " + auto.niveau + ").";
-    document.querySelector(".accueil-suivi").title = auto ? pour.textContent : "";
-  }
+  document.querySelector(".accueil-suivi").title = auto ? "Donjons, quêtes et monstres : progression de " + (auto.nom || "ce personnage") + " (niveau " + auto.niveau + ")." : "";
 }
 document.getElementById("select-perso-actif").addEventListener("change", e => choisirReference(e.target.value));
 document.getElementById("select-reference").addEventListener("change", e => choisirReference(e.target.value));

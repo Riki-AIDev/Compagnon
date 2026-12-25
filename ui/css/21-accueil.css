@@ -1,15 +1,9 @@
 /* ═══ Accueil : groupe un peu plus compact, puis la journée, l'objectif, l'Atelier et la progression ═══ */
-.grille-groupe.lecture .perso-carte { padding: 6px 6px 8px; gap: 2px; }
-.grille-groupe.lecture .perso-haut { height: 18px; }
-.grille-groupe.lecture .zone-ailes { height: 72px; }
-.grille-groupe.lecture .nom-lu { height: 1.5em; }
-.grille-groupe.lecture .align-lu { min-height: 50px; margin-top: 2px; padding-top: 5px; gap: 2px; }
-.groupe-accueil.carte { padding-top: 16px; padding-bottom: 16px; }
 
-.acc-blocs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px; margin-top: 18px; align-items: stretch; }
+.acc-blocs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); align-items: stretch; }
 .acc-blocs > .carte, .acc-col-faire > .carte { margin: 0; min-width: 0; }
 .acc-blocs .entete { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
-.acc-corps { display: flex; flex-direction: column; gap: 10px; align-items: stretch; }
+.acc-corps { display: flex; flex-direction: column; align-items: stretch; }
 .acc-corps > .bouton-petit, .acc-corps > .as-lien { align-self: flex-start; }
 .acc-texte { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; text-align: left; }
 .acc-texte strong { font-size: 15px; font-weight: 600; overflow-wrap: anywhere; }
@@ -17,10 +11,7 @@
 .acc-offrande { display: flex; align-items: center; gap: 12px; }
 .acc-offrande .icone { width: 40px; height: 40px; flex: none; object-fit: contain; }
 .acc-bonus, .acc-etape p { margin: 0; font-size: 13px; line-height: 1.35; color: var(--muted); display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; }
-.acc-liste { display: flex; flex-direction: column; gap: 4px; padding-top: 10px; border-top: 1px solid var(--line); }
-.acc-liste .note { margin: 0; }
-.acc-liste-tete { display: flex; justify-content: space-between; align-items: baseline; font-size: 14px; }
-.acc-corps .case { display: flex; align-items: center; gap: 8px; margin: 0; padding: 2px 0; font-size: 14px; }
+.acc-corps .case { display: flex; align-items: center; gap: 8px; margin: 0; font-size: 14px; }
 .acc-corps .case > span { min-width: 0; overflow-wrap: anywhere; }
 .acc-corps .case.fait > span { opacity: .6; text-decoration: line-through; }
 .acc-obj-tete, .acc-presque-voir { display: flex; align-items: center; gap: 12px; min-width: 0; padding: 0; border: 0; background: none; font: inherit; color: inherit; text-align: left; cursor: pointer; }
@@ -35,22 +26,16 @@
 .acc-corps .mt-moyen .mt-icone { width: 34px; height: 34px; }
 .acc-plus { align-self: center; font-size: 13px; color: var(--muted); }
 
-.accueil-suivi.grille { margin-top: 10px; }
 .accueil-suivi.grille > .carte { padding: 14px 18px; }
 .accueil-suivi .valeur { margin: 6px 0 0; font-size: 15px; }
-.acc-carte-journee { grid-row: span 2; }
-#acc-presque-carte { grid-column: span 2; }
-#acc-presque-carte .entete-aide { margin: 0; font-size: 12.5px; }
-.acc-presque-liste { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
-.acc-presque { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--field); }
+.acc-presque { display: flex; align-items: center; gap: 10px; border: 1px solid var(--line); border-radius: 10px; background: var(--field); }
 .acc-presque-voir { flex: 1; }
 .acc-presque .acc-texte strong, .acc-reste { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .acc-reste { font-size: 13px; color: var(--muted); }
 #accueil [hidden] { display: none !important; }
 @media (min-width: 981px) { .grille.accueil-suivi { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
-@media (max-width: 1150px) { .acc-blocs { grid-template-columns: repeat(2, minmax(0, 1fr)); } .acc-carte-journee { grid-row: auto; grid-column: span 2; } }
-@media (max-width: 760px) { .acc-blocs, .acc-presque-liste { grid-template-columns: minmax(0, 1fr); } .acc-blocs > .carte, .acc-col-faire > .carte { grid-column: auto !important; } }
-.groupe-accueil .grille-groupe.lecture { margin-bottom: 0; }
+@media (max-width: 1150px) { .acc-blocs { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 760px) { .acc-blocs { grid-template-columns: minmax(0, 1fr); } .acc-blocs > .carte, .acc-col-faire > .carte { grid-column: auto !important; } }
 
 /* Paramètres : toutes les images */
 .img-tout { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; margin: 10px 0 14px; padding: 14px 16px; border: 1px solid var(--line); border-radius: 12px; background: var(--field); }

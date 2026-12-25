@@ -18,16 +18,14 @@
 .splash.fini { opacity: 0; visibility: hidden; pointer-events: none; }
 .splash-centre { display: grid; justify-items: center; gap: 18px; }
 .splash-logo svg { width: 84px; height: 104px; filter: drop-shadow(0 0 22px color-mix(in srgb, var(--accent, #c9972b) 55%, transparent)); }
-#splash .splash-logo svg { width: 110px; height: 136px; }   /* plus fort que la taille du logo du menu (30-refonte.css) */
+#splash .splash-logo svg { width: 110px; height: 136px; }   /* plus fort que la taille du logo du menu (30-menu-accueil.css) */
 .splash-logo { animation: splash-logo .9s ease both; }
 .splash-titre { font-size: 30px; font-weight: 300; letter-spacing: .5em; padding-left: .5em; color: var(--ink, #eee); animation: splash-titre 1.4s .25s ease both; }
-.splash-barre { width: 240px; height: 3px; border-radius: 2px; background: rgba(255, 255, 255, .12); overflow: hidden; animation: splash-texte .8s .7s ease both; }
-.splash-barre span { display: block; height: 100%; width: 0; border-radius: 2px; background: var(--accent, #c9972b); transition: width .6s ease; }
 .splash-texte { font-size: 12px; letter-spacing: .08em; opacity: .65; min-height: 1.2em; animation: splash-texte .8s .7s ease both; }
 @keyframes splash-logo { from { opacity: 0; transform: scale(.94); } to { opacity: 1; transform: none; } }
 @keyframes splash-titre { from { opacity: 0; letter-spacing: .9em; } to { opacity: 1; letter-spacing: .5em; } }
 @keyframes splash-texte { from { opacity: 0; } to { opacity: .65; } }
-@media (prefers-reduced-motion: reduce) { .splash, .splash-logo, .splash-titre, .splash-barre, .splash-texte { animation: none; transition: none; } }
+@media (prefers-reduced-motion: reduce) { .splash, .splash-logo, .splash-titre, .splash-texte { animation: none; transition: none; } }
 
 /* v1.2.1 : notification de téléchargement en arrière-plan (haut à droite) */
 .notif { position: fixed; bottom: 40px; right: 18px; z-index: 9000; width: 260px; padding: 9px 12px 10px; border-radius: 10px;
@@ -38,8 +36,8 @@
 .notif-barre { height: 3px; border-radius: 2px; background: rgba(255, 255, 255, .14); overflow: hidden; }
 .notif-barre span { display: block; height: 100%; width: 0; border-radius: 2px; background: var(--accent, #c9972b); transition: width .3s ease; }
 .notif.interactif { pointer-events: auto; }
-.notif-actions { display: flex; gap: 8px; margin-top: 9px; }
-.notif-actions button { flex: 1; padding: 4px 6px; font: inherit; font-size: 12px; border-radius: 6px; cursor: pointer; border: 1px solid color-mix(in srgb, var(--accent, #c9972b) 55%, transparent); background: transparent; color: var(--ink, #eee); }
+.notif-actions { display: flex; }
+.notif-actions button { flex: 1; font: inherit; border-radius: 6px; cursor: pointer; border: 1px solid color-mix(in srgb, var(--accent, #c9972b) 55%, transparent); background: transparent; color: var(--ink, #eee); }
 .notif-actions button:first-child { background: var(--accent, #c9972b); color: #1a1405; font-weight: 700; }
 .notif-actions button:hover { filter: brightness(1.15); }
 
@@ -58,7 +56,7 @@
 .assistant-photo img { width: 100%; height: 100%; object-fit: cover; }
 .assistant-defaut { font-size: 44px; opacity: .8; }
 .assistant-defaut .fa { margin: 0; }
-.assistant-bulle { position: relative; flex: 1; min-height: 56px; padding: 14px 18px; border-radius: 16px; display: flex; align-items: center;
+.assistant-bulle { position: relative; flex: 1; min-height: 56px; padding: 14px 18px; border-radius: 16px; display: flex;
   border: 1px solid color-mix(in srgb, var(--accent, #c9972b) 55%, transparent); background: color-mix(in srgb, var(--accent, #c9972b) 10%, transparent); }
 .assistant-bulle::before { content: ""; position: absolute; left: -9px; top: 50%; width: 16px; height: 16px; transform: translateY(-50%) rotate(45deg);
   border-left: 1px solid color-mix(in srgb, var(--accent, #c9972b) 55%, transparent); border-bottom: 1px solid color-mix(in srgb, var(--accent, #c9972b) 55%, transparent);
@@ -67,7 +65,6 @@
 .assistant-photo img { transform: translate(0.5%, 17%) scale(3.2); transform-origin: 49.5% 31%; object-position: center; }
 /* v1.4.3 : bulle de l'Assistant avec son nom */
 .assistant-bulle { flex-direction: column; align-items: flex-start; justify-content: center; gap: 3px; }
-.assistant-nom { font-size: 11px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: var(--accent, #c9972b); }
 .assistant-texte { font-size: 15px; line-height: 1.45; }
 .assistant-ligne { margin-top: 2px; }
 
@@ -83,8 +80,7 @@
 @media (max-width: 640px) { .liste-succes .case .recompenses-ligne { max-width: 100%; margin-left: 0; } .liste-succes .case { flex-wrap: wrap; } }
 
 /* v1.5.1 : numéro de version à côté du titre de l'écran de démarrage */
-.splash-titre { position: relative; }
-.splash-version { position: absolute; left: 100%; bottom: .35em; margin-left: .6em; font-size: 11px; font-weight: 400; letter-spacing: .08em; white-space: nowrap; opacity: .55; color: var(--accent, #c9972b); animation: splash-texte .8s .7s ease both; }
+.splash-version { left: 100%; bottom: .35em; white-space: nowrap; }
 
 /* v1.5.2 : la version passe sous le titre, centrée */
 .splash-titre { position: static; }
@@ -126,15 +122,11 @@
 .bandeau .perso-actif[hidden] { display: none; }
 .bandeau .perso-actif label { opacity: .75; white-space: nowrap; }
 .bandeau .perso-actif select { font: inherit; font-size: 13px; font-weight: 600; max-width: 230px; padding: 5px 8px; border-radius: 8px; border: 1px solid var(--accent, #c9972b); background: var(--field, #1b1b1b); color: var(--ink, #eee); cursor: pointer; }
-.acc-pour { margin: 16px 2px 8px; line-height: 1.4; opacity: .75; }
-.groupe-accueil .entete { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
-.groupe-accueil .entete-aide { margin: 0; opacity: .6; font-size: 12px; }
 
 /* Almanax : description du bonus lisible dans les thèmes sombres */
 body[data-theme] .almanax-contenu .bonus { color: var(--muted, #aab); }
 
 /* Aides discrètes : outils (⧉) et Atelier */
-.titre-section .titre-aide { margin-left: 10px; font-size: 11px; font-weight: 400; letter-spacing: 0; text-transform: none; opacity: .75; }
 .aide-survol { color: var(--accent, #c9972b); text-decoration: underline dotted; cursor: help; white-space: nowrap; }
 
 /* Confirmation dans la fenêtre (demanderConfirmation) */

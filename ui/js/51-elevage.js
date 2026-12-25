@@ -89,7 +89,7 @@ function elFilets() {
   const L = [["Universel", 1, 99004, 0, 1], ["Multiplicateur", 100, 99010, 0, 2], ["Renforcé", 150, 99007, 3, 1], ["Multiplicateur renforcé", 200, 99013, 3, 2]];
   const betes = [[4, 3], [5, 2], [3, 5], [6, 4], [8, 1]], d = el("div", "fm-outil"), zone = el("div", "el-filet"), txt = el("p", "fm-resultat-calc"), choix = el("div", "el-filets");
   const dessiner = k => {
-    const [nom, niv, , r, x] = L[k]; let s = '<svg viewBox="24 20 372 200" role="img" aria-label="Zone du filet ' + nom + '">';
+    const [nom, , , r, x] = L[k]; let s = '<svg viewBox="24 20 372 200" role="img" aria-label="Zone du filet ' + nom + '">';
     const P = (i, j) => [200 + (i - j) * 20 - 10, 26 + (i + j) * 10 + 10];
     for (let i = 0; i < 10; i++) for (let j = 0; j < 8; j++) { const [a, b] = P(i, j), dans = Math.abs(i - 4) + Math.abs(j - 3) <= r; s += '<path d="M' + a + " " + (b - 10) + "l20 10-20 10-20-10z\" fill=\"" + (dans ? "#f0b54a" : (i + j) % 2 ? "#86a865" : "#92b572") + '" stroke="rgba(0,0,0,.14)"/>'; }
     let pris = 0;

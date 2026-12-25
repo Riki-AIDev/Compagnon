@@ -195,7 +195,7 @@ function afficherFiche() {
     nom.textContent = s.nom;
     if (s.duo) {
       const tag = document.createElement("span");
-      const type = (s.nom.match(ESTBONUS) || [, "duo"])[1];
+      const type = (s.nom.match(ESTBONUS) || ["", "duo"])[1];
       tag.className = "tag-duo"; tag.textContent = type.charAt(0).toUpperCase() + type.slice(1).toLowerCase() + " : jamais proposé";
       nom.appendChild(tag);
     }

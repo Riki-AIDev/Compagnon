@@ -1,8 +1,6 @@
 /* ═════════ THÈMES SOBRES (choisis dans Paramètres > Apparence) ═════════ */
-.choix-theme { display: flex; gap: 12px; flex-wrap: wrap; margin-top: 10px; }
-.theme-tuile { display: flex; flex-direction: column; gap: 8px; align-items: flex-start; min-width: 150px; padding: 12px 14px; font: inherit; cursor: pointer; text-align: left;
-  color: var(--encre); background: #fffdf4; border: 2px solid #c9923c; border-radius: 12px; }
-.theme-tuile.actif { outline: 3px solid #ffb81c; background: #fff3cf; }
+.choix-theme { flex-wrap: wrap; margin-top: 10px; }
+.theme-tuile { display: flex; flex-direction: column; gap: 8px; align-items: flex-start; padding: 12px 14px; font: inherit; cursor: pointer; text-align: left; border-radius: 12px; }
 .theme-pastilles { display: flex; }
 .theme-pastilles span { width: 26px; height: 26px; border-radius: 50%; border: 2px solid rgba(0, 0, 0, .25); margin-right: -6px; }
 .theme-nom { font-weight: 700; font-size: 15px; }
@@ -40,14 +38,9 @@ body[data-theme] .onglets button.actif { color: var(--ink); font-weight: 700; ba
 
 body[data-theme] .parchemin { background: var(--surf-bg); border: 0; border-radius: 0; box-shadow: none; padding: 30px 36px 40px; }
 body[data-theme] .carte { background: var(--surf); border: 1px solid var(--line); border-radius: 12px; box-shadow: 0 1px 2px rgba(0, 0, 0, .12); padding: 22px 24px; color: var(--ink); }
-body[data-theme] .carte h2 { display: block; margin: 0 0 14px; padding: 2px 0 2px 12px; background: none; border: 0; border-left: 4px solid var(--accent); border-radius: 0; box-shadow: none;
-  font-family: var(--police); font-size: 13px; font-weight: 700; letter-spacing: 1.8px; text-transform: uppercase; color: var(--muted); text-shadow: none; }
-body[data-theme] .grille > .carte:nth-child(3n+2) h2 { border-left-color: var(--a2); }
-body[data-theme] .grille > .carte:nth-child(3n) h2 { border-left-color: var(--a4); }
-body[data-theme] #parametres .carte:nth-of-type(3) h2 { border-left-color: var(--a2); }
-body[data-theme] #parametres .carte:nth-of-type(4) h2 { border-left-color: var(--a4); }
-body[data-theme] #parametres .carte:nth-of-type(5) h2 { border-left-color: var(--a3); }
-body[data-theme] #fiche-donjon h2, body[data-theme] .reco-entete h2, body[data-theme] .reco-entete h3 { font-family: var(--police); font-size: 26px; font-weight: 600; letter-spacing: 0; text-transform: none; color: var(--ink); text-shadow: none; border: 0; padding: 0; }
+body[data-theme] .carte h2 { display: block; margin: 0 0 14px; padding: 2px 0 2px 12px; border: 0;
+  font-family: var(--police); font-size: 13px; font-weight: 700; letter-spacing: 1.8px; text-transform: uppercase; }
+body[data-theme] #fiche-donjon h2, body[data-theme] .reco-entete h2, body[data-theme] .reco-entete h3 { font-family: var(--police); font-size: 26px; font-weight: 600; letter-spacing: 0; text-transform: none; text-shadow: none; padding: 0; }
 body[data-theme] .carte h3 { font-family: var(--police); color: var(--ink); }
 body[data-theme] .valeur { color: var(--ink); font-size: 20px; font-weight: 600; }
 body[data-theme] .note, body[data-theme] .detail-defi, body[data-theme] .carte small { color: var(--muted); }
@@ -55,7 +48,7 @@ body[data-theme] .vide { color: var(--muted); }
 
 /* Boutons à plat */
 body[data-theme] .raccourcis button, body[data-theme] .bouton, body[data-theme] .choix button, body[data-theme] .bouton-petit {
-  font-family: var(--police); font-weight: 600; letter-spacing: .2px; text-shadow: none; box-shadow: none; transform: none;
+  font-family: var(--police); font-weight: 600; letter-spacing: .2px; text-shadow: none; transform: none;
   background: var(--accent); color: var(--on); border: 0; border-radius: 9px; }
 body[data-theme] .raccourcis button { padding: 18px 12px; font-size: 17px; }
 body[data-theme] .raccourcis button:nth-child(2) { background: var(--a2); }
@@ -69,8 +62,6 @@ body[data-theme] .choix button:hover { background: var(--hover); }
 body[data-theme] .choix button.actif { background: var(--accent); color: var(--on); border-color: var(--accent); outline: 0; }
 body[data-theme] .bouton-petit { background: transparent; color: var(--accent); border: 1.5px solid var(--accent); }
 body[data-theme] .bouton-petit:hover { background: var(--accent); color: var(--on); }
-body[data-theme] .suppr { background: transparent; color: var(--bad); border: 1.5px solid var(--bad); }
-body[data-theme] .suppr:hover { background: var(--bad); color: #fff; }
 body[data-theme] .lien { background: none; border: 0; border-bottom: 1px solid var(--accent); border-radius: 0; color: var(--accent); padding: 0 2px; }
 body[data-theme] .lien:hover { background: none; color: var(--ink); }
 
@@ -108,11 +99,7 @@ body[data-theme] .capture-resultat th, body[data-theme] .capture-resultat td { b
 body[data-theme] .exclus summary { color: var(--ink); }
 
 /* Cartes de personnage */
-body[data-theme] .perso-carte { background: var(--surf); border: 1px solid var(--line); border-radius: 14px; box-shadow: 0 1px 2px rgba(0, 0, 0, .15); }
-body[data-theme] .perso-carte::before { height: 3px; background: linear-gradient(90deg, var(--accent), var(--a2)); }
-body[data-theme] .perso-carte.est-reference { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent); }
 body[data-theme] .perso-ref { background: var(--accent); color: var(--on); border: 0; border-radius: 4px; }
-body[data-theme] .perso-carte input.nom-perso { font-family: var(--police); color: var(--ink); font-weight: 600; }
 body[data-theme] .omega { color: var(--muted); }
 body[data-theme] .medaillon { border: 2px solid var(--accent); box-shadow: 0 0 0 4px var(--surf), 0 3px 10px rgba(0, 0, 0, .3); }
 
@@ -125,9 +112,9 @@ body[data-theme] .theme-tuile { background: var(--surf); color: var(--ink); bord
 body[data-theme] .theme-tuile.actif { outline: 0; border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent); background: var(--surf); }
 
 /* Thèmes : champs spécifiques et filet du bandeau */
-body[data-theme] { --parchemin-clair: var(--field); --encre: var(--ink); }
+body[data-theme] { --parchemin-clair: var(--field); }
 body[data-theme] .bandeau::after { display: none; }
-body[data-theme] #recherche-donjon, body[data-theme] #filtre-donjon, body[data-theme] .reference select, body[data-theme] .perso-carte input[type=text], body[data-theme] .perso-carte input[type=number], body[data-theme] .perso-carte select {
+body[data-theme] #recherche-donjon, body[data-theme] #filtre-donjon, body[data-theme] .reference select {
   background: var(--field); color: var(--ink); border: 1.5px solid var(--line); border-radius: 8px; box-shadow: none; }
 
 /* Thèmes : neutralise les rubans et ombres de la version féerique */
@@ -139,7 +126,7 @@ body[data-theme] #parametres .carte:nth-of-type(3) h2 { border-left-color: var(-
 body[data-theme] #parametres .carte:nth-of-type(4) h2 { border-left-color: var(--a4) !important; }
 body[data-theme] #parametres .carte:nth-of-type(5) h2 { border-left-color: var(--a3) !important; }
 body[data-theme] #fiche-donjon h2, body[data-theme] .reco-entete h2, body[data-theme] .reco-entete h3 { color: var(--ink) !important; border: 0 !important; }
-body[data-theme] .bouton, body[data-theme] .bouton-petit, body[data-theme] .suppr, body[data-theme] .raccourcis button, body[data-theme] .choix button { box-shadow: none !important; }
+body[data-theme] .bouton, body[data-theme] .bouton-petit, body[data-theme] .raccourcis button, body[data-theme] .choix button { box-shadow: none !important; }
 
 /* Icônes de challenge : pastille claire pour rester lisibles sur fond sombre */
 body[data-theme="ardoise"] .icone-succes, body[data-theme="emeraude"] .icone-succes, body[data-theme="turquoise"] .icone-succes, body[data-theme="pourpre"] .icone-succes, body[data-theme="ebene"] .icone-succes {

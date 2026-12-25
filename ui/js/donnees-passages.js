@@ -5,5 +5,4 @@
      "4,-18>5,-18"  bloqué seulement de la première carte vers la seconde
      "4,-18"        carte entière infranchissable
    Pour ajouter un export reçu : Passages.livrer(PASSAGES_LIVRES, texte) (passages-moteur.js) donne le nouvel objet à écrire ici. */
-const PASSAGES_LIVRES = {};
-if (typeof module !== "undefined" && module.exports) module.exports = PASSAGES_LIVRES;
+export const PASSAGES_LIVRES = {};

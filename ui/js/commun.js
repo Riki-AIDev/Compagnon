@@ -1,17 +1,17 @@
 /* Fonctions partagées par l'interface principale et les fenêtres détachées (chasse, solution, outils). Aucune dépendance. */
 /* Dossier des images gardées sur le PC : ..\assets avec AutoHotkey, servi par Rust (adresse assets.localhost) avec Tauri */
-const RACINE_ASSETS = window.RACINE_ASSETS || "../assets/";
-function el(balise, classe, texte) {
+export const RACINE_ASSETS = window.RACINE_ASSETS || "../assets/";
+export function el(balise, classe, texte) {
   const n = document.createElement(balise);
   if (classe) n.className = classe;
   if (texte !== undefined) n.textContent = texte;
   return n;
 }
-const norm = s => String(s || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+export const norm = s => String(s || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
 const THEMES_PAGE = ["ardoise", "emeraude", "turquoise", "pourpre", "ivoire", "ebene"];
-const appliquerThemePage = id => { document.body.dataset.theme = THEMES_PAGE.includes(id) ? id : "ardoise"; };
+export const appliquerThemePage = id => { document.body.dataset.theme = THEMES_PAGE.includes(id) ? id : "ardoise"; };
 /* Essaie chaque adresse dans l'ordre (copie locale, puis DofusDB) ; echec() si aucune ne répond */
-function chargerSources(img, sources, echec) {
+export function chargerSources(img, sources, echec) {
   const l = [].concat(sources || []).filter(Boolean);
   let k = 0;
   const suite = () => { if (k < l.length) img.src = l[k++]; else echec(); };
@@ -25,14 +25,14 @@ function copierSecours(texte) {
   try { document.execCommand("copy"); } catch (_) { /* rien */ }
   t.remove();
 }
-function copierTexte(texte) {
+export function copierTexte(texte) {
   if (navigator.clipboard && navigator.clipboard.writeText) {
     return navigator.clipboard.writeText(texte).catch(() => copierSecours(texte));
   }
   return Promise.resolve(copierSecours(texte));
 }
 // Coordonnées cliquables : copie la commande à coller dans le jeu ; dans la fenêtre principale, un second bouton les montre sur la carte du monde
-function boutonCoord(x, y, libelle) {
+export function boutonCoord(x, y, libelle) {
   const b = boutonCopieTravel(x, y, libelle);
   return typeof carteBoutonCoord === "function" ? carteBoutonCoord(b, x, y) : b;
 }
@@ -50,7 +50,7 @@ function boutonCopieTravel(x, y, libelle) {
   });
   return b;
 }
-function texteGras(parent, texte) {
+export function texteGras(parent, texte) {
   String(texte || "").split("**").forEach((morceau, i) => {
     if (!morceau) return;
     if (i % 2) parent.appendChild(el("strong", "", morceau)); else parent.append(morceau);
@@ -63,7 +63,7 @@ const SITES_QUETES = {
   dpln: { nom: "Dofus pour les Noobs", court: "DN", titre: "Guide complet sur Dofus pour les Noobs", icone: "https://www.dofuspourlesnoobs.com/favicon.ico" },
   dofusdb: { nom: "DofusDB", court: "DB", titre: "Fiche de la quête sur DofusDB", icone: "https://dofusdb.fr/icons/favicon-32x32.png" }
 };
-function liensQuete(id, page, envoi, avecNom) {
+export function liensQuete(id, page, envoi, avecNom) {
   const g = document.createElement("span");
   g.className = "liens-quete";
   [["dpln", page], ["dofusdb", id]].forEach(([s, v]) => {

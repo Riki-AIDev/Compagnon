@@ -1,7 +1,8 @@
 /* Aide au combat posée sur le jeu, commune à Barnabé, au Dark Vlad et au Minogolem : un seul geste à la fois, dessiné par la fenêtre transparente (hud.html).
    Rien n'est envoyé au jeu ni lu dedans. Une case (i, j) d'un plan devient la case (u, v) d'une carte Dofus : u = j − i + du, v = i + j + dv. */
-function aideSurJeu(o) {
-  "use strict";
+import { el } from "./commun.js";
+
+export function aideSurJeu(o) {
   const { M, qui, envoyer } = o, CLE = "compagnon-touches-combat";
   const TOUCHES = [...Array.from({ length: 11 }, (_, i) => "F" + (i + 1)), "Insert", "End", "PageUp", "PageDown"], NOMS = { Insert: "Inser", End: "Fin", PageUp: "Page préc.", PageDown: "Page suiv." };
   const nomTouche = t => NOMS[t] || t, icone = n => "https://api.dofusdb.fr/img/spells/sort_" + n + ".png";

@@ -1,8 +1,8 @@
-/* ═══ Élevage : règles et calculs (page Élevage, 51-elevage.js ; utilisable dans node pour les tests) ═══
+/* ═══ Élevage : règles et calculs (page Élevage, 51-elevage.js ) ═══
    Règles de Dofus 3.5 à 3.8, recoupées le 2026-12-23 : descriptions des objets du jeu (DofusDB : plafonds des carburants, +20 % de l'Optimakina,
    niveaux des filets) et guides publics (sérénité, vitesse des jauges, chances, génétons), crédités dans la page.
    Si une mise à jour du jeu change un chiffre, c'est ici qu'il faut le corriger. */
-(function (racine) {
+export const Elevage = (() => {
   const JAUGE = 20000, SERENITE = 5000, NEUTRE = 2000, TIC = 10;       // points par jauge, sérénité extrême, zone moyenne, secondes par passage
   /* paliers d'une jauge d'enclos : jusqu'où elle va, ce qu'elle perd (et donne) toutes les 10 s, carburant et niveau d'éleveur pour le fabriquer */
   const PALIERS = [
@@ -120,6 +120,5 @@
     return { etapes: etapes.reverse(), captures, pris, total: captures.reduce((s, c) => s + c.n, 0), couples: etapes.reduce((s, e) => s + e.couples, 0) };
   }
 
-  const E = { JAUGE, SERENITE, NEUTRE, PALIERS, ENCLOS, GENETONS, XP, palierDe, peut, zone, feconde, pleine, utile, avancer, conseil, chance, genetons, dureePalier, dureeVidage, pourPoints, programme, auMoinsUn, niveauPour, planifier };
-  if (typeof module !== "undefined" && module.exports) module.exports = E; else racine.Elevage = E;
-})(typeof window !== "undefined" ? window : globalThis);
+  return { JAUGE, SERENITE, NEUTRE, PALIERS, ENCLOS, XP, palierDe, peut, zone, feconde, utile, avancer, conseil, chance, genetons, dureePalier, dureeVidage, pourPoints, programme, auMoinsUn, niveauPour, planifier };
+})();

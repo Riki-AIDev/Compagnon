@@ -4,8 +4,21 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
 import vm from "node:vm";
-import { createRequire } from "node:module";
-const require = createRequire(import.meta.url), racine = path.join(import.meta.dirname, ".."), lire = f => fs.readFileSync(path.join(racine, f), "utf8");
+import { SalleTrous } from "../ui/js/trous-moteur.js";
+import { AmeMoteur } from "../ui/js/ame-moteur.js";
+import { ECHANGE } from "../ui/js/echange-moteur.js";
+import { TRANSPORTS } from "../ui/js/donnees-transports.js";
+import { OUTILS_DONNEES } from "../ui/js/donnees-outils.js";
+import { GUIDES_QUETES } from "../ui/js/donnees-guides.js";
+import { CircuitsRecolte } from "../ui/js/circuits-moteur.js";
+import { EmeraudeMoteur } from "../ui/js/emeraude-moteur.js";
+import { BarnabeMoteur } from "../ui/js/barnabe-moteur.js";
+import { LecturePv } from "../ui/js/lecture-pv.js";
+import { Elevage } from "../ui/js/elevage-moteur.js";
+import { MONTURES, MONTURES_EFFETS, MONTURES_SUCCES } from "../ui/js/donnees-montures.js";
+import { Passages } from "../ui/js/passages-moteur.js";
+import { PASSAGES_LIVRES } from "../ui/js/donnees-passages.js";
+const racine = path.join(import.meta.dirname, ".."), lire = f => fs.readFileSync(path.join(racine, f), "utf8");
 const js = ["ui/js", "ui/js/pages"].flatMap(d => fs.readdirSync(path.join(racine, d)).filter(f => f.endsWith(".js")).map(f => d + "/" + f));
 
 test("le numéro de version est le même partout, avec ses notes", () => {
@@ -18,17 +31,24 @@ test("le numéro de version est le même partout, avec ses notes", () => {
   assert.ok(HISTORIQUE.some(e => e[0] === VERSION), "notes de version manquantes pour " + VERSION);
 });
 
-test("chaque fichier JavaScript se lit sans erreur", () => js.forEach(f => new vm.Script(lire(f), { filename: f })));
+const estModule = f => /^(import|export) /m.test(lire(f)) || f.includes("/pages/");
+test("chaque script classique se lit sans erreur (les modules : npm run lint)", () => js.filter(f => !estModule(f)).forEach(f => new vm.Script(lire(f), { filename: f })));
+
+test("chaque page appelle les modules comme des modules, les autres comme des scripts", () => {
+  fs.readdirSync(path.join(racine, "ui")).filter(f => f.endsWith(".html")).forEach(p => {
+    for (const [, attributs, f] of lire("ui/" + p).matchAll(/<script([^>]*?) src="([^"]+)"/g)) assert.equal(attributs.includes('type="module"'), estModule("ui/" + f), p + " → " + f);
+  });
+});
 
 test("chaque fichier appelé par une page existe", () => {
   fs.readdirSync(path.join(racine, "ui")).filter(f => f.endsWith(".html")).forEach(p => {
-    for (const [, f] of lire("ui/" + p).matchAll(/<(?:script src|link rel="stylesheet" href)="([^"]+)"/g)) assert.ok(fs.existsSync(path.join(racine, "ui", f)), p + " → " + f);
+    for (const [, f] of lire("ui/" + p).matchAll(/<(?:script[^>]*? src|link rel="stylesheet" href)="([^"]+)"/g)) assert.ok(fs.existsSync(path.join(racine, "ui", f)), p + " → " + f);
   });
   for (const [, f] of lire("ui/css/compagnon.css").matchAll(/url\("([^"]+)"\)/g)) assert.ok(fs.existsSync(path.join(racine, "ui/css", f)), f);
 });
 
 test("salles à trous : chemins continus, aucun trou traversé", () => {
-  const M = require("../ui/js/trous-moteur.js");
+  const M = SalleTrous;
   M.SALLES.forEach(s => s.chemins.forEach(([nom, c]) => {
     assert.ok(!c.some(x => s.trous.includes(x)), s.id + " : trou sur « " + nom + " »");
     c.slice(1).forEach((x, i) => assert.ok(M.voisins(c[i]).some(v => v[0] === x), s.id + " : saut de " + c[i] + " à " + x));
@@ -51,12 +71,12 @@ test("validation en groupe : qui la reçoit, correction sans toucher à l'exista
 });
 
 test("une âme en peine : le moteur propose un coup dès le départ", () => {
-  const A = require("../ui/js/ame-moteur.js"), r = A.conseiller(A.creerPlan(), A.depart(), "GSOSGSOS");
+  const A = AmeMoteur, r = A.conseiller(A.creerPlan(), A.depart(), "GSOSGSOS");
   assert.ok(r && !r.enferme && r.tours.length > 0);
 });
 
 test("Dofus Émeraude : plan, portées et conseil contre le Dark Vlad", () => {
-  const M = require("../ui/js/emeraude-moteur.js"), P = M.creerPlan(), e = M.depart(), C = M.C;
+  const M = EmeraudeMoteur, P = M.creerPlan(), e = M.depart(), C = M.C;
   assert.equal(P.sol.reduce((a, b) => a + b, 0), 175);
   assert.equal(M.distance(e.moi, e.vlad), 10);
   assert.equal(M.atteignables(P, e.moi, M.PM, e.vlad).size - 1, 38, "zone verte de 4 PM vue dans la vidéo");
@@ -77,7 +97,7 @@ test("Dofus Émeraude : plan, portées et conseil contre le Dark Vlad", () => {
 });
 
 test("échanges : annonces relues à l'identique, même serveur seulement, entrées douteuses refusées", () => {
-  const E = require("../ui/js/echange-moteur.js"), [a, b, c, d] = E.LISTE.map(x => x[0]), j = E.jourDe(Date.now());
+  const E = ECHANGE, [a, b, c, d] = E.LISTE.map(x => x[0]), j = E.jourDe(Date.now());
   assert.equal(E.LISTE.length, 286); assert.equal(new Set(E.LISTE.map(x => x[0])).size, 286);
   const ann = (serveur, pseudo, propose, cherche, jour = j) => ({ serveur, pseudo, jour, propose, cherche });
   const moi = ann("Tal Kasha", "Ana", [a, b], [c, d]), zoe = ann("tal-kasha", "Zoé-Lia", [c], [a]), leo = ann("Tal Kasha", "Léo", [d], []), tom = ann("Autre", "Tom", [c, d], [a, b]);
@@ -91,12 +111,12 @@ test("échanges : annonces relues à l'identique, même serveur seulement, entr�
 });
 
 test("guides des quêtes : adresses simples", () => {
-  const G = new Function(lire("ui/js/donnees-guides.js") + ";return GUIDES_QUETES;")(), l = Object.values(G);
+  const G = GUIDES_QUETES, l = Object.values(G);
   assert.ok(l.length > 1300 && l.every(x => /^[A-Za-z0-9-]{1,120}$/.test(x))); assert.equal(G[375], "cliquetis-fou");
 });
 
 test("relais : liste commune et Discord, annonces valides seulement", async () => {
-  const E = require("../ui/js/echange-moteur.js"), { DatabaseSync } = await import("node:sqlite"), relais = (await import("../relais/relais.mjs")).default, vrai = globalThis.fetch, envois = []; let permis = true;
+  const E = ECHANGE, { DatabaseSync } = await import("node:sqlite"), relais = (await import("../relais/relais.mjs")).default, vrai = globalThis.fetch, envois = []; let permis = true;
   const db = new DatabaseSync(":memory:");                       // même langage SQL que la base D1 de Cloudflare
   const prepare = (sql, v = []) => ({ bind: (...x) => prepare(sql, x), run: async () => db.prepare(sql).run(...v), all: async () => ({ results: db.prepare(sql).all(...v) }), first: async () => db.prepare(sql).get(...v) || null });
   const BASE = { prepare, batch: async l => { for (const x of l) await x.run(); } }, oui = { limit: async () => ({ success: true }) };
@@ -126,9 +146,8 @@ test("relais : liste commune et Discord, annonces valides seulement", async () =
 });
 
 test("Dopeuls : trajet avec zaaps et transports", () => {
-  const T = require("../ui/js/donnees-transports.js"), ctx = { window: {} };
-  vm.runInNewContext(lire("ui/js/donnees-outils.js"), ctx);
-  const temples = ctx.window.OUTILS_DONNEES.dopeuls.temples;
+  const T = TRANSPORTS;
+  const temples = OUTILS_DONNEES.dopeuls.temples;
   const tous = Object.fromEntries(T.ZAAPS_AMAKNA.map(z => [z.k, true]));
   const sans = T.trajetDopeuls(temples, {}), avec = T.trajetDopeuls(temples, tous);
   assert.equal(avec.route.length, 20);
@@ -143,19 +162,19 @@ test("Dopeuls : trajet avec zaaps et transports", () => {
 });
 
 test("Dopeuls : Steamer par le sous-marin", () => {
-  const T = require("../ui/js/donnees-transports.js");
+  const T = TRANSPORTS;
   const c = T.etapes([{ id: 96471552, x: 26, y: 22 }], { village: true })[0];
   assert.equal(c.transport.nom, "le sous-marin"); assert.deepEqual(c.cible, { x: 26, y: 22 }, "/travel vers le temple : le sous-marin est pris tout seul");
 });
 
 test("Dopeuls : Forgelance par son zaap s'il est débloqué", () => {
-  const T = require("../ui/js/donnees-transports.js"), t = { id: 226493185, x: 33, y: -84 };
+  const T = TRANSPORTS, t = { id: 226493185, x: 33, y: -84 };
   assert.equal(T.etapes([t], { village: true, forgelance: true })[0].zaap.k, "forgelance");
   assert.equal(T.etapes([t], { village: true })[0].transport.nom, "le dirigeable");
 });
 
 test("Carte : circuits de récolte en boucle, à pied, sans passer par la mer", () => {
-  const C = require("../ui/js/48-circuits-recolte.js");
+  const C = CircuitsRecolte;
   // île de 10 × 10 avec un bras de mer (colonne 5 vide sauf en haut) ; ressources de part et d'autre
   const pos = new Set();
   for (let x = 0; x < 10; x++) for (let y = 0; y < 10; y++) if (x !== 5 || y === 0) pos.add(x + "," + y);
@@ -171,7 +190,7 @@ test("Carte : circuits de récolte en boucle, à pied, sans passer par la mer", 
 });
 
 test("Carte : circuits avec zaaps en cours de route", () => {
-  const C = require("../ui/js/48-circuits-recolte.js");
+  const C = CircuitsRecolte;
   // deux îlots reliés par une longue bande : à pied, la ressource lointaine est hors de portée ; par le zaap B, elle est prise
   const pos = new Set();
   for (let x = 0; x < 60; x++) pos.add(x + ",0");
@@ -187,8 +206,8 @@ test("Carte : circuits avec zaaps en cours de route", () => {
 });
 
 test("Carte : passages bloqués, format, annulation, export et livraison", () => {
-  const P = require("../ui/js/passages-moteur.js"), livres = { 1: { surface: ["0,0|1,0", "5,5"] } };
-  assert.ok(Object.values(require("../ui/js/donnees-passages.js")).every(m => Object.entries(m).every(([e, l]) => ["surface", "sous"].includes(e) && l.every(P.lireEntree))), "le fichier livré est lisible");
+  const P = Passages, livres = { 1: { surface: ["0,0|1,0", "5,5"] } };
+  assert.ok(Object.values(PASSAGES_LIVRES).every(m => Object.entries(m).every(([e, l]) => ["surface", "sous"].includes(e) && l.every(P.lireEntree))), "le fichier livré est lisible");
   assert.equal(P.lireEntree("0,0|2,0"), null, "cartes non voisines");
   assert.equal(P.lireEntree("<b>"), null);
   const p = P.creer(livres);
@@ -220,7 +239,7 @@ test("Carte : passages bloqués, format, annulation, export et livraison", () =>
 });
 
 test("Carte : les circuits contournent les passages bloqués", () => {
-  const C = require("../ui/js/48-circuits-recolte.js"), P = require("../ui/js/passages-moteur.js");
+  const C = CircuitsRecolte, P = Passages;
   const pos = new Set(); for (let x = 0; x < 6; x++) for (let y = 0; y < 3; y++) pos.add(x + "," + y);
   const cases = new Map([["5,0", [[1, 4]]]]), zaaps = [{ x: 0, y: 0, nom: "Z" }];
   const lancer = p => C.calculer({ pos, cases, zaaps, longueur: 40, murs: p.murs("1", "surface") })[0];
@@ -242,7 +261,7 @@ test("Carte : les circuits contournent les passages bloqués", () => {
 });
 
 test("relais : éditeurs de la carte, propositions, refus et rang retiré", async () => {
-  const P = require("../ui/js/passages-moteur.js"), { DatabaseSync } = await import("node:sqlite"), relais = (await import("../relais/relais.mjs")).default, ed = await import("../relais/editeurs.mjs");
+  const P = Passages, { DatabaseSync } = await import("node:sqlite"), relais = (await import("../relais/relais.mjs")).default, ed = await import("../relais/editeurs.mjs");
   const db = new DatabaseSync(":memory:");
   const prepare = (sql, v = []) => ({ bind: (...x) => prepare(sql, x), run: async () => ({ meta: { changes: Number(db.prepare(sql).run(...v).changes) } }), all: async () => ({ results: db.prepare(sql).all(...v) }), first: async () => db.prepare(sql).get(...v) || null });
   const env = { BASE: { prepare }, ATELIER: { limit: async () => ({ success: true }) } };
@@ -291,7 +310,7 @@ test("relais : éditeurs de la carte, propositions, refus et rang retiré", asyn
 });
 
 test("Élevage : sérénité, durées des jauges et chances", () => {
-  const E = require("../ui/js/elevage-moteur.js"), h = s => (s / 3600).toFixed(2);
+  const E = Elevage, h = s => (s / 3600).toFixed(2);
   assert.deepEqual([-2001, -2000, -1, 1, 2000, 2001].map(s => ["endurance", "maturite", "amour"].filter(j => E.peut(j, s)).join("+")), ["endurance", "endurance+maturite", "endurance+maturite", "maturite+amour", "maturite+amour", "amour"]);
   assert.deepEqual([0, 1, 2, 3].map(i => h(E.dureePalier(i))), ["22.22", "8.33", "3.70", "1.39"]);
   assert.deepEqual([E.chance(1, 1), E.chance(200, 1, true), E.chance(167, 167, true), E.chance(200, 200, true, true)], [30.3, 80.15, 100, 100]);
@@ -316,7 +335,7 @@ test("Élevage : sérénité, durées des jauges et chances", () => {
   assert.deepEqual([vide.endurance, vide.carburant], [0, 0], "une jauge inutile ne se vide pas");
 });
 test("Mon élevage : données des montures et plan de croisements", () => {
-  const E = require("../ui/js/elevage-moteur.js"), { MONTURES, MONTURES_EFFETS, MONTURES_SUCCES } = require("../ui/js/donnees-montures.js");
+  const E = Elevage;
   assert.deepEqual(Object.values(MONTURES).map(l => l.length), [66, 120, 120]);
   for (const [f, l] of Object.entries(MONTURES)) {
     const m = new Map(l.map(x => [x[0], { g: x[2], croix: x[5] }])), id = n => l.find(x => x[1] === n)[0];
@@ -335,7 +354,7 @@ test("Mon élevage : données des montures et plan de croisements", () => {
 });
 
 test("Barnabé : plan, sorts, tours et conseil", () => {
-  const M = require("../ui/js/barnabe-moteur.js"), P = M.creerPlan(), C = M.C, e = M.depart();
+  const M = BarnabeMoteur, P = M.creerPlan(), C = M.C, e = M.depart();
   const poser = (actif, places) => { const x = M.copier(e); x.actif = actif; x.pa = M.TYPES[actif].pa; x.pm = M.TYPES[actif].pm; Object.entries(places).forEach(([k, c]) => { if (!x.u[k]) x.u[k] = M.unite(k, c); x.u[k].c = c; }); return x; };
   Object.values(e.u).forEach(x => assert.ok(P.sol[x.c], "chacun part du sol"));
   // dégâts moyens : Bleuph 31 à 36, 800 de caractéristique, 9 % de vulnérabilité moyenne eau / air de Soissanth
@@ -369,7 +388,7 @@ test("Barnabé : plan, sorts, tours et conseil", () => {
 });
 
 test("Barnabé : un trou arrête la marche et les poussées, jamais la vue", () => {
-  const M = require("../ui/js/barnabe-moteur.js"), P = M.creerPlan(), C = M.C, sol = (i, j) => M.existe(i, j) && P.sol[C(i, j)], vide = (i, j) => M.existe(i, j) && !P.sol[C(i, j)] && !P.bloc[C(i, j)];
+  const M = BarnabeMoteur, P = M.creerPlan(), C = M.C, sol = (i, j) => M.existe(i, j) && P.sol[C(i, j)], vide = (i, j) => M.existe(i, j) && !P.sol[C(i, j)] && !P.bloc[C(i, j)];
   let n = 0;
   for (let c = 0; c < M.NC; c++) for (const [a, b] of [[1, 0], [0, 1]]) {
     const i = M.I(c), j = M.J(c);
@@ -387,7 +406,7 @@ test("Barnabé : un trou arrête la marche et les poussées, jamais la vue", () 
 });
 
 test("Barnabé : dans des combats entiers, personne ne traverse un trou ni un bloc", () => {
-  const M = require("../ui/js/barnabe-moteur.js"), P = M.creerPlan(); let pas = 0, poussees = 0;
+  const M = BarnabeMoteur, P = M.creerPlan(); let pas = 0, poussees = 0;
   for (let g = 0; g < 4; g++) {
     let e = M.depart();
     for (let n = 0; n < 90 && !M.issue(e); n++) {
@@ -409,7 +428,7 @@ test("Barnabé : dans des combats entiers, personne ne traverse un trou ni un bl
 });
 
 test("Barnabé : tours de 5 actions et deux déplacements au plus, l'Ecaflip fait avancer l'Entraîneur", () => {
-  const M = require("../ui/js/barnabe-moteur.js"), plan = M.creerPlan();
+  const M = BarnabeMoteur, plan = M.creerPlan();
   let e = M.depart(), vus = 0;
   for (let n = 0; n < 60 && !M.issue(e); n++) {
     if (M.TYPES[e.actif].camp !== 2) {
@@ -427,7 +446,7 @@ test("Barnabé : tours de 5 actions et deux déplacements au plus, l'Ecaflip fai
 });
 
 test("lecture des PV sous la souris : nom, nombre, pièges", () => {
-  const { lire, voter } = require(path.join(racine, "ui/js/lecture-pv.js")), persos = [["seith", "Seith", 3900], ["trantroa", "Trantroa", 3900], ["soissanth", "Soissanth", 3900], ["cra", "Crâ", 2100]];
+  const { lire, voter } = LecturePv, persos = [["seith", "Seith", 3900], ["trantroa", "Trantroa", 3900], ["soissanth", "Soissanth", 3900], ["cra", "Crâ", 2100]];
   const m = (...l) => l.flatMap(([y, t, x = 0]) => { let d = x; return t.split(" ").map(s => { const w = s.length * 9, r = { t: s, x: d, y, w, h: 14 }; d += w + 6; return r; }); });
   assert.deepEqual(lire(m([0, "Seith"], [20, "2 450 / 3 900 PV"]), persos, ""), { cle: "seith", pv: 2450 });
   assert.deepEqual(lire(m([0, "Trantr0a (Niv. 200)"], [20, "3900"]), persos, "trantroa"), { cle: "trantroa", pv: 3900 });

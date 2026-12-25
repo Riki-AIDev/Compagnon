@@ -8,7 +8,7 @@
    Effacés 30 jours après la dernière activité. Le code de l'atelier suffit pour le voir et cocher ; la clé de son créateur pour changer la liste ou le supprimer.
      POST /atelier/creer {cle, pseudo, liste}   GET /atelier?code=…   POST /atelier/rejoindre {code, pseudo}
      POST /atelier/cocher {code, pseudo, id, fait}   POST /atelier/liste {code, cle, liste}   POST /atelier/supprimer {code, cle} */
-import ECHANGE from "../ui/js/echange-moteur.js";
+import { ECHANGE } from "../ui/js/echange-moteur.js";
 import { editeur, MAX_CORPS } from "./editeurs.mjs";      // éditeurs de la carte du monde : adresses /editeur/…
 const DUREE = 14 * 864e5, PAUSE_DISCORD = 30 * 60000, CLE = /^[0-9a-f]{32}$/;
 const json = (status, corps) => new Response(JSON.stringify(corps), { status, headers: { "content-type": "application/json; charset=utf-8" } });

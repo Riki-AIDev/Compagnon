@@ -1,7 +1,7 @@
 /* Objets à apporter et donjons des quêtes d'alignement, là où DofusDB est incomplet : il ne connaît ni les objets demandés dans les dialogues, ni ceux à réunir
    pour fabriquer un objet de quête, et compte parfois deux fois une même remise. Recoupé le 2026-12-16 avec le guide Dofus pour les Noobs.
    Niveau d'alignement atteint : [[objet, quantité, précision], …]. La liste remplace celle de DofusDB ; objet 0 = n'importe lequel, nommé par la précision. */
-const ALIGN_OBJETS = {
+export const ALIGN_OBJETS = {
   bontarien: {
     1: [[44, 10]],      // Épée de Boisaille
     6: [[1895, 1]],      // Bière du Feubuk
@@ -72,7 +72,7 @@ const ALIGN_OBJETS = {
     95: [[18836, 1]],      // Breuvage d'Erazal
   }
 };
-const ALIGN_DONJONS = {
+export const ALIGN_DONJONS = {
   bontarien: { 34: [105], 41: [42], 70: [75], 90: [62] },
   brakmarien: { 34: [105], 41: [43], 55: [80], 90: [62] }
 };

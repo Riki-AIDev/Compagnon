@@ -1,6 +1,6 @@
 /* ═══ Accueil : la journée, l'objectif en cours, l'Atelier et ce qui est presque terminé ═══
    Tout vient de données déjà gérées ailleurs (04, 05, 08b, 26, 29) : l'accueil les montre et y renvoie, il ne stocke rien. */
-const ACC_PRESQUE = 6, ACC_OBJETS = 5, ACC_RESSOURCES = 12;
+const ACC_OBJETS = 5, ACC_RESSOURCES = 12;
 let accMinuteur = null;
 /* appelé à chaque changement (sauver, aller, almanax…) ; ne fait rien tant que l'accueil n'est pas à l'écran */
 function majAccueil() {
@@ -12,7 +12,7 @@ function afficherAccueil() {
   if (!etatCharge || !page.classList.contains("visible")) return;
   if (!encyDemande) { encyDemande = true; envoyer("encyclopedie-lire"); setTimeout(() => { if (!encyLu) { encyLu = true; majAccueil(); } }, 3000); }
   const g = encyLu && referentiel && referentielQuetes && etat.groupe.length ? guideChoisir() : null;
-  accSalut(); accJournee(); accAlmanax(); objZoneJournee(document.getElementById("acc-jour"), { restants: true }); accObjectif(g); accAtelier(); accPresque(g); accSucces(); accJournal();
+  accSalut(); accAlmanax(); objZoneJournee(document.getElementById("acc-jour"), { restants: true }); accObjectif(g); accAtelier(); accPresque(g); accSucces(); accJournal();
 }
 
 /* ── Depuis l'ouverture : ce qui s'est passé pendant cette séance (gardé en mémoire seulement) ── */
@@ -32,7 +32,7 @@ function accJournal() {
   if (journalSession.length < 2) z.append(el("p", "vide", "Tes niveaux lus en fin de combat, tes succès et tes objectifs du jour s'afficheront ici."));
 }
 noterJournal("ouverture", "Compagnon est ouvert : bonne aventure !");
-/* ── Salutation (nouvelle interface) ── */
+/* ── Salutation ── */
 function accSalut() {
   const z = document.getElementById("acc-salut"), p = persoReference(), h = new Date().getHours();
   z.hidden = !p;
@@ -40,29 +40,18 @@ function accSalut() {
   const date = new Date().toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long" });
   const toolbox = boutonEncy("Ouvrir la toolbox", () => document.getElementById("btn-barre").click(), "bouton acc-toolbox", "Les petits outils à poser sur le jeu : guide, chasse au trésor, Dopeuls, moisson, salles à trous");
   z.replaceChildren(el("strong", "", (h >= 18 || h < 5 ? "Bonsoir, " : "Bonjour, ") + p.nom), el("span", "", date + " · niveau " + (p.niveau || "?")), toolbox);
-  document.querySelector("#acc-objectif-carte h2").textContent = document.body.classList.contains("refonte") ? "À faire" : "Objectif en cours";
 }
-const optRefonte = document.getElementById("opt-refonte");
-optRefonte.checked = document.body.classList.contains("refonte");
-optRefonte.addEventListener("change", () => { document.body.classList.toggle("refonte", optRefonte.checked); placerOutils(); majAccueil(); localStorage.setItem("compagnon-refonte", optRefonte.checked ? "1" : "0"); });
-/* Nouvelle interface : la rangée d'outils de l'accueil passe dans le menu latéral (au-dessus de « Tu joues avec ») ; ancienne : elle revient sur l'accueil. */
-function placerOutils() {
-  const nav = document.querySelector(".acc-outils"); if (!nav) return;
-  if (document.body.classList.contains("refonte")) document.querySelector(".bandeau").insertBefore(nav, document.getElementById("perso-actif"));
-  else document.getElementById("accueil").insertBefore(nav, document.querySelector("#accueil .acc-blocs"));
-}
-placerOutils();
 
-/* ── Ma journée ── */
-function accOffrande(titre, date) {
+/* ── Almanax du jour ── */
+function accOffrande(date) {
   const b = el("div", "acc-offrande"), donnees = etat.almanax.cache[date], info = donnees ? lireAlmanax(donnees) : null;
   const t = el("div", "acc-texte");
-  t.append(el("small", "", titre), el("strong", "", info && info.nom ? info.quantite + " × " + info.nom : "Indisponible pour le moment"));
+  t.append(el("strong", "", info && info.nom ? info.quantite + " × " + info.nom : "Indisponible pour le moment"));
   if (info && info.bonus) { const p = el("p", "acc-bonus", info.bonus); p.title = info.bonus; t.appendChild(p); }
   b.append(info && info.nom ? iconeAlmanax(info) : el("div", "icone"), t);
   return b;
 }
-/* Carte « Almanax du jour » (nouvelle interface, au-dessus de « À faire ») : l'offrande du jour seulement */
+/* Carte « Almanax du jour » (au-dessus de « À faire ») : l'offrande du jour seulement */
 function accAlmanax() {
   const zone = document.getElementById("acc-almanax"), jour = dateAlmanax(0);
   if (!zone) return;
@@ -75,26 +64,9 @@ function accAlmanax() {
     sauver();
   });
   depose.append(coche, el("span", "", "Offrande déposée"));
-  const offrande = accOffrande("", jour);
-  offrande.querySelector("small").remove();
+  const offrande = accOffrande(jour);
   offrande.appendChild(depose);
   zone.replaceChildren(offrande);
-}
-function accJournee() {
-  const zone = document.getElementById("acc-journee"), jour = dateAlmanax(0);
-  const depose = el("label", "case" + (etat.almanax.fait === jour ? " fait" : "")), coche = document.createElement("input");
-  coche.type = "checkbox"; coche.checked = etat.almanax.fait === jour;
-  coche.addEventListener("change", () => {
-    etat.almanax.fait = coche.checked ? jour : "";
-    if (coche.checked) noterJournal("almanax", "Offrande de l'Almanax déposée");
-    document.getElementById("alm-fait").checked = coche.checked;
-    sauver();
-  });
-  depose.append(coche, el("span", "", "Offrande déposée"));
-  const sorties = [accOffrande("Almanax du jour", jour), depose, accOffrande("Demain, à préparer", dateAlmanax(1))], listes = el("div", "acc-journee-listes");
-  objZoneJournee(listes);              // objectifs du jour, par personnage (04-objectifs.js)
-  sorties.push(listes);
-  zone.replaceChildren(...sorties);
 }
 
 /* ── Objectif en cours (celui de l'Assistant) ── */
@@ -161,14 +133,13 @@ function accAtelier() {
 
 /* ── Presque terminés : commencés, une ou deux choses à faire, à la portée du personnage ── */
 function accPresque(g) {
-  const zone = document.getElementById("acc-presque"), carte = document.getElementById("acc-presque-carte");
   const faire = document.getElementById("acc-faire-presque");
-  carte.hidden = !g; faire.replaceChildren();
+  faire.replaceChildren();
   if (!g) return;
   const l = g.tous.filter(o => o.fait > 0 && o.total - o.fait <= 2 && !o.suite && !(g.objectif && o.cle === g.objectif.cle))
-    .sort((a, b) => (a.total - a.fait) - (b.total - b.fait) || b.fait / b.total - a.fait / a.total).slice(0, ACC_PRESQUE);
-  if (!l.length) { zone.replaceChildren(el("p", "vide", "Rien à une ou deux étapes de la fin pour l'instant.")); return; }
-  const lignes = () => l.map(o => {
+    .sort((a, b) => (a.total - a.fait) - (b.total - b.fait) || b.fait / b.total - a.fait / a.total).slice(0, 4);
+  if (!l.length) return;
+  const lignes = l.map(o => {
     const c = el("div", "acc-presque"), voir = el("button", "acc-presque-voir"), t = el("div", "acc-texte"), reste = o.total - o.fait, noms = [...new Set(o.etapes().map(e => e.groupe || e.titre))].slice(0, reste).join(", ");
     voir.type = "button"; voir.title = "Voir la fiche"; voir.addEventListener("click", () => ouvrirFicheObjectif(o));
     const d = el("span", "acc-reste", "Reste " + reste + " : " + noms); d.title = noms;
@@ -177,10 +148,8 @@ function accPresque(g) {
     c.append(voir, boutonEncy("Faire", () => guideFaire(o.cle), "bouton-petit", "En faire l'objectif de l'Assistant"));
     return c;
   });
-  zone.replaceChildren(...lignes());
-  faire.replaceChildren(el("small", "acc-etiquette", "Presque terminés"), ...lignes().slice(0, 4));
+  faire.replaceChildren(el("small", "acc-etiquette", "Presque terminés"), ...lignes);
 }
-const journalObjectif = o => noterJournal("objectif", "Objectif : " + o.texte);     // ancien nom ; les objectifs notent eux-mêmes (objRegler)
 
 /* ── Total des succès ── */
 function accSucces() {

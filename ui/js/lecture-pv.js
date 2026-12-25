@@ -1,7 +1,6 @@
 /* PV d'un personnage survolé : cherche son nom et son nombre dans les mots lus par Windows autour de la souris. Utilisable dans node.
    mots = [{ t, x, y, w, h }], x et y mesurés depuis la souris ; persos = [[clé, nom, PV max]] ; pres = clé du personnage dont la case est sous la souris. */
-const LecturePv = (function () {
-  "use strict";
+export const LecturePv = (function () {
   const simple = s => String(s || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
   function ecart(a, b) {                                                       // nombre de lettres à changer pour passer de a à b
     let l = Array.from({ length: b.length + 1 }, (_, i) => i);
@@ -53,4 +52,3 @@ const LecturePv = (function () {
   }
   return { lire, voter };
 })();
-if (typeof module !== "undefined") module.exports = LecturePv;

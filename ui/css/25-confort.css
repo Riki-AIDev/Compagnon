@@ -44,14 +44,6 @@ body[data-fenetre="barre"] { margin: 0; padding: 0; height: 100vh; overflow: hid
 .bo .bo-fermer { flex: .7; color: var(--muted); font-size: 13px; }
 
 /* Accueil : tout ce qui sert chaque jour tient sans défiler sur un écran courant */
-#accueil .groupe-accueil.carte { padding: 12px 18px 14px; }
-.grille-groupe.lecture .perso-carte { position: relative; padding: 6px 6px 8px; }
-.grille-groupe.lecture .perso-haut { position: absolute; top: 2px; left: 0; right: 0; height: 18px; z-index: 3; display: flex; justify-content: center; }
-.grille-groupe.lecture .zone-ailes { height: 74px; margin-top: 10px; }
-.grille-groupe.lecture .laurier-omega { width: 52px; height: 39px; margin-top: -10px; z-index: 2; }
-.grille-groupe.lecture .laurier-omega .laurier-nombre { top: 10px; line-height: 18px; }
-.grille-groupe.lecture .align-lu { min-height: 0; margin-top: 4px; padding-top: 5px; }
-.grille-groupe.lecture .align-lu .align-barre { display: none; }
 .acc-outils { display: grid; grid-template-columns: repeat(6, auto); gap: 10px; margin-top: 12px; }
 .acc-outils button { display: flex; align-items: center; justify-content: center; gap: 8px; min-width: 0; min-height: 40px; padding: 6px 10px; border: 1px solid var(--line2); border-radius: 10px; background: var(--surf); color: var(--ink); font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; }
 .acc-outils button:hover, .acc-outils button:focus-visible { border-color: var(--accent); background: var(--hover); }
@@ -60,22 +52,15 @@ body[data-fenetre="barre"] { margin: 0; padding: 0; height: 100vh; overflow: hid
 #accueil .acc-blocs > .carte, #accueil .acc-col-faire > .carte { padding: 14px 18px 16px; }
 #accueil .acc-blocs .entete { margin-bottom: 8px; }
 .acc-corps { gap: 8px; }
-.acc-journee-listes { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 10px 18px; }
 .acc-corps .case { padding: 0; min-height: 26px; }
 .acc-corps .case input[type="checkbox"] { width: 18px; height: 18px; margin: 0; flex: none; }
 .acc-corps .coord { padding: 1px 7px; font-size: 12.5px; white-space: nowrap; flex: none; }
-.acc-journee-listes .case { font-size: 13.5px; }
-#acc-journee .case + .acc-offrande .acc-bonus { -webkit-line-clamp: 1; line-clamp: 1; }
 /* journée et « presque terminés » sur toute la hauteur, l'Atelier sous l'objectif */
 @media (min-width: 1151px) {
   .acc-blocs { grid-template-rows: auto minmax(0, 1fr); }
-  .acc-blocs > #acc-presque-carte { grid-column: 3; grid-row: 1 / span 2; }
   .acc-blocs > #acc-atelier-carte { grid-column: 2; grid-row: 2; }
-  .acc-blocs > #acc-presque-carte[hidden] ~ * { grid-row: auto; }
-  .acc-presque-liste { grid-template-columns: minmax(0, 1fr); gap: 8px; }
 }
 .acc-presque { padding: 7px 12px; }
-#acc-presque-carte .entete-aide { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .page#accueil { margin-top: -14px; }
 .accueil-suivi.grille { margin-top: 12px; gap: 12px; }
 #accueil .accueil-suivi.grille > .carte { display: grid; grid-template-columns: auto minmax(40px, 1fr) auto; align-items: center; gap: 10px; padding: 9px 14px; margin: 0; }
@@ -85,16 +70,13 @@ body[data-fenetre="barre"] { margin: 0; padding: 0; height: 100vh; overflow: hid
 @media (max-width: 1000px) { .acc-outils { grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); } }
 .acc-boutons .vide { margin: 0; align-self: center; }
 .parchemin:has(> #accueil.visible) { padding-bottom: 16px !important; }
-.grille-groupe.lecture .nom-lu { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; font-size: clamp(12.5px, 11cqw, 15.5px); line-height: 1.5; }
-#acc-presque-carte h2 { white-space: nowrap; }
 .presents-perso .medaillon { margin: 0; }
 /* option cochée : le libellé reste aussi lisible que les autres */
 body[data-theme] .pg-contenu .case:has(input:checked), body[data-theme] .presents .case:has(input:checked) { color: var(--ink); }
-body[data-theme] .raccourci-ligne input.saisie { flex: none; width: 170px; }
+body[data-theme] .raccourci-ligne input.saisie { flex: none; }
 .gd-niveau:not([hidden]) ~ .gd-pied { padding-top: 10px; }
 /* un petit groupe ne s'étire pas sur toute la largeur */
 .grille-groupe.lecture { justify-content: safe center; }
-.grille-groupe.lecture .perso-carte { max-width: 260px; }
 /* notification de mise à jour : une ligne par nouveauté, la liste défile si elle est longue */
 .notif-texte { white-space: pre-line; overflow-wrap: anywhere; }
 .notif.detail { width: min(440px, calc(100vw - 36px)); box-sizing: border-box; padding: 16px 18px; }

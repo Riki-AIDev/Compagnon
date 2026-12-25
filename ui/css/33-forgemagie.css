@@ -23,12 +23,7 @@
 .fm-ico-vide { display: inline-grid; place-items: center; width: 28px; height: 28px; color: var(--teinte, var(--muted)); }
 
 /* leçon */
-.fm-lecons { display: grid; grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); gap: 14px; }
-.fm-lecon { padding: 16px 18px; border-top: 4px solid var(--teinte); background: linear-gradient(180deg, color-mix(in srgb, var(--teinte) 12%, transparent), transparent 120px); }
-.fm-lecon h3 { margin: 0 0 10px; font-size: 16px; display: flex; align-items: center; gap: 10px; }
 .fm-num { width: 28px; height: 28px; border-radius: 50%; display: inline-grid; place-items: center; background: var(--teinte); color: #fff; font-size: 14px; font-weight: 800; flex: none; }
-.fm-lecon p { margin: 0 0 8px; font-size: 14px; line-height: 1.5; }
-.fm-lecon p:last-child { margin-bottom: 0; }
 .fm-mini { border-collapse: collapse; margin: 2px 0 10px; font-size: 14px; }
 .fm-mini td { padding: 3px 14px 3px 0; border-bottom: 1px solid var(--line, rgba(128, 128, 128, .2)); }
 .fm-mini td:last-child { text-align: right; font-weight: 700; }
@@ -88,7 +83,6 @@
 .fm-poids { font-weight: 800; font-size: 15px; }
 
 /* journal */
-.fm-ligne { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
 .fm-prise { display: flex; gap: 14px; }
 .fm-radio { display: inline-flex; align-items: center; gap: 6px; font-size: 14px; cursor: pointer; }
 .fm-histo { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 6px; max-height: 300px; overflow: auto; }

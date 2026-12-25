@@ -6,7 +6,7 @@
      POST /editeur/ajouter {code, nom} ou {code, id}       responsable : nouvel éditeur, ou nouveau code pour un éditeur connu
      POST /editeur/retirer {code, id, effacer?}            responsable : le code ne marche plus ; effacer : ses passages aussi
    Premier responsable : node relais/premier-admin.mjs <nom> */
-import PASSAGES from "../ui/js/passages-moteur.js";
+import { Passages as PASSAGES } from "../ui/js/passages-moteur.js";
 export const TABLE = "CREATE TABLE IF NOT EXISTS editeurs (id TEXT PRIMARY KEY, jeton TEXT NOT NULL UNIQUE, nom TEXT NOT NULL, rang TEXT NOT NULL, actif INTEGER NOT NULL, passages TEXT NOT NULL, refus TEXT NOT NULL, maj INTEGER NOT NULL, vu INTEGER NOT NULL)";
 export const VIDE = '{"bloque":{},"ouvre":{}}', MAX_CORPS = 600000;
 const MAX_ENTREES = 15000, MAX_EDITEURS = 30, LETTRES = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789", CODE = /^EDIT(-[A-HJ-NP-Z2-9]{5}){4}$/, NOM = /^[\p{L}\p{N}][\p{L}\p{N} _-]{0,19}$/u;

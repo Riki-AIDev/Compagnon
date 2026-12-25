@@ -2,9 +2,9 @@
    Une ligne par monture : [objet DofusDB, couleur, génération, image, bonus au niveau 200 « valeur|effet », croisements possibles [[parent, parent], …]].
    Montures, images, bonus et succès : API DofusDB (types d'objets 331 à 333, catégories de succès 78 à 80). Les croisements n'y sont pas : relevés le 2026-12-24
    dans deux guides à jour de la 3.5 (Dofus pour les Noobs et DofusElevage), identiques, et contrôlés avec les générations des succès du jeu. */
-const MONTURES_EFFETS = {"111":"PA","115":"% Critique","117":"Portée","118":"Force","119":"Agilité","123":"Chance","125":"Vitalité","126":"Intelligence","128":"PM","138":"Puissance","160":"Esquive PA","161":"Esquive PM","174":"Initiative","176":"Prospection","178":"Soin","182":"Invocation","210":"% Résistance Terre","211":"% Résistance Eau","212":"% Résistance Air","213":"% Résistance Feu","214":"% Résistance Neutre","220":"Dommages Renvoyés","410":"Retrait PA","412":"Retrait PM","414":"Dommage Poussée","416":"Résistance Poussée","418":"Dommage Critique","420":"Résistance Critiques","422":"Dommage Terre","424":"Dommage Feu","426":"Dommage Eau","428":"Dommage Air","752":"Fuite","753":"Tacle"};
-const MONTURES_SUCCES = {"dragodinde":{"1":95,"2":96,"3":97,"4":98,"5":99,"6":100,"7":101,"8":130,"9":131,"10":132},"muldo":{"1":1488,"2":1490,"3":1491,"4":1492,"5":1493,"6":1494,"7":1495,"8":1496,"9":9013,"10":9014},"volkorne":{"1":9015,"2":1692,"3":1691,"4":1690,"5":1689,"6":1688,"7":1687,"8":1686,"9":1685,"10":1684}};
-const MONTURES = {
+export const MONTURES_EFFETS = {"111":"PA","115":"% Critique","117":"Portée","118":"Force","119":"Agilité","123":"Chance","125":"Vitalité","126":"Intelligence","128":"PM","138":"Puissance","160":"Esquive PA","161":"Esquive PM","174":"Initiative","176":"Prospection","178":"Soin","182":"Invocation","210":"% Résistance Terre","211":"% Résistance Eau","212":"% Résistance Air","213":"% Résistance Feu","214":"% Résistance Neutre","220":"Dommages Renvoyés","410":"Retrait PA","412":"Retrait PM","414":"Dommage Poussée","416":"Résistance Poussée","418":"Dommage Critique","420":"Résistance Critiques","422":"Dommage Terre","424":"Dommage Feu","426":"Dommage Eau","428":"Dommage Air","752":"Fuite","753":"Tacle"};
+export const MONTURES_SUCCES = {"dragodinde":{"1":95,"2":96,"3":97,"4":98,"5":99,"6":100,"7":101,"8":130,"9":131,"10":132},"muldo":{"1":1488,"2":1490,"3":1491,"4":1492,"5":1493,"6":1494,"7":1495,"8":1496,"9":9013,"10":9014},"volkorne":{"1":9015,"2":1692,"3":1691,"4":1690,"5":1689,"6":1688,"7":1687,"8":1686,"9":1685,"10":1684}};
+export const MONTURES = {
   dragodinde: [
     [33001,"Amande",1,97020,"400|125,1700|174",[]],
     [33011,"Dorée",1,97018,"400|125,2|182",[]],
@@ -318,4 +318,3 @@ const MONTURES = {
     [33249,"Saphir et Turquoise",10,97271,"1|111,8|211,30|412",[[33237,33250]]]
   ]
 };
-if (typeof module !== "undefined" && module.exports) module.exports = { MONTURES, MONTURES_EFFETS, MONTURES_SUCCES };

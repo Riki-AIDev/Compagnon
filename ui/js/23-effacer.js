@@ -11,16 +11,15 @@ function effacerDonneesUtilisateur() {
   appliquerTheme();
   afficherGroupe();
   appliquerResets();
-  ["quotidien", "hebdo"].forEach(afficherListe);
+  objMaj();
   afficherAlmanax();
   afficherBibliotheque();
   afficherQuetes();
   afficherAvis();
   if (typeof afficherMetiers === "function") afficherMetiers();
-  majAccueilObjectifs();
   majAccueilQuetes();
   majAccueilMonstres();
-  if (typeof majAccueilDonjons === "function") majAccueilDonjons();
+  majAccueilDonjons();
   afficherGroupeAccueil();
   afficherConseiller();
   sauverMaintenant();

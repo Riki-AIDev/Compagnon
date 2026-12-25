@@ -36,7 +36,7 @@ function blocCopieProgression(source, fermer) {
     if (!confirm("Ajouter à " + nomPerso(vers.value) + " tout ce que " + nomPerso(de.value) + " a validé (quêtes, donjons, succès) ? Rien ne lui sera retiré.")) return;
     propagerProgression();                                  // la validation en cours d'abord
     const n = copierProgression(de.value, vers.value);
-    noterInstantaneProgression(); sauver(); if (typeof rafraichirProgression === "function") rafraichirProgression();
+    noterInstantaneProgression(); sauver(); rafraichirProgression();
     alert(n ? n + " validation" + (n > 1 ? "s" : "") + " ajoutée" + (n > 1 ? "s" : "") + " à " + nomPerso(vers.value) + ". Pour annuler : Assistant, Historique." : nomPerso(vers.value) + " avait déjà tout.");
     fermer();
   });

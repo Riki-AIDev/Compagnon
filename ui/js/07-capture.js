@@ -57,7 +57,7 @@ function analyserCapture(mots, px, lignesTableau) {
   // Pour chaque ligne : nom lu, niveau lu
   const lus = [];
   if (parTableau) lignesTableau.forEach(l => {
-    const nom = String(l.nom || "").replace(/[^A-Za-zÀ-ÿ'\-]/g, "");
+    const nom = String(l.nom || "").replace(/[^A-Za-zÀ-ÿ'-]/g, "");
     lus.push({ nom, cle: motsNom(nom), lu: Number(l.niveau) || null, omega: !!l.omega, douteux: !!l.douteux, tousMots: motsNom(l.nom || "") });
   });
   else lignes.forEach(l => {
@@ -72,7 +72,7 @@ function analyserCapture(mots, px, lignesTableau) {
     }
     if (!niveauMot) niveauMot = l.mots.find(w => estNombre(w)) || null;
     const avant = niveauMot ? l.mots.filter(w => w.x < niveauMot.x) : l.mots.filter(w => /[a-zA-Z]{2,}/.test(w.t));
-    const texte = avant.map(w => w.t.trim()).join("").replace(/[^A-Za-zÀ-ÿ'\-]/g, "");
+    const texte = avant.map(w => w.t.trim()).join("").replace(/[^A-Za-zÀ-ÿ'-]/g, "");
     lus.push({ nom: texte, cle: motsNom(texte), lu: niveauMot ? Number(niveauMot.t) : null, omega: niveauMot ? cadreDore(px, niveauMot) : false, tousMots: l.mots.map(w => motsNom(w.t)).join("") });
   });
   // Comparaison tolérante : l'OCR confond souvent i / l / 1 / I, o / 0, etc.

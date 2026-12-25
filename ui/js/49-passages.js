@@ -1,5 +1,5 @@
 /* ───────────── Mode « Modifier les passages » de la page Carte (fenêtre principale seulement) ───────────── */
-if (typeof window !== "undefined" && typeof document !== "undefined") {
+{
   const CLE = "compagnon-passages";
   window.cartePassages = (() => {
     let brut = null;

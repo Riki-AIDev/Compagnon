@@ -8,15 +8,17 @@ import http from "node:http";
 import { spawn } from "node:child_process";
 const ui = path.join(import.meta.dirname, "..", "ui"), env = process.env;
 const navigateur = [env.NAVIGATEUR, ...[env["ProgramFiles(x86)"], env.ProgramFiles].filter(Boolean).flatMap(d => [d + "\\Microsoft\\Edge\\Application\\msedge.exe", d + "\\Google\\Chrome\\Application\\chrome.exe"]), "/usr/bin/google-chrome"].find(f => f && fs.existsSync(f));
+// la page est servie avec la même politique de sécurité que dans l'application : tout ce qu'elle bloquerait fait échouer les tests
+const CSP = Object.entries(JSON.parse(fs.readFileSync(path.join(import.meta.dirname, "..", "src-tauri", "tauri.conf.json"), "utf8")).app.security.csp).map(([k, v]) => k + " " + v).join("; ");
 const TYPES = { ".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8", ".css": "text/css; charset=utf-8", ".png": "image/png" };
 // faux pont : retient les messages envoyés, et permet d'en recevoir comme de la part de Rust
-const PONT = `window.ENV=[];const R=[];window.chrome=window.chrome||{};Object.defineProperty(window.chrome,"webview",{value:{postMessage:m=>ENV.push(m),addEventListener:(t,f)=>R.push(f)}});window.recevoir=m=>R.forEach(f=>f({data:JSON.stringify(m)}));window.confirm=()=>true;`;
+const PONT = `window.ENV=[];const R=[];window.chrome=window.chrome||{};Object.defineProperty(window.chrome,"webview",{value:{postMessage:m=>ENV.push(m),addEventListener:(t,f)=>R.push(f)}});window.recevoir=m=>R.forEach(f=>f({data:JSON.stringify(m)}));window.confirm=()=>true;window.REFUS=[];document.addEventListener("securitypolicyviolation",e=>REFUS.push(e.violatedDirective+" : "+(e.blockedURI||e.sourceFile)));`;
 
 async function ouvrir() {
   const serveur = http.createServer((q, r) => {
     const f = path.join(ui, decodeURIComponent(new URL(q.url, "http://x").pathname));
     if (!f.startsWith(ui) || !fs.existsSync(f) || !fs.statSync(f).isFile()) { r.writeHead(404).end(); return; }
-    r.writeHead(200, { "Content-Type": TYPES[path.extname(f)] || "application/octet-stream" }).end(fs.readFileSync(f));
+    r.writeHead(200, { "Content-Type": TYPES[path.extname(f)] || "application/octet-stream", "Content-Security-Policy": CSP }).end(fs.readFileSync(f));
   });
   await new Promise(r => serveur.listen(0, "127.0.0.1", r));
   const profil = fs.mkdtempSync(path.join(os.tmpdir(), "compagnon-test-"));
@@ -67,7 +69,8 @@ test("interface", { skip: navigateur ? false : "aucun navigateur trouvé", timeo
   const p = await ouvrir();
   const erreurs = async () => { assert.deepEqual(p.erreurs.splice(0), []);
     // l'appli attrape elle-même les erreurs de ses minuteurs et les écrit dans son journal
-    assert.deepEqual(await p.lire('ENV.splice(0).filter(m => /^journal:(Erreur|Promesse)/.test(m))'), []); };
+    assert.deepEqual(await p.lire('ENV.splice(0).filter(m => /^journal:(Erreur|Promesse)/.test(m))'), []);
+    assert.deepEqual(await p.lire("REFUS.splice(0)"), [], "refusé par la politique de sécurité (tauri.conf.json)"); };
   try {
     await p.aller("index.html");
     await t.test("démarre avec une progression", async () => { assert.equal(await p.lire(DEPART), true); await erreurs(); });
@@ -460,11 +463,11 @@ test("interface", { skip: navigateur ? false : "aucun navigateur trouvé", timeo
       const r = await p.lire(`(()=>{etat.presents=["a","b"];sauverMaintenant();const s=JSON.parse(ENV.filter(m=>m.startsWith("sauver:")).at(-1).slice(7));return [s.presents,s.groupe.length,Object.keys(s.progression).length]})()`);
       assert.deepEqual(r, [["a", "b"], 3, 3]);
     });
-    for (const f of ["chasse.html", "solution.html", "outil.html?outil=dopeuls", "outil.html?outil=moisson", "ame.html", "emeraude.html", "barnabe.html", "trous.html", "guide.html", "hud.html", "barre.html", "pastille.html"])
+    for (const f of ["chasse.html", "solution.html", "outil.html?outil=dopeuls", "outil.html?outil=moisson", "ame.html", "emeraude.html", "barnabe.html", "trous.html", "guide.html", "hud.html", "barre.html", "pastille.html", "jour.html", "confirm.html?theme=ivoire&c=a|b", "notif.html?t=Essai&m=Texte"])
       await t.test("fenêtre " + f, async () => { await p.aller(f); await erreurs(); });
     await t.test("Dark Vlad sur le jeu : case, sort, relance, touches", async () => {
       await p.aller("emeraude.html");
-      const r = await p.lire(`(()=>{localStorage.removeItem("compagnon-emeraude");const S=()=>JSON.parse(localStorage.getItem("compagnon-emeraude")).S,hud=()=>JSON.parse(ENV.filter(m=>m.startsWith("hud-etat:")).at(-1).slice(9)),touche=s=>recevoir({type:"combat-touche",sens:s}),agir=a=>recevoir({type:"hud-action",a}),M=EmeraudeMoteur;
+      const r = await p.lire(`(async()=>{const {EmeraudeMoteur}=await import("/js/emeraude-moteur.js");localStorage.removeItem("compagnon-emeraude");const S=()=>JSON.parse(localStorage.getItem("compagnon-emeraude")).S,hud=()=>JSON.parse(ENV.filter(m=>m.startsWith("hud-etat:")).at(-1).slice(9)),touche=s=>recevoir({type:"combat-touche",sens:s}),agir=a=>recevoir({type:"hud-action",a}),M=EmeraudeMoteur;
         const b=t=>[...document.querySelectorAll("button")].find(x=>x.textContent===t).click();b("Nouveau combat");b("Afficher sur le jeu");
         const m0=hud().mode;agir("sort:fd");const tot=S().sort;touche("suivant");const m1=hud().mode;     // placement : rien n'est saisi
         const cases=hud().formes.filter(f=>f[1].case!==undefined).map(f=>f[1].case),v0=S().e.vlad;
@@ -479,7 +482,7 @@ test("interface", { skip: navigateur ? false : "aucun navigateur trouvé", timeo
     });
     await t.test("Barnabé : un échange de places désélectionne le pion", async () => {
       await p.aller("barnabe.html");
-      const r = await p.lire(`(()=>{const M=BarnabeMoteur,S=()=>JSON.parse(localStorage.getItem("compagnon-barnabe")).S,b=t=>[...document.querySelectorAll("button")].find(x=>x.textContent===t).click(),
+      const r = await p.lire(`(async()=>{const {BarnabeMoteur}=await import("/js/barnabe-moteur.js");const M=BarnabeMoteur,S=()=>JSON.parse(localStorage.getItem("compagnon-barnabe")).S,b=t=>[...document.querySelectorAll("button")].find(x=>x.textContent===t).click(),
           pion=k=>{const l=M.TYPES[k].lettre;const e=[...document.querySelectorAll(".ba-pion")].find(g=>g.textContent.trim()===l).querySelector("ellipse"),x=+e.getAttribute("cx"),y=+e.getAttribute("cy");[...document.querySelectorAll(".ba-case")].find(p=>{const [a,b]=p.getAttribute("points").split(" ")[0].split(",").map(Number);return Math.abs(a-x)<1&&Math.abs(b+14.55-y)<1;}).dispatchEvent(new MouseEvent("click",{bubbles:true}));},choisis=()=>document.querySelectorAll(".ba-choisi").length;
         b("Recommencer");const a=S().e.u.seith.c,v=S().e.u.vindeux.c;pion("seith");const un=choisis();pion("vindeux");const apres=choisis(),u=S().e.u,ech=u.seith.c===v&&u.vindeux.c===a;
         pion("trantroa");const autre=choisis();pion("trantroa");return {un,apres,ech,autre,annule:choisis(),stable:S().e.u.trantroa.c===M.depart().u.trantroa.c}})()`);
@@ -488,7 +491,7 @@ test("interface", { skip: navigateur ? false : "aucun navigateur trouvé", timeo
     });
     await t.test("Une âme en peine sur le jeu : calage, golems, gestes, corrections", async () => {
       await p.aller("ame.html");
-      const r = await p.lire(`(()=>{localStorage.removeItem("compagnon-ame");const M=AmeMoteur,L=()=>JSON.parse(localStorage.getItem("compagnon-ame")),hud=()=>JSON.parse(ENV.filter(m=>m.startsWith("hud-etat:")).at(-1).slice(9)),touche=s=>recevoir({type:"combat-touche",sens:s}),agir=a=>recevoir({type:"hud-action",a}),b=t=>[...document.querySelectorAll("button")].find(x=>x.textContent===t).click(),
+      const r = await p.lire(`(async()=>{const {AmeMoteur}=await import("/js/ame-moteur.js");localStorage.removeItem("compagnon-ame");const M=AmeMoteur,L=()=>JSON.parse(localStorage.getItem("compagnon-ame")),hud=()=>JSON.parse(ENV.filter(m=>m.startsWith("hud-etat:")).at(-1).slice(9)),touche=s=>recevoir({type:"combat-touche",sens:s}),agir=a=>recevoir({type:"hud-action",a}),b=t=>[...document.querySelectorAll("button")].find(x=>x.textContent===t).click(),
           num=(c,du,dv)=>{const u=c%29+du,v=Math.floor(c/29)+dv;return v*14+(u-v%2)/2;};
         b("Nouveau combat");b("Afficher sur le jeu");const m0=hud().mode,brutes=hud().formes.filter(f=>f[1].case!==undefined).length;
         recevoir({type:"hud-clic",c:5});const loin=!!hud().bandeau.alerte;
@@ -515,7 +518,7 @@ test("interface", { skip: navigateur ? false : "aucun navigateur trouvé", timeo
     });
     await t.test("Barnabé : démons qui se suivent saisis ensemble, après coup", async () => {
       await p.aller("barnabe.html");
-      const r = await p.lire(`(()=>{localStorage.removeItem("compagnon-barnabe");const M=BarnabeMoteur,S=()=>JSON.parse(localStorage.getItem("compagnon-barnabe")).S,hud=()=>JSON.parse(ENV.filter(m=>m.startsWith("hud-etat:")).at(-1).slice(9)),touche=s=>recevoir({type:"combat-touche",sens:s}),b=t=>[...document.querySelectorAll("button")].find(x=>x.textContent===t).click(),
+      const r = await p.lire(`(async()=>{const {BarnabeMoteur}=await import("/js/barnabe-moteur.js");localStorage.removeItem("compagnon-barnabe");const M=BarnabeMoteur,S=()=>JSON.parse(localStorage.getItem("compagnon-barnabe")).S,hud=()=>JSON.parse(ENV.filter(m=>m.startsWith("hud-etat:")).at(-1).slice(9)),touche=s=>recevoir({type:"combat-touche",sens:s}),b=t=>[...document.querySelectorAll("button")].find(x=>x.textContent===t).click(),
           jeu=c=>{const u=M.J(c)-M.I(c)+5,v=M.I(c)+M.J(c)+29;recevoir({type:"hud-clic",c:v*14+(u-v%2)/2});},libre=n=>hud().formes.filter(f=>f[1].class==="h-pas")[n][1].case;
         b("Recommencer");b("Afficher sur le jeu");for(let i=0;i<60&&!(S().saisie&&S().e.actif==="vindeux");i++)touche("suivant");
         const groupe=S().saisie.groupe.join(),noms=hud().bandeau.gros.length,u0=S().e.u,rien=hud().formes.some(f=>f[1].class==="h-pas");
@@ -529,7 +532,7 @@ test("interface", { skip: navigateur ? false : "aucun navigateur trouvé", timeo
     });
     await t.test("Barnabé : PV recopiés sur le jeu au début de ton tour", async () => {
       await p.aller("barnabe.html");
-      const r = await p.lire(`(()=>{localStorage.removeItem("compagnon-barnabe");const S=()=>JSON.parse(localStorage.getItem("compagnon-barnabe")).S,hud=()=>JSON.parse(ENV.filter(m=>m.startsWith("hud-etat:")).at(-1).slice(9)),touche=s=>recevoir({type:"combat-touche",sens:s}),agir=a=>recevoir({type:"hud-action",a}),b=t=>[...document.querySelectorAll("button")].find(x=>x.textContent===t).click();
+      const r = await p.lire(`(async()=>{const {BarnabeMoteur}=await import("/js/barnabe-moteur.js");localStorage.removeItem("compagnon-barnabe");const S=()=>JSON.parse(localStorage.getItem("compagnon-barnabe")).S,hud=()=>JSON.parse(ENV.filter(m=>m.startsWith("hud-etat:")).at(-1).slice(9)),touche=s=>recevoir({type:"combat-touche",sens:s}),agir=a=>recevoir({type:"hud-action",a}),b=t=>[...document.querySelectorAll("button")].find(x=>x.textContent===t).click();
         b("Recommencer");b("Afficher sur le jeu");for(let i=0;i<60&&!S().verif;i++)touche("suivant");
         const mode=hud().mode,n=hud().bandeau.champs.length;agir("pv:seith:1500");agir("pv:cra:99999");agir("pv:moi:5");agir("pv:trantroa:abc");
         const mot=(t,x,y)=>({t,x,y,w:t.length*9,h:14}),champ=k=>hud().bandeau.champs.find(c=>c[0]===k),lire=(mots,s)=>recevoir({type:"pv-lus",lectures:[[],mots],souris:s});
@@ -541,7 +544,7 @@ test("interface", { skip: navigateur ? false : "aucun navigateur trouvé", timeo
     });
     await t.test("Barnabé sur le jeu : cases, touches, clics du tour d'un démon", async () => {
       await p.aller("barnabe.html");
-      const r = await p.lire(`(()=>{localStorage.removeItem("compagnon-barnabe");const S=()=>JSON.parse(localStorage.getItem("compagnon-barnabe")).S,hud=()=>JSON.parse(ENV.filter(m=>m.startsWith("hud-etat:")).at(-1).slice(9)),touche=s=>recevoir({type:"combat-touche",sens:s});
+      const r = await p.lire(`(async()=>{const {BarnabeMoteur}=await import("/js/barnabe-moteur.js");localStorage.removeItem("compagnon-barnabe");const S=()=>JSON.parse(localStorage.getItem("compagnon-barnabe")).S,hud=()=>JSON.parse(ENV.filter(m=>m.startsWith("hud-etat:")).at(-1).slice(9)),touche=s=>recevoir({type:"combat-touche",sens:s});
         [...document.querySelectorAll("button")].find(b=>b.textContent==="Recommencer").click();
         touche("suivant");const avant=S().prep;                                  // aide pas encore sur le jeu : la touche ne fait rien
         [...document.querySelectorAll("button")].find(b=>b.textContent==="Afficher sur le jeu").click();

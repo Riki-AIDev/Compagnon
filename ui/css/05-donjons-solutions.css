@@ -6,14 +6,13 @@ body[data-theme] .liste-succes .icone-succes, body[data-theme] .liste-succes .ic
 .liste-succes .icone-succes img, .liste-succes .icone-donjon.petite img { width: 100%; height: 100%; object-fit: contain; }
 .liste-succes .icone-donjon.petite { border-width: 2px; border-radius: 8px; padding: 0; }
 .liste-succes .icone-donjon.petite .icone-secours { font-size: 17px; }
-.liste-succes .icone-succes { padding: 2px; }
 body[data-theme="ardoise"] .liste-succes .icone-succes, body[data-theme="emeraude"] .liste-succes .icone-succes, body[data-theme="turquoise"] .liste-succes .icone-succes, body[data-theme="pourpre"] .liste-succes .icone-succes, body[data-theme="ebene"] .liste-succes .icone-succes { padding: 2px; border-width: 2px; }
 .icone-succes .icone-erreur { width: 100%; height: 100%; min-width: 0; border: 0; }
 
 /* Icône « vaincre le boss » : strictement le même cadre que les icônes de challenge */
-.icone-succes { display: inline-flex; align-items: center; justify-content: center; width: 32px; height: 32px; min-width: 32px; flex: none; box-sizing: border-box; padding: 2px; border-radius: 8px; overflow: hidden; }
+.icone-succes { display: inline-flex; align-items: center; justify-content: center; flex: none; box-sizing: border-box; overflow: hidden; }
 .icone-succes img { width: 100%; height: 100%; object-fit: contain; }
-.icone-succes .icone-secours { font-size: 18px; line-height: 1; }
+.icone-succes .icone-secours { line-height: 1; }
 
 /* Icônes de succès : légèrement plus grandes (40 px) */
 .liste-succes .icone-succes, .liste-succes .icone-erreur,
@@ -31,11 +30,11 @@ body[data-theme] .liste-succes .icone-succes, body[data-theme] .liste-succes .ic
 
 /* Solution d'une quête (étapes et objectifs) */
 .liste-succes li > details.solution { margin: 2px 0 10px 34px; }
-.solution summary { cursor: pointer; font-size: 14px; opacity: .8; }
+.solution summary { cursor: pointer; }
 .solution ol { margin: 8px 0 0; padding-left: 20px; }
-.solution ol > li { margin-bottom: 8px; display: list-item; border: 0; padding: 0; }
+.solution ol > li { margin-bottom: 8px; display: list-item; padding: 0; }
 .solution ul { margin: 4px 0 0; padding-left: 18px; }
-.solution ul li { display: list-item; border: 0; padding: 0; font-size: 14px; }
+.solution ul li { display: list-item; padding: 0; font-size: 14px; }
 .solution p { margin: 2px 0; }
 .solution li, .solution ul li, .solution ol > li { border: 0 !important; }
 
@@ -77,15 +76,5 @@ body[data-theme] .liste-succes .icone-succes, body[data-theme] .liste-succes .ic
 .blocage-carte p { margin: 6px 0; }
 .blocage-rond { width: 38px; height: 38px; margin: 0 auto; border-radius: 50%; border: 4px solid rgba(127,127,127,.35); border-top-color: var(--accent, #c9972b); animation: blocage-tour 0.9s linear infinite; }
 @keyframes blocage-tour { to { transform: rotate(360deg); } }
-
-/* Choix d'un objectif dans la liste des quêtes répétables */
-.choix-quete { list-style: none; margin-top: 8px; padding: 8px 10px; border-left: 3px solid var(--accent, #c9972b); background: rgba(127,127,127,.08); border-radius: 0 8px 8px 0; }
-.choix-quete .saisie { width: 100%; box-sizing: border-box; margin-bottom: 6px; }
-.choix-quete .case.petit { font-size: 13px; opacity: .85; }
-.resultats-quetes { list-style: none; margin: 6px 0 0; padding: 0; }
-.resultats-quetes li { border: 0; padding: 0; display: block; }
-.resultat-quete { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; width: 100%; padding: 6px 8px; border: 0; border-radius: 6px; background: transparent; color: inherit; font: inherit; cursor: pointer; text-align: left; }
-.resultat-quete:hover { background: rgba(127,127,127,.2); }
-.resultat-quete small { opacity: .65; white-space: nowrap; }
 
 .point-depart{margin:6px 0 10px;font-size:.95em}
