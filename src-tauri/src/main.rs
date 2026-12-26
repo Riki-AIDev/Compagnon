@@ -307,6 +307,10 @@ impl Appli {
         } else if let Some(param) = msg.strip_prefix("notif:") {
             let (titre, texte) = param.split_once('|').unwrap_or(("Compagnon", param));
             fenetres::notifier(app, titre, texte);
+        } else if let Some(param) = msg.strip_prefix("notif-boutons:") {
+            fenetres::notifier_boutons(app, param);
+        } else if let Some(cle) = msg.strip_prefix("notif-retirer:") {
+            fenetres::retirer_notif(app, cle);
         } else if let Some(reste) = msg.strip_prefix("detacher-chasse") {
             let theme = fenetres::theme_de(reste.trim_start_matches(':'));
             match fenetres::ouvrir_annexe(app, &fenetres::CHASSE, &theme) {
@@ -432,6 +436,9 @@ impl Appli {
         if fenetre.starts_with("notif-") {
             if msg == "fermer" {
                 fenetres::fermer_notif(app, fenetre);
+            } else if let Some(action) = msg.strip_prefix("bouton:").filter(|a| a.len() <= 60 && a.chars().all(|c| c.is_ascii_alphanumeric() || c == '-' || c == ':')) {
+                fenetres::fermer_notif(app, fenetre);
+                self.envoyer("main", json!({ "type": "notif-action", "a": action }).to_string());
             } else if let Some(h) = msg.strip_prefix("hauteur:").and_then(|h| h.parse::<f64>().ok()) {
                 fenetres::hauteur_notif(app, fenetre, h);
             }
@@ -686,7 +693,7 @@ fn main() {
     let options = std::env::var("WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS").unwrap_or_default();
     std::env::set_var(
         "WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS",
-        format!("{options} --disable-renderer-backgrounding --disable-backgrounding-occluded-windows --disable-background-timer-throttling").trim(),
+        format!("{options} --disable-renderer-backgrounding --disable-backgrounding-occluded-windows --disable-background-timer-throttling --autoplay-policy=no-user-gesture-required").trim(),
     );
     tauri::Builder::default()
         .plugin(tauri_plugin_dialog::init())

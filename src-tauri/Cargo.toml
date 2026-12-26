@@ -1,6 +1,6 @@
 [package]
 name = "compagnon"
-version = "2.8.1001"
+version = "2.8.1002"
 description = "Assistant de progression pour Dofus Unity"
 authors = ["Damien Ernaux"]
 license = "MIT"

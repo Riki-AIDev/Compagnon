@@ -93,6 +93,48 @@ export const Elevage = (() => {
     }
     return { etapes, secondes: m.temps, carburant, total: Object.values(carburant).reduce((a, b) => a + b, 0), fin: m };
   }
+  /* programme d'un lot de montures neuves (jauges à zéro), dont les sérénités vont de « basse » à « haute ». On suit la plus basse et la plus haute : les autres sont entre les deux.
+     - méthode « pas » (celle de l'utilisateur) : tout descendre à « fond », remonter à « bas », endurance + maturité, passer à « haut », amour ;
+     - sinon, méthode rapide : ne jamais laisser l'endurance ou l'amour à l'arrêt. On égalise le lot contre le bord le plus proche (−5 000 : endurance d'abord ; +5 000 : amour d'abord)
+       avec cette jauge active pendant tout le trajet, et la maturité remplit les places libres. Un lot déjà groupé n'a pas besoin d'être égalisé.
+     Même forme que programme(), plus cote (bas ou haut) et egalise. */
+  const GROUPE = 1400;          // écart de sérénité qui tient d'un seul côté de la zone moyenne, marge comprise
+  function programmeLot({ basse, haute, methode, fond, bas, haut }, palier) {
+    const par = PALIERS[palier].par, etapes = [], carburant = {}, pas = methode === "pas", neuve = s => ({ serenite: s, endurance: 0, maturite: 0, amour: 0 });
+    let l = [neuve(Math.min(basse, haute)), neuve(Math.max(basse, haute))], temps = 0;
+    const cote = pas || Math.max(l[1].serenite, 0) <= Math.max(-l[0].serenite, 0) ? "bas" : "haut", sens = cote === "bas" ? 1 : -1;
+    const [debut, fin, recule, avance] = cote === "bas" ? ["endurance", "amour", "moins", "plus"] : ["amour", "endurance", "plus", "moins"];
+    /* sérénités vues depuis le bord choisi : toujours de négatif à positif */
+    const vues = () => l.map(m => m.serenite * sens), min = () => Math.min(...vues()), max = () => Math.max(...vues()), pleines = j => l.every(m => pleine(m, j));
+    const faire = (j, fini) => {
+      const de = l[1].serenite, depuis = temps;
+      while (!fini()) {
+        const servent = j.filter(k => l.some(m => utile(m, k)));
+        if (!servent.length) break;
+        servent.forEach(k => { carburant[k] = (carburant[k] || 0) + par; });
+        l = l.map(m => tic(m, j, par)); temps += TIC;
+      }
+      if (temps > depuis) etapes.push({ j, s: temps - depuis, de, a: l[1].serenite });
+    };
+    let egalise = false;
+    if (pas) {
+      faire(["moins"], () => max() <= fond);
+      faire(["plus", "endurance"], () => min() >= bas);
+      faire(["endurance", "maturite"], () => pleines("endurance") && pleines("maturite"));
+      faire(["plus"], () => min() >= haut);
+      faire(["amour"], () => pleines("amour"));
+    } else {
+      const avant = cote === "bas" ? -bas : haut, apres = cote === "bas" ? haut : -bas;
+      egalise = max() - min() > GROUPE;
+      if (egalise) faire([recule, debut], () => max() <= -SERENITE);
+      const ecart = max() - min(), cible = Math.max(-avant, ecart - 1950);
+      if (min() < -NEUTRE || max() > -100) { if (max() > cible) faire([recule, debut], () => max() <= cible); else faire([avance, debut], () => max() >= cible); }
+      faire([debut, "maturite"], () => pleines(debut));
+      faire([avance, "maturite"], () => min() >= Math.min(apres, 1950 - ecart));
+      faire([fin, "maturite"], () => pleines(fin) && pleines("maturite"));
+    }
+    return { etapes, secondes: temps, carburant, total: Object.values(carburant).reduce((x, y) => x + y, 0), fin: l, reussi: l.every(feconde), cote, egalise };
+  }
   const auMoinsUn = (p, n) => 1 - (1 - p) ** n;
   /* niveau que les deux parents doivent avoir pour atteindre cette chance (peut dépasser 200 : impossible) */
   const niveauPour = (cible, optimakina, almanax) => Math.max(1, Math.ceil((cible - 30 - (optimakina ? 20 : 0) - (almanax ? 20 : 0)) / 0.3 - 1e-9));
@@ -120,5 +162,5 @@ export const Elevage = (() => {
     return { etapes: etapes.reverse(), captures, pris, total: captures.reduce((s, c) => s + c.n, 0), couples: etapes.reduce((s, e) => s + e.couples, 0) };
   }
 
-  return { JAUGE, SERENITE, NEUTRE, PALIERS, ENCLOS, XP, palierDe, peut, zone, feconde, utile, avancer, conseil, chance, genetons, dureePalier, dureeVidage, pourPoints, programme, auMoinsUn, niveauPour, planifier };
+  return { JAUGE, SERENITE, NEUTRE, PALIERS, ENCLOS, XP, palierDe, peut, zone, feconde, utile, avancer, conseil, chance, genetons, dureePalier, dureeVidage, pourPoints, programme, programmeLot, auMoinsUn, niveauPour, planifier };
 })();

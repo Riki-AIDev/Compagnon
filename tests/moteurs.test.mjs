@@ -334,6 +334,18 @@ test("Élevage : sérénité, durées des jauges et chances", () => {
   const vide = E.avancer({ serenite: 3000, endurance: 0, maturite: 0, amour: 0 }, ["endurance"], 3, 600);
   assert.deepEqual([vide.endurance, vide.carburant], [0, 0], "une jauge inutile ne se vide pas");
 });
+test("Élevage : programme d'un lot", () => {
+  const E = Elevage, cibles = { fond: -5000, bas: -500, haut: 500 }, lot = (basse, haute, methode, palier = 0) => E.programmeLot({ basse, haute, methode, ...cibles }, palier), h = r => r.secondes;
+  assert.deepEqual(lot(-5000, 5000, "pas").etapes.map(e => [e.j.join("+"), e.a, e.s]), [["moins", -5000, 10000], ["plus+endurance", -500, 4500], ["endurance+maturite", -500, 20000], ["plus", 500, 1000], ["amour", 500, 20000]]);
+  assert.deepEqual([h(lot(-5000, 5000, "rapide")), h(lot(-5000, -1, "rapide")), h(lot(1, 5000, "rapide"))], [46010, 41000, 41000], "séparer négatives et positives évite le trajet perdu");
+  assert.deepEqual([lot(1, 5000, "rapide").cote, lot(-3000, -2000, "rapide").egalise, lot(-3000, 0, "rapide").egalise], ["haut", false, true]);
+  // chaque monture du lot finit féconde, et la méthode rapide n'est jamais plus lente
+  for (let basse = -5000; basse <= 5000; basse += 500) for (let haute = basse; haute <= 5000; haute += 500) for (const palier of [0, 3]) {
+    const r = lot(basse, haute, "rapide", palier), pas = lot(basse, haute, "pas", palier);
+    assert.ok(r.reussi && pas.reussi && r.secondes <= pas.secondes, basse + " à " + haute);
+    for (let s = basse; s <= haute; s += 500) { let m = { serenite: s, endurance: 0, maturite: 0, amour: 0 }; for (const e of r.etapes) m = E.avancer(m, e.j, palier, e.s, false); assert.ok(E.feconde(m), "monture " + s + " du lot " + basse + " à " + haute); }
+  }
+});
 test("Mon élevage : données des montures et plan de croisements", () => {
   const E = Elevage;
   assert.deepEqual(Object.values(MONTURES).map(l => l.length), [66, 120, 120]);

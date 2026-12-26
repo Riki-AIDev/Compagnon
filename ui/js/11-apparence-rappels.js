@@ -41,6 +41,13 @@ function notifier(titre, texte, forcer) {
   envoyer("notif:" + t + "|" + x);          // Rust affiche la notification dans sa propre petite fenêtre, hors de l'application
   return true;
 }
+/* notification avec des boutons : n = { cle, titre, texte, duree (s), clic: action d'un clic ailleurs, boutons: [[action, texte]] }.
+   L'action choisie revient par « notif-action » (01-base.js). Une seule notification à la fois par clé ; retirerNotif(cle) la ferme. */
+function notifierBoutons(n, forcer) {
+  if (!forcer && !etat.notifications.actif) return false;
+  envoyer("notif-boutons:" + JSON.stringify(n)); return true;
+}
+const retirerNotif = cle => envoyer("notif-retirer:" + cle);
 const cleJour = d => d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
 function verifierRappels() {
   const n = etat.notifications;
@@ -88,7 +95,6 @@ function afficherReglagesRappels() {
 setInterval(() => {
   appliquerResets();
   verifierRappels();
-  if (typeof elRappels === "function") elRappels();          // minuteurs d'enclos (52-elevage-calculs.js)
   if (dateAlmanax(0) !== dateJourAffichee) demanderAlmanax();
 }, 30000);
 window.addEventListener("focus", appliquerResets);

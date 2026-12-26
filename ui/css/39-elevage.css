@@ -119,8 +119,17 @@
 @media (prefers-reduced-motion: reduce) { .el-img { animation: none !important; } }
 
 /* calculateurs (52-elevage-calculs.js) */
-.ec-grille { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; align-items: start; }
-.ec-colonne { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+.ec-vues { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 8px; }
+.ec-vue { padding: 11px 12px; border-radius: 12px; border: 1px solid var(--line); background: var(--surf); color: var(--muted); font: inherit; font-weight: 600; cursor: pointer; }
+.ec-vue:hover { background: var(--hover); color: var(--ink); }
+.ec-vue[aria-pressed="true"] { color: var(--ink); border-color: var(--teinte); background: color-mix(in srgb, var(--teinte) 18%, var(--surf)); }
+.ec-duo { display: grid; grid-template-columns: minmax(280px, 5fr) minmax(0, 7fr); gap: 28px; align-items: start; }
+.ec-reglages { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+.ec-palier { display: flex; flex-direction: column; gap: 6px; }
+.ec-details > summary { cursor: pointer; font-weight: 600; font-size: 14px; } .ec-details > .ec-champs { margin-top: 10px; }
+.ec-son { padding-top: 12px; border-top: 1px solid var(--line); }
+.ec-son-corps { display: flex; flex-direction: column; gap: 12px; margin-top: 12px; max-width: 560px; }
+.ec-conseil { padding: 10px 12px; border-radius: 10px; background: color-mix(in srgb, var(--teinte) 14%, transparent); }
 #elevage .ec-carte { font-size: 14.5px; display: flex; flex-direction: column; gap: 12px; margin: 0; padding: 18px 20px; border-top: 4px solid var(--teinte); }
 .ec-carte h3, .ec-carte p { margin: 0; }
 .ec-carte small { color: var(--muted); }
@@ -145,7 +154,7 @@
 .ec-jauge { height: 8px; border-radius: 4px; overflow: hidden; background: var(--line2, rgba(128, 128, 128, .3)); }
 .ec-jauge span { display: block; height: 100%; background: var(--teinte); }
 .ec-alerte { padding: 8px 12px; border-radius: 8px; background: rgba(224, 88, 63, .16); }
-@media (max-width: 1300px) { .ec-grille { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 1150px) { .ec-duo { grid-template-columns: minmax(0, 1fr); gap: 16px; } }
 
 /* mon élevage (53-mon-elevage.js) */
 .me-haut { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; min-height: 42px; }

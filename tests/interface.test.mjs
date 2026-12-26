@@ -372,17 +372,35 @@ test("interface", { skip: navigateur ? false : "aucun navigateur trouvé", timeo
     await t.test("élevage : calculateurs, minuteur et rappel", async () => {
       const r = await p.lire(`(async () => {
         const o = {}, bouton = t => [...document.querySelectorAll("#elevage button")].find(b => b.textContent.startsWith(t));
-        aller("elevage"); bouton("Calculateurs").click();
-        const c = document.querySelector("#elevage .ec-champs input"); c.value = "-4000"; c.dispatchEvent(new Event("input"));
-        o.etapes = document.querySelectorAll("#elevage .ec-etapes li").length > 2; bouton("Lancer l'étape 1").click();
+        aller("elevage"); bouton("Calculateurs").click(); bouton("❤ Une monture").click();
+        const carte = t => [...document.querySelectorAll("#elevage .ec-carte")].find(c => c.querySelector("h3").textContent === t), c = carte("Une monture déjà commencée").querySelector(".ec-champs input"); c.value = "-4000"; c.dispatchEvent(new Event("input"));
+        o.etapes = carte("Une monture déjà commencée").querySelectorAll(".ec-etapes li").length > 2; bouton("Lancer l'étape 1").click();
         const m = () => etat.elevage.minuteurs; o.lance = m().length === 1 && m()[0].fin > Date.now() && !m()[0].dit;
-        const notifs = () => ENV.filter(x => x.startsWith("notif:Élevage")).length, avant = notifs();
+        const notifs = () => ENV.filter(x => x.startsWith("notif-boutons:")).length, avant = notifs();
         elRappels(); o.tot = notifs() - avant; m()[0].fin = Date.now() - 1000; elRappels(); elRappels(); o.fini = notifs() - avant;
-        o.texte = ENV.filter(x => x.startsWith("notif:Élevage")).pop().includes("Ensuite, active"); bouton("Étape suivante").click(); o.n = m()[0].n; 
+        o.texte = ENV.filter(x => x.startsWith("notif-boutons:")).pop().includes("Ensuite, active"); bouton("Étape suivante").click(); o.n = m()[0].n; 
         o.deborde = document.querySelector("#el-contenu").scrollWidth > document.querySelector("#el-contenu").clientWidth + 1; o.vide = document.querySelector("#el-contenu").textContent.match(/undefined|NaN/);
-        bouton("Arrêter").click(); o.reste = m().length; bouton("Tutoriel").click(); await new Promise(f => setTimeout(f, 1700)); aller("accueil"); return o;
+        bouton("Arrêter").click(); o.reste = m().length; EC.vue = "lot"; bouton("Tutoriel").click(); await new Promise(f => setTimeout(f, 1700)); aller("accueil"); return o;
       })()`);
       assert.deepEqual(r, { etapes: true, lance: true, tot: 0, fini: 1, texte: true, n: 1, deborde: false, vide: null, reste: 0 }); await erreurs();
+    });
+    await t.test("élevage : lot de montures, alerte en avance, sonnerie et boutons de la notification", async () => {
+      const r = await p.lire(`(async () => {
+        const o = {}, carte = t => [...document.querySelectorAll("#elevage .ec-carte")].find(c => c.querySelector("h3").textContent === t), bouton = t => [...document.querySelectorAll("#elevage button")].find(b => b.textContent.startsWith(t));
+        const m = () => etat.elevage.minuteurs[0], notif = () => JSON.parse(ENV.filter(x => x.startsWith("notif-boutons:")).pop().slice(14)), dire = a => recevoir({ type: "notif-action", a });
+        aller("elevage"); bouton("Calculateurs").click(); o.etapes = carte("Un lot de montures").querySelectorAll(".ec-etapes li").length; o.conseil = document.querySelector("#elevage .ec-conseil")?.textContent.includes("11 h 24");
+        o.vues = Object.keys(EC_VUES).map(k => { EC.vue = k; afficherElevage(); const z = document.querySelector("#el-contenu"); return z.querySelectorAll(".ec-duo, .el-chances").length === 1 && z.scrollWidth <= z.clientWidth + 1 && !/undefined|NaN/.test(z.textContent); }); EC.vue = "lot"; afficherElevage();
+        bouton("Lancer le lot").click(); o.visee = m().plan[1].a;
+        m().debut = Date.now() - 900000; m().fin = Date.now() + 100000; elRappels(); o.avance = [notif().texte.startsWith("Encore 2 min"), notif().boutons.length, m().av, m().dit, elSonne.size]; const n = ENV.length; elRappels(); o.uneFois = ENV.length === n;
+        m().fin = Date.now() - 1000; elRappels(); o.fini = [notif().texte.includes("Coupe : Sérénité −"), /Sérénité visée : [-−]5/.test(notif().texte), notif().boutons.length, elSonne.size, !!bouton("🔕")];
+        const [suite, tard] = notif().boutons.map(b => b[0]);
+        dire(tard); o.tard = [m().dit, m().rappel > Date.now() + 290000, elSonne.size]; m().rappel = Date.now() - 1; elRappels(); o.encore = [m().dit, elSonne.size];
+        dire(suite); o.suite = [m().n, m().dit, elSonne.size, m().fin > Date.now()]; dire(suite); o.double = m().n;
+        const s = document.querySelector("#elevage .ec-son"); s.querySelector("input[type=checkbox]").click(); m().fin = Date.now() - 1000; elRappels(); o.muet = elSonne.size; o.son = lireEtatEssai();
+        function lireEtatEssai() { return etat.elevage.son.actif; }
+        bouton("Arrêter")?.click(); bouton("Retirer")?.click(); etat.elevage = { lus: [], chap: 0, minuteurs: [] }; bouton("Tutoriel").click(); await new Promise(f => setTimeout(f, 1700)); aller("accueil"); return o;
+      })()`);
+      assert.deepEqual(r, { etapes: 5, conseil: true, vues: [true, true, true, true], visee: -500, avance: [true, 0, true, false, 0], uneFois: true, fini: [true, true, 2, 1, true], tard: [false, true, 0], encore: [true, 1], suite: [1, false, 0, true], double: 1, muet: 0, son: false }); await erreurs();
     });
     await t.test("forgemagie : chaque chapitre s'ouvre, estimations signalées", async () => {
       const r = await p.lire(`(() => {
@@ -488,7 +506,7 @@ test("interface", { skip: navigateur ? false : "aucun navigateur trouvé", timeo
       const r = await p.lire(`(()=>{etat.presents=["a","b"];sauverMaintenant();const s=JSON.parse(ENV.filter(m=>m.startsWith("sauver:")).at(-1).slice(7));return [s.presents,s.groupe.length,Object.keys(s.progression).length]})()`);
       assert.deepEqual(r, [["a", "b"], 3, 3]);
     });
-    for (const f of ["chasse.html", "solution.html", "outil.html?outil=dopeuls", "outil.html?outil=moisson", "ame.html", "emeraude.html", "barnabe.html", "trous.html", "guide.html", "hud.html", "barre.html", "pastille.html", "jour.html", "indice.html?theme=ivoire", "confirm.html?theme=ivoire&c=a|b", "notif.html?t=Essai&m=Texte"])
+    for (const f of ["chasse.html", "solution.html", "outil.html?outil=dopeuls", "outil.html?outil=moisson", "ame.html", "emeraude.html", "barnabe.html", "trous.html", "guide.html", "hud.html", "barre.html", "pastille.html", "jour.html", "indice.html?theme=ivoire", "confirm.html?theme=ivoire&c=a|b", "notif.html?t=Essai&m=Texte", "notif.html?t=Essai&m=Texte&c=vu&b=" + encodeURIComponent('[["a","Suite"],["b","Plus tard"]]')])
       await t.test("fenêtre " + f, async () => { await p.aller(f); await erreurs(); });
     await t.test("Dark Vlad sur le jeu : case, sort, relance, touches", async () => {
       await p.aller("emeraude.html");

@@ -312,11 +312,38 @@ fn encoder_url(s: &str) -> String {
 /// un clic la ferme, elle disparaît seule après 10 secondes (plus si le texte est long). Les notifications s'empilent, la plus récente en bas.
 /// Elle n'apparaît qu'une fois sa hauteur mesurée par sa page (`hauteur_notif`).
 pub fn notifier(app: &AppHandle, titre: &str, texte: &str) {
+    ouvrir_notif(app, titre, texte, "", "", 10 + texte.chars().count() as u64 / 60);
+}
+
+/// Notification avec des boutons (message `notif-boutons:`) : { cle, titre, texte, duree, clic, boutons: [[action, texte]] }.
+/// L'action choisie revient à l'interface (`notif-action`). Une seule notification à la fois par clé.
+pub fn notifier_boutons(app: &AppHandle, json: &str) {
+    let Ok(v) = serde_json::from_str::<serde_json::Value>(json) else { return };
+    let texte = |c: &str| v[c].as_str().unwrap_or_default().to_string();
+    let cle: String = texte("cle").chars().filter(char::is_ascii_alphanumeric).collect();
+    retirer_notif(app, &cle);
+    let suite = format!("&c={}&b={}", encoder_url(&texte("clic")), encoder_url(&v["boutons"].to_string()));
+    ouvrir_notif(app, &texte("titre"), &texte("texte"), &cle, &suite, v["duree"].as_u64().unwrap_or(10).clamp(5, 600));
+}
+
+/// Ferme la notification ouverte avec cette clé, s'il y en a une.
+pub fn retirer_notif(app: &AppHandle, cle: &str) {
+    if cle.is_empty() {
+        return;
+    }
+    let fin = format!("-{cle}");
+    let ouvertes: Vec<String> = app.state::<Appli>().notifs.lock().unwrap().iter().filter(|(l, _)| l.ends_with(&fin)).map(|(l, _)| l.clone()).collect();
+    for label in ouvertes {
+        fermer_notif(app, &label);
+    }
+}
+
+fn ouvrir_notif(app: &AppHandle, titre: &str, texte: &str, cle: &str, suite: &str, duree: u64) {
     let appli = app.state::<Appli>();
     let n = appli.compteur_notifs.fetch_add(1, Ordering::SeqCst);
-    let label = format!("notif-{n}");
+    let label = if cle.is_empty() { format!("notif-{n}") } else { format!("notif-{n}-{cle}") };
     let zoom = taille_texte(app);
-    let url = format!("notif.html?t={}&m={}&theme={}", encoder_url(titre), encoder_url(texte), theme_courant(app));
+    let url = format!("notif.html?t={}&m={}&theme={}{suite}", encoder_url(titre), encoder_url(texte), theme_courant(app));
     let construite = WebviewWindowBuilder::new(app, &label, WebviewUrl::App(url.into()))
         .title("Compagnon - Notification")
         .inner_size(LARGEUR_NOTIF * zoom, 80.0 * zoom)
@@ -333,7 +360,6 @@ pub fn notifier(app: &AppHandle, titre: &str, texte: &str) {
     }
     appli.notifs.lock().unwrap().push((label.clone(), 0.0));
     let app = app.clone();
-    let duree = 10 + texte.chars().count() as u64 / 60;
     std::thread::spawn(move || {
         std::thread::sleep(Duration::from_secs(duree));
         fermer_notif(&app, &label);

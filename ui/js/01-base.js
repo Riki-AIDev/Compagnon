@@ -46,6 +46,7 @@ if (pont) {
     else if (msg.type === "solution-valider") basculerQuete(Number(msg.id), !!msg.fait, listeSolution);
     else if (msg.type === "outil-action") { if (msg.a && msg.a.outil === "jour") objActionJour(msg.a); else if (msg.a && msg.a.outil === "quete") ouvrirOutilQuete(Number(msg.a.id)); else actionOutil(msg.a || {}); }
     else if (msg.type === "guide-action") actionGuide(msg.a);
+    else if (msg.type === "notif-action") elActionNotif(String(msg.a || ""));          // boutons des notifications d'élevage (52-elevage-calculs.js)
     else if (msg.type === "equipements") recevoirEquipements(msg);
     else if (msg.type === "encyclopedie") recevoirEncyclopedie(msg);
     else if (msg.type === "equip-image") recevoirImageStuff(msg);
