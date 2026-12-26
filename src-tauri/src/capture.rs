@@ -218,7 +218,7 @@ fn lire_varie(png: &[u8], centre: (f64, f64)) -> Result<Vec<Vec<Mot>>, String> {
     })
 }
 
-fn encoder_png(pixels: &[u8], l: u32, h: u32) -> Result<Vec<u8>, String> {
+pub fn encoder_png(pixels: &[u8], l: u32, h: u32) -> Result<Vec<u8>, String> {
     let mut octets = Vec::new();
     let mut encodeur = png::Encoder::new(&mut octets, l, h);
     encodeur.set_color(png::ColorType::Rgba);
@@ -231,6 +231,11 @@ fn encoder_png(pixels: &[u8], l: u32, h: u32) -> Result<Vec<u8>, String> {
 
 /// Copie d'un rectangle de l'écran, en PNG.
 fn copier_ecran(gauche: i32, dessus: i32, l: i32, haut: i32) -> Result<Vec<u8>, String> {
+    encoder_png(&copier_pixels(gauche, dessus, l, haut)?, l as u32, haut as u32)
+}
+
+/// Copie d'un rectangle de l'écran, en pixels RGBA.
+pub fn copier_pixels(gauche: i32, dessus: i32, l: i32, haut: i32) -> Result<Vec<u8>, String> {
     if l < 50 || haut < 50 {
         return Err("Fenêtre trop petite pour être capturée.".into());
     }
@@ -262,12 +267,12 @@ fn copier_ecran(gauche: i32, dessus: i32, l: i32, haut: i32) -> Result<Vec<u8>, 
             return Err("La copie de l'écran a échoué.".into());
         }
     }
-    // BGRA (Windows) → RGBA opaque (PNG)
+    // BGRA (Windows) → RGBA opaque
     for p in pixels.chunks_exact_mut(4) {
         p.swap(0, 2);
         p[3] = 255;
     }
-    encoder_png(&pixels, l as u32, haut as u32)
+    Ok(pixels)
 }
 
 /// Lit le texte d'une image (PNG, JPEG, BMP, WebP) avec l'OCR de Windows, agrandie 2 fois au plus (l'OCR limite la taille).

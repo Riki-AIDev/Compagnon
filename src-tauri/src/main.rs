@@ -13,6 +13,7 @@ mod fenetres;
 mod fichiers;
 mod hud;
 mod images;
+mod indice;
 mod mise_a_jour;
 mod musique;
 mod reconnaissance;
@@ -163,7 +164,7 @@ impl Appli {
     /// Tout ce qui passe par internet tourne dans un fil à part : l'appli reste fluide pendant ce temps.
     fn traiter(&self, app: &AppHandle, fenetre: &str, msg: &str) {
         let c = &self.chemins;
-        if fenetre != "main" && !(fenetre == "chasse" && msg.starts_with("chasse:")) {
+        if fenetre != "main" && !(matches!(fenetre, "chasse" | "indice") && msg.starts_with("chasse:")) {
             self.traiter_annexe(app, fenetre, msg);
         } else if msg == "charger" {
             static TAILLE_POSEE: std::sync::Once = std::sync::Once::new();
@@ -250,7 +251,7 @@ impl Appli {
             });
         } else if let Some(param) = msg.strip_prefix("chasse:") {
             let param = param.to_string();
-            en_fond(app, fenetre, move |a, f| a.envoyer(f, reseau::chasse(&a.http, &param)));
+            en_fond(app, fenetre, move |a, f| a.envoyer(f, if param == "vider" { indice::vider(a) } else { indice::chercher(a, &param) }));
         } else if let Some(v) = msg.strip_prefix("musique-activer:") {
             // lecteur de musique de l'accueil : case des Paramètres (Apparence)
             if let Err(e) = donnees::ecrire_reglage(c, "perso", "musique", if v == "oui" { "oui" } else { "non" }) {
@@ -462,6 +463,36 @@ impl Appli {
                     _ => {}
                 }
             }
+        } else if fenetre == "chasse" && msg.starts_with("indice-") {
+            if let Some(theme) = msg.strip_prefix("indice-basculer:") {
+                indice::basculer(app, &fenetres::theme_de(theme));
+            } else if let Some(t) = msg.strip_prefix("indice-touche:") {
+                indice::changer_touche(app, t);
+            } else if msg == "indice-etat" {
+                indice::envoyer_etat(app);
+            }
+        } else if fenetre == "indice" {
+            if let Some(h) = msg.strip_prefix("indice-hauteur:").and_then(|h| h.parse::<f64>().ok()) {
+                indice::hauteur(app, h);
+            } else if let Some(c) = msg.strip_prefix("indice-copier:") {
+                indice::copier(app, c);
+            } else {
+                match msg {
+                    "indice-pret" => indice::envoyer_etat(app),
+                    "indice-lire" => en_fond(app, fenetre, |a, _| indice::lire(&a.app())),
+                    "indice-jeu" => indice::rendre_la_main(app),
+                    "indice-fermer" => indice::fermer(app),
+                    "indice-deplacer" => {
+                        indice::deplacer(app);
+                        let app = app.clone();
+                        std::thread::spawn(move || {
+                            std::thread::sleep(std::time::Duration::from_millis(1500));
+                            fenetres::memoriser_position(&app, "indice");
+                        });
+                    }
+                    _ => {}
+                }
+            }
         } else if fenetre == "pastille" {
             match msg {
                 "pastille-deplacer" => {
@@ -663,7 +694,7 @@ fn main() {
         .plugin(
             tauri_plugin_global_shortcut::Builder::new()
                 .with_handler(|app, touche, e| {
-                    if e.state() == tauri_plugin_global_shortcut::ShortcutState::Pressed && !hud::touche_appuyee(app, touche) {
+                    if e.state() == tauri_plugin_global_shortcut::ShortcutState::Pressed && !hud::touche_appuyee(app, touche) && !indice::touche_appuyee(app, touche) {
                         let app = app.clone();
                         std::thread::spawn(move || barre::basculer(&app)); // une fenêtre ne peut pas être créée depuis ce rappel
                     }

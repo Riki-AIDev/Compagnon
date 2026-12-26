@@ -41,7 +41,7 @@ pub fn ouvrir(app: &AppHandle) {
             .visible(false)
             .build();
         match construite {
-            Ok(f) => placer(app, &f),
+            Ok(f) => placer(app, &f, "barre", TAILLE.0, 40),
             Err(e) => return appli.journaliser(&format!("Impossible d'ouvrir la barre d'outils : {e}")),
         }
     }
@@ -55,9 +55,9 @@ pub fn ouvrir(app: &AppHandle) {
 }
 
 /// Dernière position si elle est encore sur un écran, sinon en haut au centre de l'écran principal.
-fn placer(app: &AppHandle, f: &WebviewWindow) {
+pub fn placer(app: &AppHandle, f: &WebviewWindow, section: &str, largeur: f64, haut: i32) {
     let ini = donnees::lire_reglages(&app.state::<Appli>().chemins);
-    let lire = |cle: &str| donnees::reglage(&ini, "barre", cle, "").parse::<i32>().ok();
+    let lire = |cle: &str| donnees::reglage(&ini, section, cle, "").parse::<i32>().ok();
     let ecrans = f.available_monitors().unwrap_or_default();
     let position = match (lire("x"), lire("y")) {
         (Some(x), Some(y))
@@ -69,8 +69,8 @@ fn placer(app: &AppHandle, f: &WebviewWindow) {
             PhysicalPosition::new(x, y)
         }
         _ => match app.primary_monitor().ok().flatten() {
-            Some(m) => PhysicalPosition::new(m.position().x + (m.size().width as f64 - TAILLE.0 * m.scale_factor()) as i32 / 2, m.position().y + 40),
-            None => PhysicalPosition::new(800, 40),
+            Some(m) => PhysicalPosition::new(m.position().x + (m.size().width as f64 - largeur * m.scale_factor()) as i32 / 2, m.position().y + haut),
+            None => PhysicalPosition::new(800, haut),
         },
     };
     let _ = f.set_position(position);
@@ -118,6 +118,7 @@ pub fn raccourci_actif(app: &AppHandle) -> bool {
 pub fn activer_raccourci(app: &AppHandle, texte: &str) -> Result<(), String> {
     let _ = app.global_shortcut().unregister_all();
     crate::hud::redeclarer_touches(app);
+    crate::indice::redeclarer_touche(app);
     if texte == "aucun" {
         return Ok(());
     }
@@ -150,7 +151,7 @@ pub fn regler_taille(app: &AppHandle, pourcent: u32) {
     for f in app.webview_windows().values() {
         appliquer_taille(app, f);
         // la fenêtre suit son texte ; la principale garde sa taille (elle défile), la barre a déjà la sienne
-        if rapport != 1.0 && (fenetres::est_annexe(f.label()) || matches!(f.label(), "pastille" | "confirm")) {
+        if rapport != 1.0 && (fenetres::est_annexe(f.label()) || matches!(f.label(), "pastille" | "confirm" | "indice")) {
             fenetres::redimensionner(app, f, rapport);
         }
     }
@@ -160,7 +161,7 @@ pub fn regler_taille(app: &AppHandle, pourcent: u32) {
 /// Zoom d'une fenêtre (comme Ctrl + dans un navigateur). Le chemin posé sur le jeu garde toujours sa taille exacte.
 pub fn appliquer_taille(app: &AppHandle, f: &WebviewWindow) {
     let label = f.label();
-    if matches!(label, "main" | "barre" | "pastille" | "confirm") || label.starts_with("notif-") || fenetres::est_annexe(label) {
+    if matches!(label, "main" | "barre" | "pastille" | "confirm" | "indice") || label.starts_with("notif-") || fenetres::est_annexe(label) {
         let zoom = fenetres::taille_texte(app);
         let _ = f.set_zoom(zoom);
         if label == "barre" {

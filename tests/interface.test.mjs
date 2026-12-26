@@ -488,7 +488,7 @@ test("interface", { skip: navigateur ? false : "aucun navigateur trouvé", timeo
       const r = await p.lire(`(()=>{etat.presents=["a","b"];sauverMaintenant();const s=JSON.parse(ENV.filter(m=>m.startsWith("sauver:")).at(-1).slice(7));return [s.presents,s.groupe.length,Object.keys(s.progression).length]})()`);
       assert.deepEqual(r, [["a", "b"], 3, 3]);
     });
-    for (const f of ["chasse.html", "solution.html", "outil.html?outil=dopeuls", "outil.html?outil=moisson", "ame.html", "emeraude.html", "barnabe.html", "trous.html", "guide.html", "hud.html", "barre.html", "pastille.html", "jour.html", "confirm.html?theme=ivoire&c=a|b", "notif.html?t=Essai&m=Texte"])
+    for (const f of ["chasse.html", "solution.html", "outil.html?outil=dopeuls", "outil.html?outil=moisson", "ame.html", "emeraude.html", "barnabe.html", "trous.html", "guide.html", "hud.html", "barre.html", "pastille.html", "jour.html", "indice.html?theme=ivoire", "confirm.html?theme=ivoire&c=a|b", "notif.html?t=Essai&m=Texte"])
       await t.test("fenêtre " + f, async () => { await p.aller(f); await erreurs(); });
     await t.test("Dark Vlad sur le jeu : case, sort, relance, touches", async () => {
       await p.aller("emeraude.html");
@@ -587,6 +587,35 @@ test("interface", { skip: navigateur ? false : "aucun navigateur trouvé", timeo
         return {avant,touches,m0,appels,rang,recul,demon,valides:cases.every(c=>c>=0&&c<560),bouge,reste,touche1,inconnu,perdu,apres:ENV.length===n}})()`);
       assert.deepEqual(r, { avant: true, touches: true, m0: "jeu", appels: ["moi", "1/3"], rang: 1, recul: 0, demon: "trantroa", valides: true, bouge: true, reste: true, touche1: 1, inconnu: 1, perdu: true, apres: true });
       await erreurs();
+    });
+    await t.test("bouton de chasse : panneau lu, trajet calculé, /travel copié, position corrigée", async () => {
+      const R = JSON.parse(fs.readFileSync(path.join(import.meta.dirname, "chasse-releves.json"), "utf8")), v = R.panneaux.find(v => v.attendu.length > 1 && v.marques.endsWith("0"));
+      await p.aller("indice.html");
+      const r = await p.lire(`(async()=>{const v=${JSON.stringify(v)},o=[],pause=ms=>new Promise(r=>setTimeout(r,ms));
+        const c=document.createElement("canvas");c.width=v.l;c.height=v.h;const x=c.getContext("2d");x.fillStyle="rgb(55,57,80)";x.fillRect(0,0,v.l,v.h);
+        v.fleches.forEach(([a,b,l,h],i)=>{x.fillStyle="#f0f0f0";const d=v.attendu[i][0],k="→←".includes(d);x.save();x.translate(a+l/2,b+h/2);x.rotate({"→":0,"↓":1,"←":2,"↑":3}[d]*Math.PI/2);const L=k?l:h,H=k?h:l;x.fillRect(-L/2,-H*.2,L*.6,H*.4);x.beginPath();x.moveTo(L/2+1,0);x.lineTo(0,-H/2);x.lineTo(0,H/2);x.fill();x.restore();x.fillStyle=v.marques[i]==="1"?"rgb(240,180,50)":"#f0f0f0";x.fillRect(250,b,9,12)});
+        const img=c.toDataURL("image/png").split(",")[1],lectures=[v.mots.map(([t,x,y,w,h])=>({t,x,y,w,h}))],noms=v.attendu.map(t=>t.slice(2));
+        // DofusDB : chaque indice est toujours sur la carte voisine de droite
+        let vus=0;const repondre=(erreur)=>{ENV.slice(vus).forEach(m=>{const q=/^chasse:(-?\\d+),(-?\\d+),(\\d)$/.exec(m);if(!q)return;const [x,y,dir]=q.slice(1).map(Number);recevoir(erreur?{type:"chasse-erreur",x,y,dir,message:"Connexion impossible"}:{type:"chasse",x,y,dir,page:{data:[{posX:x+1,posY:y,distance:1,pois:noms.map((fr,id)=>({id,name:{fr}}))}]}})});vus=ENV.length};
+        const suite=async e=>{for(let i=0;i<12;i++){await pause(30);repondre(e)}},texte=()=>document.getElementById("ind-message").textContent;
+        document.getElementById("ind-lire").click();o.push(ENV.includes("indice-lire"),document.getElementById("ind-lire").disabled);
+        recevoir({type:"panneau",img,lectures});await suite(true);o.push(texte().includes("DofusDB ne répond pas"),document.getElementById("ind-lire").disabled);
+        recevoir({type:"indice-touche"});recevoir({type:"panneau",img,lectures});await suite();
+        const [X,Y]=v.depart.split(",").map(Number),but=(X+noms.length)+","+Y;o.push(ENV.filter(m=>m.startsWith("indice-copier:")).join()==="indice-copier:"+but,texte().includes(noms.at(-1))&&!!document.querySelector(".ind-tuile[role=img] path[transform]"));
+        recevoir({type:"indice-copie",ok:true});await pause(80);const haut=()=>Math.ceil(document.getElementById("ind").getBoundingClientRect().height),derniere=()=>Number(ENV.filter(m=>m.startsWith("indice-hauteur:")).at(-1).slice(15));o.push(haut()===derniere()&&haut()>100&&document.getElementById("ind").getBoundingClientRect().right===innerWidth);o.push(texte().includes("/travel copié"),ENV.includes("chasse:"+but+",0")&&ENV.includes("chasse:"+but+",6"));
+        [...document.querySelectorAll("#ind-message button")].find(b=>b.textContent==="Corriger ma position").click();document.querySelector(".ind-position input").value="4, -7";document.querySelector(".ind-position").requestSubmit();await suite();
+        o.push(ENV.filter(m=>m.startsWith("indice-copier:")).at(-1));
+        recevoir({type:"indice-touche"});recevoir({type:"panneau-erreur",message:"Panneau introuvable"});o.push(texte(),ENV.at(-1));return o})()`);
+      assert.deepEqual(r, [true, true, true, false, true, true, true, true, true, "indice-copier:5,-7", "Panneau introuvable", "indice-jeu"]); await erreurs();
+    });
+    await t.test("fenêtre de chasse : nom complet prioritaire et bouton sur le jeu", async () => {
+      await p.aller("chasse.html");
+      const r = await p.lire(`(()=>{const c=(posX,distance,fr)=>({posX,posY:0,distance,pois:[{id:posX,name:{fr}}]}),q=i=>document.getElementById(i),o=[ENV.includes("indice-etat")];
+        recevoir({type:"chasse",x:0,y:0,dir:0,page:{data:[c(2,2,"Logo Ankama peint"),c(5,5,"Kama peint")]}});
+        const cherche=t=>{q("chasse-indice").value=t;q("chasse-indice").dispatchEvent(new Event("input"));return document.querySelector(".carte-chasse .coord").textContent};o.push(cherche("Kama peint"),cherche("ankama"));
+        recevoir({type:"indice-etat",visible:true,touche:"F6",active:false});o.push(q("indice-basculer").textContent,q("indice-touche").value,q("indice-statut").textContent.includes("déjà utilisée"));
+        q("indice-basculer").click();o.push(ENV.at(-1));return o})()`);
+      assert.deepEqual(r, [true, "[5, 0]", "[2, 0]", "Retirer le bouton du jeu", "F6", true, "indice-basculer:ardoise"]); await erreurs();
     });
   } finally { await p.fermer(); }
 });

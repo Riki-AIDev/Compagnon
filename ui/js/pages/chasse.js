@@ -60,7 +60,9 @@ function afficherChasse() {
   if (!chasseDonnees) return;
   const terme = norm(document.getElementById("chasse-indice").value.trim());
   const cartes = chasseDonnees.cartes;
-  const correspond = c => terme && c.indices.some(i => norm(i.nom).includes(terme));
+  // un nom complet l'emporte sur ceux qui le contiennent (« Kama peint » n'est pas « Logo Ankama peint »)
+  const exact = cartes.some(c => c.indices.some(i => norm(i.nom) === terme)), bon = nom => exact ? norm(nom) === terme : norm(nom).includes(terme);
+  const correspond = c => terme && c.indices.some(i => bon(i.nom));
   const toutes = terme ? cartes.filter(correspond) : cartes;
   // avec un indice choisi, seule la carte la plus proche compte (c'est la bonne dans le jeu) ; les suivantes sont masquées
   const trouvees = terme ? toutes.slice(0, 1) : toutes;
@@ -78,7 +80,7 @@ function afficherChasse() {
     tete.appendChild(el("span", "note", "à " + c.distance + " carte" + (c.distance > 1 ? "s" : "") + (terme && i === 0 ? " · la plus proche" : "")));
     li.appendChild(tete);
     const puces = el("div", "chasse-puces");
-    c.indices.forEach(ind => puces.appendChild(el("span", "puce-indice" + (terme && norm(ind.nom).includes(terme) ? " cible" : ""), ind.nom)));
+    c.indices.forEach(ind => puces.appendChild(el("span", "puce-indice" + (terme && bon(ind.nom) ? " cible" : ""), ind.nom)));
     li.appendChild(puces);
     const choisir = () => { copierTexte(commande); choisirPositionChasse(c.x, c.y); };
     li.addEventListener("click", choisir);
@@ -89,10 +91,25 @@ function afficherChasse() {
 }
 document.getElementById("chasse-indice").addEventListener("input", afficherChasse);
 
+/* Bouton posé sur le jeu (indice.html) : affichage et touche */
+const touches = document.getElementById("indice-touche");
+[...Array.from({ length: 12 }, (_, i) => "F" + (i + 1)), "aucune"].forEach(t => { const o = el("option", "", t === "aucune" ? "Aucune" : t); o.value = t; touches.append(o); });
+touches.addEventListener("change", () => envoyer("indice-touche:" + touches.value));
+document.getElementById("indice-basculer").addEventListener("click", () => envoyer("indice-basculer:" + document.body.dataset.theme));
+document.getElementById("chasse-vider").addEventListener("click", () => envoyer("chasse:vider"));
+function recevoirIndice(m) {
+  touches.value = m.touche;
+  document.getElementById("indice-basculer").textContent = m.visible ? "Retirer le bouton du jeu" : "Poser le bouton sur le jeu";
+  document.getElementById("indice-statut").textContent = m.visible && !m.active && m.touche !== "aucune" ? "La touche " + m.touche + " est déjà utilisée par un autre logiciel : choisis-en une autre, ou clique sur le bouton." : "";
+}
+
 // messages de l'application
 if (pont) pont.addEventListener("message", e => {
   let msg; try { msg = JSON.parse(e.data); } catch (_) { return; }
   if (msg.type === "chasse") recevoirChasse(msg);
   else if (msg.type === "chasse-erreur") statutChasse("Recherche impossible : " + msg.message, false);
+  else if (msg.type === "indice-etat") recevoirIndice(msg);
+  else if (msg.type === "chasse-vide") statutChasse(msg.ok ? "Recherches effacées." : "Les recherches gardées n'ont pas pu être effacées.", false);
   else if (msg.type === "theme" && detachee) appliquerThemePage(msg.id);
 });
+envoyer("indice-etat");

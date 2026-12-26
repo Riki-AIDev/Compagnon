@@ -28,7 +28,14 @@
             <h2>Chasse au trésor</h2>
           </div>
           <hr class="separateur-chasse separateur-titre">
-          <p class="note">Saisis ta position de départ et la direction de l'indice : l'outil liste les cartes concernées d'après les données communautaires de DofusDB.</p>
+          <p class="note">Le bouton posé sur le jeu lit le panneau de chasse quand tu cliques, et copie le /travel de l'indice en cours.</p>
+          <div class="chasse-bouton-jeu">
+            <button type="button" id="indice-basculer" class="bouton">Poser le bouton sur le jeu</button>
+            <label>Touche <select id="indice-touche" class="saisie"></select></label>
+          </div>
+          <p class="note" id="indice-statut" role="status"></p>
+          <hr class="separateur-chasse">
+          <p class="note">Ou à la main : saisis ta position de départ et la direction de l'indice : l'outil liste les cartes concernées d'après les données communautaires de DofusDB.</p>
           <hr class="separateur-chasse">
           <div class="chasse-formulaire">
 <div class="chasse-champs">
@@ -66,6 +73,8 @@
             <datalist id="chasse-indices"></datalist>
           </label>
           <div id="chasse-resultats"></div>
+          <hr class="separateur-chasse">
+          <p class="note">Les recherches déjà faites sont gardées sur ton PC pendant 30 jours : elles sont immédiates. <button type="button" id="chasse-vider" class="bouton-petit">Les effacer</button></p>
         </article>
       </section>
   </main>

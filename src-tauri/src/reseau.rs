@@ -175,18 +175,31 @@ fn reponse_relais(resultat: Result<ureq::Response, ureq::Error>, genre: &str, ac
 
 // ── Chasse au trésor ─────────────────────────────────────
 
-/// « x,y,direction » → message « chasse » (ou « chasse-erreur ») pour la fenêtre qui a demandé.
-pub fn chasse(agent: &ureq::Agent, param: &str) -> String {
+/// « x,y,direction » (direction DofusDB : 0 est, 2 sud, 4 ouest, 6 nord).
+pub fn lire_chasse(param: &str) -> Option<(i32, i32, u8)> {
     let p: Vec<&str> = param.split(',').collect();
-    let entier = |s: &str| s.parse::<i32>().ok();
-    let (x, y, dir) = match (p.len(), p.first().and_then(|s| entier(s)), p.get(1).and_then(|s| entier(s)), p.get(2).and_then(|s| s.parse::<u8>().ok())) {
-        (3, Some(x), Some(y), Some(d)) if d <= 7 => (x, y, d),
-        _ => return json!({ "type": "chasse-erreur", "message": "Paramètres invalides" }).to_string(),
-    };
-    match http_get(agent, &format!("{API}/treasure-hunt?x={x}&y={y}&direction={dir}&%24limit=50&lang=fr")) {
-        Ok(page) => format!(r#"{{"type":"chasse","x":{x},"y":{y},"dir":{dir},"page":{page}}}"#),
-        Err(e) => json!({ "type": "chasse-erreur", "message": e }).to_string(),
+    match p[..] {
+        [x, y, d] => Some((x.parse().ok()?, y.parse().ok()?, d.parse().ok().filter(|d| *d <= 7)?)),
+        _ => None,
     }
+}
+
+/// Cartes à indices depuis une position, dans une direction ; seuls les champs utiles sont gardés. DofusDB répond 404 quand il n'y en a aucune.
+pub fn chasse(agent: &ureq::Agent, x: i32, y: i32, dir: u8) -> Result<Value, String> {
+    let texte = match http_get(agent, &format!("{API}/treasure-hunt?x={x}&y={y}&direction={dir}&%24limit=50&lang=fr")) {
+        Ok(t) => t,
+        Err(e) if e.starts_with("HTTP 404") => return Ok(json!([])),
+        Err(e) => return Err(e),
+    };
+    let page: Value = serde_json::from_str(&texte).map_err(|e| format!("Réponse illisible : {e}"))?;
+    let cartes = page["data"].as_array().ok_or("Réponse inattendue de DofusDB")?;
+    Ok(cartes
+        .iter()
+        .map(|m| {
+            let pois: Vec<Value> = m["pois"].as_array().into_iter().flatten().map(|p| json!({ "id": p["id"], "name": { "fr": p["name"]["fr"], "en": p["name"]["en"] } })).collect();
+            json!({ "posX": m["posX"], "posY": m["posY"], "distance": m["distance"], "pois": pois })
+        })
+        .collect())
 }
 
 // ── Imports DofusDB ──────────────────────────────────────

@@ -1,0 +1,20 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Compagnon – Indice de chasse</title>
+<link rel="stylesheet" href="css/compagnon.css">
+</head>
+<body data-theme="ardoise" data-fenetre="indice">
+<main class="ind" id="ind">
+  <div class="ind-barre">
+    <span class="bo-poignee" id="ind-poignee" title="Glisser pour déplacer">⠿</span>
+    <button type="button" id="ind-lire" class="ind-lire" title="Lit une fois le panneau de chasse affiché dans Dofus et copie le /travel de l'indice en cours">Lire l'indice</button>
+    <button type="button" id="ind-fermer" class="ind-fermer" title="Fermer" aria-label="Fermer">✕</button>
+  </div>
+  <div id="ind-message" class="ind-message" role="status" hidden></div>
+</main>
+<script src="js/pont-tauri.js"></script>
+<script type="module" src="js/pages/indice.js"></script>
+</body>
+</html>

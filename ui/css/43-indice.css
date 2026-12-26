@@ -1,0 +1,36 @@
+/* Bouton de chasse au trésor posé sur le jeu (indice.html) et son réglage dans la fenêtre de chasse */
+html:has(body[data-fenetre=indice]) { scrollbar-gutter: auto; }
+body[data-fenetre=indice] { margin: 0; overflow: hidden auto; scrollbar-width: thin; background: var(--surf); }
+.ind { box-sizing: border-box; border: 1px solid var(--accent); }
+.ind-barre { display: flex; align-items: center; gap: 6px; padding: 4px 6px; }
+.ind-lire { flex: 1; min-width: 0; height: 36px; border: 1px solid var(--accent); border-radius: 8px; background: var(--accent); color: var(--on, #1a1a1a); font: inherit; font-weight: 700; cursor: pointer; }
+.ind-lire:hover { filter: brightness(1.08); }
+.ind-lire:disabled { opacity: .6; cursor: progress; }
+.ind-fermer { width: 28px; height: 36px; padding: 0; border: 0; background: none; color: var(--muted); font: inherit; cursor: pointer; }
+.ind-lire:focus-visible, .ind-fermer:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.ind-message { --ton: var(--accent); padding: 10px 12px 12px; border-top: 1px solid var(--line); background: linear-gradient(color-mix(in srgb, var(--ton) 11%, transparent), transparent 76px); font-size: 14px; line-height: 20px; }
+.ind-message.phorreur { --ton: var(--a3); }
+.ind-message.alerte { --ton: var(--bad); }
+.ind-message[hidden] { display: none; }
+.ind-message p { margin: 0; overflow-wrap: anywhere; }
+.ind-message > :not(:first-child) { margin-top: 10px; }
+.ind-message > .ind-question + .ind-note { margin-top: 2px; }
+.ind-tete { display: flex; align-items: center; gap: 12px; }
+.ind-tuile { flex: none; display: grid; place-items: center; width: 48px; height: 48px; border: 1px solid color-mix(in srgb, var(--ton) 55%, transparent); border-radius: 12px; background: color-mix(in srgb, var(--ton) 16%, var(--surf)); color: var(--ton); }
+.ind-tuile svg { width: 28px; height: 28px; fill: none; stroke: currentColor; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
+.ind-corps { min-width: 0; }
+.ind-ou, .ind-note { color: var(--muted); font-size: 12.5px; line-height: 18px; }
+.ind-titre { font-size: 15.5px; font-weight: 700; line-height: 20px; }
+.ind-but { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 9px; }
+.ind-but strong { font-size: 23px; line-height: 30px; font-variant-numeric: tabular-nums; color: var(--accent); white-space: nowrap; }
+.ind-distance { padding: 1px 9px; border-radius: 99px; background: var(--chip); font-size: 12.5px; line-height: 18px; white-space: nowrap; }
+.ind-statut { padding: 6px 10px; border-left: 3px solid var(--good); border-radius: 0 7px 7px 0; background: color-mix(in srgb, var(--good) 13%, transparent); font-size: 13px; line-height: 18px; }
+.ind-statut.doute { border-color: var(--bad); background: color-mix(in srgb, var(--bad) 13%, transparent); }
+.ind-statut:empty { display: none; }
+.ind-question { font-weight: 700; }
+.ind-pied, .ind-puces { display: flex; flex-wrap: wrap; gap: 6px; }
+.ind-pied .bouton-petit { flex: 1 1 auto; }
+.ind-position { display: flex; gap: 6px; }
+.ind-position input { flex: 1; min-width: 0; }
+.chasse-bouton-jeu { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px 12px; margin: 10px 0; }
+.chasse-bouton-jeu label { display: inline-flex; align-items: center; gap: 6px; font-size: 14px; }
