@@ -75,7 +75,7 @@ test("interface", { skip: navigateur ? false : "aucun navigateur trouvé", timeo
   try {
     await p.aller("index.html");
     await t.test("démarre avec une progression", async () => { assert.equal(await p.lire(DEPART), true); await erreurs(); });
-    for (const page of ["accueil", "conseiller", "agenda", "bestiaire", "donjons", "equipements", "panoplies", "objets", "succes", "quetes", "avis", "metiers", "equipement", "carte", "forgemagie", "elevage"])
+    for (const page of ["accueil", "conseiller", "agenda", "bestiaire", "donjons", "equipements", "panoplies", "objets", "succes", "quetes", "avis", "metiers", "equipement", "carte", "niveaux", "forgemagie", "elevage"])
       await t.test("page " + page, async () => { await p.lire(`(async()=>{aller("${page}");await new Promise(r=>setTimeout(r,250))})()`); await p.attendre(`document.getElementById("${page}").offsetHeight>0`, "page " + page); await erreurs(); });
     await t.test("menu latéral entier et outils déroulants à toutes les tailles", async () => {
       for (const [l, h] of [[1560, 960], [1280, 800], [1100, 720], [880, 576]]) {      // la dernière : fenêtre minimale, texte à 125 %
@@ -99,7 +99,7 @@ test("interface", { skip: navigateur ? false : "aucun navigateur trouvé", timeo
           visiteAller(1);await new Promise(r=>setTimeout(r,60))}
         const o=[vus.length,vus.includes("perso"),soucis,etat.presentationFaite,document.querySelector(".cadre").inert,presentation.ouverte,document.querySelectorAll("#parametres > #param-groupe, #parametres > #param-apparence").length];
         fermerPresentation();etat.groupe=g;delete etat.progression[ID_SANS_GROUPE];noterInstantaneProgression();majSelectReference();return o})()`);
-      assert.deepEqual(r, [(vide ? 19 : 20) - (OBJECTIFS_CHANTIER_TEST ? 1 : 0), !vide, [], true, false, vide, vide ? 1 : 2]); await erreurs();
+      assert.deepEqual(r, [(vide ? 20 : 21) - (OBJECTIFS_CHANTIER_TEST ? 1 : 0), !vide, [], true, false, vide, vide ? 1 : 2]); await erreurs();
     });
     await t.test("notes de mise à jour ligne par ligne", async () => {
       const r = await p.lire(`(()=>{const o=[lignesNotes("Assistant : ordre revu. Les régions suivent. Historique : tout s'annule.")];
@@ -383,6 +383,59 @@ test("interface", { skip: navigateur ? false : "aucun navigateur trouvé", timeo
         bouton("Arrêter").click(); o.reste = m().length; EC.vue = "lot"; bouton("Tutoriel").click(); await new Promise(f => setTimeout(f, 1700)); aller("accueil"); return o;
       })()`);
       assert.deepEqual(r, { etapes: true, lance: true, tot: 0, fini: 1, texte: true, n: 1, deborde: false, vide: null, reste: 0 }); await erreurs();
+    });
+    await t.test("niveaux : suivi, gains, passage de niveau reporté au groupe, tableaux", async () => {
+      const r = await p.lire(`(async () => {
+        const o = {}, avant = [JSON.stringify(etat.niveaux), JSON.stringify(etat.groupe)], b = t => [...document.querySelectorAll("#niveaux button")].find(x => x.textContent.trim().endsWith(t)), z = document.querySelector("#niveaux"), s = () => etat.niveaux.suivis[0];
+        etat.groupe = [{ id: "a", nom: "Essai", niveau: 199, omega: 0 }]; etat.niveaux = lireNiveaux(null); aller("niveaux");
+        b("Suivre").click(); o.cree = [s().niveau, s().vise, /encore 1.851.808.000 XP/.test(z.textContent)];
+        const champ = i => document.querySelectorAll("#niveaux .nv-carte .nv-champs input")[i], ecrire = (e, v) => { e.value = v; e.dispatchEvent(new Event("change")); };
+        ecrire(champ(1), "50 %"); o.moitie = s().xp; ecrire(champ(1), "120 %"); o.refus = [s().xp, !z.querySelector(".nv-message").hidden];
+        const i = z.querySelector('[aria-label="XP gagnée"]'); i.value = "1 Md"; b("+ Ajouter").click(); o.reporte = [s().type, s().niveau, s().xp, etat.groupe[0].omega]; o.gain = z.querySelector(".nv-gains strong").textContent.replace(/\\D/g, "");
+        etat.groupe[0] = { id: "a", nom: "Essai", niveau: 199, omega: 0 }; etat.niveaux = lireNiveaux(null); afficherNiveaux(); b("Suivre").click(); b("+1 niveau").click(); o.deux = [s().niveau, etat.groupe[0].niveau, etat.groupe[0].omega];
+        b("Continuer en Oméga").click(); o.passe = [etat.niveaux.suivis.length, s().type, s().niveau, s().vise];
+        const j = z.querySelector('[aria-label="XP gagnée"]'); j.value = "60 M"; b("+ Ajouter").click(); o.omega = [s().niveau, s().xp, etat.groupe[0].niveau, etat.groupe[0].omega];
+        etat.groupe[0].omega = 5; aller("accueil"); aller("niveaux"); o.synchro = s().niveau;
+        b("Guilde").click(); b("Suivre").click(); o.guilde = [s().vise, z.querySelector(".nv-fois").textContent.replace(/\\s/g, " ")];
+        o.relu = JSON.stringify(lireNiveaux(JSON.parse(JSON.stringify(etat.niveaux)))) === JSON.stringify(etat.niveaux);
+        b("Tableaux d'XP").click(); o.lignes = {}; for (const t of ["Personnage", "Oméga", "Métier", "Monture", "Familier ou montilier", "Guilde", "Grade JcJ", "Objet vivant"]) { b(t).click(); o.lignes[t] = z.querySelectorAll("tr").length - 1; }
+        b("Oméga").click(); o.total = /14.079.493.147 XP/.test(z.querySelector(".nv-somme strong").textContent); await new Promise(f => setTimeout(f, 200)); const svg = z.querySelector(".nv-courbe svg"); svg.focus(); svg.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowLeft" }));
+        o.courbe = [svg.querySelectorAll(".nv-trait").length, svg.querySelector(".nv-nom").textContent, z.querySelector(".nv-bulle small").textContent, !/NaN|undefined/.test(svg.outerHTML)];
+        o.net = !/undefined|NaN/.test(z.textContent) && z.scrollWidth <= z.clientWidth + 1;
+        nvOnglet = "suivi"; etat.niveaux = JSON.parse(avant[0]); etat.groupe = JSON.parse(avant[1]); aller("accueil"); return o;
+      })()`);
+      assert.deepEqual(r, { cree: [199, 200, true], moitie: 925904000, refus: [925904000, true], reporte: ["omega", 1, 24096000, 1], deux: [200, 200, 0], gain: "74096000", passe: [1, "omega", 0, 10], omega: [1, 10000000, 200, 1], synchro: 5, total: true, courbe: [1, "Essai", "Oméga 99", true], guilde: [20, "≈ 19 semaines pour l'objectif, 1 pour le prochain niveau"], relu: true,
+        lignes: { "Personnage": 200, "Oméga": 101, "Métier": 200, "Monture": 200, "Familier ou montilier": 100, "Guilde": 20, "Grade JcJ": 10, "Objet vivant": 20 }, net: true }); await erreurs();
+    });
+    await t.test("panoplies : statistiques totales selon les pièces portées", async () => {
+      const r = await p.lire(`(() => {
+        const avant = bibliothequeEquip, ob = (n, t, e) => ({ n, t, l: 50, img: "", s: 9, c: "", e }), b = t => [...z.querySelectorAll("button")].find(x => x.textContent === t), stats = () => [...z.querySelectorAll(".ency-pano-stats li")].map(l => l.querySelector("strong").textContent + "|" + (l.querySelector("small") || {}).textContent);
+        bibliothequeEquip = { version: 2, objets: { 1: ob("Coiffe", 16, [[1, 10, 20, 11, 0]]), 2: ob("Cape", 17, [[1, 5, 0, 11, 0], [2, 3, 0, 1, 0]]), 3: ob("Épée A", 6, [[1, 100, 0, 11, 0]]), 4: ob("Épée B", 6, [[1, 200, 0, 11, 0]]) }, runes: {}, carac: { 11: { n: "Vitalité" }, 1: { n: "PA" } }, effets: { 1: { d: "", c: 11, op: "+" }, 2: { d: "", c: 1, op: "-" } }, panos: { 9: { n: "Essai", l: 50, b: [[], [[1, 7, 0, 11, 0]], [[1, 30, 0, 11, 0]]] } } };
+        const z = document.createElement("div"); z.append(blocTotalPanoplie(9, ["1", "2", "3", "4"])); const o = { tout: stats() };
+        b("Épée B").click(); o.arme = [z.querySelectorAll(".ency-pano-piece.actif").length, stats()[0]]; b("Aucune").click(); o.vide = stats().length; b("Coiffe").click(); o.une = stats(); b("Cape").click(); o.deux = stats()[0]; bibliothequeEquip = avant; return o;
+      })()`);
+      assert.deepEqual(r, { tout: ["+145 à +155|dont +30 de panoplie", "-3|undefined"], arme: [3, "+245 à +255|dont +30 de panoplie"], vide: 0, une: ["+10 à +20|undefined"], deux: "+22 à +32|dont +7 de panoplie" }); await erreurs();
+    });
+    await t.test("équipement : forgemagie par objet, un seul exo de chaque, objets cachés, partage", async () => {
+      const r = await p.lire(`(async () => {
+        const o = {}, avant = [bibliothequeEquip, etat.stuffs, etat.stuffActif, eqListe], b = t => [...document.querySelectorAll("#equipement button")].find(x => x.textContent.includes(t)), total = c => eqTotaux(stuffActif())[c] || 0;
+        const ob = (n, t, e) => ({ n, t, l: 200, img: "", s: 0, c: "", e });
+        bibliothequeEquip = { version: 2, objets: { 1: ob("Coiffe", 16, [[125, 200, 300, 11, 0]]), 2: ob("Cape", 17, []), 3: ob("Anneau PA", 9, [[111, 1, 0, 1, 0]]), 4: ob("Dofus", 23, []), 5: ob("Autre coiffe", 16, []) }, panos: {}, runes: {}, carac: { 11: { n: "Vitalité" }, 1: { n: "PA" } },
+          effets: { 111: { d: "", c: 1, op: "+", w: 100 }, 128: { d: "", c: 23, op: "+", w: 90 }, 125: { d: "", c: 11, op: "+", w: .2 } } }; eqListe = null;
+        etat.stuffs = normaliserStuffs([{ id: "essai", nom: "Essai", niveau: 200, objets: { chapeau: 1, cape: 2, anneau1: 3, dofus1: 4 }, exos: { 23: 1 } }]); etat.stuffActif = "essai"; localStorage.removeItem("compagnon-equipement-objets");
+        aller("equipement"); o.depart = [total(1), total(23)];
+        choisirSlot("chapeau"); b("+1 PA").click(); o.coiffe = [total(1), !!stuffActif().forge.chapeau.exos[1], !!document.querySelector('[data-slot="chapeau"] .eq-forge-marques')];
+        choisirSlot("cape"); b("+1 PA").click(); o.deplace = [total(1), Object.keys(stuffActif().forge.chapeau.exos).length, stuffActif().forge.cape.exos[1]];
+        [...document.querySelectorAll("#equipement .eq-forge .eq-puce.libre")][0].click(); o.place = [total(23), Object.keys(stuffActif().exos).length, stuffActif().forge.cape.exos[23]];
+        choisirSlot("anneau1"); o.impossible = b("+1 PA").disabled; choisirSlot("dofus1"); o.dofus = !!document.querySelector("#equipement .eq-forge"); choisirSlot("dofus1");
+        const s = normaliserStuffs(JSON.parse(JSON.stringify(etat.stuffs)))[0]; o.garde = s.forge.cape.exos; o.limite = [eqForgePossible(s, "chapeau", 11, 205), eqForgePossible(s, "chapeau", 11, 206)];
+        importerCodeStuff(codeStuff(stuffActif())); o.partage = [etat.stuffs.length, stuffActif().forge.cape.exos[1]];
+        equiper(stuffActif(), 5, "chapeau"); stuffActif().objets.cape = 5; o.remplace = total(1); stuffActif().objets.cape = 2; afficherEquipement();
+        b("Cacher les objets").click(); o.cache = getComputedStyle(document.querySelector("#equipement .eq-liste")).display; b("Montrer les objets").click(); o.montre = getComputedStyle(document.querySelector("#equipement .eq-liste")).display;
+        const z = document.querySelector("#eq-contenu"); o.net = !/undefined|NaN/.test(z.textContent) && z.scrollWidth <= z.clientWidth + 1;
+        [bibliothequeEquip, etat.stuffs, etat.stuffActif, eqListe] = avant; eqSlotCible = ""; equipFiltreCat = ""; aller("accueil"); return o;
+      })()`);
+      assert.deepEqual(r, { depart: [8, 4], coiffe: [9, true, true], deplace: [9, 0, 1], place: [4, 0, 1], impossible: true, dofus: false, garde: { 1: 1, 23: 1 }, limite: [true, false], partage: [2, 1], remplace: 8, cache: "none", montre: "flex", net: true }); await erreurs();
     });
     await t.test("élevage : lot de montures, alerte en avance, sonnerie et boutons de la notification", async () => {
       const r = await p.lire(`(async () => {

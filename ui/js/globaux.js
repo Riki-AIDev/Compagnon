@@ -10,6 +10,7 @@ import { ECHANGE } from "./echange-moteur.js";
 import { CircuitsRecolte } from "./circuits-moteur.js";
 import { Elevage } from "./elevage-moteur.js";
 import { MONTURES, MONTURES_EFFETS, MONTURES_SUCCES } from "./donnees-montures.js";
+import { Niveaux } from "./niveaux-moteur.js";
 import { Passages } from "./passages-moteur.js";
 import { PASSAGES_LIVRES } from "./donnees-passages.js";
 import { Loterie } from "./loterie-moteur.js";
@@ -18,5 +19,5 @@ import { LOTERIE } from "./donnees-loterie.js";
 Object.assign(window, {
   RACINE_ASSETS, el, norm, boutonCoord, copierTexte, texteGras, liensQuete, ICONES, icone,
   OUTILS_DONNEES, GUIDES_QUETES, ALIGN_OBJETS, ALIGN_DONJONS, ECHANGE, CircuitsRecolte,
-  Elevage, MONTURES, MONTURES_EFFETS, MONTURES_SUCCES, Passages, PASSAGES_LIVRES, Loterie, LOTERIE
+  Elevage, MONTURES, MONTURES_EFFETS, MONTURES_SUCCES, Passages, PASSAGES_LIVRES, Loterie, LOTERIE, Niveaux
 });

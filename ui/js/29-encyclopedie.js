@@ -459,11 +459,50 @@ function ficheObjetEncy(id) {
   if (ency && !r && !butin.length && !x.donne[id] && !loterie) out.push(el("p", "note", "Ni recette, ni butin, ni récompense de succès connus : l'objet vient d'une autre source (quête, récolte, marchand, événement…)."));
   return out;
 }
+/* pièces qu'un même personnage peut porter ensemble : deux anneaux, une seule arme, etc. */
+const encyPlaces = cat => EQ_EMPLACEMENTS.filter(e => e.cat === cat).length || 1;
+/* statistiques d'une partie de la panoplie : { carac: { bas, haut, bonus } }, pièces (du plus petit au plus grand jet) et bonus de panoplie compris */
+function encyTotalPanoplie(id, pieces) {
+  const eq = bibliothequeEquip.objets, bonus = pieces.length >= 2 ? bibliothequeEquip.panos[id].b[pieces.length - 1] || [] : [], bas = {}, haut = {}, pano = {}, t = {};
+  pieces.forEach(i => { eqAjouterEffets(bas, eq[i].e, "min"); eqAjouterEffets(haut, eq[i].e, "max"); });
+  eqAjouterEffets(pano, bonus, "max");
+  Object.keys({ ...haut, ...pano }).forEach(c => { const b = pano[c] || 0, x = (bas[c] || 0) + b, y = (haut[c] || 0) + b; if (x || y || b) t[c] = { bas: Math.min(x, y), haut: Math.max(x, y), bonus: b }; });
+  return t;
+}
+/* hors de l'onglet Équipement, « Neutre » ou « Critiques » ne dit pas s'il s'agit de dommages ou de résistances */
+function encyNomStat(c) {
+  for (const [g, nom] of [["dommages", "Dommages"], ["resistances", "Résistance"]]) { const x = EQ_GROUPES[g].find(l => l[0] === c); if (x) return (x[1].startsWith("% ") ? "% " : "") + nom + " " + x[1].replace("% ", "").toLowerCase(); }
+  return eqNomCarac(c);
+}
+function blocTotalPanoplie(id, pieces) {
+  const eq = bibliothequeEquip.objets, choix = el("div", "ency-pano-pieces"), zone = el("div", ""), resume = el("p", "note"), raccourcis = el("div", "ency-pano-actions");
+  let mis = [];
+  const mettre = i => { const cat = eqCategorie(eq[i]), meme = mis.filter(x => eqCategorie(eq[x]) === cat); if (meme.length >= encyPlaces(cat)) mis = mis.filter(x => x !== meme[0]); mis.push(i); };
+  const toutes = () => { mis = []; pieces.forEach(i => { if (mis.filter(x => eqCategorie(eq[x]) === eqCategorie(eq[i])).length < encyPlaces(eqCategorie(eq[i]))) mis.push(i); }); };
+  const signe = v => (v > 0 ? "+" : "") + nbEncy(v);
+  const montrer = () => {
+    choix.querySelectorAll("button").forEach(b => { const oui = mis.includes(b.dataset.id); b.classList.toggle("actif", oui); b.setAttribute("aria-pressed", String(oui)); });
+    const t = encyTotalPanoplie(id, mis), rang = c => (EQ_DEJA_AFFICHEES.has(Number(c)) ? [...EQ_DEJA_AFFICHEES].indexOf(Number(c)) : 999);
+    // caractéristiques d'abord, puis PA, PM, puis le reste dans l'ordre de l'onglet Équipement
+    const premiers = [11, 12, 10, 15, 13, 14, 25, 1, 23, 19], ordre = c => premiers.includes(Number(c)) ? premiers.indexOf(Number(c)) - 100 : rang(c), ul = el("ul", "ency-pano-stats");
+    Object.keys(t).sort((a, b) => ordre(a) - ordre(b)).forEach(c => {
+      const x = t[c], li = el("li", x.haut < 0 ? "negatif" : ""); li.append(icoCarac(Number(c)), el("strong", "", x.bas === x.haut ? signe(x.haut) : signe(x.bas) + " à " + signe(x.haut)), el("span", "", encyNomStat(Number(c))));
+      if (x.bonus) li.append(el("small", "", "dont " + signe(x.bonus) + " de panoplie")); ul.append(li);
+    });
+    resume.textContent = !mis.length ? "Clique sur une pièce pour voir ce qu'elle apporte." : pluriel(mis.length, "pièce") + " : du plus petit au plus grand jet" + (mis.length >= 2 && (bibliothequeEquip.panos[id].b[mis.length - 1] || []).length ? ", bonus de panoplie compris." : ", sans bonus de panoplie à ce nombre.");
+    zone.replaceChildren(resume, ul);
+  };
+  pieces.forEach(i => { const b = boutonEncy("", () => { if (mis.includes(i)) mis = mis.filter(x => x !== i); else mettre(i); montrer(); }, "ency-pano-piece", eq[i].n + " : mettre ou retirer"); b.dataset.id = i; b.append(iconeOb(eq[i].img), el("span", "", eq[i].n)); choix.append(b); });
+  raccourcis.append(boutonEncy("Toutes les pièces", () => { toutes(); montrer(); }, "bouton-petit"), boutonEncy("Aucune", () => { mis = []; montrer(); }, "bouton-petit"));
+  toutes(); montrer();
+  return blocEncy("Statistiques totales", choix, raccourcis, zone);
+}
 function fichePanoplieEncy(id) {
   const eq = bibliothequeEquip.objets, p = bibliothequeEquip.panos[id], pieces = (encyRenvois().pieces[id] || []).slice().sort((a, b) => eq[a].l - eq[b].l);
   const out = [enteteEncy(iconeOb(pieces.length ? eq[pieces[0]].img : "", "grande"), p.n, "Niveau " + p.l + " · " + pluriel(pieces.length, "pièce"),
     pieces.some(i => bibliothequeRecettes.recettes[i]) && bibliothequeRecettes.panoplies[id] ? [boutonAction("+ Atelier", "Ajoutée ✓", "Ajouter toutes les pièces fabricables à la liste de l'Atelier", () => metiersAjouterPanoplie(Number(id)))] : [])];
   out.push(blocEncy("Pièces", grilleEncy(pieces.map(i => () => tuileObjet(i, "niv. " + eq[i].l)), 20)));
+  if (pieces.length) out.push(blocTotalPanoplie(id, pieces.map(String)));
   const paliers = p.b.map((l, i) => [i + 1, l]).filter(([n, l]) => n >= 2 && l.length);
   if (paliers.length) {
     const zone = el("div", ""), choix = el("div", "choix choix-filtre ency-paliers");

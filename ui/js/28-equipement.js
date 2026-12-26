@@ -24,11 +24,16 @@ const EQ_EMPLACEMENTS = [
 const EQ_BASE = [[11, "Vitalité"], [12, "Sagesse"], [10, "Force"], [15, "Intelligence"], [13, "Chance"], [14, "Agilité"]];
 const EQ_NOMS_SECOURS = { 1: "PA", 23: "PM", 19: "Portée", 44: "Initiative", 26: "Invocations", 18: "% Critique", 48: "Prospection", 11: "Vitalité", 12: "Sagesse", 10: "Force", 15: "Intelligence", 13: "Chance", 14: "Agilité", 25: "Puissance", 49: "Soins" };
 const EQ_EXOS_IDS = [1, 23, 19];
+const EQ_FORGEABLES = ["chapeau", "cape", "amulette", "anneau", "ceinture", "bottes", "arme", "bouclier"];       // les Dofus, trophées et montures ne se forgent pas
 const EQ_CRITERES = { S: [10, "Force"], I: [15, "Intelligence"], C: [13, "Chance"], A: [14, "Agilité"], W: [12, "Sagesse"], V: [11, "Vitalité"], P: [1, "PA"], M: [23, "PM"] };
 
 let bibliothequeEquip = null, equipDemande = false, equipLu = false, equipImport = null, equipFiltreCat = "", equipSurvol = null;
 
 /* ── État : stuffs enregistrés ── */
+function eqLireForge(x) {
+  const exos = {}; EQ_EXOS_IDS.forEach(c => { if (x.exos && x.exos[c]) exos[c] = 1; });
+  return { exos, fm: Array.isArray(x.fm) ? x.fm.filter(l => Array.isArray(l) && Number.isInteger(l[0]) && Number.isInteger(l[1]) && l[1]).slice(0, 30).map(l => [l[0], Math.max(-9999, Math.min(9999, l[1]))]) : [] };
+}
 function normaliserStuffs(liste) {
   if (!Array.isArray(liste)) return [];
   const nombres = o => { const r = {}; if (o && typeof o === "object") EQ_BASE.forEach(([c]) => { const n = Math.floor(Number(o[c])); if (n > 0) r[c] = Math.min(n, 2000); }); return r; };
@@ -36,12 +41,13 @@ function normaliserStuffs(liste) {
     const objets = {};
     if (s.objets && typeof s.objets === "object") EQ_EMPLACEMENTS.forEach(e => { const id = Math.floor(Number(s.objets[e.id])); if (id > 0) objets[e.id] = id; });
     const niv = Math.floor(Number(s.niveau));
-    const exos = {}; EQ_EXOS_IDS.forEach(c => { if (s.exos && s.exos[c]) exos[c] = 1; });
-    const fm = Array.isArray(s.fm) ? s.fm.filter(x => Array.isArray(x) && Number.isInteger(x[0]) && Number.isInteger(x[1]) && x[1]).slice(0, 30).map(x => [x[0], Math.max(-9999, Math.min(9999, x[1]))]) : [];
+    const { exos, fm } = eqLireForge(s), forge = {};
+    // forgemagie objet par objet : gardée seulement si l'objet forgé est toujours dans son emplacement
+    EQ_EMPLACEMENTS.forEach(e => { const x = s.forge && s.forge[e.id]; if (x && EQ_FORGEABLES.includes(e.cat) && x.o === objets[e.id]) { const l = eqLireForge(x); if (l.fm.length || Object.keys(l.exos).length) forge[e.id] = { o: x.o, ...l }; } });
     return { id: String(s.id || uid()).slice(0, 40), nom: String(s.nom || "Stuff").slice(0, 60), niveau: niv >= 1 && niv <= 200 ? niv : 200,
       jet: ["max", "min", "moy"].includes(s.jet) ? s.jet : "max", base: nombres(s.base), parcho: nombres(s.parcho), objets,
       classe: typeof s.classe === "string" ? s.classe.slice(0, 20) : "", perso: typeof s.perso === "string" ? s.perso.slice(0, 40) : "",
-      exos, fm, note: typeof s.note === "string" ? s.note.slice(0, 1000) : "" };
+      exos, fm, forge, note: typeof s.note === "string" ? s.note.slice(0, 1000) : "" };
   });
 }
 function stuffsListe() { if (!Array.isArray(etat.stuffs)) etat.stuffs = []; return etat.stuffs; }
@@ -159,8 +165,10 @@ function eqTotaux(s, objets) {
   t[1] = 6 + (s.niveau >= 100 ? 1 : 0); t[23] = 3; t[26] = 1; t[48] = 100; t[40] = 1000;
   Object.values(objets).forEach(id => { const o = eqObjet(id); if (o) eqAjouterEffets(t, o.e, s.jet); });
   eqPanoplies(Object.assign({}, s, { objets })).forEach(p => eqAjouterEffets(t, p.bonus, "max"));
-  Object.keys(s.exos || {}).forEach(c => { t[c] = (t[c] || 0) + 1; });             // exos de forgemagie
-  (s.fm || []).forEach(([c, v]) => { t[c] = (t[c] || 0) + v; });                  // autres bonus de forgemagie
+  // forgemagie : celle de chaque objet porté, plus celle notée sans objet précis ; un seul exo PA, PM et PO compte par personnage
+  const forges = [s, ...Object.keys(objets).map(slot => eqForge(s, slot, objets)).filter(Boolean)];
+  EQ_EXOS_IDS.forEach(c => { if (forges.some(x => x.exos && x.exos[c])) t[c] = (t[c] || 0) + 1; });
+  forges.forEach(x => (x.fm || []).forEach(([c, v]) => { t[c] = (t[c] || 0) + v; }));
   // valeurs dérivées des caractéristiques (formules usuelles du jeu)
   const f = k => Math.max(0, t[k] || 0);
   t[44] = (t[44] || 0) + f(10) + f(15) + f(13) + f(14);
@@ -170,6 +178,27 @@ function eqTotaux(s, objets) {
   [27, 28, 82, 83].forEach(k => { t[k] = (t[k] || 0) + Math.floor(f(12) / 10); });
   t.pv = 50 + 5 * s.niveau + (t[11] || 0);
   return t;
+}
+/* ── Forgemagie objet par objet ── s.forge[emplacement] = { o: objet forgé, exos, fm } ; s.exos et s.fm : sans objet précis */
+const eqForge = (s, slot, objets) => { const x = s.forge && s.forge[slot]; return x && x.o === (objets || s.objets)[slot] ? x : null; };
+const eqForgeable = slot => EQ_FORGEABLES.includes((EQ_EMPLACEMENTS.find(e => e.id === slot) || {}).cat);
+function eqForgeAEcrire(s, slot) {
+  if (!slot) return s;
+  if (!s.forge) s.forge = {};
+  return eqForge(s, slot) || (s.forge[slot] = { o: s.objets[slot], exos: {}, fm: [] });
+}
+/* poser (ou retirer) un exo PA, PM ou PO : il quitte l'endroit où il était, puisqu'un seul compte */
+function eqPoserExo(s, slot, c, oui) {
+  [s, ...Object.values(s.forge || {})].forEach(x => { if (x.exos) delete x.exos[c]; });
+  if (oui) eqForgeAEcrire(s, slot).exos[c] = 1;
+}
+/* une ligne au-dessus du maximum de l'objet ne dépasse pas 101 de poids (46-forgemagie-tutoriel.js) */
+function eqForgePossible(s, slot, c, v) {
+  const o = eqObjet(s.objets[slot]);
+  if (!o) return true;
+  const w = Object.values(bibliothequeEquip.effets).filter(e => e.c === c && e.op !== "-" && e.w > 0).map(e => e.w), somme = jet => o.e.reduce((n, f) => f[3] === c && f[4] !== 2 ? n + eqValeur(f, jet) : n, 0);
+  const total = somme(s.jet) + v;
+  return !w.length || total <= somme("max") || total * Math.min(...w) <= 101;
 }
 function eqNomCarac(c) {
   const x = bibliothequeEquip && bibliothequeEquip.carac[c];

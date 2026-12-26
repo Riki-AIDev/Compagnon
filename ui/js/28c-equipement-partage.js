@@ -2,14 +2,14 @@
 /* ── Partage : code texte à copier-coller ── */
 const PREFIXE_STUFF = "COMPAGNON-STUFF:";
 function codeStuff(s) {
-  const o = { v: 1, n: s.nom, l: s.niveau, j: s.jet, b: s.base, p: s.parcho, o: s.objets, c: s.classe, x: s.exos, f: s.fm, t: s.note };
+  const o = { v: 1, n: s.nom, l: s.niveau, j: s.jet, b: s.base, p: s.parcho, o: s.objets, c: s.classe, x: s.exos, f: s.fm, g: s.forge, t: s.note };
   return PREFIXE_STUFF + btoa(unescape(encodeURIComponent(JSON.stringify(o))));
 }
 function importerCodeStuff(texte) {
   try {
     const brut = String(texte || "").trim().replace(/^COMPAGNON-STUFF:/i, "");
     const o = JSON.parse(decodeURIComponent(escape(atob(brut))));
-    const [s] = normaliserStuffs([{ id: uid(), nom: o.n, niveau: o.l, jet: o.j, base: o.b, parcho: o.p, objets: o.o, classe: o.c, exos: o.x, fm: o.f, note: o.t }]);
+    const [s] = normaliserStuffs([{ id: uid(), nom: o.n, niveau: o.l, jet: o.j, base: o.b, parcho: o.p, objets: o.o, classe: o.c, exos: o.x, fm: o.f, forge: o.g, note: o.t }]);
     if (!s) throw new Error("vide");
     stuffsListe().push(s); etat.stuffActif = s.id; sauver(); afficherEquipement();
     const inconnus = Object.values(s.objets).filter(id => !eqObjet(id)).length;

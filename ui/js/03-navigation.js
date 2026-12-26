@@ -9,7 +9,7 @@ function aller(page) {
   const versAssistant = page === "conseiller" && !document.getElementById("conseiller").classList.contains("visible");
   document.querySelectorAll(".page").forEach(p => p.classList.toggle("visible", p.id === page));
   document.querySelectorAll(".onglets button").forEach(b => b.classList.toggle("actif", b.dataset.page === page));
-  document.getElementById("btn-outils").classList.toggle("actif", ["identite", "forgemagie", "elevage"].includes(page));
+  document.getElementById("btn-outils").classList.toggle("actif", ["identite", "forgemagie", "elevage", "niveaux"].includes(page));
   if (page === "agenda" && typeof objAfficher === "function") objAfficher();
   if (sous) {
     derniereSousPage = sous;
@@ -27,6 +27,7 @@ function aller(page) {
   if (page === "identite" && typeof ouvrirCarteId === "function") ouvrirCarteId();
   if (page === "forgemagie" && typeof ouvrirForgemagie === "function") ouvrirForgemagie();
   if (page === "elevage" && typeof ouvrirElevage === "function") ouvrirElevage();
+  if (page === "niveaux" && typeof ouvrirNiveaux === "function") ouvrirNiveaux();
   if (page === "carte" && typeof ouvrirCarte === "function") ouvrirCarte();
   if (page === "metiers" && typeof ouvrirAtelierPartage === "function") ouvrirAtelierPartage();
   document.querySelector(".parchemin").scrollTop = 0;

@@ -30,6 +30,14 @@
 .pastille-zone.pastille-lien:hover, .pastille-zone.pastille-lien:focus-visible { border-color: var(--accent, #c9972b); outline: none; }
 .ency-liens { list-style: none; margin: 0; padding: 0; }
 .ency-liens .nom-region { flex: 1; text-align: left; }
+/* statistiques totales d'une panoplie : pièces à mettre ou retirer, puis la somme */
+#encyclopedie .ency-pano-pieces { display: flex; flex-wrap: wrap; gap: 6px; }
+#encyclopedie .ency-pano-piece { display: flex; align-items: center; gap: 7px; max-width: 220px; padding: 4px 11px 4px 5px; border-radius: 10px; border: 1px dashed var(--line2); background: transparent; color: var(--muted); font: inherit; font-size: 13px; cursor: pointer; opacity: .65; }
+#encyclopedie .ency-pano-piece img { width: 30px; height: 30px; object-fit: contain; filter: grayscale(1); } .ency-pano-piece span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#encyclopedie .ency-pano-piece.actif { opacity: 1; color: var(--ink); border: 1px solid var(--accent); background: color-mix(in srgb, var(--accent) 14%, transparent); } #encyclopedie .ency-pano-piece.actif img { filter: none; }
+.ency-pano-actions { display: flex; gap: 6px; margin: 8px 0; }
+.ency-pano-stats { list-style: none; margin: 6px 0 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 290px), 1fr)); gap: 0 18px; }
+.ency-pano-stats li { display: flex; align-items: baseline; flex-wrap: wrap; gap: 3px 7px; padding: 5px 0; border-bottom: 1px solid var(--line); font-size: 13.5px; } .ency-pano-stats small { color: var(--muted); font-size: 12px; } .ency-pano-stats .negatif strong { color: #e5605d; }
 #encyclopedie .ency-paliers { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }
 #encyclopedie .ency-paliers button { flex: 0 0 auto; width: auto; padding: 5px 12px; }
 .ency-absent { max-width: 640px; margin: 0 auto; }

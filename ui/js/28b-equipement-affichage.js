@@ -13,16 +13,15 @@ const EQ_ICO = {
   11: ["♥", "#e5485f"], 12: ["☾", "#a77ae6"], 10: ["▲", "#b5803e"], 15: ["✹", "#ee6a2e"], 13: ["●", "#43a1ea"], 14: ["☁", "#55c674"]
 };
 // colonnes du panneau de caractéristiques (gauche, droite), par groupes
-const EQ_GROUPES = [        // [catégorie, statistiques, celles du résumé quand elle est repliée]
-  ["Principales", [["pv", "Points de vie"], [1, "PA"], [23, "PM"], [19, "Portée"], [26, "Invocations"], [25, "Puissance"], [18, "% Critique"], [44, "Initiative"], [48, "Prospection"], [40, "Pods"], [49, "Soins"]], ["pv", 1, 23, 19]],
-  ["Entrave et placement", [[78, "Fuite"], [79, "Tacle"], [27, "Esquive PA"], [82, "Retrait PA"], [28, "Esquive PM"], [83, "Retrait PM"]], [78, 79]],
-  ["Dommages", [[16, "Dommages"], [86, "Do critiques"], [92, "Do neutre"], [84, "Do poussée"], [88, "Do terre"], [123, "% Do sorts"], [89, "Do feu"], [122, "% Do armes"], [90, "Do eau"], [125, "% Do mêlée"], [91, "Do air"], [120, "% Do distance"]], [88, 89, 90, 91]],
-  ["Résistances", [[87, "Rés. critiques"], [124, "% Rés. mêlée"], [85, "Rés. poussée"], [121, "% Rés. distance"], [141, "% Rés. sorts"], [142, "% Rés. armes"]], []]
-];
-const EQ_RES = [["Neutre", 37, 58, 92], ["Terre", 33, 54, 88], ["Feu", 34, 55, 89], ["Eau", 35, 56, 90], ["Air", 36, 57, 91]];
-const EQ_DEJA_AFFICHEES = new Set(["pv", ...EQ_GROUPES.flatMap(g => g[1].map(x => x[0])), ...EQ_RES.flatMap(r => [r[1], r[2]]), ...EQ_BASE.map(b => b[0])]);
+const EQ_GROUPES = {
+  principales: [["pv", "Points de vie"], [44, "Initiative"], [1, "PA"], [18, "% Critique"], [23, "PM"], [26, "Invocations"], [19, "Portée"], [49, "Soins"], [48, "Prospection"], [25, "Puissance"], [40, "Pods"]],
+  entrave: [[78, "Fuite"], [79, "Tacle"], [27, "Esquive PA"], [82, "Retrait PA"], [28, "Esquive PM"], [83, "Retrait PM"]],
+  dommages: [[92, "Neutre"], [16, "Tous"], [88, "Terre"], [86, "Critiques"], [89, "Feu"], [84, "Poussée"], [90, "Eau"], [123, "% Sorts"], [91, "Air"], [122, "% Armes"], [125, "% Mêlée"], [120, "% Distance"]],
+  resistances: [[37, "% Neutre"], [58, "Neutre"], [33, "% Terre"], [54, "Terre"], [34, "% Feu"], [55, "Feu"], [35, "% Eau"], [56, "Eau"], [36, "% Air"], [57, "Air"], [124, "% Mêlée"], [87, "Critiques"], [121, "% Distance"], [85, "Poussée"], [141, "% Sorts"], [142, "% Armes"]]
+};
+const EQ_DEJA_AFFICHEES = new Set([...Object.values(EQ_GROUPES).flatMap(l => l.map(x => x[0])), ...EQ_BASE.map(b => b[0])]);
 const EQ_SLOTS_GAUCHE = ["chapeau", "cape", "arme", "bouclier", "familier"], EQ_SLOTS_DROITE = ["amulette", "anneau1", "anneau2", "ceinture", "bottes"];
-const EQ_EXOS = [[1, "+1 PA"], [23, "+1 PM"], [19, "+1 Portée"]];
+const EQ_EXOS = [[1, "+1 PA"], [23, "+1 PM"], [19, "+1 PO"]];
 const icoCarac = c => { const i = EQ_ICO[c] || ["•", "var(--muted)"]; const s = el("span", "eq-ico", i[0]); s.style.color = i[1]; return s; };
 
 /* Points de caractéristiques : 5 par niveau gagné jusqu'au niveau 200 (995 au niveau 200), et la conversion n'est pas 1 pour 1 :
@@ -81,15 +80,17 @@ function afficherEquipement() {
   const s = stuffActif();
   eqSuivrePerso(s);
   const page = document.querySelector(".parchemin"), haut = page ? page.scrollTop : 0;
-  const defil = [".eq-gauche", ".eq-centre"].map(c => { const n = zone.querySelector(c); return n ? n.scrollTop : 0; });
+  const colonnes = [".eq-cotes", ".eq-gauche", ".eq-droite", ".eq-centre"], defil = colonnes.map(c => { const n = zone.querySelector(c); return n ? n.scrollTop : 0; });
   const statut = el("p", "note eq-statut"); statut.id = "eq-statut"; statut.hidden = true;
   const grille = el("div", "eq-grille");
   if (eqListe) eqListe.remplir(true); else eqListe = listeObjets();      // la liste reste la même carte : recherche et défilement conservés
-  grille.append(colonneGauche(s), panneauBuild(s), eqListe.carte);
+  grille.classList.toggle("avec-objets", eqObjetsVisibles());
+  const cotes = el("div", "eq-cotes"); cotes.append(colonneGauche(s), colonneDroite(s));      // une ou deux colonnes selon la place (18-equipement.css)
+  grille.append(cotes, panneauBuild(s), eqListe.carte);
   zone.replaceChildren(barreStuffs(s), statut, grille);
   majStats(s);
   if (page) page.scrollTop = haut;
-  [".eq-gauche", ".eq-centre"].forEach((c, i) => { zone.querySelector(c).scrollTop = defil[i]; });
+  colonnes.forEach((c, i) => { zone.querySelector(c).scrollTop = defil[i]; });
 }
 function boutonEq(txt, titre, f, classe) { const b = el("button", classe || "bouton-petit", txt); b.type = "button"; if (titre) b.title = titre; b.addEventListener("click", f); return b; }
 function barreStuffs(s) {
@@ -101,88 +102,69 @@ function barreStuffs(s) {
   const jet = document.createElement("select"); jet.className = "eq-jet"; jet.title = "Valeur retenue pour les objets dont les effets varient";
   [["max", "Jets maximum"], ["moy", "Jets moyens"], ["min", "Jets minimum"]].forEach(([v, t]) => jet.appendChild(new Option(t, v)));
   jet.value = s.jet; jet.addEventListener("change", () => { s.jet = jet.value; sauver(); afficherEquipement(); });
-  barre.append(el("span", "eq-lbl", "Mes stuffs"), sel,
+  const plus = el("details", "eq-plus"), menu = el("div", "eq-plus-menu"), action = (t, titre, f) => menu.append(boutonEq(t, titre, () => { plus.open = false; f(); }, "eq-plus-ligne"));
+  action("Copier le code du stuff", "Copier un code à partager (Discord, amis…)", () => { copierTexte(codeStuff(s)); equipStatut("Code du stuff copié : colle-le où tu veux pour le partager."); });
+  action("Importer un code", "Coller le code d'un stuff partagé", () => equipDemanderTexte("Colle le code du stuff", "", v => importerCodeStuff(v), true));
+  action("Importer depuis le jeu", "Créer un stuff à partir d'une capture de ta fiche d'équipement (ou du profil d'un joueur)", ouvrirImportJeu);
+  action("Envoyer à l'Atelier", "Ajouter les objets fabricables de ce stuff à la liste de l'Atelier", () => stuffVersAtelier(s));
+  action("Mettre à jour les objets", "Télécharger à nouveau les objets depuis DofusDB", () => equipLancerImport());
+  plus.append(el("summary", "bouton-petit", "Partager et importer ▾"), menu);
+  const vus = eqObjetsVisibles(), objets = boutonEq(vus ? "Cacher les objets" : "Montrer les objets", "Liste des objets à équiper", () => eqMontrerObjets(!vus), "bouton-petit eq-voir-objets" + (vus ? " actif" : ""));
+  objets.setAttribute("aria-pressed", String(vus));
+  barre.append(sel,
     boutonEq("Nouveau", "Créer un stuff vide", () => { const n = normaliserStuffs([{ nom: "Nouveau stuff", niveau: s.niveau, classe: s.classe }])[0]; stuffsListe().push(n); etat.stuffActif = n.id; sauver(); afficherEquipement(); }),
     boutonEq("Dupliquer", "Créer une copie de ce stuff", () => { const n = JSON.parse(JSON.stringify(s)); n.id = uid(); n.nom = (s.nom + " (copie)").slice(0, 60); stuffsListe().push(n); etat.stuffActif = n.id; sauver(); afficherEquipement(); }),
     boutonEq("Supprimer", "Supprimer ce stuff", () => demanderConfirmation("Supprimer le stuff « " + s.nom + " » ?", "Supprimer").then(ok => { if (!ok) return; etat.stuffs = stuffsListe().filter(x => x !== s); etat.stuffActif = ""; sauver(); afficherEquipement(); })),
-    el("span", "eq-sep"), jet,
-    boutonEq("Exporter", "Copier un code à partager (Discord, amis…)", () => { copierTexte(codeStuff(s)); equipStatut("Code du stuff copié : colle-le où tu veux pour le partager."); }),
-    boutonEq("Importer", "Coller le code d'un stuff partagé", () => equipDemanderTexte("Colle le code du stuff", "", v => importerCodeStuff(v), true)),
-    boutonEq("Depuis le jeu", "Créer un stuff à partir d'une capture de ta fiche d'équipement (ou du profil d'un joueur)", ouvrirImportJeu),
-    boutonEq("Vers l'Atelier", "Ajouter les objets fabricables de ce stuff à la liste de l'Atelier", () => stuffVersAtelier(s)));
-  barre.querySelectorAll("button")[6].after(boutonEq("Mettre à jour", "Télécharger à nouveau les objets depuis DofusDB", () => equipLancerImport()));
+    el("span", "eq-sep"), jet, plus, objets);
   return barre;
 }
+document.addEventListener("mousedown", ev => { const d = document.querySelector(".eq-plus[open]"); if (d && !d.contains(ev.target)) d.open = false; });
+/* carte Objets : cachée ou montrée, choix retenu sur ce PC */
+const eqObjetsVisibles = () => localStorage.getItem("compagnon-equipement-objets") !== "0";
+function eqMontrerObjets(oui) { localStorage.setItem("compagnon-equipement-objets", oui ? "1" : "0"); afficherEquipement(); }
 
-/* Caractéristiques de base : points et parchemins */
+/* Caractéristiques de base : une ligne par caractéristique (total, points investis, valeur de base, parchemins) */
 function panneauCaracs(s) {
-  const carte = el("article", "carte eq-caracs");
-  const t = eqTotaux(s), restants = eqPointsRestants(s);
-  const tete = el("div", "eq-base-grille");
-  const cellule = (classe, enfant) => { const d = el("div", classe); if (enfant) d.append(...[].concat(enfant)); return d; };
-  // ligne 1 : pictogrammes, ligne 2 : totaux, ligne 3 : apport des objets
-  tete.appendChild(cellule("eq-bg-lbl"));
-  EQ_BASE.forEach(([c, nom]) => { const d = cellule("eq-bg-ico", icoCarac(c)); d.title = nom; tete.appendChild(d); });
-  tete.appendChild(cellule("eq-bg-lbl"));
-  EQ_BASE.forEach(([c]) => { const d = cellule("eq-bg-total"); d.dataset.c = c; d.textContent = t[c] || 0; tete.appendChild(d); });
-  tete.appendChild(cellule("eq-bg-lbl", el("small", "", "objets")));
-  EQ_BASE.forEach(([c]) => tete.appendChild(cellule("eq-bg-objets", el("span", "", String((t[c] || 0) - (s.base[c] || 0) - (s.parcho[c] || 0))))));
-  // ligne 4 : boutons − / +, ligne 5 : points investis, ligne 6 : parchemins
-  tete.appendChild(cellule("eq-bg-lbl"));
+  const t = eqTotaux(s), restants = eqPointsRestants(s), carte = carteStats("Caractéristiques", "eq-caracs"), table = el("div", "eq-base");
+  const pts = el("span", "eq-points" + (restants < 0 ? " ko" : ""), restants + " point" + (Math.abs(restants) > 1 ? "s" : "") + (restants < 0 ? " de trop" : " à répartir"));
+  pts.title = "5 points par niveau gagné : " + eqPointsTotaux(s) + " au niveau " + s.niveau + ".";
+  carte.firstChild.append(pts);
+  [["", ""], ["Total", ""], ["Points", "Points de caractéristiques investis"], ["Base", "Valeur obtenue avec ces points (modifiable directement)"], ["Parcho", "Parchemins de caractéristiques (100 au maximum)"]].forEach(([x, titre], i) => { const e = el("small", "eq-base-tete" + (i === 2 ? " large" : ""), x); e.title = titre; table.append(e); });
+  const nombre = (valeur, titre, quand, classe) => { const x = document.createElement("input"); x.type = "number"; x.min = 0; x.value = valeur; x.className = "eq-bg-champ" + (classe || ""); x.title = titre; x.addEventListener("change", () => quand(Math.max(0, Math.floor(Number(x.value) || 0)))); return x; };
+  const poser = (o, c, v) => { if (v) o[c] = v; else delete o[c]; sauver(); afficherEquipement(); };
   EQ_BASE.forEach(([c, nom]) => {
-    const d = cellule("eq-bg-pas");
+    const investi = eqCoutTotal(c, s.base[c] || 0, s.classe), suivant = eqCoutSuivant(c, s.base[c] || 0, s.classe);
+    const lbl = el("span", "eq-base-nom"); lbl.append(icoCarac(c), el("span", "eq-stat-nom", nom)); lbl.title = nom + " : " + eqRegleCout(c, s.classe) + "\nObjets et bonus : " + ((t[c] || 0) - (s.base[c] || 0) - (s.parcho[c] || 0));
+    const total = el("strong", "eq-bg-total", String(t[c] || 0)); total.dataset.c = c;
     const changer = (sens, ev) => {
-      let n = ev && ev.shiftKey ? 10 : 1, v = s.base[c] || 0;
+      let n = ev.shiftKey ? 10 : 1, v = s.base[c] || 0;
       while (n-- > 0) {
         if (sens < 0) { if (v <= 0) break; v--; }
         else { if (eqPointsRestants(Object.assign({}, s, { base: Object.assign({}, s.base, { [c]: v }) })) < eqCoutSuivant(c, v, s.classe)) break; v++; }
       }
-      if (v) s.base[c] = v; else delete s.base[c];
-      sauver(); afficherEquipement();
+      poser(s.base, c, v);
     };
-    const moins = boutonEq("−", "Retirer un point en " + nom + " (Maj : 10)", ev => changer(-1, ev), "eq-pas");
-    const plus = boutonEq("+", "Ajouter 1 en " + nom + " : coûte " + eqCoutSuivant(c, s.base[c] || 0, s.classe) + " point(s) · " + eqRegleCout(c, s.classe) + " (Maj : 10 d'un coup)", ev => changer(1, ev), "eq-pas");
-    d.append(moins, plus); tete.appendChild(d);
+    /* on saisit des points : la valeur est calculée palier par palier, le surplus reste à répartir */
+    const points = nombre(investi, nom + " : points à investir. La valeur est calculée automatiquement (" + eqRegleCout(c, s.classe) + ") ; le surplus reste à répartir.", voulu => {
+      const p = Math.min(voulu, Math.max(0, eqPointsRestants(s) + investi)), v = eqValeurPourPoints(c, p, s.classe), utilise = eqCoutTotal(c, v, s.classe);
+      poser(s.base, c, v);
+      equipStatut(nom + " : " + v + " pour " + utilise + " point" + (utilise > 1 ? "s" : "") + (voulu > p ? " (seulement " + p + " disponibles)" : "") + " · " + eqPointsRestants(s) + " à répartir.");
+    }, " eq-bg-investi");
+    const pas = el("span", "eq-bg-pas");
+    pas.append(boutonEq("−", "Retirer 1 en " + nom + " (Maj : 10)", ev => changer(-1, ev), "eq-pas"), points, boutonEq("+", "Ajouter 1 en " + nom + " : coûte " + suivant + " point(s) (Maj : 10 d'un coup)", ev => changer(1, ev), "eq-pas"));
+    table.append(lbl, total, pas, nombre(s.base[c] || 0, nom + " : valeur de base", v => poser(s.base, c, Math.min(2000, v))), nombre(s.parcho[c] || 0, nom + " : parchemins", v => poser(s.parcho, c, Math.min(100, v))));
   });
-  // coût du prochain point dans chaque caractéristique
-  tete.appendChild(cellule("eq-bg-lbl", el("small", "", "coût")));
-  EQ_BASE.forEach(([c, nom]) => { const k = eqCoutSuivant(c, s.base[c] || 0, s.classe), d = cellule("eq-bg-cout", el("span", "", k ? k + " pt" + (k > 1 ? "s" : "") : "offert")); d.title = nom + " : " + eqRegleCout(c, s.classe) + " (investi : " + eqCoutTotal(c, s.base[c] || 0, s.classe) + " points)"; tete.appendChild(d); });
-  // points investis : on saisit des points, la caractéristique obtenue est calculée palier par palier, le surplus reste à répartir
-  const pts = cellule("eq-bg-lbl eq-bg-pts" + (restants < 0 ? " ko" : ""), [el("strong", "", String(restants)), el("small", "", " pts")]);
-  pts.title = (restants < 0 ? "Trop de points répartis pour ce niveau. " : "Points restant à répartir : saisis à droite les points à investir dans chaque caractéristique. ") + "5 points par niveau gagné : " + eqPointsTotaux(s) + " au niveau " + s.niveau + ". PA : 6, +1 au niveau 100.";
-  tete.appendChild(pts);
-  EQ_BASE.forEach(([c, nom]) => {
-    const investi = eqCoutTotal(c, s.base[c] || 0, s.classe);
-    const x = document.createElement("input"); x.type = "number"; x.min = 0; x.value = investi; x.className = "eq-bg-champ eq-bg-investi";
-    x.title = nom + " : points de caractéristiques à investir. La valeur obtenue est calculée automatiquement (" + eqRegleCout(c, s.classe) + ") ; ce qui ne suffit pas pour une unité de plus reste à répartir ailleurs.";
-    x.addEventListener("change", () => {
-      const dispo = eqPointsRestants(s) + investi;
-      const voulu = Math.max(0, Math.floor(Number(x.value) || 0)), pts = Math.min(voulu, Math.max(0, dispo));
-      const v = eqValeurPourPoints(c, pts, s.classe);
-      if (v) s.base[c] = v; else delete s.base[c];
-      sauver(); afficherEquipement();
-      const utilise = eqCoutTotal(c, v, s.classe);
-      equipStatut(nom + " : " + v + " pour " + utilise + " point" + (utilise > 1 ? "s" : "") + (voulu > pts ? " (seulement " + pts + " disponibles)" : "") +
-        (pts > utilise ? " · " + (pts - utilise) + " point" + (pts - utilise > 1 ? "s" : "") + " de surplus laissé" + (pts - utilise > 1 ? "s" : "") + " à répartir" : "") + " · " + eqPointsRestants(s) + " restant" + (eqPointsRestants(s) > 1 ? "s" : "") + ".");
-    });
-    tete.appendChild(cellule("", x));
-  });
-  const champ = (o, c, plafond, titre) => {
-    const x = document.createElement("input"); x.type = "number"; x.min = 0; x.max = plafond; x.value = o[c] || 0; x.className = "eq-bg-champ"; x.title = titre;
-    x.addEventListener("change", () => { const n = Math.max(0, Math.min(plafond, Math.floor(Number(x.value) || 0))); if (n) o[c] = n; else delete o[c]; sauver(); afficherEquipement(); });
-    return x;
-  };
-  const base = cellule("eq-bg-lbl", el("small", "", "base")); base.title = "Valeur de base obtenue (modifiable directement)";
-  tete.appendChild(base);
-  EQ_BASE.forEach(([c, nom]) => tete.appendChild(cellule("", champ(s.base, c, 2000, nom + " : valeur investie avec les points de caractéristiques"))));
-  const parcho = cellule("eq-bg-lbl", el("span", "eq-ico eq-parcho", "📜")); parcho.title = "Parchemins de caractéristiques (100 au maximum)";
-  tete.appendChild(parcho);
-  EQ_BASE.forEach(([c, nom]) => tete.appendChild(cellule("", champ(s.parcho, c, 100, nom + " : parchemins"))));
   const raccourcis = el("div", "eq-bg-raccourcis");
   raccourcis.append(
     boutonEq("Parchotter tout (100)", "Met 100 en parchemins dans les six caractéristiques", () => { EQ_BASE.forEach(([c]) => { s.parcho[c] = 100; }); sauver(); afficherEquipement(); }, "eq-lien"),
     boutonEq("Remettre les points à zéro", "Efface la répartition des points de caractéristiques", () => { s.base = {}; sauver(); afficherEquipement(); }, "eq-lien"));
-  carte.append(tete, raccourcis);
+  carte.append(table, raccourcis);
+  return carte;
+}
+/* carte de statistiques : son contenu est rempli par majStats d'après data-groupe */
+function carteStats(titre, classe, groupe) {
+  const carte = el("article", "carte eq-bloc " + (classe || "")), h = el("h3", ""); h.append(el("span", "", titre)); carte.append(h);
+  if (groupe) { const ul = el("ul", "eq-stat-liste"); ul.dataset.groupe = groupe; carte.append(ul); }
   return carte;
 }
 /* Lignes cliquables « nom à gauche, résumé à droite » : le détail s'ouvre juste en dessous, une seule à la fois : la colonne garde sa hauteur */
@@ -203,69 +185,49 @@ function ligneDepliante(carte, cle, nom, resume, detail) {
   bloc.append(tete, corps);
   return bloc;
 }
-/* Colonne de gauche : caractéristiques, statistiques par catégories, puis panoplies */
+/* Colonne de gauche : ce qui sert à construire le stuff */
 function colonneGauche(s) {
-  const col = el("div", "eq-gauche");
-  const stats = el("article", "carte eq-stats"), corps = el("div", ""); corps.id = "eq-stats-corps";
-  stats.append(el("h3", "", "Statistiques"), corps);
-  const panos = el("article", "carte eq-panos"), actives = eqPanoplies(s).filter(p => p.nb >= 2);
-  panos.appendChild(el("h3", "", "Bonus de panoplie"));
+  const col = el("div", "eq-gauche"), alertes = el("div", "eq-alertes"), p = carteStats("Statistiques", "", "principales");
+  p.append(alertes);
+  col.append(p, panneauCaracs(s), carteStats("Entrave et placement", "", "entrave"));
+  return col;
+}
+/* Colonne de droite : dommages, résistances, panoplies et le reste */
+function colonneDroite(s) {
+  const col = el("div", "eq-droite"), panos = carteStats("Panoplies", "eq-panos"), actives = eqPanoplies(s).filter(p => p.nb >= 2);
   if (!actives.length) panos.appendChild(el("p", "note", "Aucune panoplie active : il faut au moins 2 objets de la même."));
-  const liste = el("div", "");
   actives.forEach(p => {
     const ul = el("ul", "eq-effets");
     p.bonus.forEach(f => { const li = el("li", ""); li.append(icoCarac(f[3]), document.createTextNode(" " + texteEffet(f, "max"))); ul.appendChild(li); });
-    liste.appendChild(ligneDepliante("panos", String(p.id), p.nom, [p.nb + " objets"], [p.bonus.length ? ul : el("p", "note", "Pas de bonus à ce nombre d'objets.")]));
+    panos.append(ligneDepliante("panos", String(p.id), p.nom, [p.nb + " objets"], [p.bonus.length ? ul : el("p", "note", "Pas de bonus à ce nombre d'objets.")]));
   });
-  panos.appendChild(liste);
-  col.append(panneauCaracs(s), stats, panos);
+  col.append(carteStats("Dommages", "", "dommages"), carteStats("Résistances", "", "resistances"), panos, carteStats("Autres", "eq-autres", "autres"));
   return col;
 }
 function majStats(s) {
-  const corps = document.getElementById("eq-stats-corps");
-  if (!corps) return;
+  const zone = document.querySelector("#eq-contenu .eq-cotes");
+  if (!zone) return;
   const t = eqTotaux(s);
   let comp = null;
   if (equipSurvol) {
     const o = eqObjet(equipSurvol);
-    if (o && !Object.values(s.objets).includes(equipSurvol)) { const essai = Object.assign({}, s.objets), slot = emplacementLibre(s, eqCategorie(o)); if (slot) { essai[slot] = equipSurvol; comp = eqTotaux(s, essai); } }
+    if (o && !Object.values(s.objets).includes(equipSurvol)) { const essai = Object.assign({}, s.objets), slot = eqEmplacementVise(s, eqCategorie(o)); if (slot) { essai[slot] = equipSurvol; comp = eqTotaux(s, essai); } }
   }
-  const val = (x, c) => c === "pv" ? x.pv : x[c] || 0;
-  const delta = c => { const d = comp ? val(comp, c) - val(t, c) : 0; return d ? el("span", "eq-delta " + (d > 0 ? "plus" : "moins"), (d > 0 ? "+" : "") + d) : el("span", "eq-delta"); };
-  const ligne = (c, nom) => { const li = el("li", val(t, c) ? "" : "zero"); li.append(icoCarac(c), el("span", "eq-stat-nom", nom), el("span", "eq-stat-val", String(val(t, c))), delta(c)); return li; };
-  const change = cs => { const d = comp ? cs.map(c => val(comp, c) - val(t, c)) : []; return [[d.filter(x => x > 0).length, "plus", "▲"], [d.filter(x => x < 0).length, "moins", "▼"]].filter(x => x[0]).map(([n, k, f]) => el("span", "eq-delta " + k, f + n)); };
-  const liste = l => { const ul = el("ul", "eq-stat-liste"); l.forEach(([c, n]) => ul.appendChild(ligne(c, n))); return ul; };
-  const resume = (cs, tous) => [...change(tous), ...cs.map(c => { const x = el("span", "eq-mini"); x.append(icoCarac(c), String(val(t, c))); return x; })];
-  // résistances par élément : % puis fixe
-  const res = el("div", "eq-res");
-  EQ_RES.forEach(([nom, pc, fixe, ico]) => {
-    const d = el("div", "eq-res-col"); d.title = "Résistances " + nom.toLowerCase();
-    const p = el("strong", "", val(t, pc) + " %"), f = el("span", "", String(val(t, fixe)));
-    d.append(icoCarac(ico), p, f);
-    if (comp) { const dp = val(comp, pc) - val(t, pc), df = val(comp, fixe) - val(t, fixe); d.appendChild(el("span", "eq-delta " + (dp + df > 0 ? "plus" : "moins"), [dp ? (dp > 0 ? "+" : "") + dp + " %" : "", df ? (df > 0 ? "+" : "") + df : ""].filter(Boolean).join(" · "))); }
-    res.appendChild(d);
-  });
+  const val = (x, c) => x[c] || 0;
+  const delta = c => { const d = comp ? val(comp, c) - val(t, c) : 0; return d ? el("span", "eq-delta " + (d > 0 ? "plus" : "moins"), (d > 0 ? "+" : "") + d) : ""; };
+  const ligne = ([c, nom]) => { const li = el("li", val(t, c) ? "" : "zero"); li.append(el("span", "eq-stat-val", String(val(t, c))), icoCarac(c), el("span", "eq-stat-nom", nom), delta(c)); return li; };
   const autres = [...new Set(Object.keys(t).concat(comp ? Object.keys(comp) : []))].map(k => isNaN(k) ? k : Number(k))
-    .filter(k => !EQ_DEJA_AFFICHEES.has(k) && (val(t, k) || (comp && val(comp, k))));
-  const blocs = EQ_GROUPES.map(([nom, l, cs]) => {
-    const tous = l.map(x => x[0]);
-    if (nom !== "Résistances") return ligneDepliante("stats", nom, nom, resume(cs, tous), [liste(l)]);
-    const mini = EQ_RES.map(([n, pc, , ico]) => { const x = el("span", "eq-mini"); x.title = n; x.append(icoCarac(ico), String(val(t, pc))); return x; });
-    return ligneDepliante("stats", nom, nom, [...change(tous.concat(EQ_RES.flatMap(x => [x[1], x[2]]))), ...mini], [res, liste(l)]);
-  });
-  blocs.push(ligneDepliante("stats", "Autres", "Autres", [...change(autres), String(autres.length)], [autres.length ? liste(autres.map(c => [c, eqNomCarac(c)])) : el("p", "note", "Aucune autre statistique sur ce stuff.")]));
+    .filter(k => !EQ_DEJA_AFFICHEES.has(k) && (val(t, k) || (comp && val(comp, k)))).map(c => [c, eqNomCarac(c)]);
+  zone.querySelectorAll("[data-groupe]").forEach(ul => ul.replaceChildren(...(EQ_GROUPES[ul.dataset.groupe] || autres).map(ligne)));
+  zone.querySelector(".eq-autres").hidden = !autres.length;
   const alertes = [];
   if (t[1] > 12) alertes.push("Plus de 12 PA : le jeu plafonne les PA à 12.");
   if (t[23] > 6) alertes.push("Plus de 6 PM : le jeu plafonne les PM à 6.");
-  corps.replaceChildren(...blocs, ...alertes.map(a => el("p", "eq-alerte-texte", a)));
-  document.querySelectorAll(".eq-bg-total").forEach(d => {
-    const c = Number(d.dataset.c), dd = comp ? val(comp, c) - val(t, c) : 0;
-    d.replaceChildren(document.createTextNode(String(val(t, c))));
-    if (dd) d.appendChild(el("span", "eq-delta " + (dd > 0 ? "plus" : "moins"), (dd > 0 ? "+" : "") + dd));
-  });
+  zone.querySelector(".eq-alertes").replaceChildren(...alertes.map(a => el("p", "eq-alerte-texte", a)));
+  zone.querySelectorAll(".eq-bg-total").forEach(d => d.replaceChildren(String(val(t, Number(d.dataset.c))), delta(Number(d.dataset.c))));
 }
 
-/* Colonne centrale : infos du build (nom, classe, personnage lié, niveau, forgemagie) et emplacements */
+/* Colonne centrale : infos du build (nom, classe, personnage lié, niveau), emplacements et forgemagie de l'objet choisi */
 function panneauBuild(s) {
   const col = el("div", "eq-centre");
   const infos = el("article", "carte eq-infos");
@@ -291,24 +253,8 @@ function panneauBuild(s) {
   perso.value = lie ? lie.id : "";
   perso.addEventListener("change", () => { s.perso = perso.value; eqSuivrePerso(s); sauver(); afficherEquipement(); });
   l2.append(cls, perso);
-  // forgemagie globale : exos PA / PM / PO et bonus libres
-  const fm = el("div", "eq-fm");
-  EQ_EXOS.forEach(([c, txt]) => {
-    const b = boutonEq("", "Exo " + txt + " (forgemagie) sur un des objets", () => { s.exos[c] = s.exos[c] ? 0 : 1; if (!s.exos[c]) delete s.exos[c]; sauver(); afficherEquipement(); }, "eq-exo" + (s.exos[c] ? " actif" : ""));
-    b.append(document.createTextNode(txt + " "), icoCarac(c)); fm.appendChild(b);
-  });
-  const fmCarac = document.createElement("select"); fmCarac.className = "eq-fm-carac";
-  const choix = Object.keys(bibliothequeEquip.carac).map(Number).filter(c => EQ_ICO[c] && c !== 0).map(c => [c, eqNomCarac(c)]).sort((a, b) => a[1].localeCompare(b[1], "fr"));
-  choix.forEach(([c, n]) => fmCarac.appendChild(new Option(n, c)));
-  fmCarac.value = "11";
-  const fmVal = document.createElement("input"); fmVal.type = "number"; fmVal.value = 1; fmVal.className = "eq-fm-val";
-  const fmAjout = boutonEq("Ajouter", "Ajouter ce bonus de forgemagie au stuff", () => { const v = Math.floor(Number(fmVal.value) || 0); if (!v) return; s.fm.push([Number(fmCarac.value), v]); sauver(); afficherEquipement(); }, "bouton-petit");
-  const fmLigne = el("div", "eq-fm-ligne"); fmLigne.append(fmCarac, fmVal, fmAjout);
-  const puces = el("div", "eq-fm-puces");
-  s.fm.forEach(([c, v], i) => { const p = boutonEq("", "Retirer ce bonus", () => { s.fm.splice(i, 1); sauver(); afficherEquipement(); }, "eq-puce"); p.append(icoCarac(c), document.createTextNode((v > 0 ? "+" : "") + v + " " + eqNomCarac(c) + " ✕")); puces.appendChild(p); });
-  const fmBloc = el("div", "eq-fm-bloc"), fmRang = el("div", "eq-fm-rang"); fmRang.append(el("span", "eq-lbl", "Forgemagie"), fm, fmLigne); fmBloc.append(fmRang, puces);
   const ligneHaut = el("div", "eq-infos-haut"); ligneHaut.append(l1, l2);
-  infos.append(ligneHaut, fmBloc);
+  infos.append(ligneHaut);
 
   // poupée : 5 emplacements à gauche, l'illustration de la classe au centre, 5 à droite, les Dofus en dessous
   const { pb } = eqProblemes(s);
@@ -316,9 +262,12 @@ function panneauBuild(s) {
   const gauche = el("div", "eq-col-slots"), droite = el("div", "eq-col-slots"), centre = el("div", "eq-scene");
   EQ_SLOTS_GAUCHE.forEach(id => gauche.appendChild(caseSlot(s, id, pb)));
   EQ_SLOTS_DROITE.forEach(id => droite.appendChild(caseSlot(s, id, pb)));
-  const c = classeDe(s.classe);
-  const grand = medaillonGarde("eq-grand-medaillon", s.classe);
-  centre.append(grand, el("strong", "eq-scene-nom", c ? c.nom : "Aucune classe"), el("span", "eq-scene-sous", lie ? "lié à " + lie.nom : "niveau " + s.niveau));
+  const vise = eqSlotCible && eqForgeable(eqSlotCible) && s.objets[eqSlotCible] && eqObjet(s.objets[eqSlotCible]) ? eqSlotCible : "";
+  if (vise || eqForgeGlobale) centre.append(panneauForge(s, vise));
+  else {
+    const c = classeDe(s.classe), bilan = bilanForge(s);
+    centre.append(medaillonGarde("eq-grand-medaillon", s.classe), el("strong", "eq-scene-nom", c ? c.nom : "Aucune classe"), el("span", "eq-scene-sous", lie ? "lié à " + lie.nom : "niveau " + s.niveau), bilan);
+  }
   const haut = el("div", "eq-poupee-haut"); haut.append(gauche, centre, droite);
   const dofus = el("div", "eq-dofus");
   EQ_EMPLACEMENTS.filter(e => e.cat === "dofus").forEach(e => dofus.appendChild(caseSlot(s, e.id, pb)));
@@ -335,15 +284,66 @@ function panneauBuild(s) {
   col.append(infos, poupee, suite);
   return col;
 }
+/* ── Forgemagie : au centre des emplacements ──
+   Clic sur un objet équipé = sa forgemagie (exo PA, PM ou PO et autres bonus). Sans objet précis : s.exos et s.fm. */
+let eqForgeGlobale = false;
+const eqTexteBonus = (c, v) => (v > 0 ? "+" : "") + v + " " + (EQ_NOMS_SECOURS[c] || eqNomCarac(c));
+function eqPuce(c, texte, titre, f, classe) { const p = boutonEq("", titre, f, "eq-puce" + (classe ? " " + classe : "")); p.append(icoCarac(c), " " + texte); return p; }
+/* résumé affiché sous la classe : où est chaque bonus */
+function bilanForge(s) {
+  const zone = el("div", "eq-bilan"), puces = el("div", "eq-fm-puces"), ouvrirGlobal = () => { eqForgeGlobale = true; afficherEquipement(); };
+  const lignes = (x, slot, ou) => [...Object.keys(x.exos || {}).map(c => [Number(c), 1]), ...(x.fm || [])].forEach(([c, v]) => puces.append(eqPuce(c, eqTexteBonus(c, v) + " · " + ou, slot ? "Voir la forgemagie de cet objet" : "Bonus sans objet précis", () => slot ? choisirSlot(slot) : ouvrirGlobal(), slot ? "" : "libre")));
+  Object.keys(s.objets).forEach(slot => { const x = eqForge(s, slot); if (x) lignes(x, slot, nomSlot(slot)); });
+  lignes(s, "", "sans objet");
+  zone.append(puces, el("p", "note", "Clique sur un objet équipé pour le forgemager (PA, PM, PO…)."), boutonEq("Bonus sans objet précis", "Ajouter une forgemagie sans choisir l'objet", ouvrirGlobal, "eq-lien"));
+  return zone;
+}
+function panneauForge(s, slot) {
+  const x = (slot ? eqForge(s, slot) : s) || { exos: {}, fm: [] }, o = slot && eqObjet(s.objets[slot]), zone = el("div", "eq-forge"), refaire = () => { sauver(); afficherEquipement(); };
+  const tete = el("div", "eq-forge-tete"), noms = el("div", "");
+  noms.append(el("small", "", "Forgemagie" + (slot ? " · " + nomSlot(slot) : "")), el("strong", "", o ? o.n : "Sans objet précis"));
+  tete.append(noms, boutonEq("✕", "Fermer", () => { eqForgeGlobale = false; if (slot) choisirSlot(slot); else afficherEquipement(); }, "eq-cible-x"));
+  const exos = el("div", "eq-fm");
+  EQ_EXOS.forEach(([c, txt]) => {
+    const ici = !!x.exos[c], possible = !slot || ici || eqForgePossible(s, slot, c, 1), ailleurs = !ici && ([...Object.keys(s.objets)].find(k => k !== slot && eqForge(s, k) && eqForge(s, k).exos[c]));
+    const b = boutonEq("", !possible ? "Impossible : cet objet a déjà ce bonus, et une ligne ne dépasse pas 101 de poids" : ici ? "Retirer cet exo" : ailleurs ? "Déplacer ici : un seul exo de ce type compte par personnage (il est sur : " + nomSlot(ailleurs) + ")" : "Ajouter cet exo",
+      () => { eqPoserExo(s, slot, c, !ici); refaire(); }, "eq-exo" + (ici ? " actif" : ""));
+    b.disabled = !possible; b.setAttribute("aria-pressed", String(ici));
+    b.append(icoCarac(c), " " + txt); if (ailleurs && possible) b.append(el("small", "", "sur " + nomSlot(ailleurs).toLowerCase()));
+    exos.append(b);
+  });
+  // autres bonus : over ou exo d'une autre caractéristique
+  const carac = document.createElement("select"), val = document.createElement("input");
+  carac.className = "eq-fm-carac"; val.type = "number"; val.value = 1; val.className = "eq-fm-val"; carac.setAttribute("aria-label", "Caractéristique"); val.setAttribute("aria-label", "Valeur");
+  Object.keys(bibliothequeEquip.carac).map(Number).filter(c => EQ_ICO[c] && c !== 0 && !EQ_EXOS_IDS.includes(c)).map(c => [c, eqNomCarac(c)]).sort((a, b) => a[1].localeCompare(b[1], "fr")).forEach(([c, n]) => carac.appendChild(new Option(n, c)));
+  carac.value = "11";
+  const ajout = boutonEq("Ajouter", "Ajouter ce bonus", () => { const v = Math.floor(Number(val.value) || 0); if (!v) return; eqForgeAEcrire(s, slot).fm.push([Number(carac.value), v]); refaire(); });
+  const ligne = el("div", "eq-fm-ligne"); ligne.append(carac, val, ajout);
+  const puces = el("div", "eq-fm-puces");
+  x.fm.forEach(([c, v], i) => puces.append(eqPuce(c, eqTexteBonus(c, v) + " ✕", "Retirer ce bonus", () => { x.fm.splice(i, 1); refaire(); }, slot && !eqForgePossible(s, slot, c, v) ? "ko" : "")));
+  zone.append(tete, exos, ligne, puces);
+  if (slot && x.fm.some(([c, v]) => !eqForgePossible(s, slot, c, v))) zone.append(el("p", "eq-alerte-texte", "En rouge : au-delà de 101 de poids sur la ligne, impossible en jeu."));
+  // bonus notés sans objet : à placer d'un clic
+  const libres = slot ? [...Object.keys(s.exos).map(c => [Number(c), 1, -1]), ...s.fm.map(([c, v], i) => [c, v, i])] : [];
+  if (libres.length) {
+    const l = el("div", "eq-fm-puces");
+    libres.forEach(([c, v, i]) => { const exo = v === 1 && EQ_EXOS_IDS.includes(c); if (!eqForgePossible(s, slot, c, v)) return; l.append(eqPuce(c, eqTexteBonus(c, v), "Déplacer ce bonus sur cet objet", () => { if (i >= 0) s.fm.splice(i, 1); if (exo) eqPoserExo(s, slot, c, true); else eqForgeAEcrire(s, slot).fm.push([c, v]); refaire(); }, "libre")); });
+    if (l.children.length) zone.append(el("small", "eq-lbl", "Noté sans objet, à placer ici d'un clic :"), l);
+  }
+  if (slot && !eqObjetsVisibles()) zone.append(boutonEq("Changer d'objet", "Montrer la liste des objets de cet emplacement", () => eqMontrerObjets(true), "eq-lien"));
+  return zone;
+}
 function caseSlot(s, slotId, pb) {
   const e = EQ_EMPLACEMENTS.find(x => x.id === slotId), id = s.objets[slotId], o = id && eqObjet(id), c = EQ_CATEGORIES[e.cat];
   const b = el("div", "eq-slot eq-cat-" + e.cat + (o ? " plein" : "") + (pb[slotId] ? " probleme" : "") + (eqSlotCible === slotId ? " cible" : ""));
   b.tabIndex = 0; b.dataset.slot = slotId;
-  b.title = (o && pb[slotId] ? "⚠ " + pb[slotId].join("\n⚠ ") + "\n" : "") + (o ? "Clic : choisir un autre objet · clic droit : retirer · glisser : déplacer" : c.nom + " : clique pour choisir un objet, ou glisse-en un ici");
+  b.title = (o && pb[slotId] ? "⚠ " + pb[slotId].join("\n⚠ ") + "\n" : "") + (o ? (eqForgeable(slotId) ? "Clic : forgemagie ou autre objet" : "Clic : choisir un autre objet") + " · clic droit : retirer · glisser : déplacer" : c.nom + " : clique pour choisir un objet, ou glisse-en un ici");
   if (o) b.appendChild(iconeSlot(slotId, o.img));
   else b.appendChild(el("span", "eq-slot-vide", c.nom.split(" /")[0]));
   if (pb[slotId]) b.appendChild(el("span", "eq-alerte", "!"));
-  b.addEventListener("mouseenter", () => { if (o && !eqDrag) montrerBulle(s, id, b, false); });
+  const forge = eqForge(s, slotId);
+  if (o && forge) { const m = el("span", "eq-forge-marques"); m.append(...Object.keys(forge.exos).map(c => icoCarac(Number(c)))); if (forge.fm.length) m.append("⚒"); b.append(m); }
+  b.addEventListener("mouseenter", () => { if (o && !eqDrag) montrerBulle(s, id, b, false, forge); });
   b.addEventListener("mouseleave", masquerBulle);
   b.addEventListener("mousedown", ev => { if (o) eqDebutGlisser(ev, { type: "slot", slot: slotId }, o.img, e.cat); });
   b.addEventListener("click", () => { if (Date.now() - eqFinGlisser < 250) return; choisirSlot(slotId); });
@@ -369,11 +369,11 @@ function medaillonGarde(variante, classe) {
 function retirerSlot(slotId) { const s = stuffActif(); delete s.objets[slotId]; sauver(); afficherEquipement(); }
 // emplacement choisi : la liste se limite à sa catégorie et un double-clic sur un objet l'y place
 function choisirSlot(slotId) {
-  eqSlotCible = eqSlotCible === slotId ? "" : slotId;
+  eqSlotCible = eqSlotCible === slotId ? "" : slotId; eqForgeGlobale = false;
   const e = EQ_EMPLACEMENTS.find(x => x.id === slotId);
   equipFiltreCat = eqSlotCible ? e.cat : "";
-  document.querySelectorAll(".eq-slot").forEach(b => b.classList.toggle("cible", b.dataset.slot === eqSlotCible));
-  if (eqListe) eqListe.remplir(true);
+  if (eqSlotCible && !stuffActif().objets[slotId] && !eqObjetsVisibles()) localStorage.setItem("compagnon-equipement-objets", "1");      // emplacement vide : il faut la liste
+  afficherEquipement();
 }
 function nomSlot(slotId) {
   const e = EQ_EMPLACEMENTS.find(x => x.id === slotId), memes = EQ_EMPLACEMENTS.filter(x => x.cat === e.cat);
@@ -427,6 +427,7 @@ document.addEventListener("mouseup", ev => {
   if (vers && vers !== depuis) {
     const de = EQ_EMPLACEMENTS.find(x => x.id === depuis), a = EQ_EMPLACEMENTS.find(x => x.id === vers);
     if (de.cat !== a.cat) { equipStatut("Cet objet ne va pas dans cet emplacement (" + EQ_CATEGORIES[a.cat].nom + ")."); return; }
+    if (s.forge) { const a = eqForge(s, vers), b = eqForge(s, depuis); delete s.forge[vers]; delete s.forge[depuis]; if (a) s.forge[depuis] = a; if (b) s.forge[vers] = b; }      // la forgemagie suit son objet
     const tmp = s.objets[vers]; s.objets[vers] = s.objets[depuis]; if (tmp) s.objets[depuis] = tmp; else delete s.objets[depuis];
     sauver(); afficherEquipement();
   } else if (!vers && liste) retirerSlot(depuis);       // déposé sur la liste : retiré du stuff
@@ -538,6 +539,8 @@ function ligneObjet(id, o, s, valeurs) {
   li.addEventListener("mouseleave", masquerBulle);
   return li;
 }
+/* où irait cet objet : l'emplacement choisi s'il convient, sinon le premier libre */
+const eqEmplacementVise = (s, cat) => eqSlotCible && EQ_EMPLACEMENTS.find(e => e.id === eqSlotCible).cat === cat ? eqSlotCible : emplacementLibre(s, cat);
 function emplacementLibre(s, cat) {
   const places = EQ_EMPLACEMENTS.filter(e => e.cat === cat);
   return (places.find(e => !s.objets[e.id]) || places[0] || {}).id;
@@ -545,9 +548,8 @@ function emplacementLibre(s, cat) {
 function equiper(s, id, slot) {
   const o = eqObjet(id); if (!o) return;
   const cat = eqCategorie(o);
-  if (!slot && eqSlotCible && EQ_EMPLACEMENTS.find(e => e.id === eqSlotCible).cat === cat) slot = eqSlotCible;   // emplacement choisi d'un clic
   if (slot) { const e = EQ_EMPLACEMENTS.find(x => x.id === slot); if (!e || e.cat !== cat) { equipStatut("Cet objet ne va pas dans cet emplacement (" + EQ_CATEGORIES[e ? e.cat : cat].nom + ")."); return; } }
-  slot = slot || emplacementLibre(s, cat);
+  slot = slot || eqEmplacementVise(s, cat);
   if (!slot) return;
   s.objets[slot] = id;
   if (cat === "arme" && o.a && o.a.deux) delete s.objets.bouclier;
@@ -562,7 +564,7 @@ function eqListeEffets(effets, arme) {
   effets.forEach(f => { const li = el("li", f[4] === 2 ? "eq-degats" : eqValeur(f, "max") < 0 ? "negatif" : ""); if (f[4] !== 2) li.appendChild(icoCarac(f[3])); li.appendChild(document.createTextNode(" " + texteEffet(f))); ul.appendChild(li); });
   return ul;
 }
-function montrerBulle(s, id, ancre, comparer) {
+function montrerBulle(s, id, ancre, comparer, forge) {
   const o = eqObjet(id);
   if (!o) return;
   let bulle = document.getElementById("eq-bulle");
@@ -571,8 +573,9 @@ function montrerBulle(s, id, ancre, comparer) {
   titre.append(el("strong", "", o.n), el("small", "", (EQ_CATEGORIES[eqCategorie(o)] || {}).nom + " · niveau " + o.l + (o.s && bibliothequeEquip.panos[o.s] ? " · " + bibliothequeEquip.panos[o.s].n : "")));
   tete.append(iconeObjet(o.img), titre);
   bulle.replaceChildren(tete, eqListeEffets(o.e, o.a));
+  if (forge) { const ul = el("ul", "eq-effets eq-effets-forge"); [...Object.keys(forge.exos).map(c => [Number(c), 1]), ...forge.fm].forEach(([c, v]) => { const li = el("li", ""); li.append("⚒ ", icoCarac(c), " " + eqTexteBonus(c, v)); ul.append(li); }); bulle.append(ul); }
   if (o.c) { const r = eqEvaluer(eqAnalyserCritere(o.c), s, eqTotaux(s)); bulle.appendChild(el("p", "eq-condition" + (r.ok === false ? " ko" : ""), "Condition : " + r.texte)); }
-  if (comparer) bulle.appendChild(el("p", "eq-bulle-aide", "Double-clic ou glisser pour l'équiper · différence affichée dans les caractéristiques"));
+  if (comparer) bulle.appendChild(el("p", "eq-bulle-aide", "Double-clic ou glisser pour l'équiper · différence affichée dans les statistiques"));
   bulle.hidden = false;
   const r = ancre.getBoundingClientRect(), l = 330;
   bulle.style.left = (r.left - l - 12 > 8 ? r.left - l - 12 : r.right + 12) + "px";

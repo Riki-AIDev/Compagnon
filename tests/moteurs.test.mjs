@@ -14,6 +14,7 @@ import { CircuitsRecolte } from "../ui/js/circuits-moteur.js";
 import { EmeraudeMoteur } from "../ui/js/emeraude-moteur.js";
 import { BarnabeMoteur } from "../ui/js/barnabe-moteur.js";
 import { LecturePv } from "../ui/js/lecture-pv.js";
+import { Niveaux } from "../ui/js/niveaux-moteur.js";
 import { Elevage } from "../ui/js/elevage-moteur.js";
 import { MONTURES, MONTURES_EFFETS, MONTURES_SUCCES } from "../ui/js/donnees-montures.js";
 import { Passages } from "../ui/js/passages-moteur.js";
@@ -471,4 +472,14 @@ test("lecture des PV sous la souris : nom, nombre, pièges", () => {
   const a = m([0, "Seith"], [20, "245"]), b = m([0, "Seith"], [20, "2 450"]);
   assert.deepEqual(voter([[], a, b, b], persos, ""), { cle: "seith", pv: 2450 });
   assert.ok(voter([[], []], persos, "").erreur && voter([], persos, "").erreur);
+});
+
+test("niveaux : courbes croissantes, repères connus, saisies et gains", () => {
+  for (const [k, c] of Object.entries(Niveaux.COURBES)) { assert.equal(c[0], k === "omega" ? 5555424000 : 0, k); for (let i = 1; i < c.length; i++) assert.ok(c[i] > c[i - 1], k + " " + (i + 1)); }
+  assert.deepEqual([["perso", 100], ["perso", 200], ["omega", 0], ["omega", 1], ["omega", 100], ["metier", 200], ["monture", 100], ["monture", 200], ["familier", 100], ["guilde", 20]].map(x => Niveaux.cumul(...x)), [95886000, 5555424000, 5555424000, 5605424000, 14079493147, 398000, 172668, 867582, 179592, 1870]);
+  assert.deepEqual([Niveaux.place("metier", 899), Niveaux.place("metier", 900), Niveaux.place("guilde", 5000), Niveaux.place("omega", 5615424000)], [{ niveau: 9, xp: 179 }, { niveau: 10, xp: 0 }, { niveau: 20, xp: 0 }, { niveau: 1, xp: 10000000 }]);
+  assert.deepEqual(["50 %", "1,5 M", "95 886 500", "100 %", "abc", ""].map(t => Niveaux.lireXp("perso", 100, t)), [1968500, 1500000, 500, null, null, 0]);
+  const j = 86400000, t = new Date(2026, 5, 15, 12).getTime(); let p = Niveaux.noter([], 100, t - 2 * j);
+  p = Niveaux.noter(p, 150, t - 2 * j); p = Niveaux.noter(p, 180, t - 2 * j + 1000); p = Niveaux.noter(p, 300, t); assert.equal(p.length, 3);
+  assert.deepEqual(Niveaux.gains(p, t), { jour: 120, semaine: 200, total: 200, moyenne: 100 }); assert.equal(Niveaux.noter(p, 10, t).length, 1);
 });

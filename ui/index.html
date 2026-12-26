@@ -52,6 +52,7 @@
         <button id="btn-identite" type="button" title="Une image de ton personnage à montrer aux autres"><i data-ico="id-card"></i> Carte d'identité</button>
         <button id="btn-forgemagie" type="button" title="Tutoriel pas à pas, suivi de ta forge et table des runes"><i data-ico="marteau"></i> Forgemagie</button>
         <button id="btn-elevage" type="button" title="Tutoriel de l'élevage de montures, calculateurs, minuteurs d'enclos et suivi de tes montures"><i data-ico="fer"></i> Élevage</button>
+        <button id="btn-niveaux" type="button" title="XP nécessaire et suivi de tes gains : personnage, Oméga, métier, monture, familier, guilde…"><i data-ico="niveaux"></i> Niveaux</button>
       </div>
     </nav>
     <div class="perso-actif" id="perso-actif" hidden>
@@ -433,6 +434,8 @@
     <section id="forgemagie" class="page"><div id="fm-contenu"></div></section>
     <!-- ÉLEVAGE : tutoriel (51-elevage.js, calculs dans elevage-moteur.js) -->
     <section id="elevage" class="page"><div id="el-contenu"></div></section>
+    <!-- NIVEAUX : suivi de l'expérience et tableaux (56-niveaux.js, calculs dans niveaux-moteur.js) -->
+    <section id="niveaux" class="page"><div id="nv-contenu"></div></section>
     <!-- CARTE DU MONDE : dessinée sans image, positions de DofusDB (47-carte-monde.js) -->
     <section id="carte" class="page"><div id="carte-contenu"></div></section>
 
@@ -550,6 +553,7 @@
 <script defer src="js/52-elevage-calculs.js"></script>
 <script defer src="js/53-mon-elevage.js"></script>
 <script defer src="js/54-loterie.js"></script>
+<script defer src="js/56-niveaux.js"></script>
 <script defer src="js/44-atelier-partage.js"></script>
 <script defer src="js/47-carte-monde.js"></script>
 <script defer src="js/47b-carte-terres.js"></script>
