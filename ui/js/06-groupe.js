@@ -27,6 +27,7 @@ const classeDe = id => CLASSES.find(c => c.id === id) || null;
 
 const grilleGroupe = document.getElementById("grille-groupe");
 
+const iconeClasse = c => "https://api.dofusdb.fr/img/breeds/symbol_" + c.breed + ".png";
 function remplirMedaillon(zone, classeId) {
   const c = classeDe(classeId);
   zone.replaceChildren();
@@ -34,18 +35,15 @@ function remplirMedaillon(zone, classeId) {
   const symbole = document.createElement("span");
   symbole.textContent = c ? c.symbole : "❔";
   if (!c) { zone.appendChild(symbole); return; }
-  // 1) sprite féminin ui/classes/<classe>.png  2) ton image locale assets/classes/<classe>.png  3) le symbole de secours
-  const sources = ["img/classes/" + c.id + ".png", RACINE_ASSETS + "classes/" + c.id + ".png"];
+  // 1) ton image locale assets/classes/<classe>.png  2) l'icône de la classe sur DofusDB  3) le symbole de secours
   const img = document.createElement("img");
   img.alt = "";
-  let essai = 0;
   img.className = "illustration";                  // illustration de la classe (programme ou dossier assets), en remplissage : elle occupe tout le médaillon
   img.onerror = () => {
-    essai++;
-    if (essai < sources.length) img.src = sources[essai];
-    else img.replaceWith(symbole);
+    const icone = document.createElement("img"); icone.alt = ""; icone.className = "icone-classe";
+    img.replaceWith(icone); chargerImage(icone, iconeClasse(c), () => icone.replaceWith(symbole));
   };
-  img.src = sources[0];
+  img.src = RACINE_ASSETS + "classes/" + c.id + ".png";
   zone.appendChild(img);
 }
 

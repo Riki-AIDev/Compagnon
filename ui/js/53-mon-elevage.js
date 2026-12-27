@@ -33,7 +33,7 @@ function meCouple(a, b) {
 }
 function meAccoupler(etape, bebe, sexe) {
   const c = meCouple(etape.a, etape.b), m = ME_PAR_ID.get(etape.id);
-  meFaire(bebe ? m.nom + (sexe ? " femelle" : " mâle") + " : naissance notée, les parents sont stériles." : "Raté noté : les parents sont stériles. Ajoute le bébé obtenu dans « Mes montures ».", () => {
+  meFaire(bebe ? m.nom + (sexe ? " femelle" : " mâle") + " : naissance notée" + (c ? ", les parents sont stériles." : ".") : "Raté noté : les parents sont stériles. Ajoute le bébé obtenu dans « Mes montures ».", () => {
     if (c) { meChanger(c[0], 0, -1); meChanger(c[0], 2, 1); meChanger(c[1], 1, -1); meChanger(c[1], 2, 1); }
     if (bebe) { meChanger(etape.id, sexe, 1); meNee(etape.id, true); }
   });
@@ -63,12 +63,15 @@ function meCarteStock(f) {
 }
 
 /* ── Objectif et plan ── */
+const meCible = f => ME_PAR_ID.get(meEtat().cibles[f]) || meListe(f).find(m => m.g === 3);
+function mePlan(f) {
+  const e = meEtat(), cible = meCible(f), ch = ME_CHANCES[e.chance], p = Elevage.chance(ch[1], ch[1], ch[2]) / 100, montures = new Map(meListe(f).map(m => [m.id, m]));
+  return { cible, p, plan: x => Elevage.planifier({ montures, cible: cible.id, stock: e.stock, p: x, clones: e.clones, choix: e.choix }) };
+}
 function meCartePlan(f) {
-  const e = meEtat(), liste = meListe(f), cible = ME_PAR_ID.get(e.cibles[f]) || liste.find(m => m.g === 3), s = document.createElement("select"); s.className = "fm-champ"; s.setAttribute("aria-label", "Monture visée");
+  const e = meEtat(), liste = meListe(f), { cible, p, plan } = mePlan(f), r = plan(p), min = plan(1), s = document.createElement("select"); s.className = "fm-champ"; s.setAttribute("aria-label", "Monture visée");
   for (let g = 2; g <= 10; g++) { const o = document.createElement("optgroup"); o.label = "Génération " + g; liste.filter(m => m.g === g).sort((a, b) => a.nom.localeCompare(b.nom, "fr")).forEach(m => o.append(new Option(m.nom, String(m.id)))); s.append(o); }
   s.value = String(cible.id); s.addEventListener("change", () => { e.cibles[f] = Number(s.value); sauver(); afficherElevage(); });
-  const ch = ME_CHANCES[e.chance], p = Elevage.chance(ch[1], ch[1], ch[2]) / 100, montures = new Map(liste.map(m => [m.id, m]));
-  const plan = x => Elevage.planifier({ montures, cible: cible.id, stock: e.stock, p: x, clones: e.clones, choix: e.choix }), r = plan(p), min = plan(1);
   const clones = el("label", "fm-radio"), i = document.createElement("input"); i.type = "checkbox"; i.checked = e.clones; i.addEventListener("change", () => { e.clones = i.checked; sauver(); afficherElevage(); }); clones.append(i, "Je clone mes stériles");
   const etapes = el("div", "me-plan");
   const lot = (l, titre) => l.length ? [fmBloc("me-etape", el("strong", "me-etape-titre", titre), fmBloc("me-lot", ...l.map(x => meMonture(ME_PAR_ID.get(x.id), "× " + elNb(x.n)))))] : [];

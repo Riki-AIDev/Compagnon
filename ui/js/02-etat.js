@@ -117,14 +117,14 @@ function propagerProgression() {
       const ajouts = nouveautesProgression(JSON.parse(instantaneProgression.json || "{}"), etat.progression[source], [], []);
       const perso = etat.groupe.find(p => p.id === source), poses = {};
       if (ajouts.length) {
-        const partages = typeof partageable === "function" ? ajouts.filter(partageable) : ajouts;
+        const partages = ajouts.filter(n => partageable(n) && !equipeMax(n));      // Duo et Trio : on demande avec qui (62-equipe-duo.js)
         // réglage automatique : les quêtes vont à tout le groupe, quel que soit le niveau ; le reste aux niveaux égaux ou supérieurs
         etat.groupe.filter(p => p.id !== source).forEach(p => {
           const recoit = recoitValidation(perso, p), quetes = !etat.presents;
           const l = partages.filter(n => recoit || (quetes && n.chemin[0] === "quetes"));
           if (l.length) poses[p.id] = l.filter(n => appliquerNouveaute(progressionDe(p.id), n));
         });
-        if (typeof noterHistorique === "function") noterHistorique(source, ajouts, poses);
+        [0, 1, 2].map(k => ajouts.filter(n => equipeMax(n) === k)).filter(l => l.length).forEach(l => { noterHistorique(source, l, poses); equipeDemander(histo()[0]); });
       }
     }
   }
@@ -210,12 +210,17 @@ function demarrer(msg) {
         stock: Object.fromEntries(Object.entries(objetSimple(e.stock)).filter(([k, v]) => /^\d{4,6}$/.test(k) && Array.isArray(v)).slice(0, 320).map(([k, v]) => [k, [0, 1, 2].map(i => Math.max(0, Math.min(999, Math.round(Number(v[i]) || 0))))])),
         nees: (Array.isArray(e.nees) ? e.nees : []).map(Number).filter(Number.isInteger).slice(0, 400),
         cibles: Object.fromEntries(Object.entries(objetSimple(e.cibles)).filter(([k, v]) => ["dragodinde", "muldo", "volkorne"].includes(k) && Number.isInteger(v))),
+        noms: Object.fromEntries(Object.entries(objetSimple(e.noms)).filter(([k, v]) => /^[0-5]$/.test(k) && String(v || "").trim()).map(([k, v]) => [k, String(v).trim().slice(0, 20)])),       // enclos renommés (elNomEnclos)
+        viser: Object.fromEntries(Object.entries(objetSimple(e.viser)).filter(([k, v]) => /^[0-5]$/.test(k) && ["dragodinde", "muldo", "volkorne"].includes(v))),       // famille élevée dans chaque enclos (59-sur-le-jeu.js)
         choix: Object.fromEntries(Object.entries(objetSimple(e.choix)).filter(([k, v]) => /^\d{4,6}$/.test(k) && Number.isInteger(v)).slice(0, 60)),
         chance: ["a", "b", "c", "d"].includes(e.chance) ? e.chance : "b", clones: e.clones !== false,
         lot: (() => { const l = objetSimple(e.lot), n = (v, d, a, b) => Number.isFinite(v) ? Math.max(a, Math.min(b, Math.round(v))) : d;       // programme d'un lot (52-elevage-calculs.js)
           return { basse: n(l.basse, -5000, -5000, 5000), haute: n(l.haute, 5000, -5000, 5000), methode: l.methode === "pas" ? "pas" : "rapide", fond: n(l.fond, -5000, -5000, -2000), bas: n(l.bas, -500, -2000, -100), haut: n(l.haut, 500, 100, 2000), palier: n(l.palier, 0, 0, 3) }; })(),
         son: (() => { const s = objetSimple(e.son); return { actif: s.actif !== false, type: /^[a-z]{2,20}$/.test(s.type) ? s.type : "clochette", volume: Number.isFinite(s.volume) ? Math.max(0, Math.min(100, Math.round(s.volume))) : 60, repete: s.repete !== false, avance: [0, 1, 2, 5, 10].includes(s.avance) ? s.avance : 2 }; })(),
         minuteurs: (Array.isArray(e.minuteurs) ? e.minuteurs : []).filter(m => m && [0, 1, 2, 3, 4, 5].includes(m.enclos) && m.debut > 0 && m.fin > 0).slice(0, 6).map(m => ({ enclos: m.enclos, debut: Number(m.debut), fin: Number(m.fin), titre: String(m.titre || "").slice(0, 120), dit: !!m.dit, av: !!m.av, rappel: Number(m.rappel) || 0, n: Math.max(0, Math.round(Number(m.n) || 0)),
+          t0: Number(m.t0) || Number(m.debut), p: [0, 1, 2, 3].includes(m.p) ? m.p : 0, xp: !!m.xp, vide: !!m.vide, j: (Array.isArray(m.j) ? m.j : []).filter(j => ["moins", "plus", "endurance", "maturite", "amour", "xp"].includes(j)).slice(0, 2),       // état de départ (61-elevage-absence.js)
+          ...(Array.isArray(m.m) && m.m.length && m.r && typeof m.r === "object" ? { m: m.m.slice(0, 2).map(y => { const v = objetSimple(y), k = (c, a, b) => Math.max(a, Math.min(b, Number(v[c]) || 0)); return { serenite: k("serenite", -5000, 5000), endurance: k("endurance", 0, 20000), maturite: k("maturite", 0, 20000), amour: k("amour", 0, 20000), xp: k("xp", 0, 1e9) }; }),
+            r: Object.fromEntries(["moins", "plus", "endurance", "maturite", "amour", "xp"].map(j => [j, Math.max(0, Math.min(200000, Number(m.r[j]) || 0))])) } : { m: null, r: null }),
           plan: (Array.isArray(m.plan) ? m.plan : []).filter(x => x && x.s > 0 && Array.isArray(x.j)).slice(0, 30).map(x => ({ s: Number(x.s), a: Number.isFinite(x.a) ? x.a : null, h: !!x.h, j: x.j.filter(j => ["moins", "plus", "endurance", "maturite", "amour", "xp"].includes(j)).slice(0, 2) })) })) }; })(),
     niveaux: lireNiveaux(charge.niveaux),       // suivi des niveaux (56-niveaux.js)
     atelierPartage: (() => { const a = objetSimple(charge.atelierPartage);       // atelier partagé (44-atelier-partage.js) ; la clé n'existe que chez son créateur
@@ -230,7 +235,7 @@ function demarrer(msg) {
   etatCharge = true;
   referentiel = msg.donjons && Array.isArray(msg.donjons.donjons) ? msg.donjons : null;
   if (referentiel) {
-    referentiel.donjons.forEach(d => d.succes.forEach(s => { if (ESTBONUS.test(s.nom || "")) s.duo = true; }));
+    referentiel.donjons.forEach(d => d.succes.forEach(s => { s.facultatif = ESTBONUS.test(s.nom || ""); }));
     const exp = referentiel.donjons.filter(estExpedition);
     referentiel.donjons = referentiel.donjons.filter(d => !estExpedition(d));
     referentiel.exclus = (referentiel.exclus || []).concat(exp.map(d => ({ nom: d.nom, raison: "expédition" })));

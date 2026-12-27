@@ -75,15 +75,18 @@ test("interface", { skip: navigateur ? false : "aucun navigateur trouvé", timeo
   try {
     await p.aller("index.html");
     await t.test("démarre avec une progression", async () => { assert.equal(await p.lire(DEPART), true); await erreurs(); });
-    for (const page of ["accueil", "conseiller", "agenda", "bestiaire", "donjons", "equipements", "panoplies", "objets", "succes", "quetes", "avis", "metiers", "equipement", "carte", "niveaux", "forgemagie", "elevage"])
+    for (const page of ["accueil", "conseiller", "agenda", "bestiaire", "donjons", "equipements", "panoplies", "objets", "succes", "quetes", "avis", "metiers", "equipement", "carte", "niveaux", "classes", "forgemagie", "elevage"])
       await t.test("page " + page, async () => { await p.lire(`(async()=>{aller("${page}");await new Promise(r=>setTimeout(r,250))})()`); await p.attendre(`document.getElementById("${page}").offsetHeight>0`, "page " + page); await erreurs(); });
-    await t.test("menu latéral entier et outils déroulants à toutes les tailles", async () => {
+    await t.test("menu latéral : chaque groupe déplié tient à toutes les tailles", async () => {
       for (const [l, h] of [[1560, 960], [1280, 800], [1100, 720], [880, 576]]) {      // la dernière : fenêtre minimale, texte à 125 %
         await p.taille(l, h);
-        assert.deepEqual(await p.lire(`[...document.querySelectorAll(".onglets button,#btn-outils,#select-perso-actif,.bouton-param")].filter(b=>{const r=b.getBoundingClientRect();return !r.height||r.bottom>innerHeight+1||b.scrollWidth>b.clientWidth+1||parseFloat(getComputedStyle(b).fontSize)<11}).map(b=>b.id||b.textContent.trim())`), [], "caché en " + l + " × " + h);
-        assert.equal(await p.lire('(o=>o.scrollHeight-o.clientHeight)(document.querySelector(".onglets"))'), 0);
-        assert.equal(await p.lire(`(async()=>{document.getElementById("btn-outils").click();await new Promise(r=>setTimeout(r,150));const m=menuOutils.getBoundingClientRect();return menuOutils.matches(":popover-open")&&m.top>=0&&m.bottom<=innerHeight&&m.left>=document.querySelector(".onglets").getBoundingClientRect().right-1})()`), true, "liste des outils en " + l + " × " + h);
-        assert.equal(await p.lire('(document.getElementById("btn-elevage").click(),menuOutils.matches(":popover-open")+" "+document.querySelector(".page.visible").id)'), "false elevage");
+        for (const g of ["progression", "encyclopedie", "personnage", "metiers", "outils"]) {
+          assert.deepEqual(await p.lire(`(()=>{if(!document.querySelector(".mn-groupe.ouvert[data-groupe=${g}]"))document.querySelector("[data-groupe=${g}] .mn-titre").click();const o=document.querySelectorAll(".mn-groupe.ouvert").length,m=document.getElementById("menu");
+            return [o,m.scrollHeight-m.clientHeight>1,[...document.querySelectorAll("#menu button,#select-perso-actif,.bouton-param")].filter(b=>!b.closest("[hidden]")).filter(b=>{const r=b.getBoundingClientRect();return !r.height||r.bottom>innerHeight+1||b.scrollWidth>b.clientWidth+1||parseFloat(getComputedStyle(b).fontSize)<11}).map(b=>b.id||b.textContent.trim())]})()`), [1, false, []], g + " en " + l + " × " + h);
+        }
+        // une page ouvre son groupe et s'y repère ; les pages de l'Encyclopédie ont leur titre
+        assert.equal(await p.lire('(aller("elevage"),document.querySelector(".mn-groupe.ouvert").dataset.groupe+" "+document.querySelector("#menu .actif").textContent.trim()+" "+document.querySelector(".page.visible").id)'), "metiers Élevage elevage");
+        assert.equal(await p.lire('(document.querySelector("#menu [data-page=objets]").click(),document.querySelector(".mn-groupe.ouvert").dataset.groupe+" "+document.getElementById("ency-titre").textContent.trim()+" "+document.querySelector(".sous-page.visible").id)'), "encyclopedie Objets objets");
       }
       await p.taille(); await erreurs();
     });
@@ -99,7 +102,7 @@ test("interface", { skip: navigateur ? false : "aucun navigateur trouvé", timeo
           visiteAller(1);await new Promise(r=>setTimeout(r,60))}
         const o=[vus.length,vus.includes("perso"),soucis,etat.presentationFaite,document.querySelector(".cadre").inert,presentation.ouverte,document.querySelectorAll("#parametres > #param-groupe, #parametres > #param-apparence").length];
         fermerPresentation();etat.groupe=g;delete etat.progression[ID_SANS_GROUPE];noterInstantaneProgression();majSelectReference();return o})()`);
-      assert.deepEqual(r, [(vide ? 20 : 21) - (OBJECTIFS_CHANTIER_TEST ? 1 : 0), !vide, [], true, false, vide, vide ? 1 : 2]); await erreurs();
+      assert.deepEqual(r, [(vide ? 22 : 23) - (OBJECTIFS_CHANTIER_TEST ? 1 : 0), !vide, [], true, false, vide, vide ? 1 : 2]); await erreurs();
     });
     await t.test("notes de mise à jour ligne par ligne", async () => {
       const r = await p.lire(`(()=>{const o=[lignesNotes("Assistant : ordre revu. Les régions suivent. Historique : tout s'annule.")];
@@ -477,6 +480,49 @@ test("interface", { skip: navigateur ? false : "aucun navigateur trouvé", timeo
       })()`);
       assert.deepEqual(r, { stock: ["1,0,0", "0,1,0"], ne: ["0,0,1", "0,0,1", "0,1,0"], nees: 3, annule: ["1,0,0", ""], cibles: {}, plein: 1 }); await erreurs();
     });
+    await t.test("élevage : retour après une absence, jauges et suite recalculées", async () => {
+      const r = await p.lire(`(()=>{const o={},reculer=(x,h)=>{["t0","debut","fin"].forEach(k=>x[k]-=h*3600000);return x},x=()=>elMinuteurs()[0];etat.elevage={lus:[],chap:0,minuteurs:[]};
+        const l=elLot(),p=Elevage.programmeLot(l,0),plan=p.etapes.map(e=>({j:e.j,s:e.s,a:e.a,h:false}));elLancer(0,plan[0].s,"Lot",plan,0,elDepartLot(l,80000));
+        reculer(x(),plan[0].s/3600+10);o.bilan=elBilan(x(),Date.now()).join(" / ");
+        elLancer(0,plan[1].s,"Lot",plan,1,elDepartLot({...l,basse:-5000,haute:-5000},80000));reculer(x(),plan[1].s/3600+10);o.derive=elOu(x(),Date.now()).m[0].serenite;o.refait=elPlan(x())!==x().plan;elPasser(x());o.suite=[x().n,x().m.length,x().fin>Date.now()];
+        elLancer(1,3600*9,"Seule",[{j:["amour"],s:32400,a:100}],0,elDepart([{serenite:100,endurance:0,maturite:0,amour:0}],0,20000));const y=()=>elMinuteurs().find(m=>m.enclos===1);y().r.amour=10000;reculer(y(),5);const f=y().fin;o.vide=elVides(y(),Date.now());
+        elRepris=false;ENV.splice(0);elRappels();o.reprise=ENV.filter(m=>m.startsWith("notif-boutons:")).map(m=>JSON.parse(m.slice(14)).texte).join("|");elRemplir(y());o.decale=Math.round((y().fin-f)/60000);o.plein=y().r.amour;elAjouterXp(y());o.xp=elActives(y());
+        o.fiche=/undefined|NaN/.test(elCarteMinuteurs().textContent);elArreter(0);elArreter(1);return o})()`);
+      assert.match(r.bilan, /Sérénité − : objectif atteint depuis 1\d h.*en réserve/); assert.match(r.reprise, /encore 4 h 00\. Jauge vide : Amour/);
+      assert.deepEqual([r.derive, r.refait, r.suite[0], r.suite[2], r.vide, r.decale, r.plein, r.xp, r.fiche], [5000, true, 2, true, ["amour"], 133, 80000, ["amour", "xp"], false]); await erreurs();
+    });
+    let donneesVise = null;
+    await t.test("monture visée : données envoyées au panneau d'enclos", async () => {
+      donneesVise = await p.lire(`(()=>{const e=meEtat();Object.assign(e,{stock:{},nees:[],cibles:{},choix:{},viser:{},famille:"dragodinde"});const c=meListe("dragodinde").find(m=>m.g===2),[a,b]=c.croix[0];enclosAction({a:"vise",e:0,id:c.id});const v0=enclosDonnees().enclos[0].vise;
+        meChanger(a,0,1);meChanger(b,1,1);const D=enclosDonnees(),v=D.enclos[0].vise;enclosAction({a:"ne",e:0,id:c.id,sexe:1});const ne=[meStock(a)[2],meStock(b)[2],meStock(c.id)[1],enclosDonnees().enclos[0].vise.obtenue];enclosAction({a:"annuler",e:0});ne.push(meStock(c.id)[1]);
+        enclosAction({a:"famille",e:1,f:"muldo"});elLancer(3,3600,"Un",[{j:["amour"],s:3600},{j:["maturite"],s:60}],0);const mi=()=>{const m=enclosDonnees().enclos[3];return m.m?m.m.etape:"libre"};ne.push(mi());for(const q of ["fait","fait","retour"]){enclosAction({a:q,e:3});ne.push(mi())}enclosAction({a:"arreter",e:3});ne.push(mi());enclosAction({a:"nom",e:2,t:" Mes muldos "});ne.push(enclosDonnees().enclos[2].nom);enclosAction({a:"nom",e:2,t:""});ne.push(enclosDonnees().enclos[2].nom);const vide={...e.stock};e.stock={};enclosAction({a:"ne",e:0,id:c.id,sexe:0});ne.push(meStock(c.id)[0]);e.stock=vide;const w=enclosDonnees().enclos;return {D,avant:v0.pret,captures:v0.captures.length,pret:v.pret,ne,fam:[w[0].vise.f,w[1].vise.f]}})()`);
+      assert.deepEqual([donneesVise.avant, donneesVise.captures, donneesVise.pret, donneesVise.ne, donneesVise.fam], [false, 2, true, [1, 1, 1, true, 0, "1 / 2", "2 / 2", "libre", "2 / 2", "libre", "Mes muldos", "Apprenti", 1], ["dragodinde", "muldo"]]);
+      await erreurs();
+    });
+    await t.test("succès : Temporis masqué, Compagnons hors des totaux", async () => {
+      const r = await p.lire(`(()=>{const garde=ency;const s=(n,c)=>({n,d:"",c,l:1,p:10,o:0,i:"",r:null});ency={...garde,cats:{1:["Temporis",0,1],2:["Niveaux",1,1],3:["Compagnons",0,2],4:["Général",0,3]},succes:{9001:s("T",1),9002:s("T2",2),9003:s("C",3),9004:s("G",4)}};encyIndex=null;
+        const x=encyRenvois().succes,noms=()=>succesComptes().tous.map(z=>z.nom).filter(n=>/^[TCG]2?$/.test(n)).join(),o=[x.has(9001),x.has(9002),x.has(9003),noms()];progActive().succes[9003]=true;o.push(noms(),succesComptes().faits.some(z=>z.id===9003),encyGroupesSucces().some(g=>/temporis/i.test(g.nom)));delete progActive().succes[9003];ency=garde;encyIndex=null;oublierPoints();return o})()`);
+      assert.deepEqual(r, [false, false, true, "G", "C,G", true, false]); await erreurs();
+    });
+    await t.test("donjon : Duo essentiel, Compagnon facultatif", async () => {
+      const r = await p.lire(`(()=>{const s=(id,nom,critere,description)=>({id,nom,facultatif:ESTBONUS.test(nom),description:"",defi:critere?{nom,critere,description,cibleId:9}:null});
+        const d={id:77,nom:"D",niveauMin:1,succes:[s(771,"B"),s(772,"B (Duo)","ST<20","avec 2 personnages maximum"),s(773,"B (Hardi)","TD<2,hc0,e1",""),s(774,"B (Compagnon)","Ma=0","avec 4 personnages minimum")]};
+        const e=progEcriture(77),o=[etapesDonjon(d,new Set()).map(x=>x.titre).join()],n=ensembleDonjon(d,d.succes);o.push(n.combats.map(c=>c.succes.length).join(),n.pourquoi.length);
+        e.succes=[771,773];let x=progressionDonjon(d);o.push(x.nb+"/"+x.total,x.termine);e.succes=[771,772,773];x=progressionDonjon(d);o.push(x.nb+"/"+x.total,x.termine,libelleEtat(x));delete progActive().donjons[77];return o})()`);
+      assert.deepEqual(r, ["B,B (Duo),B (Hardi)", "3", 0, "2/3", false, "3/3", true, "Terminé"]); await erreurs();
+    });
+    await t.test("Duo et Trio : jamais partagés d'office, on demande avec qui", async () => {
+      const r = await p.lire(`(async()=>{const attendre=()=>new Promise(f=>setTimeout(f,30)),qui=(id)=>["a","b","c"].filter(x=>(progressionDe(x).donjons[88]?.succes||[]).includes(id)).join("");propagerProgression();
+        const d={id:88,nom:"Z",niveauMin:1,succes:[{id:881,nom:"Z (Duo)",description:""},{id:882,nom:"Z (Trio)",description:""},{id:883,nom:"Z",description:""}]};referentiel.donjons.push(d);const o=[];
+        const clic=(z,t)=>[...z.querySelectorAll("button")].find(b=>b.textContent.includes(t)).click(),boite=()=>document.querySelector(".presents.equipe");
+        progEcriture(88).succes=[881,883];propagerProgression();await attendre();o.push(qui(881),qui(883).includes("c"),boite().querySelector("h2").textContent);clic(boite(),nomPerso("b"));o.push(qui(881),!!boite());
+        const lt=histo().find(e=>e.a.some(n=>n.element===881));histoBasculer(lt.t,"c");o.push(qui(881));histoBasculer(lt.t,"b");histoBasculer(lt.t,"c");o.push(qui(881));
+        progEcriture(88).succes.push(882);propagerProgression();await attendre();clic(boite(),nomPerso("b"));clic(boite(),nomPerso("c"));clic(boite(),"Valider");o.push(qui(882));
+        for(const x of ["a","b","c"])delete progressionDe(x).donjons[88];noterInstantaneProgression();progEcriture(88).succes=[881];propagerProgression();await attendre();clic(boite(),"Seul");o.push(qui(881),!!boite());
+        delete progActive().donjons[88];noterInstantaneProgression();equipeDepuisGuide=true;progEcriture(88).succes=[881];propagerProgression();equipeDepuisGuide=false;await attendre();const g=equipeDonneesGuide();o.push(!!boite(),g.type,g.persos.length);actionGuide("equipe:"+g.t+":"+g.persos[1].i);o.push(qui(881),equipeDonneesGuide());
+        for(const x of ["a","b","c"])delete progressionDe(x).donjons[88];referentiel.donjons.pop();etat.historique=[];noterInstantaneProgression();return o})()`);
+      assert.deepEqual(r, ["a", true, "Avec qui as-tu fait ce Duo ?", "ab", false, "ab", "ac", "abc", "a", false, false, "Duo", 2, "ac", null]); await erreurs();
+    });
     await t.test("valider pour le groupe puis corriger", async () => {
       const r = await p.lire(`(()=>{const a=id=>progressionDe(id).donjons[1]?.succes?.includes(11)||false,etats=()=>["a","b","c"].map(a).join();
         progEcriture(1).succes.push(11);propagerProgression();const auto=etats(),t=histo()[0].t,o=[auto];
@@ -551,6 +597,31 @@ test("interface", { skip: navigateur ? false : "aucun navigateur trouvé", timeo
       assert.deepEqual(r, { tous: ["# Premier 0 / 2", "Alpha", "Beta", "# Second 0 / 1", "Gamma"], frag: ["# Premier 0 / 2", "Alpha", "# Second 0 / 1", "Gamma"], compte: "2 / 3 monstres", afaire: ["# Second 0 / 1", "Gamma"], replie: ["# Premier 1 / 2", "# Second 0 / 1", "Gamma"], trouve: ["# Premier 1 / 2", "Alpha", "Beta"] });
       await erreurs();
     });
+    await t.test("classes : sorts en cases, bulle au survol, gardée au clic, lignées", async () => {
+      const r = await p.lire(`(async()=>{const w=ms=>new Promise(f=>setTimeout(f,ms)),avant=[classesDonnees,CL.classe,classesLu],e=v=>[99,v,v+4,0,0,0,0,"A","I","P",1,1,v,v+4],g=(l,v)=>({l,pa:3,po:[1,5],m:0,li:0,di:0,v:1,t:2,c:0,r:0,i:0,k:0,s:1,e:[e(v)]}),s=(n,...x)=>({n,d:"Texte de "+n,i:"",b:21,o:0,g:x}),o=[];
+        classesDonnees={version:Classes.VERSION,classes:{21:{n:"Bellaphone",d:"",j:"",c:2,r:[]}},paires:[[21,[1,2]]],sorts:{1:s("Un",g(1,10),g(100,20)),2:s("Deux",g(1,30))},sous:{},noms:{},etats:{},monstres:{},roles:{},effets:{99:"#1{{~1~2 à }}#2 dommages Feu"}};
+        classesLu=true;CL.classe=21;CL.niveau=200;aller("classes");afficherClasses();const c=document.querySelector('#classes [data-sort="1"]'),b=document.getElementById("cl-bulle");
+        o.push(document.querySelectorAll("#classes .cl-sort").length,document.querySelectorAll("#classes .cl-lignees button").length,b.hidden);
+        c.dispatchEvent(new MouseEvent("mouseenter"));await w(200);o.push(b.hidden,b.querySelector(".cl-effets li span").textContent,b.querySelectorAll(".cl-rangs div").length,b.querySelector(".cl-rangs .actif b").textContent);
+        c.dispatchEvent(new MouseEvent("mouseleave"));o.push(b.hidden);c.click();c.dispatchEvent(new MouseEvent("mouseleave"));o.push(b.hidden);document.dispatchEvent(new KeyboardEvent("keydown",{key:"Escape"}));o.push(b.hidden);
+        [classesDonnees,CL.classe,classesLu]=avant;aller("accueil");return o})()`);
+      assert.deepEqual(r, [2, 6, true, false, "20 à 24 dommages Feu", 2, "Niv. 100", true, false, true]); await erreurs();
+    });
+    await t.test("conseils de donjon : fiche complète, rien sans conseils", async () => {
+      assert.deepEqual(await p.lire('(()=>{const b=blocConseils({id:28},true);return [b.open,b.querySelectorAll("section").length>=3,b.textContent.includes("rien n\'a été essayé en jeu"),blocConseils({id:999999},true)]})()'), [true, true, true, null]); await erreurs();
+    });
+    await t.test("recherche et enclos : réponses de la fenêtre principale", async () => {
+      const r = await p.lire(`(()=>{ENV.splice(0);const o=[],dernier=c=>JSON.parse(ENV.filter(m=>m.startsWith(c)).at(-1).slice(c.length));
+        recevoir({type:"recherche",a:"texte",v:""});o.push(dernier("recherche-sync:").groupes[0].l.length);
+        recevoir({type:"recherche",a:"texte",v:"chasse"});recevoir({type:"recherche",a:"touche",v:"entree"});o.push(ENV.slice(-2).join());
+        recevoir({type:"recherche",a:"texte",v:"donjon d'essai"});recevoir({type:"recherche",a:"touche",v:"entree"});o.push(dernier("recherche-sync:").fiche?.nom);recevoir({type:"recherche",a:"action",v:"action:fermer"});
+        recevoir({type:"enclos-reglage",actif:true,touche:"D"});o.push(dernier("enclos-sync:").enclos.length);
+        recevoir({type:"enclos-action",a:{a:"lancer",e:3,s:3600,t:"Essai"}});o.push(dernier("enclos-sync:").enclos[3].m.titre);
+        recevoir({type:"enclos-action",a:{a:"lancer",e:3,s:60,t:"Autre"}});o.push(dernier("enclos-sync:").enclos[3].m.titre);
+        recevoir({type:"enclos-action",a:{a:"arreter",e:3}});o.push(dernier("enclos-sync:").enclos[3].m);
+        recevoir({type:"enclos-action",a:{a:"lot",e:2}});o.push(!!dernier("enclos-sync:").enclos[2].m.suite);recevoir({type:"enclos-action",a:{a:"arreter",e:2}});recevoir({type:"enclos-reglage",actif:false,touche:"D"});return o})()`);
+      assert.deepEqual(r, [9, "recherche-fermer,recherche-lancer:barre-outil:chasse", "Donjon d'essai", 6, "Essai", "Essai", null, true]); await erreurs();
+    });
     await t.test("la fenêtre Solution propose l'outil de la quête", async () => {
       const r = await p.lire(`(()=>{const q={id:1471,nom:"Ultime réminiscence",etapes:[]};ouvrirSolution(q,null,[q]);const c=JSON.parse(ENV.filter(m=>m.startsWith("solution-ouvrir:")).at(-1).slice(16));recevoir({type:"outil-action",a:{outil:"quete",id:1471}});return [c.quetes[0].outil,ENV.at(-1).split(":")[0],!!OUTILS_QUETES[657]]})()`);
       assert.deepEqual(r, ["Aide au combat", "emeraude-ouvrir", false]);
@@ -559,8 +630,71 @@ test("interface", { skip: navigateur ? false : "aucun navigateur trouvé", timeo
       const r = await p.lire(`(()=>{etat.presents=["a","b"];sauverMaintenant();const s=JSON.parse(ENV.filter(m=>m.startsWith("sauver:")).at(-1).slice(7));return [s.presents,s.groupe.length,Object.keys(s.progression).length]})()`);
       assert.deepEqual(r, [["a", "b"], 3, 3]);
     });
-    for (const f of ["chasse.html", "solution.html", "outil.html?outil=dopeuls", "outil.html?outil=moisson", "ame.html", "emeraude.html", "barnabe.html", "trous.html", "guide.html", "hud.html", "barre.html", "pastille.html", "jour.html", "indice.html?theme=ivoire", "confirm.html?theme=ivoire&c=a|b", "notif.html?t=Essai&m=Texte", "notif.html?t=Essai&m=Texte&c=vu&b=" + encodeURIComponent('[["a","Suite"],["b","Plus tard"]]')])
+    for (const f of ["chasse.html", "solution.html", "outil.html?outil=dopeuls", "outil.html?outil=moisson", "ame.html", "emeraude.html", "barnabe.html", "trous.html", "guide.html", "hud.html", "barre.html", "enclos.html", "hdv.html", "pastille.html", "jour.html", "indice.html?theme=ivoire", "confirm.html?theme=ivoire&c=a|b", "notif.html?t=Essai&m=Texte", "notif.html?t=Essai&m=Texte&c=vu&b=" + encodeURIComponent('[["a","Suite"],["b","Plus tard"]]')])
       await t.test("fenêtre " + f, async () => { await p.aller(f); await erreurs(); });
+    await t.test("solution détaillée : objets, chemin, dialogue", async () => {
+      await p.aller("index.html"); await p.lire('demarrer({etat:{presentationFaite:true}})').catch(() => 0);
+      const q = { id: 1, nom: "Essai", depart: null, besoin: [{ id: 5, nom: "Clef", qte: 2 }], etapes: [{ nom: "E", objectifs: [{ texte: "Ramener à **Bob** : x3 **Os**", x: 1, y: 2, carteId: 0 }, { texte: "Montrer à **Bob** : 2 **Os**", x: 1, y: 2, carteId: 0 }] }] };
+      assert.deepEqual(await p.lire(`solutionDetaillee(${JSON.stringify(q)}).preparer.map(x=>[x.nom,x.qte])`), [["Os", 3], ["Clef", 2]]);
+      const petite = { id: 1, etapes: [{ nom: "E", objectifs: [{ texte: "Aller voir **Bob**", x: 1, y: 2, carteId: 9 }] }], preparer: [{ id: 7, nom: "Os", qte: 3, img: "", recette: [{ nom: "Bois", qte: 6 }], zones: [] }], guide: "" };
+      await p.aller("barre.html");
+      assert.deepEqual(await p.lire(`(()=>{ENV.splice(0);recevoir({type:"recherche",theme:"ivoire",fiche:{nom:"Essai",sous:"",img:[],actions:[],blocs:[],solution:${JSON.stringify(petite)}}});const o=[ENV.includes("quete-dialogues:1"),document.querySelector(".re-solution details summary").textContent];recevoir({type:"quete-dialogues",id:1,etapes:{0:{pnj:"Bob",texte:"Salut",suite:[]}}});o.push(document.querySelector(".sol-dit").textContent);document.querySelector(".sol-atelier").click();o.push(ENV.at(-1));return o})()`), [true, "🗺️ Voir la carte", "💬 Bob : « Salut »", "recherche-action:action:atelier-7"]);
+      await p.aller("solution.html");
+      const s = { ...q, preparer: [{ id: 7, nom: "Os", qte: 3, img: "", recette: [{ nom: "Bois", qte: 6 }], zones: [] }], etapes: [{ nom: "E", objectifs: [{ texte: "Aller voir **Bob**", x: 1, y: 2, carteId: 9, chemin: [{ m: 8, x: 1, y: 2, c: 198, g: "p", si: ["Avant"] }] }, { texte: "Chercher", x: null, y: null, carteId: 0 }] }] };
+      assert.deepEqual(await p.lire(`(()=>{ENV.splice(0);recevoir({quetes:[${JSON.stringify(s)}],index:0,faits:{}});const o=[ENV.includes("quete-dialogues:1")];recevoir({type:"quete-dialogues",id:1,etapes:{0:{pnj:"Bob",texte:"Salut",suite:[{p:true,t:"Salut"},{p:false,t:"Partir"}]}}});document.querySelector(".sol-atelier").click();o.push(ENV.at(-1),document.querySelectorAll(".sol-rond").length,document.querySelector(".sol-dit").textContent,document.querySelector(".sol-reponse").textContent,document.querySelector(".sol-si").textContent.includes("Avant"),document.querySelectorAll(".sol-vu").length);return o})()`),
+        [true, 'outil-action:{"outil":"solution","id":7}', 1, "💬 Bob : « Salut »", "→ Partir", true, 1]);
+      await erreurs();
+    });
+    await t.test("petite fenêtre : avec qui as-tu fait ce Trio ?", async () => {
+      await p.aller("guide.html");
+      const r = await p.lire(`(()=>{const d={type:"guide",objectif:"D",genre:"Donjon",titre:"T",texte:"",cases:[],passage:[],index:0,nombre:1,fait:0,total:1},q={t:42,max:2,type:"Trio",source:"A",noms:"Z (Trio)",persos:[{i:1,nom:"B",img:[]},{i:2,nom:"C",img:[]},{i:3,nom:"D",img:[]}]};
+        recevoir({...d,equipe:q});ENV.splice(0);const z=document.getElementById("gd-equipe"),b=t=>[...z.querySelectorAll("button")].find(x=>x.textContent===t),o=[z.hidden,getComputedStyle(document.getElementById("gd-corps")).display,b("Valider").disabled];
+        b("B").click();b("D").click();o.push(b("C").disabled);b("Valider").click();o.push(ENV.join());recevoir({...d,equipe:null});o.push(z.hidden,getComputedStyle(document.getElementById("gd-corps")).display!=="none");
+        recevoir({...d,equipe:{...q,t:43}});b("Seul").click();o.push(ENV.at(-1));return o})()`);
+      assert.deepEqual(r, [false, "none", true, true, "guide-action:equipe:42:1,3", true, true, "guide-action:equipe:43:"]); await erreurs();
+    });
+    await t.test("succès manquants : icône, nom, description au survol", async () => {
+      await p.aller("barre.html");
+      assert.deepEqual(await p.lire(`(()=>{recevoir({type:"recherche",theme:"ivoire",fiche:{nom:"Donjon",sous:"",img:[],actions:[],blocs:[{t:"Succès manquants (1 sur 2)",s:[{nom:"Zombie",detail:"Un seul PM par tour",img:[]}]}]}});const t=document.querySelector(".pf-succes"),o=[t.querySelector("strong").textContent,!!t.querySelector(".pf-icone")];t.dispatchEvent(new MouseEvent("mouseenter"));const b=document.getElementById("pf-bulle");o.push(b.hidden,b.querySelector("span").textContent);t.dispatchEvent(new MouseEvent("mouseleave"));o.push(b.hidden);return o})()`), ["Zombie", true, false, "Un seul PM par tour", true]);
+      await erreurs();
+    });
+    await t.test("petite fenêtre de l'Assistant : succès réunis par combat", async () => {
+      await p.aller("guide.html");
+      assert.deepEqual(await p.lire(`(()=>{const c=[{id:1,nom:"Duo",img:[]},{id:2,nom:"Hardi",img:[]},{id:3,nom:"Fini",img:[],fait:true}];recevoir({type:"guide",objectif:"D",genre:"Donjon",titre:"T",texte:"",nommes:true,cases:c,combats:[{t:"Combat 1",ids:[1],detail:"Conseil"},{t:"Combat 2",ids:[2],detail:""}],passage:[],index:0,nombre:2});const z=document.getElementById("gd-cases"),o=[...z.children].map(x=>x.textContent);z.querySelector(".gd-combat").dispatchEvent(new MouseEvent("mouseenter"));o.push(document.getElementById("pf-bulle").querySelector("span").textContent);return o})()`), ["⚔️ Combat 1 conseils", "🏆Duo", "⚔️ Combat 2", "🏆Hardi", "Conseil"]);
+      await erreurs();
+    });
+    await t.test("aucune bande vide à droite des petites fenêtres", async () => {
+      for (const f of ["barre.html", "enclos.html", "hdv.html", "guide.html", "chasse.html", "outil.html?outil=dopeuls", "jour.html", "pastille.html"]) {
+        await p.aller(f); assert.equal(await p.lire('getComputedStyle(document.documentElement).scrollbarGutter'), "auto", f);
+      }
+      await erreurs();
+    });
+    await t.test("recherche sur le jeu : barre, liste et fiche", async () => {
+      await p.aller("barre.html");
+      assert.deepEqual(await p.lire(`(async()=>{ENV.splice(0);const c=document.getElementById("bo-champ"),k=t=>c.dispatchEvent(new KeyboardEvent("keydown",{key:t,bubbles:true}));recevoir({type:"recherche-vue",visible:true});c.value="tofu";c.dispatchEvent(new Event("input"));await new Promise(r=>setTimeout(r,200));k("ArrowDown");k("Escape");recevoir({type:"recherche-vue",visible:false});k("Escape");return [...ENV.filter(m=>m!=="recherche-quitte"),c.value]})()`), ["recherche-texte:tofu", "recherche-touche:bas", "recherche-touche:echap", "recherche-jeu", ""]);
+      await p.aller("barre.html");
+      const l = { k: "bestiaire:1", nom: "Tofu", info: "niv. 1", img: [], ico: "x", n: 0 };
+      assert.deepEqual(await p.lire(`(()=>{ENV.splice(0);recevoir({type:"recherche",theme:"ivoire",groupes:[{t:"Monstres",plus:2,l:[${JSON.stringify(l)}]}],i:0});const o=[document.querySelector("h2").textContent,!!document.querySelector(".re-choix.actif")];document.querySelector(".re-choix").click();o.push(ENV.at(-1));
+        recevoir({type:"recherche",theme:"ivoire",fiche:{nom:"Tofu",sous:"",img:[],coord:[1,-2],blocs:[{t:"Butin",x:["Plume"],p:[{n:"Vie",v:10}],l:[${JSON.stringify(l)}]}],actions:[{k:"action:voir",t:"Voir"}]}});o.push(document.querySelector("h1").textContent,document.querySelector(".re-coord").textContent.includes("1"));document.querySelector(".re-pied button").click();o.push(ENV.at(-1));return o})()`),
+        ["Monstres (+2)", true, "recherche-action:bestiaire:1", "Tofu", true, "recherche-action:action:voir"]);
+      // champ et résultats dans la même fenêtre : le champ garde sa hauteur, tout se vide à la fermeture
+      assert.deepEqual(await p.lire(`(()=>{const c=document.querySelector(".bo"),z=document.getElementById("re"),h=Number(ENV.filter(m=>m.startsWith("recherche-hauteur:")).at(-1).slice(18)),o=[c.offsetHeight,z.hidden,h>80,z.getBoundingClientRect().top>=46];recevoir({type:"recherche-sens",haut:true});o.push(c.getBoundingClientRect().top>z.getBoundingClientRect().top);recevoir({type:"recherche-sens",haut:false});recevoir({type:"recherche-vue",visible:false});o.push(z.hidden,z.children.length);return o})()`), [46, false, true, true, true, true, 0]); await erreurs();
+    });
+    await t.test("prix en HDV : un bouton par lot, prix moins 1", async () => {
+      await p.aller("hdv.html");
+      assert.deepEqual(await p.lire(`(()=>{ENV.splice(0);recevoir({type:"hdv",theme:"ivoire",lignes:[{lot:1,prix:499,sur:true,y:30,h:30},{lot:1000,prix:79990,sur:false,y:70,h:30}]});const b=[...document.querySelectorAll(".hv-prix")];b.forEach(x=>x.click());return [ENV,b.map(x=>x.classList.contains("doute")),b.map(x=>x.classList.contains("copie"))]})()`), [["hdv-copier:498", "hdv-copier:79989"], [false, true], [false, true]]); await erreurs();
+    });
+    await t.test("minuteurs d'enclos sur le jeu : boutons", async () => {
+      await p.aller("enclos.html");
+      assert.deepEqual(await p.lire(`(()=>{localStorage.removeItem("compagnon-enclos");ENV.splice(0);const t=Date.now(),v=["A","B","C"].map(nom=>({nom,m:null}));v[1].m={debut:t-1000,fin:t-10,titre:"Endurance",etape:"1 / 2",suite:"Maturité (1 h)",consigne:"",sonne:true};
+        recevoir({type:"enclos",theme:"ivoire",touche:"D",enclos:v,lot:{ok:true,info:"-100 à 100",duree:"3 h",etapes:2,premiere:"Endurance"},jauges:[[10000,3600]]});const b=t=>[...document.querySelectorAll(".en button")].find(x=>x.textContent.startsWith(t)).click();
+        b("+");b("Lancer l'alarme");b("Programme du lot");b("B");b("✓ Fait");b("🔕");return ENV.filter(m=>m.startsWith("enclos-action:")).map(m=>{const a=JSON.parse(m.slice(14));return a.a+a.e+(a.s||"")})})()`), ["lancer05400", "lot0", "fait1", "taire1"]); await erreurs();
+    });
+    await t.test("monture visée dans le panneau d'enclos : croisement, naissance, famille", async () => {
+      await p.aller("enclos.html");
+      assert.deepEqual(await p.lire(`(()=>{ENV.splice(0);recevoir(${JSON.stringify(donneesVise.D)});[...document.querySelectorAll(".en-choix button")][0].click();const z=document.getElementById("en-vise");const b=t=>[...z.querySelectorAll("button")].find(x=>x.textContent===t).click();b("✓ Fait");b("♀ née");document.getElementById("en-renommer").click();document.getElementById("en-nom-champ").value="Duo";document.querySelector("#en-nom button").click();const s=z.querySelector("select");s.selectedIndex=5;s.dispatchEvent(new Event("change"));return [/à accoupler/.test(z.textContent),/undefined|NaN/.test(z.textContent),ENV.filter(m=>m.startsWith("enclos-action:")).map(m=>JSON.parse(m.slice(14)).a)]})()`), [true, false, ["ne", "nom", "vise"]]);
+      await erreurs();
+    });
     await t.test("Dark Vlad sur le jeu : case, sort, relance, touches", async () => {
       await p.aller("emeraude.html");
       const r = await p.lire(`(async()=>{const {EmeraudeMoteur}=await import("/js/emeraude-moteur.js");localStorage.removeItem("compagnon-emeraude");const S=()=>JSON.parse(localStorage.getItem("compagnon-emeraude")).S,hud=()=>JSON.parse(ENV.filter(m=>m.startsWith("hud-etat:")).at(-1).slice(9)),touche=s=>recevoir({type:"combat-touche",sens:s}),agir=a=>recevoir({type:"hud-action",a}),M=EmeraudeMoteur;

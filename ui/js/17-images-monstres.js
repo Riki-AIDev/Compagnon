@@ -76,7 +76,7 @@ function empreinteImage(u) {
 }
 /* Rangement des images : assets\images\<catégorie>\<nom>.png (monstres, objets, succes, quetes, challenges…). Le nom est celui de l'image sur DofusDB (son numéro), ce qui rend la recherche locale simple ;
    les images sans numéro (rendus de monstres) prennent une empreinte de leur adresse. Les sous-dossiers (types d'objets) viendront s'insérer entre la catégorie et le nom. */
-const DOSSIERS_IMAGES = { monsters: "monstres", items: "objets", achievements: "succes", quests: "quetes", challenges: "challenges", jobs: "metiers", spells: "sorts", npcs: "pnj", mounts: "montures" };
+const DOSSIERS_IMAGES = { monsters: "monstres", items: "objets", achievements: "succes", quests: "quetes", challenges: "challenges", jobs: "metiers", spells: "sorts", npcs: "pnj", mounts: "montures", breeds: "classes" };
 const cheminsImages = new Map();
 const sousParIcone = new Map();                               // numéro d'icône d'objet → dossier de son type (ex. « epee »)
 function dossierImage(u) {

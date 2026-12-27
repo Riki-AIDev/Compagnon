@@ -236,4 +236,3 @@ function afficherNiveaux() {
   }
   zone.replaceChildren(tete, message, ...suite, el("p", "note nv-sources", "Personnage et Oméga : données du jeu (3.8, via dofusdude). Monture, familier, guilde, JcJ et objet vivant : tableaux de Dofus pour les Noobs, merci à eux. Guilde : une autre source annonce 1 890 XP au lieu de 1 870 pour le niveau 20."));
 }
-document.getElementById("btn-niveaux").addEventListener("click", () => aller("niveaux"));

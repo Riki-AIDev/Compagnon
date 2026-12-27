@@ -102,6 +102,22 @@ fn fenetre_du_jeu() -> Option<HWND> {
     }
 }
 
+/// Fenêtre au premier plan (0 s'il n'y en a pas).
+pub fn premier_plan() -> isize {
+    unsafe { GetForegroundWindow().0 as isize }
+}
+
+pub fn est_jeu(h: isize) -> bool {
+    h != 0 && est_fenetre_dofus(hwnd(h))
+}
+
+/// Met une fenêtre de Compagnon au premier plan, avec le clavier.
+pub fn prendre_la_main(h: isize) {
+    unsafe {
+        let _ = SetForegroundWindow(hwnd(h));
+    }
+}
+
 /// Remet la fenêtre du jeu au premier plan si c'est `depuis` (une fenêtre de Compagnon où l'on vient de cliquer) qui y est.
 pub fn revenir_au_jeu(depuis: isize) {
     unsafe {
@@ -216,6 +232,18 @@ fn lire_varie(png: &[u8], centre: (f64, f64)) -> Result<Vec<Vec<Mot>>, String> {
         let en_cours: Vec<_> = facons.map(|x| s.spawn({ let facon = &facon; move || facon(x) })).into_iter().collect();
         en_cours.into_iter().map(|t| t.join().unwrap_or_else(|_| Err("La lecture a échoué.".into()))).collect()
     })
+}
+
+/// Image sans compression (BMP) : bien plus rapide que le PNG quand elle ne sert qu'à être lue.
+pub fn encoder_bmp(pixels: &[u8], l: u32, h: u32) -> Vec<u8> {
+    let taille = l * h * 4;
+    let mut o = Vec::with_capacity(54 + taille as usize);
+    o.extend(b"BM");
+    for v in [54 + taille, 0, 54, 40, l, (h as i32).wrapping_neg() as u32, 1 | 32 << 16, 0, taille, 0, 0, 0, 0] {
+        o.extend(v.to_le_bytes());
+    }
+    o.extend(pixels.chunks_exact(4).flat_map(|p| [p[2], p[1], p[0], 255]));
+    o
 }
 
 pub fn encoder_png(pixels: &[u8], l: u32, h: u32) -> Result<Vec<u8>, String> {

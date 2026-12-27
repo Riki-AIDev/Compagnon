@@ -1,0 +1,20 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Compagnon – Enclos</title>
+<link rel="stylesheet" href="css/compagnon.css">
+</head>
+<body data-theme="ardoise" data-fenetre="enclos">
+<main id="en" class="en">
+  <header class="en-tete"><span class="bo-poignee" id="en-poignee" title="Glisser pour déplacer">⠿</span><strong>Enclos</strong><small id="en-touche"></small><button type="button" id="en-renommer" title="Renommer l'enclos choisi" aria-label="Renommer l'enclos choisi">✎</button><button type="button" id="en-fermer" title="Fermer" aria-label="Fermer">✕</button></header>
+  <nav id="en-choix" class="en-choix" aria-label="Enclos"></nav>
+  <form id="en-nom" class="en-nom" hidden><input type="text" id="en-nom-champ" maxlength="20" autocomplete="off" spellcheck="false" aria-label="Nom de l'enclos"><button type="submit" class="fort">OK</button></form>
+  <section id="en-vise" class="en-vise" aria-label="Monture visée"></section>
+  <section id="en-corps" class="en-corps"></section>
+  <label class="en-opacite">Transparence <input type="range" id="en-opacite" min="0" max="90" step="5"></label>
+</main>
+<script src="js/pont-tauri.js"></script>
+<script type="module" src="js/pages/enclos.js"></script>
+</body>
+</html>

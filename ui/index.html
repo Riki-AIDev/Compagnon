@@ -41,20 +41,6 @@
       </svg>
       <h1>Compagnon<span class="badge-beta" title="Version bêta : merci de signaler les bugs sur le Discord">Beta</span></h1>
     </div>
-    <nav class="acc-outils" aria-label="Outils">
-      <button id="btn-outils" type="button" popovertarget="menu-outils" aria-haspopup="true"><i data-ico="outils"></i> Outils</button>
-      <div id="menu-outils" class="menu-outils" popover>
-        <button id="btn-barre" type="button"><i data-ico="compass"></i> Ouvrir la toolbox</button>
-        <button id="btn-chasse" type="button" title="Chasse au trésor, dans une fenêtre au-dessus du jeu"><i data-ico="map-location-dot"></i> Chasse au trésor</button>
-        <button id="btn-dopeuls" type="button" title="Trajet entre les temples, dans une fenêtre au-dessus du jeu"><i data-ico="dragon"></i> Dopeuls</button>
-        <button id="btn-moisson" type="button" title="Guide de l'Éternelle moisson, dans une fenêtre au-dessus du jeu"><i data-ico="arrows-rotate"></i> Éternelle moisson</button>
-        <button id="btn-trous" type="button" title="Affiche le bon chemin par-dessus le jeu dans les salles où l'on peut tomber"><i data-ico="layer-group"></i> Salles à trous</button>
-        <button id="btn-identite" type="button" title="Une image de ton personnage à montrer aux autres"><i data-ico="id-card"></i> Carte d'identité</button>
-        <button id="btn-forgemagie" type="button" title="Tutoriel pas à pas, suivi de ta forge et table des runes"><i data-ico="marteau"></i> Forgemagie</button>
-        <button id="btn-elevage" type="button" title="Tutoriel de l'élevage de montures, calculateurs, minuteurs d'enclos et suivi de tes montures"><i data-ico="fer"></i> Élevage</button>
-        <button id="btn-niveaux" type="button" title="XP nécessaire et suivi de tes gains : personnage, Oméga, métier, monture, familier, guilde…"><i data-ico="niveaux"></i> Niveaux</button>
-      </div>
-    </nav>
     <div class="perso-actif" id="perso-actif" hidden>
       <label for="select-perso-actif">Tu joues avec</label>
       <select id="select-perso-actif" title="L'Assistant et l'Encyclopédie suivent la progression et le niveau de ce personnage"></select>
@@ -63,15 +49,59 @@
     <button class="bouton-petit bouton-param" data-aller="parametres"><i data-ico="gear"></i> Paramètres</button>
   </header>
 
-  <nav class="onglets" role="tablist">
-    <button role="tab" data-page="accueil" class="actif"><i data-ico="house"></i> Accueil</button>
-    <button role="tab" data-page="conseiller"><i data-ico="lightbulb"></i> Assistant</button>
-    <button role="tab" data-page="agenda"><i data-ico="bullseye"></i> Objectifs</button>
-    <button role="tab" data-page="encyclopedie"><i data-ico="book"></i> Encyclopédie</button>
-    <button role="tab" data-page="carte"><i data-ico="carte"></i> Carte</button>
-    <button role="tab" data-page="metiers"><i data-ico="flask"></i> Atelier</button>
-    <button role="tab" data-page="equipement"><i data-ico="shield"></i> Équipement</button>
-    <button role="tab" data-page="echanges"><i data-ico="echange"></i> Échanges</button>
+  <!-- menu : trois pages fixes, puis des groupes dépliants, un seul ouvert à la fois (03-navigation.js) ; « Outils » = ce qui s'ouvre par-dessus le jeu -->
+  <nav class="onglets" id="menu" aria-label="Menu">
+    <button type="button" data-page="accueil" class="actif"><i data-ico="house"></i> Accueil</button>
+    <button type="button" data-page="conseiller"><i data-ico="lightbulb"></i> Assistant</button>
+    <button type="button" data-page="agenda"><i data-ico="bullseye"></i> Objectifs</button>
+    <div class="mn-groupe" data-groupe="progression">
+      <button type="button" class="mn-titre" aria-expanded="false" aria-controls="mn-progression"><i data-ico="trophy"></i> <span>Progression</span></button>
+      <div class="mn-liste" id="mn-progression" hidden>
+        <button type="button" data-page="quetes" title="Histoire principale, Dofus et alignement"><i data-ico="scroll"></i> Quêtes</button>
+        <button type="button" data-page="donjons"><i data-ico="dungeon"></i> Donjons</button>
+        <button type="button" data-page="succes"><i data-ico="trophy"></i> Succès</button>
+        <button type="button" data-page="avis"><i data-ico="magnifying-glass"></i> Avis de recherche</button>
+      </div>
+    </div>
+    <div class="mn-groupe" data-groupe="encyclopedie">
+      <button type="button" class="mn-titre" aria-expanded="false" aria-controls="mn-encyclopedie"><i data-ico="book"></i> <span>Encyclopédie</span></button>
+      <div class="mn-liste" id="mn-encyclopedie" hidden>
+        <button type="button" data-page="carte"><i data-ico="carte"></i> Carte du monde</button>
+        <button type="button" data-page="bestiaire"><i data-ico="dragon"></i> Monstres</button>
+        <button type="button" data-page="objets"><i data-ico="gem"></i> Objets</button>
+        <button type="button" data-page="equipements"><i data-ico="shield"></i> Équipements</button>
+        <button type="button" data-page="panoplies"><i data-ico="layer-group"></i> Panoplies</button>
+        <button type="button" data-page="classes" title="Les sorts de chaque classe et leurs effets"><i data-ico="classes"></i> Classes</button>
+      </div>
+    </div>
+    <div class="mn-groupe" data-groupe="personnage">
+      <button type="button" class="mn-titre" aria-expanded="false" aria-controls="mn-personnage"><i data-ico="id-card"></i> <span>Personnage</span></button>
+      <div class="mn-liste" id="mn-personnage" hidden>
+        <button type="button" data-page="equipement" title="Compose tes stuffs et compare leurs statistiques"><i data-ico="shield"></i> Mes équipements</button>
+        <button type="button" data-page="niveaux" title="XP nécessaire et suivi de tes gains : personnage, Oméga, métier, monture, familier, guilde…"><i data-ico="niveaux"></i> Niveaux</button>
+        <button type="button" data-page="identite" title="Une image de ton personnage à montrer aux autres"><i data-ico="id-card"></i> Carte d'identité</button>
+      </div>
+    </div>
+    <div class="mn-groupe" data-groupe="metiers">
+      <button type="button" class="mn-titre" aria-expanded="false" aria-controls="mn-metiers"><i data-ico="flask"></i> <span>Métiers et commerce</span></button>
+      <div class="mn-liste" id="mn-metiers" hidden>
+        <button type="button" data-page="metiers"><i data-ico="flask"></i> Atelier</button>
+        <button type="button" data-page="forgemagie" title="Tutoriel pas à pas, suivi de ta forge et table des runes"><i data-ico="marteau"></i> Forgemagie</button>
+        <button type="button" data-page="elevage" title="Tutoriel, calculateurs, minuteurs d'enclos et suivi de tes montures"><i data-ico="fer"></i> Élevage</button>
+        <button type="button" data-page="echanges"><i data-ico="echange"></i> Échanges</button>
+      </div>
+    </div>
+    <div class="mn-groupe" data-groupe="outils">
+      <button type="button" class="mn-titre" aria-expanded="false" aria-controls="mn-outils"><i data-ico="outils"></i> <span>Outils</span></button>
+      <div class="mn-liste" id="mn-outils" hidden>
+        <button type="button" id="btn-barre"><i data-ico="magnifying-glass"></i> Recherche sur le jeu</button>
+        <button type="button" id="btn-chasse" title="Dans une fenêtre au-dessus du jeu"><i data-ico="map-location-dot"></i> Chasse au trésor</button>
+        <button type="button" id="btn-dopeuls" title="Trajet entre les temples, dans une fenêtre au-dessus du jeu"><i data-ico="dragon"></i> Dopeuls</button>
+        <button type="button" id="btn-moisson" title="Guide des archimonstres, dans une fenêtre au-dessus du jeu"><i data-ico="arrows-rotate"></i> Éternelle moisson</button>
+        <button type="button" id="btn-trous" title="Affiche le bon chemin par-dessus le jeu dans les salles où l'on peut tomber"><i data-ico="layer-group"></i> Salles à trous</button>
+        <button type="button" id="btn-hdv" title="Dans un hôtel de vente, copie le prix le plus bas moins 1 kama pour chaque lot"><i data-ico="etiquette"></i> Prix en HDV</button>
+      </div>
+    </div>
   </nav>
 
   <main class="parchemin">
@@ -220,11 +250,18 @@
       </article>
 
       <article class="carte large" id="param-jeu">
-        <h2>Barre d'outils sur le jeu</h2>
-        <p class="note">Une petite barre avec tous les outils, à poser au-dessus de Dofus.</p>
-        <label class="case"><input type="checkbox" id="opt-barre"> Afficher la barre d'outils</label>
+        <h2>Recherche sur le jeu</h2>
+        <p class="note">Une petite barre à poser au-dessus de Dofus : cherche un monstre, un objet, un donjon, une quête, une zone, un sort ou un outil. Le raccourci l'ouvre prête à écrire, Échap rend le clavier au jeu.</p>
+        <label class="case"><input type="checkbox" id="opt-barre"> Afficher la barre de recherche</label>
         <div class="raccourci-ligne"><label for="opt-raccourci">Raccourci pour l'afficher ou la masquer</label> <input id="opt-raccourci" class="saisie" type="text" readonly> <button type="button" id="raccourci-modifier" class="bouton-petit">Modifier</button> <button type="button" id="raccourci-aucun" class="bouton-petit">Aucun</button>
           <p class="note" id="raccourci-statut" role="status"></p></div>
+        <h3 class="sous-titre">Minuteurs d'enclos</h3>
+        <label class="case"><input type="checkbox" id="opt-enclos"> Afficher les minuteurs d'enclos avec la touche</label> <select id="opt-enclos-touche" class="saisie" aria-label="Touche des minuteurs d'enclos"></select>
+        <p class="note">Choisis la touche qui ouvre ton enclos dans Dofus (D par défaut) : les minuteurs s'affichent en même temps, seulement quand Dofus est au premier plan. Le jeu reçoit la touche normalement. Compagnon ne regarde que cette touche (avec Ctrl, Alt, Maj et Échap), jamais ce que tu écris ; une lettre tapée au milieu d'un mot est ignorée.</p>
+        <p class="note">Le panneau est transparent (réglable dessus). Il montre aussi la monture que tu vises dans « Mon élevage », le croisement à faire et les captures qui manquent ; tu peux y noter les naissances.</p>
+        <h3 class="sous-titre">Prix en hôtel de vente</h3>
+        <label class="case"><input type="checkbox" id="opt-hdv"> Lire les prix avec la touche</label> <select id="opt-hdv-touche" class="saisie" aria-label="Touche des prix en hôtel de vente"></select>
+        <p class="note">Quand un objet est affiché dans un hôtel de vente, chaque appui lit l'écran une seule fois et pose, à côté de chaque lot, un bouton qui copie le prix moins 1 kama. Tu colles toi-même le prix dans le jeu.</p>
         <h3 class="sous-titre">Pastille de capture</h3>
         <label class="case"><input type="checkbox" id="opt-pastille"> Afficher la pastille de capture au-dessus du jeu</label>
         <p class="note">Une petite fenêtre déplaçable reste au premier plan, à côté du jeu. Un clic de ta part capture la fenêtre du jeu et l'envoie à Compagnon pour mettre à jour les niveaux de ton groupe. Elle ne fait jamais rien toute seule et ne touche pas au jeu.</p>
@@ -249,6 +286,7 @@
         <h2>Remerciements</h2>
         <p class="note"><strong>Dofus pour les Noobs</strong>, pour ses guides complets : chaque quête a un bouton qui ouvre leur page dans ton navigateur. Leurs listes ont aussi servi à recouper les objets à apporter des quêtes d'alignement.</p>
         <p class="note"><strong>DofusDB</strong>, pour les données et les images du jeu.</p>
+        <p class="note"><strong>Dofus-Batteries-Included</strong>, dont le plan des déplacements a servi à calculer le chemin vers les cartes cachées des quêtes.</p>
         <p class="note">Dofus est une marque d'Ankama. Compagnon est un projet de fan indépendant, sans lien avec Ankama ni avec ces sites.</p>
         <div class="barre-groupe"><button id="btn-credits-guides" class="bouton-petit" type="button">Visiter Dofus pour les Noobs ↗</button></div>
       </article>
@@ -338,6 +376,8 @@
 
     <!-- ENCYCLOPÉDIE -->
     <section id="encyclopedie" class="page">
+      <div class="ency-tete">
+      <h2 id="ency-titre"></h2>
       <div class="ency-partout" id="ency-partout" role="search">
         <div class="barre-recherche">
           <span class="loupe" aria-hidden="true">🔍</span>
@@ -345,17 +385,7 @@
         </div>
         <div class="ency-resultats" id="ency-resultats" hidden></div>
       </div>
-      <nav class="sous-onglets" aria-label="Encyclopédie">
-        <button data-sous="bestiaire"><i data-ico="dragon"></i> Monstres</button>
-        <button data-sous="donjons" class="actif"><i data-ico="dungeon"></i> Donjons</button>
-        <button data-sous="equipements"><i data-ico="shield"></i> Équipement</button>
-        <button data-sous="panoplies"><i data-ico="layer-group"></i> Panoplies</button>
-        <button data-sous="objets"><i data-ico="gem"></i> Objets</button>
-        <button data-sous="succes"><i data-ico="trophy"></i> Succès</button>
-        <button data-sous="quetes"><i data-ico="scroll"></i> Quêtes</button>
-        <button data-sous="avis"><i data-ico="magnifying-glass"></i> Avis de recherche</button>
-      </nav>
-      <hr class="separateur-chasse">
+      </div>
       <!-- DONJONS -->
     <section id="donjons" class="sous-page visible">
       <div class="deux-colonnes">
@@ -373,8 +403,7 @@
             <option value="tous">Tous les donjons</option>
             <option value="disponibles">Disponibles cette semaine</option>
             <option value="semaine">Faits cette semaine</option>
-            <option value="termines">Terminés (bonus compris)</option>
-            <option value="duo">Bonus restant</option>
+            <option value="termines">Terminés</option>
           </select>
           <ul class="liste-donjons" id="liste-donjons"></ul>
         </article>
@@ -436,6 +465,8 @@
     <section id="elevage" class="page"><div id="el-contenu"></div></section>
     <!-- NIVEAUX : suivi de l'expérience et tableaux (56-niveaux.js, calculs dans niveaux-moteur.js) -->
     <section id="niveaux" class="page"><div id="nv-contenu"></div></section>
+    <!-- CLASSES : sorts et lignées (57-classes.js, calculs dans classes-moteur.js) -->
+    <section id="classes" class="page"><div id="cl-contenu"></div></section>
     <!-- CARTE DU MONDE : dessinée sans image, positions de DofusDB (47-carte-monde.js) -->
     <section id="carte" class="page"><div id="carte-contenu"></div></section>
 
@@ -554,6 +585,12 @@
 <script defer src="js/53-mon-elevage.js"></script>
 <script defer src="js/54-loterie.js"></script>
 <script defer src="js/56-niveaux.js"></script>
+<script defer src="js/57-classes.js"></script>
+<script defer src="js/58-recherche-jeu.js"></script>
+<script defer src="js/59-sur-le-jeu.js"></script>
+<script defer src="js/60-solution-quete.js"></script>
+<script defer src="js/61-elevage-absence.js"></script>
+<script defer src="js/62-equipe-duo.js"></script>
 <script defer src="js/44-atelier-partage.js"></script>
 <script defer src="js/47-carte-monde.js"></script>
 <script defer src="js/47b-carte-terres.js"></script>

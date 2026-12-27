@@ -96,6 +96,53 @@ function blocElements(d) {
   return z;
 }
 
+/* ── Conseils de donjon (donnees-conseils-donjons.js) : théorie tirée des sorts ; replié dans l'Assistant, qui montre déjà les cases ── */
+function conseilsDonjon(id) {
+  const c = CONSEILS_DONJONS[id]; if (!c) return null;
+  return { bref: c.bref, blocs: [["⚠️ À éviter", c.eviter], ["✅ À faire", c.faire], ["❔ Pas certain", c.doute]].filter(x => x[1].length), ordre: c.ordre.filter(([m]) => ency && ency.monstres[m]).map(([m, t]) => ({ id: m, nom: ency.monstres[m].n, t })) };
+}
+const CONSEILS_NOTE = "Théorie : déduit des sorts du boss et des monstres du donjon, rien n'a été essayé en jeu.";
+function blocConseils(d, ouvert) {
+  const c = conseilsDonjon(d.id); if (!c) return null;
+  const z = el("details", "dj-conseils"), grille = el("div", "dj-grille"), s = el("summary", ""); z.open = ouvert;
+  s.append(el("strong", "", "Conseils pour ce donjon"), el("small", "", "théorie"));
+  c.blocs.forEach(([t, l], i) => { const b = el("section", ["dj-eviter", "dj-faire"][i] || "dj-doute"), ul = el("ul", ""); l.forEach(x => ul.append(el("li", "", x))); b.append(el("h3", "", t), ul); grille.append(b); });
+  if (c.ordre.length) {
+    const b = el("section", "dj-ordre"), ol = el("ol", "");
+    c.ordre.forEach(m => { const li = el("li", ""), t = el("span", ""), ic = boutonEncy("", () => ouvrirFicheEncy("bestiaire", m.id), "ency-farm-icone", "Ouvrir la fiche de " + m.nom); ic.append(iconeBestiaire(m.id)); t.append(el("strong", "", m.nom), " : " + m.t); li.append(ic, t); ol.append(li); });
+    b.append(el("h3", "", "🎯 Par qui commencer"), ol); grille.insertBefore(b, grille.children[2] || null);
+  }
+  z.append(s, el("p", "dj-bref", c.bref), grille, el("p", "note", CONSEILS_NOTE + " Tous ces monstres ne sont pas forcément dans la salle du boss."));
+  return z;
+}
+
+/* ── Succès d'un donjon à faire ensemble (calcul : succes-ensemble.js) ── */
+const nomCourtSucces = s => ((s.nom || "").match(/\(([^()]*)\)\s*$/) || [])[1] || (s.defi ? s.defi.nom : "Vaincre le boss");
+const ENSEMBLE_NOTE = "Théorie : calculé d'après la règle de chaque succès et les sorts des monstres du donjon, rien n'a été essayé en jeu.";
+function ensembleDonjon(d, reste) {
+  const r = SuccesEnsemble.calculer(d.id, d.succes || [], reste.filter(s => !s.facultatif)); if (!r) return null;   // Compagnon : rien à en dire, il est facultatif
+  const n = r.combats.length;
+  return {
+    resume: n === 1 ? "Tous en un seul combat, d'après leurs règles" : n + " combats conseillés" + (r.mini < n ? ", " + r.mini + " en acceptant plus difficile" : ""), n,
+    combats: r.combats.map((c, i) => ({ t: (n === 1 ? "En un seul combat" : "Combat " + (i + 1)) + (c.equipe ? " · " + c.equipe : ""), succes: c.succes, notes: [...(c.petit ? ["Trop dur à si peu ? Fais le succès " + (c.equipe[0] === "2" ? "Duo" : "Trio") + " dans un combat à part, et les autres avec tout ton groupe."] : []), ...c.notes] })),
+    pourquoi: r.separes.map(k => nomCourtSucces(k.a) + " et " + nomCourtSucces(k.b) + (k.non ? " : impossible ensemble, " : " : difficile ensemble, ") + k.t + ".")
+  };
+}
+function blocEnsemble(d, ouvert) {
+  const p = progressionDonjon(d), r = ensembleDonjon(d, (d.succes || []).filter(s => !p.coches.has(s.id))); if (!r) return null;
+  const z = el("details", "dj-conseils"), s = el("summary", ""), grille = el("div", "dj-grille"); z.open = ouvert;
+  s.append(el("strong", "", "Succès à faire ensemble"), el("small", "", "théorie"));
+  r.combats.forEach(c => {
+    const b = el("section", "dj-combat"), l = el("div", "dj-lot"); b.append(el("h3", "", "⚔️ " + c.t), l);
+    c.succes.forEach(x => { const t = el("span", "dj-lot-succes"); t.append(miniatureSucces(x, d) || "", el("span", "", nomCourtSucces(x))); t.title = [x.nom, descriptionSucces(x), toursDefi(x)].filter(Boolean).join("\n"); l.append(t); });
+    if (c.notes.length) { const ul = el("ul", ""); c.notes.forEach(x => ul.append(el("li", "", x))); b.append(ul); }
+    grille.append(b);
+  });
+  if (r.pourquoi.length) { const b = el("section", "dj-doute"), ul = el("ul", ""); r.pourquoi.forEach(x => ul.append(el("li", "", x))); b.append(el("h3", "", "Pourquoi les séparer"), ul); grille.append(b); }
+  z.append(s, el("p", "dj-bref", r.resume + "."), grille, el("p", "note", ENSEMBLE_NOTE));
+  return z;
+}
+
 /* ── « Faire maintenant » : l'objectif passe dans l'Assistant, même au-dessus du niveau du personnage ── */
 function boutonFaire(cle) {
   const [genre, n] = cle.split(":"), id = Number(n), perso = persoReference();
@@ -131,7 +178,7 @@ function encyIndexPartout() {
     Object.entries(bibliothequeEquip.objets).forEach(([id, o]) => ajouter("equipements", Number(id), o.n, "niv. " + o.l, () => iconeOb(o.img)));
     Object.entries(bibliothequeEquip.panos).forEach(([id, p]) => { const pieces = x.pieces[id]; if (pieces && pieces.length) ajouter("panoplies", Number(id), p.n, "niv. " + p.l, () => iconeOb(bibliothequeEquip.objets[pieces[0]].img)); });
   }
-  x.succes.forEach(s => { if (!succesAPart(s)) ajouter("succes", s.id, s.nom, s.sous + (s.niv ? " · niv. " + s.niv : ""), () => iconeSucces(s, "petite")); });
+  x.succes.forEach(s => ajouter("succes", s.id, s.nom, s.sous + (s.niv ? " · niv. " + s.niv : ""), () => iconeSucces(s, "petite")));
   const quetes = new Set();
   ((referentielQuetes && referentielQuetes.regions) || []).forEach(r => r.succes.forEach(s => s.quetes.forEach(q => {
     if (quetes.has(q.id)) return;
@@ -193,7 +240,7 @@ function encyVoirTout(page, texte) {
         return li;
       }));
       return b;
-    }), ...(l.length ? [] : [el("p", "vide", "Rien ne correspond à « " + texte + " ».")]), ...(!ency && encyLu ? [el("p", "note", "Monstres et objets : données à télécharger d'abord (onglet Monstres).")] : []));
+    }), ...(l.length ? [] : [el("p", "vide", "Rien ne correspond à « " + texte + " ».")]), ...(!ency && encyLu ? [el("p", "note", "Monstres et objets : données à télécharger d'abord (page Monstres).")] : []));
     res.hidden = false; res.scrollTop = 0;
   }
   champ.addEventListener("input", () => { clearTimeout(minuteur); minuteur = setTimeout(afficher, 120); });

@@ -100,6 +100,7 @@ function histoBasculer(t, id) {
   histoModifier(t, e => {
     const l = histoReste(e);
     if (l.some(n => n.p.includes(id))) histoRetirer(e, id);
+    else if (equipeMaxLigne(e) && equipeDeja(e) >= equipeMaxLigne(e)) return;                  // Duo et Trio : pas plus de coéquipiers que le succès n'en permet
     else l.filter(partageable).forEach(n => { if (appliquerNouveaute(progressionDe(id), n)) n.p.push(id); });
   });
 }
@@ -115,10 +116,11 @@ function histoQuand(t, court) {
 function histoPersos(e) {                                    // un médaillon par autre personnage : clic pour donner ou retirer
   const z = el("div", "histo-persos"), l = histoReste(e).filter(partageable);
   if (!l.length) return z;
+  const max = equipeMaxLigne(e), complet = max > 0 && equipeDeja(e) >= max;
   etat.groupe.filter(p => p.id !== e.s).forEach(p => {
     const recu = l.some(n => n.p.includes(p.id)), deja = !recu && l.every(n => aNouveaute(p.id, n)), b = el("button", "histo-perso" + (recu || deja ? " oui" : "")), m = el("span", "medaillon");
-    b.type = "button"; b.disabled = deja; b.setAttribute("aria-pressed", String(recu || deja));
-    b.title = (p.nom || "Sans nom") + (deja ? " : l'avait déjà" : recu ? " : l'a reçue, cliquer pour la lui retirer" : " : ne l'a pas, cliquer pour la lui donner");
+    b.type = "button"; b.disabled = deja || (complet && !recu); b.setAttribute("aria-pressed", String(recu || deja));
+    b.title = (p.nom || "Sans nom") + (deja ? " : l'avait déjà" : recu ? " : l'a reçue, cliquer pour la lui retirer" : complet ? " : " + (max === 1 ? "Duo" : "Trio") + " déjà complet, retire d'abord un coéquipier" : " : ne l'a pas, cliquer pour la lui donner");
     b.setAttribute("aria-label", b.title);
     remplirMedaillon(m, p.classe);
     b.append(m); b.addEventListener("click", () => histoBasculer(e.t, p.id));

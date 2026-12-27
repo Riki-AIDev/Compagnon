@@ -236,7 +236,7 @@ function etapesQuetes(quetes, lieuDefaut, valider) {
 }
 function etapesDonjon(d, faits) {
   const c = guideReperes().coords[d.id] || null;
-  return d.succes.filter(s => !s.duo && !faits.has(s.id)).map(s => ({
+  return d.succes.filter(s => !s.facultatif && !faits.has(s.id)).map(s => ({
     groupe: s.nom, titre: s.nom, texte: [descriptionSucces(s), toursDefi(s)].filter(Boolean).join(" "), lieu: d.nom, coords: c,
     valider: () => { const p = progEcriture(d.id); if (!p.succes.includes(s.id)) p.succes.push(s.id); }
   }));
@@ -265,11 +265,11 @@ function guideObjectifs() {
     if (p && p.total && !p.tousCoches) donjons.push({ d, p });
   }
   donjons.forEach(({ d, p }) => {
-    const total = d.succes.filter(s => !s.duo).length, reste = d.succes.filter(s => !s.duo && !p.coches.has(s.id)).length;
+    const total = d.succes.filter(s => !s.facultatif).length, reste = d.succes.filter(s => !s.facultatif && !p.coches.has(s.id)).length;
     if (!reste) return;
     out.push({ cle: "donjon:" + d.id, genre: "donjon", nom: d.nom, niveau: d.niveauOptimal || d.niveauMin || 0, total, fait: total - reste, unite: "succès", regions: [R.donjons[d.id]].filter(Boolean), d,
       etapes: () => etapesDonjon(d, p.coches),
-      cases: () => d.succes.map(s => ({ id: s.id, nom: s.nom, detail: [descriptionSucces(s), toursDefi(s)].filter(Boolean).join(" "), fait: p.coches.has(s.id), bonus: !!s.duo, img: succesBossSeul(s) ? imageDonjon(d) : imageSucces(s), icone: () => miniatureSucces(s, d) })) });
+      cases: () => d.succes.filter(s => !s.facultatif).map(s => ({ id: s.id, nom: s.nom, detail: [descriptionSucces(s), toursDefi(s)].filter(Boolean).join(" "), fait: p.coches.has(s.id), img: succesBossSeul(s) ? imageDonjon(d) : imageSucces(s), icone: () => miniatureSucces(s, d) })) });
   });
   ((referentielQuetes && referentielQuetes.monstres) || []).forEach(c => c.succes.forEach(s => {
     const voulu = force === "monstre:" + s.id;
@@ -365,7 +365,7 @@ function succesDonjonQuete(g) {
   const d = donjonDeQuete(g);
   if (!d || (d.niveauMin || 0) > niveauReference()) return { d: null, l: [] };
   const coches = progressionDonjon(d).coches;
-  return { d, l: (d.succes || []).filter(s => !coches.has(s.id)) };
+  return { d, l: (d.succes || []).filter(s => !s.facultatif && !coches.has(s.id)) };
 }
 function guideCocherDonjon(id) {
   guideAppliquer(g => {
@@ -408,7 +408,7 @@ function guideManqueAussi(o) {
   return etat.groupe.filter(p => {
     if (p.id === guidePerso() || (Number(p.niveau) || 0) < (o.genre === "donjon" ? o.d.niveauMin : o.adaptatif ? Math.min(...o.s.quetes.map(q => q.niveau || 0)) : o.niveau)) return false;
     const pr = progressionDe(p.id);
-    if (o.genre === "donjon") { const f = (pr.donjons[o.d.id] || {}).succes || []; return o.d.succes.some(s => !s.duo && !f.includes(s.id)); }
+    if (o.genre === "donjon") { const f = (pr.donjons[o.d.id] || {}).succes || []; return o.d.succes.some(s => !s.facultatif && !f.includes(s.id)); }
     if (o.genre === "monstre") return !pr.monstresSucces.faits[o.s.id];
     if (o.genre === "parler") return !(pr.succes || {})[o.s.id];
     const c = classeDe(p.classe), g = new Set(c ? [c.breed] : []);
@@ -628,11 +628,16 @@ function guideAnnuler() {
 }
 function guideAvancer(n) { guideVue += n; afficherConseiller(); }
 function actionGuide(a) {
+  equipeDepuisGuide = true;                                // un Duo validé d'ici pose sa question dans la petite fenêtre
+  try { actionDuGuide(a); } finally { equipeDepuisGuide = false; }
+}
+function actionDuGuide(a) {
   if (a === "fait") guideValider();
   else if (a === "prec") guideAvancer(-1);
   else if (a === "suiv") guideAvancer(1);
   else if (a === "autre") guidePasser();
   else if (a === "niveau") aller("conseiller");
+  else if (/^equipe:\d+:[\d,]*$/.test(a)) equipeReponseGuide(a.slice(7));
   else if (/^histo:\d+$/.test(a)) actionHistorique(Number(a.slice(6)));
   else if (/^coche:\d+$/.test(a)) guideCocher(Number(a.slice(6)));
   else if (/^passage:\d+$/.test(a)) guidePassage(Number(a.slice(8)));
@@ -642,7 +647,7 @@ function actionGuide(a) {
   else if (a === "quete") guideQueteFinie();
   else if (a === "solution") { const g = guideChoisir(); if (g.etape && g.etape.quete) ouvrirSolution(g.etape.quete, g.objectif.s, [g.etape.quete]); }
   else if (a === "annuler") guideAnnuler();
-  else if (a === "ferme") { guideOuvert = false; guideEnvoye = ""; }
+  else if (a === "ferme") { guideOuvert = false; guideEnvoye = ""; equipeQuestions = equipeQuestions.filter(q => !q.guide); }
 }
 function ouvrirGuide() {
   if (!pont) { etatLiaison("Cette fenêtre ne s'ouvre que depuis Compagnon lancé normalement"); return; }
@@ -651,15 +656,18 @@ function ouvrirGuide() {
   envoyer("guide-ouvrir:" + guideEnvoye);
 }
 function donneesGuide(g) {
-  const o = g.objectif, e = g.etape, d = { theme: document.body.dataset.theme || "ardoise", annuler: guidePeutAnnuler(), historique: donneesHistorique(), niveau: g.niveauFini ? niveauReference() : 0, zone: g.zone ? szDonneesGuide(g) : null };
+  const o = g.objectif, e = g.etape, d = { theme: document.body.dataset.theme || "ardoise", annuler: guidePeutAnnuler(), equipe: equipeDonneesGuide(), historique: donneesHistorique(), niveau: g.niveauFini ? niveauReference() : 0, zone: g.zone ? szDonneesGuide(g) : null };
   if (!o || !e) return { ...d, vide: g.zone && g.zone.id ? "Plus rien de faisable maintenant dans « " + g.zone.nom + " »." : "Plus rien à proposer pour " + ((persoReference() || {}).nom || "ce personnage") + "." };
   const img = e.img || imageObjectif(o), locale = sourcesImage;
   const passage = guideAuPassage(g, true).slice(0, 7).map(x => ({ id: x.id, nom: x.m.nom, detail: "compte pour « " + x.succes.map(s => s.nom).join(" », « ") + " »", img: locale(x.m.img), enDonjon: "" }));
   const conseil = o.genre === "donjon" ? encyBoss(o.d.id).slice(0, 2).map((b, i, l) => (l.length > 1 ? b.nom + " : " : "") + conseilBoss(b)).join(" · ") : "";
-  return { ...d, passage, conseil, cases: o.cases ? o.cases().filter(x => !x.bonus).map(x => ({ id: x.id, nom: x.nom, detail: x.detail, fait: x.fait, img: locale(x.img), enDonjon: x.enDonjon ? locale(imageEnDonjon()) : "" })) : [], objectif: o.nom, genre: GUIDE_GENRES[o.genre], fait: o.fait, total: o.total, titre: e.titre, texte: e.texte || "", sous: e.sous || "", lieu: e.lieu || "", coords: e.coords, besoin: e.besoin || "",
+  // succès réunis par combat dans la petite fenêtre : { t, ids, detail }
+  const combats = (dj, l) => { const r = dj && l.length ? ensembleDonjon(dj, l) : null; return r ? r.combats.map(c => ({ t: c.t, ids: c.succes.map(s => s.id), detail: [...c.notes, ...r.pourquoi].join("\n") })) : null; };
+  const aFaire = o.genre === "donjon" && o.cases ? new Set(o.cases().filter(x => !x.fait).map(x => x.id)) : new Set();
+  return { ...d, passage, conseil, nommes: o.genre === "donjon", combats: o.genre === "donjon" ? combats(o.d, o.d.succes.filter(s => aFaire.has(s.id))) : null, cases: o.cases ? o.cases().map(x => ({ id: x.id, nom: x.nom, detail: x.detail, fait: x.fait, img: locale(x.img), enDonjon: x.enDonjon ? locale(imageEnDonjon()) : "" })) : [], objectif: o.nom, genre: GUIDE_GENRES[o.genre], fait: o.fait, total: o.total, titre: e.titre, texte: e.texte || "", sous: e.sous || "", lieu: e.lieu || "", coords: e.coords, besoin: e.besoin || "",
     quete: e.quete ? { id: e.quete.id, page: GUIDES_QUETES[e.quete.id] || "", plusieurs: etapesDeQuete(g).length > 1 } : null,
     tout: !o.cases,
-    donjon: (sd => sd.l.length ? { nom: sd.d.nom, cases: sd.l.map(s => ({ id: s.id, nom: s.nom, detail: [descriptionSucces(s), toursDefi(s)].filter(Boolean).join(" "), fait: false, img: locale(succesBossSeul(s) ? imageDonjon(sd.d) : imageSucces(s)) })) } : null)(succesDonjonQuete(g)),
+    donjon: (sd => sd.l.length ? { nom: sd.d.nom, combats: combats(sd.d, sd.l), cases: sd.l.map(s => ({ id: s.id, nom: s.nom, detail: [descriptionSucces(s), toursDefi(s)].filter(Boolean).join(" "), fait: false, img: locale(succesBossSeul(s) ? imageDonjon(sd.d) : imageSucces(s)) })) } : null)(succesDonjonQuete(g)),
     index: guideVue, nombre: g.etapes.length, img: locale(img), enDonjon: e.enDonjon ? locale(imageEnDonjon()) : "" };
 }
 function synchroGuide(g) {
@@ -736,7 +744,6 @@ function afficherConseiller() {
     const nom = el("strong", "", x.nom);
     if (x.enDonjon) nom.append(iconeEnDonjon());
     t.append(nom);
-    if (x.bonus) t.append(el("small", "as-bonus", "Facultatif"));
     if (x.detail) t.append(el("small", "", x.detail));
     if (ic) b.append(ic);
     b.append(t, el("span", "as-coche", "✓"));
@@ -746,6 +753,9 @@ function afficherConseiller() {
   // ce qu'il faut savoir avant d'y aller
   const infos = [], elements = o.genre === "donjon" ? blocElements(o.d) : null, autres = guideManqueAussi(o);
   if (elements) infos.push(elements);
+  const conseils = o.genre === "donjon" ? blocConseils(o.d, false) : null, ensemble = o.genre === "donjon" ? blocEnsemble(o.d, false) : null;
+  if (ensemble) infos.push(ensemble);
+  if (conseils) infos.push(conseils);
   if (o.atelier.length) {
     const p = el("p", "as-info", "Pour ton Atelier : ");
     o.atelier.slice(0, 3).forEach((x, i) => { if (i) p.append(", "); p.append(el("strong", "", x.reste + " × " + (encyObjet(x.id) || { nom: "ressource" }).nom), " (" + x.monstre + ", " + texteTaux(x.taux, x.taux) + ")"); });

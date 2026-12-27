@@ -3,8 +3,8 @@
 // Donjons « (Aventure) » : gardés dans la bibliothèque, jamais proposés par le conseiller
 const estAventure = d => /\(\s*aventure\s*\)/i.test(d.nom || "");
 const estExpedition = d => /exp[ée]dition/i.test(d.nom || "");
-// Succès facultatifs (Duo, Trio, Quatuor, Compagnon) : jamais proposés, ne bloquent pas « terminé »
-const ESTBONUS = /\((duo|trio|quatuor|compagnon)\)/i;
+// Succès facultatifs (Compagnon) : jamais proposés, ne bloquent pas « terminé ». Duo et Trio comptent comme les autres.
+const ESTBONUS = /\(compagnon\)/i;
 let referentiel = null;          // données du jeu importées (donjons.json)
 let donjonSelectionne = null;
 let exclusImport = [];
@@ -25,21 +25,20 @@ function progressionDonjon(d) {
   const prog = progActive().donjons[d.id] || { semaine: false, succes: [] };
   const coches = new Set(prog.succes);
   const faits = new Set(d.succes.filter(s => coches.has(s.id) && succesDonjonNiveauOk(s)).map(s => s.id));
-  const reco = d.succes.filter(s => !s.duo);          // les succès Duo ne comptent pas
+  const reco = d.succes.filter(s => !s.facultatif);
   const nb = reco.filter(s => faits.has(s.id)).length;
-  const duoRestants = d.succes.filter(s => s.duo && !faits.has(s.id)).length;
   const termine = reco.length > 0 && nb === reco.length;
-  const attente = d.succes.filter(s => coches.has(s.id) && !faits.has(s.id));      // cochés, en attente du niveau
+  const attente = reco.filter(s => coches.has(s.id) && !faits.has(s.id));      // cochés, en attente du niveau
   const tousCoches = reco.length > 0 && reco.every(s => coches.has(s.id));        // plus rien à faire dans le donjon
-  return { faits, coches, attente, tousCoches, nb, total: reco.length, termine, duoRestants, completTotal: termine && duoRestants === 0, semaine: d.trousseau !== false && !!prog.semaine };
+  return { faits, coches, attente, tousCoches, nb, total: reco.length, termine, semaine: d.trousseau !== false && !!prog.semaine };
 }
 function progEcriture(id) {
   const dj = progActive().donjons;
   if (!dj[id]) dj[id] = { semaine: false, succes: [] };
   return dj[id];
 }
-const libelleEtat = p => p.termine ? (p.duoRestants ? "Bonus restant" : "Terminé") : p.semaine ? "Fait cette semaine" : "Disponible";
-const classeEtat = p => p.termine ? (p.duoRestants ? "duo" : "termine") : p.semaine ? "semaine" : "";
+const libelleEtat = p => p.termine ? "Terminé" : p.semaine ? "Fait cette semaine" : "Disponible";
+const classeEtat = p => p.termine ? "termine" : p.semaine ? "semaine" : "";
 
 function libelleNiveauDonjon(d) { return estAventure(d) ? "tous niveaux" : "niv. " + (niveauTrancheDonjon(d) || "?"); }
 // Niveau servant au classement par tranche, comme dans le jeu : niveau du succès (le plus élevé du donjon), sinon niveau minimum du donjon
@@ -76,8 +75,7 @@ function afficherBibliotheque() {
     if (tMin > 0) { const n = niveauTrancheDonjon(d); if (n < tMin || n > tMax) return; }
     if (filtre === "disponibles" && (p.termine || p.semaine)) return;
     if (filtre === "semaine" && !(p.semaine && !p.termine)) return;
-    if (filtre === "termines" && !p.completTotal) return;
-    if (filtre === "duo" && !(p.termine && p.duoRestants)) return;
+    if (filtre === "termines" && !p.termine) return;
     const li = document.createElement("li");
     const b = document.createElement("button");
     b.className = "ligne-donjon" + (d.id === donjonSelectionne ? " actif" : "");
@@ -136,6 +134,9 @@ function afficherFiche() {
   if (faire) { const a = el("div", "ency-actions"); a.append(faire); enteteFiche.append(a); }
   const elements = blocElements(d);
   if (elements) contenu.push(elements);
+  const conseils = blocConseils(d, true), ensemble = blocEnsemble(d, true);
+  if (ensemble) contenu.push(ensemble);
+  if (conseils) contenu.push(conseils);
 
   const jauge = document.createElement("div");
   jauge.className = "jauge"; jauge.style.marginTop = "10px";
@@ -149,9 +150,7 @@ function afficherFiche() {
   if (p.termine) {
     const n = document.createElement("p");
     n.className = "note";
-    n.textContent = p.duoRestants
-      ? "Tous les succès obligatoires sont faits : ce donjon n'est plus proposé. Il reste " + p.duoRestants + " succès facultatifs (Duo, Trio, Compagnon…) à cocher à la main."
-      : "Terminé définitivement : ce donjon ne sera plus proposé.";
+    n.textContent = "Terminé définitivement : ce donjon ne sera plus proposé.";
     actions.appendChild(n);
   } else {
     if (p.attente.length) {
@@ -174,7 +173,7 @@ function afficherFiche() {
     li.className = "vide"; li.textContent = "Aucun succès lié à ce donjon dans les données importées.";
     ul.appendChild(li);
   }
-  d.succes.forEach(s => {
+  d.succes.filter(s => !s.facultatif).forEach(s => {               // ceux de compagnons sont seulement dans la page Succès
     const li = document.createElement("li");
     const etiquette = document.createElement("label");
     etiquette.className = "case" + (p.faits.has(s.id) ? " fait" : p.coches.has(s.id) ? " attente" : "");
@@ -193,12 +192,6 @@ function afficherFiche() {
     texte.className = "succes-texte";
     const nom = document.createElement("span");
     nom.textContent = s.nom;
-    if (s.duo) {
-      const tag = document.createElement("span");
-      const type = (s.nom.match(ESTBONUS) || ["", "duo"])[1];
-      tag.className = "tag-duo"; tag.textContent = type.charAt(0).toUpperCase() + type.slice(1).toLowerCase() + " : jamais proposé";
-      nom.appendChild(tag);
-    }
     texte.appendChild(nom);
     if (p.coches.has(s.id) && !p.faits.has(s.id)) texte.appendChild(el("small", "succes-attente", "Coché : sera validé au niveau " + niveauRequis(s)));
     if (descriptionSucces(s)) {
@@ -225,7 +218,7 @@ function majAccueilDonjons() {
   if (!barre || !valeur) return;
   if (!referentiel) { barre.style.width = "0%"; valeur.textContent = majAutoEnCours ? "Données en préparation…" : "Importe la liste dans les Paramètres"; return; }
   const total = referentiel.donjons.length;
-  const finis = referentiel.donjons.filter(d => progressionDonjon(d).completTotal).length;
+  const finis = referentiel.donjons.filter(d => progressionDonjon(d).termine).length;
   barre.style.width = total ? (100 * finis / total) + "%" : "0%";
   valeur.textContent = finis + " sur " + total + " terminés";
 }

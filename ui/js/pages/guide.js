@@ -1,6 +1,7 @@
 /* Petite fenêtre de l'Assistant, par-dessus le jeu : l'étape en cours, où aller, et un bouton quand c'est fait.
    Tout vient de la fenêtre principale et chaque clic lui est renvoyé ; rien n'est lu dans le jeu. */
 import { el, appliquerThemePage, chargerSources, boutonCoord, texteGras, liensQuete } from "../commun.js";
+import { tuileSucces, bulleSur, fermerBulleSucces } from "../succes-tuiles.js";
 
 const pont = window.pontCompagnon || (window.chrome && window.chrome.webview);
 const envoyer = t => { if (pont) pont.postMessage(t); };
@@ -33,8 +34,37 @@ function peindreHistorique(l) {
     return r;
   }) : [el("p", "gd-texte", "Rien de validé pour l'instant.")]));
 }
+// succès Duo ou Trio qui vient d'être validé : avec qui ? La question prend la place du reste, le temps de répondre
+let equipeVue = 0;
+function peindreEquipe(q) {
+  const z = $("gd-equipe"), t = q ? q.t : 0;
+  if (t === equipeVue) return;
+  equipeVue = t; objectifMesure = "";                    // la hauteur repart du contenu affiché
+  $("gd").classList.toggle("equipe", !!q); z.hidden = !q; z.replaceChildren();
+  if (!q) return;
+  if ($("gd").classList.contains("histo")) $("gd-bascule").click();
+  const choisis = new Set(), liste = el("div", "gd-equipe-liste"), pied = el("div", "gd-equipe-pied"), seul = el("button", "", "Seul"), ok = el("button", "", "Valider");
+  const repondre = l => { z.querySelectorAll("button").forEach(b => { b.disabled = true; }); envoyer("guide-action:equipe:" + q.t + ":" + l.join(",")); };
+  q.persos.forEach(p => {
+    const b = el("button", ""), i = document.createElement("img"); b.type = "button"; b.title = p.nom + (p.deja ? " (l'a déjà)" : ""); i.alt = "";
+    if (p.img.length) { chargerSources(i, p.img, () => i.remove()); b.append(i); }
+    b.append(el("span", "", p.nom)); if (q.max > 1) b.setAttribute("aria-pressed", "false");
+    b.addEventListener("click", () => {
+      if (q.max === 1) { repondre([p.i]); return; }
+      if (choisis.has(p.i)) choisis.delete(p.i); else if (choisis.size < q.max) choisis.add(p.i);
+      b.setAttribute("aria-pressed", String(choisis.has(p.i))); ok.disabled = !choisis.size;
+      liste.querySelectorAll("button").forEach(x => { x.disabled = choisis.size >= q.max && x.getAttribute("aria-pressed") !== "true"; });
+    });
+    liste.append(b);
+  });
+  seul.type = ok.type = "button"; ok.disabled = true;
+  seul.addEventListener("click", () => repondre([])); ok.addEventListener("click", () => repondre([...choisis]));
+  pied.append(seul); if (q.max > 1) pied.append(ok);
+  z.append(el("strong", "", "Avec qui as-tu fait ce " + q.type + " ?"), el("p", "", q.noms + ", validé pour " + q.source), liste, pied);
+}
 function afficher(d) {
   liberer();
+  peindreEquipe(d.equipe);
   if (d.theme) appliquerThemePage(d.theme);
   const corps = $("gd-corps");
   $("gd-pied").hidden = false;
@@ -90,14 +120,25 @@ function afficher(d) {
     b.addEventListener("click", () => { b.classList.toggle("fait"); envoyer("guide-action:" + commande + x.id); });      // la case réagit sans attendre ; plusieurs clics rapides comptent tous
     return b;
   });
+  // succès de donjon : seulement ceux qui manquent, avec leur nom
+  const succes = (liste, commande) => liste.filter(x => !x.fait).map(x => {
+    const b = tuileSucces(x, "button"); b.addEventListener("click", () => { fermerBulleSucces(); b.classList.toggle("fait"); envoyer("guide-action:" + commande + x.id); }); return b;
+  });
+  // succès réunis par combat ; les conseils viennent au survol du titre
+  const parCombat = (liste, commande, combats) => !combats ? succes(liste, commande) : combats.flatMap(c => {
+    const t = el("span", "gd-combat", "⚔️ " + c.t); if (c.detail) { t.append(el("small", "", " conseils")); bulleSur(t, c.t, c.detail); }
+    return [t, ...succes(liste.filter(x => c.ids.includes(x.id)), commande)];
+  });
+  fermerBulleSucces();
   const cases = $("gd-cases"), passage = $("gd-passage");
-  cases.replaceChildren(...tuiles(d.cases || [], "coche:"));
+  cases.classList.toggle("nommes", !!d.nommes); cases.replaceChildren(...(d.nommes ? parCombat(d.cases || [], "coche:", d.combats) : tuiles(d.cases || [], "coche:")));
   cases.hidden = !cases.children.length;
   passage.replaceChildren(el("span", "gd-passage-titre", "Ici aussi"), ...tuiles(d.passage || [], "passage:"));
   passage.hidden = passage.children.length < 2;
-  const donjon = $("gd-donjon"), titreD = el("span", "gd-passage-titre", "Succès");
+  const donjon = $("gd-donjon"), titreD = el("span", "gd-passage-titre", "Succès manquants");
+  donjon.classList.add("nommes");
   if (d.donjon) titreD.title = "Succès du donjon : " + d.donjon.nom;
-  donjon.replaceChildren(titreD, ...tuiles(d.donjon ? d.donjon.cases : [], "sdonjon:"));
+  donjon.replaceChildren(titreD, ...parCombat(d.donjon ? d.donjon.cases : [], "sdonjon:", d.donjon && d.donjon.combats));
   donjon.hidden = !d.donjon;
   $("gd-quete").hidden = !(d.quete && d.quete.plusieurs);
   $("gd-tout").hidden = !d.tout || d.nombre < 2;

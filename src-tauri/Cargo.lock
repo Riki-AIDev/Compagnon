@@ -379,7 +379,7 @@ dependencies = [
 
 [[package]]
 name = "compagnon"
-version = "2.8.1003"
+version = "2.8.1004"
 dependencies = [
  "base64 0.22.1",
  "chrono",

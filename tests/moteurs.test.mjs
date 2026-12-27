@@ -14,6 +14,11 @@ import { CircuitsRecolte } from "../ui/js/circuits-moteur.js";
 import { EmeraudeMoteur } from "../ui/js/emeraude-moteur.js";
 import { BarnabeMoteur } from "../ui/js/barnabe-moteur.js";
 import { LecturePv } from "../ui/js/lecture-pv.js";
+import { Classes } from "../ui/js/classes-moteur.js";
+import { SuccesEnsemble } from "../ui/js/succes-ensemble.js";
+import { LIGNEES } from "../ui/js/donnees-lignees.js";
+import { CONSEILS_DONJONS } from "../ui/js/donnees-conseils-donjons.js";
+import { CHEMINS_QUETES } from "../ui/js/donnees-chemins-quetes.js";
 import { Niveaux } from "../ui/js/niveaux-moteur.js";
 import { Elevage } from "../ui/js/elevage-moteur.js";
 import { MONTURES, MONTURES_EFFETS, MONTURES_SUCCES } from "../ui/js/donnees-montures.js";
@@ -58,7 +63,9 @@ test("salles à trous : chemins continus, aucun trou traversé", () => {
 
 test("validation en groupe : qui la reçoit, correction sans toucher à l'existant", () => {
   const c = vm.createContext({ window: { addEventListener() {} }, document: { getElementById: () => null }, setTimeout, clearTimeout, uid: () => "x", envoyer() {} });
+  // l'historique et la question des Duo ont leurs propres tests (interface.test.mjs)
   vm.runInContext(lire("ui/js/02-etat.js") + `
+    const partageable = () => true, equipeMax = () => 0, noterHistorique = () => {}, equipeDemander = () => {}, histo = () => [];
     ;var persoReference = () => etat.groupe.find(p => p.id === etat.referenceId);
     etat.groupe = [{ id: "a", niveau: 80 }, { id: "b", niveau: 50 }, { id: "c", niveau: 200, omega: 10 }, { id: "d", niveau: 80 }];
     etat.referenceId = "a"; progressionDe("d").quetes[7] = true;
@@ -347,6 +354,28 @@ test("Élevage : programme d'un lot", () => {
     for (let s = basse; s <= haute; s += 500) { let m = { serenite: s, endurance: 0, maturite: 0, amour: 0 }; for (const e of r.etapes) m = E.avancer(m, e.j, palier, e.s, false); assert.ok(E.feconde(m), "monture " + s + " du lot " + basse + " à " + haute); }
   }
 });
+test("Élevage : enclos laissé seul", () => {
+  const E = Elevage, m = (serenite, plus) => ({ serenite, endurance: 0, maturite: 0, amour: 0, ...plus }), r = v => Object.fromEntries(["moins", "plus", "endurance", "maturite", "amour", "xp"].map(j => [j, v]));
+  // l'endurance s'arrête à 20 000 et garde le reste ; l'expérience descend jusqu'à zéro
+  const a = E.ecouler({ m: [m(-500)], r: r(80000) }, ["endurance", "xp"], 100000);
+  assert.deepEqual([a.r.endurance, a.etats.endurance, a.r.xp, a.etats.xp, a.m[0].endurance, a.m[0].xp], [60000, { e: "reserve", depuis: 20000 }, 0, { e: "vide", depuis: 80000 }, 20000, 80000]);
+  assert.equal(E.ecouler({ m: [m(-500)], r: r(80000) }, ["endurance", "xp"], 79990).r.xp, 10);
+  // sérénité : s'arrête au bord ; l'endurance est bloquée dès que la sérénité passe au-dessus de zéro ; une jauge à 200 000 ralentit de palier en palier
+  const b = E.ecouler({ m: [m(-500)], r: r(80000) }, ["plus", "endurance"], 90000);
+  assert.deepEqual([b.m[0].serenite, b.etats.plus.e, b.r.plus, b.etats.endurance.e, b.m[0].endurance], [5000, "reserve", 74500, "bloquee", 500]);
+  assert.ok(Math.abs(E.ecouler({ m: [m(0)], r: r(200000) }, ["xp"], 1e6).etats.xp.depuis - E.dureeVidage(200000)) < 20);
+  // quel que soit le moment du retour, la suite recalculée mène bien tout le lot à « féconde »
+  const c = { fond: -5000, bas: -500, haut: 500 };
+  for (const methode of ["rapide", "pas"]) for (let basse = -5000; basse <= 5000; basse += 1000) for (let haute = basse; haute <= 5000; haute += 1000) {
+    let l = [m(basse), m(haute)];
+    for (const e of E.programmeLot({ basse, haute, methode, ...c }, 0).etapes) {
+      const fin = E.ecouler({ m: l, r: r(80000) }, e.j, e.s).m;
+      for (const tard of [600, 7200, 90000]) { const o = E.ecouler({ m: l, r: r(80000) }, e.j, e.s + tard).m, p = E.programmeLot({ methode: "rapide", ...c, depart: o }, 0); assert.ok(p.reussi, [methode, basse, haute, e.j.join("+"), tard].join(" ")); }
+      l = fin;
+    }
+    assert.ok(l.every(E.feconde), "plan suivi à l'heure " + basse + " " + haute);
+  }
+});
 test("Mon élevage : données des montures et plan de croisements", () => {
   const E = Elevage;
   assert.deepEqual(Object.values(MONTURES).map(l => l.length), [66, 120, 120]);
@@ -474,6 +503,30 @@ test("lecture des PV sous la souris : nom, nombre, pièges", () => {
   assert.ok(voter([[], []], persos, "").erreur && voter([], persos, "").erreur);
 });
 
+test("classes : éléments, familles, textes et précisions des sorts", () => {
+  const b = { sous: { 9: { 1: [[96, 5, 9, 0, 0, 0, 0, "A", "I", "P", 1, 1, 5, 9]] } }, noms: {}, sorts: {}, etats: { 7: "Pesanteur" }, monstres: {}, effets: { 99: "#1{{~1~2 à }}#2 dommages Feu", 5: "Repousse de #1 case{{~ps}}{{~zs}}" } };
+  const feu = [99, 10, 14, 0, 0, 0, 0, "A,E7", "I", "C", 2, 1, 12, 16], pousse = [5, 2, 0, 0, 0, 0, 0, "a,A,ICH{11,12}", "I", "P", 1, 1, 2, 0], piege = [400, 9, 1, 0, 0, 0, 0, "A", "I", "P", 1, 1, 9, 1], g = { l: 1, e: [feu, pousse, piege] };
+  assert.deepEqual(Classes.elements(b, g), [2, 3]);
+  assert.deepEqual(Classes.familles(b, g).sort(), ["degats", "placement", "pose"]);
+  assert.equal(Classes.texteEffet(b, feu), "10 à 14 dommages Feu");
+  assert.deepEqual(Classes.precisions(b, feu), ["ennemis", "si la cible a l'état Pesanteur", "cercle de 2"]);
+  assert.ok(Classes.precisions(b, pousse).includes("dans la Bellaura"));
+  assert.equal(Classes.grade({ g: [{ l: 1 }, { l: 60 }, { l: 120 }] }, 100).l, 60);
+});
+
+test("lignées du Bellaphone et conseils de donjon : données complètes", () => {
+  assert.equal(LIGNEES.length, 6); assert.deepEqual(LIGNEES.map(l => l.aura).sort(), [11, 12, 13, 14, 15, 16]);
+  assert.ok(LIGNEES.every(l => l.allies && l.ennemis && l.ultime.nom && l.ultime.effets.length === 3));
+  for (const [id, c] of Object.entries(CONSEILS_DONJONS)) { assert.ok(c.bref && c.eviter.length && c.faire.length && Array.isArray(c.doute), id); assert.ok(c.ordre.every(([m, t]) => Number.isInteger(m) && t), id); assert.ok(c.eviter.length <= 6 && c.faire.length <= 5 && c.ordre.length <= 4, id); }
+  assert.ok(Object.keys(CONSEILS_DONJONS).length >= 138);
+});
+
+test("chemins des quêtes : passages lisibles, dans l'ordre", () => {
+  const l = Object.values(CHEMINS_QUETES);
+  assert.ok(l.length > 600);
+  for (const c of l) for (const p of c) { assert.ok(p.length === 5 || (p.length === 6 && Array.isArray(p[5]))); assert.ok(p.slice(0, 4).every(Number.isInteger) && p[3] >= 0 && p[3] < 560); assert.match(p[4], /^[pb][nseo]?$/); }
+});
+
 test("niveaux : courbes croissantes, repères connus, saisies et gains", () => {
   for (const [k, c] of Object.entries(Niveaux.COURBES)) { assert.equal(c[0], k === "omega" ? 5555424000 : 0, k); for (let i = 1; i < c.length; i++) assert.ok(c[i] > c[i - 1], k + " " + (i + 1)); }
   assert.deepEqual([["perso", 100], ["perso", 200], ["omega", 0], ["omega", 1], ["omega", 100], ["metier", 200], ["monture", 100], ["monture", 200], ["familier", 100], ["guilde", 20]].map(x => Niveaux.cumul(...x)), [95886000, 5555424000, 5555424000, 5605424000, 14079493147, 398000, 172668, 867582, 179592, 1870]);
@@ -482,4 +535,22 @@ test("niveaux : courbes croissantes, repères connus, saisies et gains", () => {
   const j = 86400000, t = new Date(2026, 5, 15, 12).getTime(); let p = Niveaux.noter([], 100, t - 2 * j);
   p = Niveaux.noter(p, 150, t - 2 * j); p = Niveaux.noter(p, 180, t - 2 * j + 1000); p = Niveaux.noter(p, 300, t); assert.equal(p.length, 3);
   assert.deepEqual(Niveaux.gains(p, t), { jour: 120, semaine: 200, total: 200, moyenne: 100 }); assert.equal(Niveaux.noter(p, 10, t).length, 1);
+});
+
+test("succès de donjon : ensemble ou séparés", () => {
+  const s = (id, critere, description, cibleId = 9) => ({ id, nom: "S" + id, defi: critere === null ? null : { nom: "x", critere, description: description || "", cibleId } });
+  const base = s(1, null), duo = s(2, "ST<20", "avec 2 personnages maximum"), hardi = s(3, "TD<2,hc0,e1"), prudent = s(4, "TD>1,hc0,e1"), compagnon = s(5, "Ma=0", "avec 4 personnages minimum"), statue = s(6, "Tm<1,0"), zombie = s(7, "TM=1,0"), premier = s(8, "CK#9,1");
+  const lots = l => SuccesEnsemble.calculer(0, l, l).combats.map(c => c.succes.map(x => x.id));
+  assert.deepEqual(lots([base, duo, hardi, premier]), [[1, 2, 3, 8]]);
+  assert.deepEqual(lots([base, hardi, prudent]), [[1, 3], [4]]);
+  // le combat à 4, de toute façon nécessaire, prend le plus de succès possible
+  assert.deepEqual(lots([base, duo, hardi, compagnon]), [[1, 2], [3, 5]]);
+  const r = SuccesEnsemble.calculer(0, [statue, zombie], [statue, zombie]);
+  assert.deepEqual([r.combats.length, r.mini, r.separes[0].non], [2, 1, false]);   // difficile, mais possible
+  // un combat par boss quand le donjon en a plusieurs ; rien à calculer pour un seul succès
+  assert.deepEqual(lots([base, duo, s(11, null), s(12, "TD<2,hc0,e1", "", 10)]), [[1, 2], [11, 12]]);
+  assert.equal(SuccesEnsemble.calculer(0, [base, duo], [duo]), null);
+  // aucune contradiction laissée dans un même combat, quelles que soient les règles
+  const tous = [duo, hardi, prudent, compagnon, statue, zombie, premier, s(9, "TM=m,0"), s(10, "Ck#9,1")];
+  for (const c of SuccesEnsemble.calculer(0, tous, tous).combats) for (const a of c.succes) for (const b of c.succes) if (a !== b) { const k = SuccesEnsemble.lien(a, b); assert.ok(!k || !k.non); }
 });

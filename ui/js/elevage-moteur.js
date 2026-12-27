@@ -77,6 +77,26 @@ export const Elevage = (() => {
     const gagne = Math.min(points, reserve), reste = reserve - gagne;
     return { secondes: Math.ceil((dureeVidage(reserve) - dureeVidage(reste)) / TIC) * TIC, gagne, reste, atteint: gagne >= points };
   }
+  /* enclos laissé seul pendant « secondes » : montures m, niveau des jauges r, deux jauges actives au plus. Chaque jauge avance à la vitesse de son propre niveau.
+     Une jauge qui ne sert plus à aucune monture garde son contenu ; l'expérience sert toujours, donc descend jusqu'à zéro.
+     etats : { jauge: { e: active | reserve (objectif atteint) | bloquee (mauvaise sérénité) | vide, depuis: secondes } } */
+  function ecouler(depart, actives, secondes) {
+    const l = depart.m.map(x => ({ ...x })), r = { ...depart.r }, js = actives.slice(0, 2), etats = {}, base = ["endurance", "maturite", "amour"];
+    const voir = t => js.forEach(j => {
+      const e = !(r[j] > 0) ? "vide" : l.some(m => utile(m, j)) ? "active" : !base.includes(j) || l.every(m => pleine(m, j)) ? "reserve" : "bloquee";
+      if (!etats[j] || etats[j].e !== e) etats[j] = { e, depuis: t };
+    });
+    voir(0);
+    for (let t = 0; t + TIC <= secondes; t += TIC) {
+      const tour = js.filter(j => etats[j].e === "active").map(j => [j, Math.min(r[j], PALIERS[palierDe(r[j])].par), l.map(m => utile(m, j))]);
+      if (!tour.length) break;
+      tour.forEach(([j, par, qui]) => { r[j] -= par; l.forEach((m, i) => { if (!qui[i]) return;
+        if (j === "plus") m.serenite = Math.min(SERENITE, m.serenite + par); else if (j === "moins") m.serenite = Math.max(-SERENITE, m.serenite - par);
+        else if (j === "xp") m.xp = (m.xp || 0) + par; else m[j] = Math.min(JAUGE, m[j] + par); }); });
+      voir(t + TIC);
+    }
+    return { m: l, r, etats };
+  }
   /* étapes jusqu'à « féconde » en suivant conseil(), jauges gardées au même palier : { etapes: [{ j, s, de, a }], secondes, carburant: par jauge, total } */
   function programme(depart, palier) {
     let m = { ...depart, temps: 0, carburant: 0 };
@@ -97,12 +117,14 @@ export const Elevage = (() => {
      - méthode « pas » (celle de l'utilisateur) : tout descendre à « fond », remonter à « bas », endurance + maturité, passer à « haut », amour ;
      - sinon, méthode rapide : ne jamais laisser l'endurance ou l'amour à l'arrêt. On égalise le lot contre le bord le plus proche (−5 000 : endurance d'abord ; +5 000 : amour d'abord)
        avec cette jauge active pendant tout le trajet, et la maturité remplit les places libres. Un lot déjà groupé n'a pas besoin d'être égalisé.
+     Avec depart (montures déjà avancées), les deux sens sont essayés et le plus rapide est gardé.
      Même forme que programme(), plus cote (bas ou haut) et egalise. */
   const GROUPE = 1400;          // écart de sérénité qui tient d'un seul côté de la zone moyenne, marge comprise
-  function programmeLot({ basse, haute, methode, fond, bas, haut }, palier) {
+  function programmeLot({ basse, haute, methode, fond, bas, haut, depart, sensVoulu }, palier) {
+    if (depart && !sensVoulu) return ["bas", "haut"].map(c => programmeLot({ methode, fond, bas, haut, depart, sensVoulu: c }, palier)).sort((a, b) => b.reussi - a.reussi || a.secondes - b.secondes)[0];
     const par = PALIERS[palier].par, etapes = [], carburant = {}, pas = methode === "pas", neuve = s => ({ serenite: s, endurance: 0, maturite: 0, amour: 0 });
-    let l = [neuve(Math.min(basse, haute)), neuve(Math.max(basse, haute))], temps = 0;
-    const cote = pas || Math.max(l[1].serenite, 0) <= Math.max(-l[0].serenite, 0) ? "bas" : "haut", sens = cote === "bas" ? 1 : -1;
+    let l = depart ? depart.map(m => ({ ...m })) : [neuve(Math.min(basse, haute)), neuve(Math.max(basse, haute))], temps = 0;
+    const cote = sensVoulu ? sensVoulu : pas || Math.max(l[1].serenite, 0) <= Math.max(-l[0].serenite, 0) ? "bas" : "haut", sens = cote === "bas" ? 1 : -1;
     const [debut, fin, recule, avance] = cote === "bas" ? ["endurance", "amour", "moins", "plus"] : ["amour", "endurance", "plus", "moins"];
     /* sérénités vues depuis le bord choisi : toujours de négatif à positif */
     const vues = () => l.map(m => m.serenite * sens), min = () => Math.min(...vues()), max = () => Math.max(...vues()), pleines = j => l.every(m => pleine(m, j));
@@ -162,5 +184,5 @@ export const Elevage = (() => {
     return { etapes: etapes.reverse(), captures, pris, total: captures.reduce((s, c) => s + c.n, 0), couples: etapes.reduce((s, e) => s + e.couples, 0) };
   }
 
-  return { JAUGE, SERENITE, NEUTRE, PALIERS, ENCLOS, XP, palierDe, peut, zone, feconde, utile, avancer, conseil, chance, genetons, dureePalier, dureeVidage, pourPoints, programme, programmeLot, auMoinsUn, niveauPour, planifier };
+  return { JAUGE, SERENITE, NEUTRE, PALIERS, ENCLOS, XP, palierDe, peut, zone, feconde, utile, avancer, conseil, chance, genetons, dureePalier, dureeVidage, pourPoints, ecouler, programme, programmeLot, auMoinsUn, niveauPour, planifier };
 })();

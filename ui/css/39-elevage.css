@@ -191,3 +191,7 @@
 .me-case.oui { opacity: 1; border-color: #4caf50; background: color-mix(in srgb, #4caf50 18%, var(--surf)); }
 .me-case.oui .el-img { filter: none; }
 .me-case:hover { opacity: 1; }
+
+.ec-noms-bloc { margin-top: 10px; } .ec-noms-bloc summary { cursor: pointer; } .ec-noms { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 8px; margin-top: 8px; }
+
+.ec-etat { margin: 8px 0 0; padding-left: 18px; font-size: 13.5px; line-height: 1.45; } .ec-etat .alerte { color: var(--accent); font-weight: 600; } .ec-ou .ec-champs { margin-top: 8px; }

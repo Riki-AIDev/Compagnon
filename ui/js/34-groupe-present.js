@@ -56,7 +56,7 @@ function ouvrirPresents() {
   const fond = el("div", "presentation"), boite = el("div", "presents");
   fond.setAttribute("role", "dialog"); fond.setAttribute("aria-modal", "true"); fond.setAttribute("aria-label", "Qui joue avec toi ?");
   boite.append(el("h2", "", "Qui joue avec " + (source.nom || "ce personnage") + " ?"),
-    el("p", "note", "Ce que tu valides compte aussi pour les personnages choisis ici. Pour corriger une validation déjà faite : Assistant, Historique."));
+    el("p", "note", "Ce que tu valides compte aussi pour les personnages choisis ici. Pour les succès Duo et Trio, je te demande à chaque fois avec qui. Pour corriger une validation déjà faite : Assistant, Historique."));
   const liste = el("div", "presents-liste");
   const peindre = () => {
     liste.classList.toggle("inactive", auto);

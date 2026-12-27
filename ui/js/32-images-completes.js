@@ -7,7 +7,7 @@ const adressesUniques = l => [...new Set(l.filter(u => estImageMonstre(u)))];
 let imgTout = null;                                            // { urls, i, nouveaux, echecs }
 let imgToutTexte = "";
 function adressesToutesImages() {
-  const l = [];
+  const l = CLASSES.map(iconeClasse);
   if (ency) {
     Object.keys(ency.monstres).forEach(i => { const m = ency.monstres[i]; if (m.z.length || m.d.length) l.push(imagesMonstreEncy(i)[0]); });
     Object.values(ency.objets).forEach(o => { if (!encyTechnique(o)) l.push(iconeItem(o[3])); });

@@ -97,11 +97,11 @@ function ouvrirSolution(q, succes, liste) {
     theme: document.body.dataset.theme || "ardoise",
     succes: succes ? succes.nom : "",
     index: Math.max(0, listeSolution.findIndex(x => x.id === q.id)),
-    quetes: listeSolution.map(x => ({ id: x.id, nom: x.nom, niveau: x.niveau || 0, besoin: x.besoin || [], etapes: x.etapes || [], guide: GUIDES_QUETES[x.id] || "", outil: (OUTILS_QUETES[x.id] || [])[1] || "" })),
+    quetes: listeSolution.map(x => ({ id: x.id, nom: x.nom, niveau: x.niveau || 0, ...solutionDetaillee(x), guide: GUIDES_QUETES[x.id] || "", outil: (OUTILS_QUETES[x.id] || [])[1] || "" })),
     faits: Object.fromEntries(listeSolution.filter(x => faits[x.id]).map(x => [x.id, true]))
   };
   derniereSynchro = JSON.stringify(charge.faits);
-  envoyer("solution-ouvrir:" + JSON.stringify(charge, (k, v) => v && typeof v === "object" && typeof v.img === "string" && v.img ? { ...v, src: sourcesImage(v.img) } : v));
+  envoyer("solution-ouvrir:" + JSON.stringify(sqAvecImages(charge)));
 }
 /* quêtes faites, celles d'alignement comprises : elles découlent du niveau d'alignement */
 function faitsSolution() {

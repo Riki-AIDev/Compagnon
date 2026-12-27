@@ -250,10 +250,11 @@ function encySucces() {
   };
   if (ency) Object.entries(ency.succes).forEach(([id, s]) => {
     const c = ency.cats[s.c], p = c && ency.cats[c[1]];
+    if (/^temporis$/i.test((p || c || [""])[0])) return;      // serveurs temporaires : ces succès n'existent pas ailleurs, jamais montrés
     prendre(Number(id), { nom: s.n, desc: s.d, niv: s.l, points: s.p, img: s.i, rec: s.r, cat: "c" + s.c, groupe: p ? p[0] : c ? c[0] : "Autres", sous: c ? c[0] : "Autres", tri: [(p || c || [0, 0, 999])[2], p ? c[2] : 0], ordre: s.o || 0 });
   });
   ((referentiel && referentiel.donjons) || []).forEach(d => d.succes.forEach(s => {
-    prendre(s.id, { nom: s.nom, desc: "", niv: s.niveau || d.niveauMin || 0, points: s.points || 0, img: s.img, rec: s.recompenses, cat: "donjons", groupe: "Donjons", sous: "Donjons", tri: [50, 0] });
+    prendre(s.id, { nom: s.nom, desc: "", niv: s.niveau || d.niveauMin || 0, points: s.points || 0, img: s.img, rec: s.recompenses, cat: "donjons", groupe: s.facultatif ? "Compagnons" : "Donjons", sous: s.facultatif ? "Compagnons" : "Donjons", tri: [50, 0] });
     const r = res.get(s.id);
     r.desc = descriptionSucces(s) || r.desc;                  // le nom du challenge y est déjà remplacé
     (r.donjons = r.donjons || []).push([d, s]);
@@ -280,11 +281,13 @@ function succesFaitSeul(s, vus) {
   }
   return !!progActive().succes[s.id] || niveauAtteint(s);
 }
+/* succès de donjon coché avant d'avoir le niveau : il attend, sans être validé */
+const succesCoche = s => !!s.donjons && s.donjons.some(([d, x]) => ((progActive().donjons[d.id] || {}).succes || []).includes(x.id));
 /* les succès de quêtes et d'avis se déduisent des quêtes cochées : ils ne se basculent pas directement */
 function basculerSucces(s) {
   if (entraineDe(s.id).length) { if (succesFait(s)) annulerGlobal(s.id); else validerGlobal(s.id); return; }
   if (s.monstre) { validerSuccesMonstre(s.monstre); return; }
-  const fait = !succesFait(s);
+  const fait = !succesFait(s) && !succesCoche(s);
   if (s.donjons) s.donjons.forEach(([d, x]) => { const p = progEcriture(d.id); p.succes = p.succes.filter(i => i !== x.id); if (fait) p.succes.push(x.id); });
   else if (fait) progActive().succes[s.id] = true;
   else delete progActive().succes[s.id];
@@ -437,7 +440,7 @@ function ficheObjetEncy(id) {
   const o = encyObjet(id), x = encyRenvois(), r = bibliothequeRecettes.recettes[id], e = o.equip, p = e && e.s && bibliothequeEquip.panos[e.s];
   const actions = [boutonCopie(o.nom, "bouton-petit")];
   if (r) actions.push(boutonAction("+ Atelier", "Ajouté ✓", "Ajouter à la liste de l'Atelier", () => metiersAjouter(Number(id), 1)));
-  if (e) actions.push(boutonAction("+ Stuff", "Équipé ✓", "Équiper dans « " + stuffActif().nom + " » (onglet Équipement)", () => equiper(stuffActif(), Number(id))));
+  if (e) actions.push(boutonAction("+ Stuff", "Équipé ✓", "Équiper dans « " + stuffActif().nom + " » (page Mes équipements)", () => equiper(stuffActif(), Number(id))));
   const out = [enteteEncy(iconeOb(o.img, "grande"), o.nom, [o.type, o.niv ? "niveau " + o.niv : ""].filter(Boolean).join(" · "), actions)];
   if (o.desc) out.push(el("p", "ency-desc", o.desc));
   const loterie = blocLoterie(id);
@@ -532,8 +535,9 @@ function ficheSuccesEncy(id) {
   }
   const auto = !!(s.quete || s.avis || niveauDemande(s) || niveauAtteint(s));
   const out = [enteteEncy(iconeSucces(s, "grande"), s.nom, [s.groupe === s.sous ? s.sous : s.groupe + " › " + s.sous, s.niv ? "niveau " + s.niv : "", s.points ? pluriel(s.points, "point") : ""].filter(Boolean).join(" · "),
-    auto ? [el("span", "badge " + (fait ? "termine" : ""), fait ? "Validé" : "À faire"), ...(s.quete ? [boutonFaire("quete:" + s.id)].filter(Boolean) : [])] : [...(s.donjons ? [boutonFaire("donjon:" + s.donjons[0][0].id)].filter(Boolean) : []), ...(entraineDe(s.id).length ? boutonsGlobal(s.id) : [boutonEncy(fait ? "Annuler la validation" : "Valider le succès", () => basculerSucces(s), fait ? "bouton-petit" : "bouton")])])];
+    auto ? [el("span", "badge " + (fait ? "termine" : ""), fait ? "Validé" : "À faire"), ...(s.quete ? [boutonFaire("quete:" + s.id)].filter(Boolean) : [])] : [...(s.donjons && !succesFacultatif(s) ? [boutonFaire("donjon:" + s.donjons[0][0].id)].filter(Boolean) : []), ...(entraineDe(s.id).length ? boutonsGlobal(s.id) : [boutonEncy(fait || succesCoche(s) ? "Annuler la validation" : "Valider le succès", () => basculerSucces(s), fait || succesCoche(s) ? "bouton-petit" : "bouton")])])];
   if (s.desc) out.push(el("p", "ency-desc", s.desc));
+  if (!fait && succesCoche(s)) out.push(el("p", "note monstre-attente", "Coché : sera validé au niveau " + niveauRequis(s.donjons[0][1]) + "."));
   if (s.donjons) {
     const z = el("div", "ency-zones");
     s.donjons.forEach(([d]) => z.appendChild(boutonEncy("🏰 " + d.nom, () => ouvrirFicheEncy("donjons", d.id), "pastille-zone pastille-lien", "Ouvrir la fiche du donjon")));
@@ -602,14 +606,15 @@ const ENCY_PAGES = {
     filtres: [{ cle: "rec", titre: "Filtrer par récompense", options: () => [["", "Toutes les récompenses"], ["ornements", "Donne un ornement"], ["titres", "Donne un titre"], ["objets", "Donne un objet"]] },
       { cle: "etat", titre: "Filtrer par avancement", options: () => [["", "Faits et à faire"], ["afaire", "À faire"], ["fait", "Validés"]] }],
     // rangés comme dans le jeu ; une recherche porte sur toutes les catégories
-    lister: (f, texte) => [...encyRenvois().succes.values()].filter(s => (texte || !f.groupe ? !succesAPart(s) || (!!f.groupe && s.groupe === f.groupe) : s.groupe === f.groupe && (!f.cat || s.cat === f.cat)) && (!f.rec || (s.rec && (s.rec[f.rec] || []).length)))
+    lister: (f, texte) => [...encyRenvois().succes.values()].filter(s => (texte || !f.groupe || (s.groupe === f.groupe && (!f.cat || s.cat === f.cat))) && (!f.rec || (s.rec && (s.rec[f.rec] || []).length)))
       .map(s => ({ s, fait: succesFait(s) })).filter(x => !f.etat || x.fait === (f.etat === "fait"))
-      .map(({ s, fait }) => ({ id: s.id, nom: s.nom, cherche: s.monstre ? s.monstre.monstres.map(m => m.nom).join(" ") : (s.quete || s.avis) ? (s.quete || s.avis).quetes.map(q => q.nom).join(" ") : "", niv: s.niv, max: s.niv, s, fait, rangee: [s.tri[0], s.tri[1], s.ordre || 0], tete: f.cat ? "" : f.groupe && !texte ? (s.sous === s.groupe ? "" : s.sous) : s.groupe === s.sous ? s.sous : s.groupe + " › " + s.sous, sous: [texte ? s.sous : "", s.niv ? "niv. " + s.niv : "", s.points ? s.points + (s.points > 1 ? " pts" : " pt") : ""].filter(Boolean).join(" · "), badge: fait ? ["Validé", "termine"] : null })),
+      .map(({ s, fait }) => ({ id: s.id, nom: s.nom, cherche: s.monstre ? s.monstre.monstres.map(m => m.nom).join(" ") : (s.quete || s.avis) ? (s.quete || s.avis).quetes.map(q => q.nom).join(" ") : "", niv: s.niv, max: s.niv, s, fait, rangee: [s.tri[0], s.tri[1], s.ordre || 0], tete: f.cat ? "" : f.groupe && !texte ? (s.sous === s.groupe ? "" : s.sous) : s.groupe === s.sous ? s.sous : s.groupe + " › " + s.sous, sous: [texte ? s.sous : "", s.niv ? "niv. " + s.niv : "", s.points ? s.points + (s.points > 1 ? " pts" : " pt") : ""].filter(Boolean).join(" · "), badge: fait ? ["Validé", "termine"] : succesFacultatif(s) ? ["Facultatif", ""] : null })),
     icone: l => iconeSucces(l.s, "petite"), fiche: ficheSuccesEncy
   }
 };
-/* succès des serveurs temporaires : hors du total et de la liste générale, visibles en choisissant leur catégorie */
-const succesAPart = s => /^temporis$/i.test(s.groupe);
+/* succès de compagnons : facultatifs, ils n'entrent dans un total qu'une fois validés (100 % reste possible sans eux) */
+const succesFacultatif = s => /^compagnons$/i.test(s.groupe);
+const succesComptes = () => { const l = [...encyRenvois().succes.values()].map(s => ({ s, fait: succesFait(s) })).filter(x => x.fait || !succesFacultatif(x.s)); return { tous: l.map(x => x.s), faits: l.filter(x => x.fait).map(x => x.s) }; };
 function encyTypesObjets() {                 // types ayant au moins un objet hors équipement
   const vus = new Set(Object.entries(ency.objets).filter(([id]) => !estEquipement(id)).map(([, o]) => o[1]));
   return Object.entries(ency.types).filter(([id, t]) => t[0] && vus.has(Number(id))).map(([id, t]) => [id, t[0], t[1]]);
@@ -638,7 +643,7 @@ function remplirArbreSucces() {
     b.append(el("span", "arbre-nom", x.nom), n, el("span", "arbre-pct" + (x.total && x.faits === x.total ? " complet" : ""), pourcentSucces(x.faits, x.total)));
     return b;
   };
-  const groupes = encyGroupesSucces(), comptes = groupes.filter(g => !succesAPart({ groupe: g.nom })), somme = k => comptes.reduce((n, g) => n + g[k], 0);
+  const groupes = encyGroupesSucces(), somme = k => groupes.reduce((n, g) => n + (succesFacultatif({ groupe: g.nom }) ? g.faits : g[k]), 0);
   const out = [ligne({ nom: "Tous les succès", total: somme("total"), faits: somme("faits"), sansCompte: true }, "arbre-cat", !cherche && !e.f.groupe, () => choisir("", ""))];
   groupes.forEach(g => {
     const seul = g.sous.length === 1 && g.sous[0].nom === g.nom, ouvert = !seul && e.ouvert === g.nom;
@@ -768,7 +773,7 @@ function afficherEncy(id) {
   remplirListeEncy(id);
   remplirFicheEncy(id);
   if (c.progression) {
-    const tous = [...encyRenvois().succes.values()].filter(s => !succesAPart(s)), faits = tous.filter(s => succesFait(s)), pts = l => l.reduce((n, s) => n + (s.points || 0), 0);
+    const { tous, faits } = succesComptes(), pts = l => l.reduce((n, s) => n + (s.points || 0), 0);
     d.barre.style.width = 100 * faits.length / tous.length + "%";
     d.valeur.textContent = nbEncy(faits.length) + " succès validés sur " + nbEncy(tous.length) + (pts(tous) ? " · " + nbEncy(pts(faits)) + " points sur " + nbEncy(pts(tous)) : "");
   }

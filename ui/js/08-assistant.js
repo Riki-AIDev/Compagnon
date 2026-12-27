@@ -61,7 +61,7 @@ function calculerDonjons() {
 /* Visuel d'un donjon : image propre au donjon si connue, sinon icône d'un de ses succès */
 function imageDonjon(d) {
   if (d.img) return d.img;
-  const s = (d.succes || []).find(x => !x.duo && x.img) || (d.succes || []).find(x => x.img);
+  const s = (d.succes || []).find(x => !/\((duo|trio|quatuor|compagnon)\)/i.test(x.nom || "") && x.img) || (d.succes || []).find(x => x.img);
   return s ? s.img : "";
 }
 function iconeDonjon(d, taille) {
@@ -121,7 +121,7 @@ function detailDefi(s) {
     .replace(/\{1\}/g, nombreToursDefi(s) || "?");
 }
 function succesBossSeul(s) {
-  return !s.duo && !s.defi && !/\[challenge,\d+\]/.test(s.description || "");
+  return !s.facultatif && !s.defi && !/\[challenge,\d+\]/.test(s.description || "");
 }
 function miniatureSucces(s, d) {
   if (d && succesBossSeul(s)) {

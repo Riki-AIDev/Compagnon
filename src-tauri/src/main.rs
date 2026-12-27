@@ -9,8 +9,11 @@ mod barre;
 mod capture;
 mod combat;
 mod donnees;
+mod dialogues;
+mod enclos;
 mod fenetres;
 mod fichiers;
+mod hdv;
 mod hud;
 mod images;
 mod indice;
@@ -172,6 +175,8 @@ impl Appli {
             fenetres::montrer_principale(app);
             self.envoyer(fenetre, self.construire_init());
             mise_a_jour::verifier(app, fenetre);
+            enclos::demarrer(app);
+            hdv::envoyer_etat(app);
         } else if msg == "maj-installer" {
             mise_a_jour::installer(app, fenetre);
         } else if let Some(json) = msg.strip_prefix("sauver:") {
@@ -192,6 +197,10 @@ impl Appli {
         } else if msg == "equipements-lire" {
             // données de l'onglet Équipement, lues seulement à sa première ouverture (fichier volumineux)
             self.envoyer(fenetre, format!(r#"{{"type":"equipements","data":{}}}"#, donnees::json_brut(&c.equipements)));
+        } else if let Some(json) = msg.strip_prefix("classes-ref:") {
+            self.ecrire(fenetre, &c.classes, json);
+        } else if msg == "classes-lire" {
+            self.envoyer(fenetre, format!(r#"{{"type":"classes","data":{}}}"#, donnees::json_brut(&c.classes)));
         } else if let Some(json) = msg.strip_prefix("encyclopedie-ref:") {
             self.ecrire(fenetre, &c.encyclopedie, json);
         } else if msg == "encyclopedie-lire" {
@@ -355,6 +364,20 @@ impl Appli {
                 self.envoyer(label, json);
             }
         // ── barre d'outils, raccourci et taille du texte ──
+        } else if let Some(json) = msg.strip_prefix("recherche-sync:") {
+            barre::montrer_resultats(app, json);
+        } else if msg == "recherche-fermer" {
+            barre::fermer_resultats(app);
+        } else if let Some(m) = msg.strip_prefix("recherche-lancer:").filter(|m| m.starts_with("barre-outil:") || matches!(*m, "barre-capturer" | "barre-compagnon")) {
+            self.traiter_annexe(app, "barre", m);
+        } else if let Some(json) = msg.strip_prefix("enclos-sync:") {
+            enclos::synchroniser(app, json);
+        } else if msg == "hdv-ouvrir" {
+            hdv::ouvrir(app);
+        } else if let Some(p) = msg.strip_prefix("hdv-regler:") {
+            hdv::regler(app, p);
+        } else if let Some(p) = msg.strip_prefix("enclos-regler:") {
+            enclos::regler(app, p);
         } else if msg == "barre-basculer" {
             barre::basculer(app);
         } else if msg == "barre-etat" {
@@ -444,6 +467,77 @@ impl Appli {
             }
         } else if let Some(h) = msg.strip_prefix("confirmer-hauteur:").and_then(|h| h.parse::<f64>().ok()) {
             fenetres::hauteur_confirmation(app, h);
+        } else if let Some(id) = msg.strip_prefix("quete-dialogues:").filter(|_| matches!(fenetre, "solution" | "barre")).and_then(|i| i.parse::<u32>().ok()) {
+            en_fond(app, fenetre, move |a, f| {
+                let r = dialogues::quete(&a.http, id).unwrap_or_else(|e| json!({ "type": "quete-dialogues", "id": id, "erreur": e }));
+                a.envoyer(f, r.to_string());
+            });
+        } else if let Some(param) = msg.strip_prefix("lien-site:").filter(|_| fenetre == "barre") {
+            ouvrir_site(param); // guides de la quête, dans le navigateur
+        } else if fenetre == "barre" && msg.starts_with("recherche-") {
+            if let Some(t) = msg.strip_prefix("recherche-texte:") {
+                self.envoyer("main", json!({ "type": "recherche", "a": "texte", "v": debut(t, 80) }).to_string());
+            } else if let Some(t) = msg.strip_prefix("recherche-touche:") {
+                self.envoyer("main", json!({ "type": "recherche", "a": "touche", "v": debut(t, 20) }).to_string());
+            } else if let Some(t) = msg.strip_prefix("recherche-action:") {
+                self.envoyer("main", json!({ "type": "recherche", "a": "action", "v": debut(t, 120) }).to_string());
+            } else if let Some(h) = msg.strip_prefix("recherche-hauteur:").and_then(|h| h.parse::<f64>().ok()) {
+                barre::hauteur_resultats(app, h);
+            } else {
+                match msg {
+                    "recherche-jeu" => barre::rendre_la_main(app),
+                    "recherche-quitte" => barre::champ_quitte(app),
+                    _ => {}
+                }
+            }
+        } else if fenetre == "hdv" {
+            if let Some(p) = msg.strip_prefix("hdv-copier:").and_then(|p| p.parse::<u64>().ok()) {
+                hdv::copier(app, p);
+            } else {
+                match msg {
+                    "hdv-pret" => hdv::pret(app),
+                    "hdv-lire" => {
+                        hdv::rendre_la_main(app);
+                        let app = app.clone();
+                        std::thread::spawn(move || hdv::lire(&app));
+                    }
+                    "hdv-fermer" => hdv::fermer(app),
+                    "hdv-deplacer" => {
+                        if let Some(f) = fenetres::fenetre(app, "hdv") {
+                            let _ = f.start_dragging();
+                        }
+                    }
+                    _ => {}
+                }
+            }
+        } else if fenetre == "enclos" {
+            if let Some(json) = msg.strip_prefix("enclos-action:") {
+                let a = serde_json::from_str::<serde_json::Value>(json).unwrap_or_default();
+                self.envoyer("main", json!({ "type": "enclos-action", "a": a }).to_string());
+                enclos::rendre_la_main(app);
+            } else if let Some(h) = msg.strip_prefix("enclos-hauteur:").and_then(|h| h.parse::<f64>().ok()) {
+                enclos::hauteur(app, h);
+            } else {
+                match msg {
+                    "enclos-pret" => enclos::pret(app),
+                    "enclos-jeu" => enclos::rendre_la_main(app),
+                    "enclos-deplacer" => {
+                        if let Some(f) = fenetres::fenetre(app, "enclos") {
+                            let _ = f.start_dragging();
+                        }
+                        let app = app.clone();
+                        std::thread::spawn(move || {
+                            std::thread::sleep(std::time::Duration::from_millis(1500));
+                            fenetres::memoriser_position(&app, "enclos");
+                        });
+                    }
+                    "enclos-fermer" => {
+                        enclos::fermer();
+                        enclos::rendre_la_main(app);
+                    }
+                    _ => {}
+                }
+            }
         } else if fenetre == "barre" {
             if let Some(nom) = msg.strip_prefix("barre-outil:").filter(|n| matches!(*n, "guide" | "chasse" | "dopeuls" | "moisson" | "trous" | "jour")) {
                 barre::outil(app, nom);
@@ -453,16 +547,7 @@ impl Appli {
                         self.envoyer("main", r#"{"type":"barre","actif":true}"#); // l'interface principale répond avec le thème
                         barre::envoyer_etat(app);
                     }
-                    "barre-deplacer" => {
-                        if let Some(f) = fenetres::fenetre(app, "barre") {
-                            let _ = f.start_dragging();
-                        }
-                        let app = app.clone();
-                        std::thread::spawn(move || {
-                            std::thread::sleep(std::time::Duration::from_millis(1500));
-                            fenetres::memoriser_position(&app, "barre");
-                        });
-                    }
+                    "barre-deplacer" => barre::deplacer(app),
                     "barre-etat" => barre::envoyer_etat(app),
                     "barre-capturer" => en_fond(app, fenetre, |a, _| fenetres::capturer_pour_mise_a_jour(&a.app())),
                     "barre-compagnon" => fenetres::restaurer_principale(app),
@@ -569,7 +654,7 @@ impl Appli {
                 fenetres::hauteur_guide(app, h);
             } else if let Some(param) = msg.strip_prefix("lien-site:") {
                 ouvrir_site(param); // guides de la quête (Dofus pour les Noobs, DofusDB), dans le navigateur
-            } else if let Some(a) = msg.strip_prefix("guide-action:").filter(|a| matches!(*a, "fait" | "prec" | "suiv" | "autre" | "annuler" | "niveau" | "quete" | "tout" | "solution" | "sz-suivante") || a.strip_prefix("coche:").or_else(|| a.strip_prefix("passage:")).or_else(|| a.strip_prefix("histo:")).or_else(|| a.strip_prefix("sdonjon:")).is_some_and(|n| !n.is_empty() && n.chars().all(|c| c.is_ascii_digit()))) {
+            } else if let Some(a) = msg.strip_prefix("guide-action:").filter(|a| matches!(*a, "fait" | "prec" | "suiv" | "autre" | "annuler" | "niveau" | "quete" | "tout" | "solution" | "sz-suivante") || a.strip_prefix("coche:").or_else(|| a.strip_prefix("passage:")).or_else(|| a.strip_prefix("histo:")).or_else(|| a.strip_prefix("sdonjon:")).is_some_and(|n| !n.is_empty() && n.chars().all(|c| c.is_ascii_digit())) || a.strip_prefix("equipe:").is_some_and(|n| !n.is_empty() && n.chars().all(|c| c.is_ascii_digit() || c == ':' || c == ','))) {
                 if a == "niveau" {
                     fenetres::restaurer_principale(app);
                 }
@@ -701,7 +786,7 @@ fn main() {
         .plugin(
             tauri_plugin_global_shortcut::Builder::new()
                 .with_handler(|app, touche, e| {
-                    if e.state() == tauri_plugin_global_shortcut::ShortcutState::Pressed && !hud::touche_appuyee(app, touche) && !indice::touche_appuyee(app, touche) {
+                    if e.state() == tauri_plugin_global_shortcut::ShortcutState::Pressed && !hud::touche_appuyee(app, touche) && !indice::touche_appuyee(app, touche) && !hdv::touche_appuyee(app, touche) {
                         let app = app.clone();
                         std::thread::spawn(move || barre::basculer(&app)); // une fenêtre ne peut pas être créée depuis ce rappel
                     }
@@ -769,8 +854,9 @@ fn main() {
                 mise_a_jour::proposer_reprise(app.handle());
             }
             if let Err(e) = barre::activer_raccourci(app.handle(), &barre::raccourci(app.handle())) {
-                app.state::<Appli>().journaliser(&format!("Raccourci de la barre d'outils non activé : {e}"));
+                app.state::<Appli>().journaliser(&format!("Raccourci de la recherche non activé : {e}"));
             }
+            hdv::declarer_touche(app.handle());
             if reglage(&ini, "barre", "actif", "0") == "1" {
                 let app = app.handle().clone();
                 std::thread::spawn(move || {

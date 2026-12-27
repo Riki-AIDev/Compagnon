@@ -130,7 +130,6 @@ button:focus-visible, input:focus-visible { outline: 3px solid var(--or-clair); 
 .liste-succes li { padding: 7px 0; }
 .liste-succes img { width: 32px; height: 32px; flex: none; }
 .succes-texte small { display: block; color: #6b5a33; }
-.tag-duo { display: inline-block; margin-left: 6px; padding: 0 8px; font-size: 12px; }
 .fiche-actions { margin: 12px 0; }
 
 /* ── Phase 4 : conseiller ── */

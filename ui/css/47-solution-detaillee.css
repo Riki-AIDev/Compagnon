@@ -1,0 +1,22 @@
+/* ═══ Solution de quête détaillée : objets à préparer, chemins, dialogues (pages/solution.js) ═══ */
+.sol-prep { list-style: none; margin: 0 !important; padding: 0 !important; display: grid; gap: 8px; }
+.solution .sol-prep li { display: flex; align-items: center; gap: 10px; }
+.sol-prep-texte { flex: 1; min-width: 0; display: grid; gap: 1px; }
+.sol-prep-texte small { color: var(--muted); font-size: 12.5px; }
+.sol-atelier { flex: none; font: inherit; font-size: 12.5px; padding: 4px 9px; border-radius: 7px; border: 1px solid var(--accent); background: transparent; color: var(--accent); cursor: pointer; }
+.sol-atelier:hover:not(:disabled) { background: var(--accent); color: var(--on); }
+.sol-chemin { margin: 6px 0 10px; padding: 7px 10px; border: 1px solid var(--line2); border-radius: 8px; background: rgba(127,127,127,.06); }
+.sol-chemin summary { font-size: 14px; font-weight: 600; }
+.sol-pas { font-size: 14px; }
+.sol-si { display: block; font-size: 12.5px; color: var(--muted); }
+.sol-rond { position: absolute; width: 34px; height: 34px; margin: -17px 0 0 -17px; border: 3px solid #ff4d3d; border-radius: 50%; box-shadow: 0 0 0 2px rgba(255,255,255,.85), 0 0 12px rgba(0,0,0,.7); pointer-events: none; }
+.sol-dialogue { margin: 6px 0; padding: 7px 10px; border-left: 3px solid var(--line2); }
+.sol-dit { font-style: italic; white-space: pre-line; font-size: 14px; }
+.sol-dialogue summary { font-size: 13px; color: var(--muted); }
+.solution .sol-dialogue li { font-size: 13px; margin: 3px 0; list-style: none; }
+.sol-reponse { color: var(--accent); }
+.sol-vu { color: var(--muted); font-size: 12.5px; }
+/* dans la recherche sur le jeu : même contenu, plus serré */
+.re-solution { padding: 0 4px; } .re-solution .liens-quete { display: flex; gap: 6px; margin: 6px 0; } .re-solution .lien-quete { flex: 1; font-size: 12px; }
+.re-solution :is(p, li, .objectif-ligne, .sol-pas, .sol-dit) { font-size: 13px; line-height: 1.4; user-select: text; } .re-solution .sol-chemin { margin: 4px 0; padding: 5px 8px; } .re-solution .sol-chemin summary { font-size: 13px; }
+.re-solution ul { padding-left: 14px; } .re-solution .sol-chemin ol { padding-left: 16px; } .re-solution .vignette-objet { flex: none; width: 34px; height: 34px; } .re-solution .sol-rond { width: 26px; height: 26px; margin: -13px 0 0 -13px; }

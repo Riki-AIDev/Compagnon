@@ -1,28 +1,31 @@
 /* ═══ Élevage, onglet « Calculateurs » : minuteurs d'enclos avec rappel, programme d'une monture, durée d'une jauge, chances de naissance ═══
    Règles : elevage-moteur.js. Tout est saisi par le joueur, rien n'est lu dans le jeu.
    Minuteurs : etat.elevage.minuteurs = [{ enclos: 0-5, debut, fin (ms), titre, dit: rappel donné, av: alerte en avance donnée, rappel: « plus tard » (ms),
-     plan: [{ j: [jauges], s: secondes, a: sérénité à la fin, h: a est celle de la monture la plus haute du lot }], n: étape en cours }], un par enclos.
+     plan: [{ j: [jauges], s: secondes, a: sérénité à la fin, h: a est celle de la monture la plus haute du lot }], n: étape en cours, et l'état de départ (61-elevage-absence.js) }], un par enclos.
    Rappel : elRappels(), toutes les 2 s, avec sonnerie (etat.elevage.son, 55-sonneries.js) et boutons dans la notification (Compagnon doit rester ouvert ; sinon le rappel arrive au lancement suivant). */
-const EC = { vue: "lot", sonOuvert: false, cibles: false, enclos: 0, palier: 0, m: { serenite: -1500, endurance: 0, maturite: 0, amour: 0 }, points: 20000, reserve: 80000, chances: { a: 1, b: 1, o: false, t: false } };
+const EC = { vue: "lot", sonOuvert: false, noms: false, cibles: false, enclos: 0, palier: 0, m: { serenite: -1500, endurance: 0, maturite: 0, amour: 0 }, points: 20000, reserve: 80000, plein: 0, quelle: "endurance", chances: { a: 1, b: 1, o: false, t: false } };
 const elMinuteurs = () => elEtat().minuteurs || (elEtat().minuteurs = []);
+/* nom donné par le joueur, sinon celui du jeu */
+const elNomEnclos = i => (elEtat().noms || {})[i] || Elevage.ENCLOS[i][0];
+function elRenommer(i, nom) { const n = { ...elEtat().noms }, t = String(nom || "").trim().slice(0, 20); if (t && t !== Elevage.ENCLOS[i][0]) n[i] = t; else delete n[i]; elEtat().noms = n; sauver(); afficherElevage(); }
 const elNomJauges = l => l.map(j => EL_JAUGES[j].nom).join(" et ");
 const elHeure = t => { const d = new Date(t), h = d.toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" }); return cleJour(d) === cleJour(new Date()) ? "à " + h : JOURS_SEMAINE[d.getDay()].toLowerCase() + " à " + h; };
 /* durée exacte, sans l'arrondi en jours du tutoriel */
 function elTemps(s) { const m = Math.max(0, Math.ceil(s / 60)), j = Math.floor(m / 1440), h = Math.floor(m % 1440 / 60), r = m % 60; return j ? j + " j " + h + " h" : h ? h + " h " + String(r).padStart(2, "0") : r + " min"; }
 
-function elLancer(enclos, secondes, titre, plan, n) {
+function elLancer(enclos, secondes, titre, plan, n, d) {
   const t = Date.now(), e = elEtat(); elTaire(enclos);
   e.minuteurs = elMinuteurs().filter(x => x.enclos !== enclos);
-  e.minuteurs.push({ enclos, debut: t, fin: t + Math.round(secondes) * 1000, titre: String(titre).slice(0, 120), dit: false, plan: plan || [], n: n || 0 });
+  e.minuteurs.push({ enclos, debut: t, fin: t + Math.round(secondes) * 1000, titre: String(titre).slice(0, 120), dit: false, plan: plan || [], n: n || 0, t0: t, m: null, r: null, p: 0, xp: false, j: [], vide: false, ...d });
   e.minuteurs.sort((a, b) => a.enclos - b.enclos);
   sauver(); afficherElevage();
 }
 function elArreter(enclos) { elTaire(enclos); elEtat().minuteurs = elMinuteurs().filter(x => x.enclos !== enclos); sauver(); afficherElevage(); }
 /* lancement avec garde : un minuteur en cours dans cet enclos n'est pas remplacé sans prévenir */
-function elLancerChoisi(secondes, titre, plan) {
+function elLancerChoisi(secondes, titre, plan, d) {
   const deja = elMinuteurs().find(x => x.enclos === EC.enclos && x.fin > Date.now());
-  if (deja && !confirm("Un minuteur tourne déjà dans l'enclos " + Elevage.ENCLOS[EC.enclos][0] + " (" + deja.titre + "). Le remplacer ?")) return;
-  elLancer(EC.enclos, secondes, titre, plan, 0);
+  if (deja && !confirm("Un minuteur tourne déjà dans l'enclos " + elNomEnclos(EC.enclos) + " (" + deja.titre + "). Le remplacer ?")) return;
+  elLancer(EC.enclos, secondes, titre, plan, 0, d);
 }
 /* ── Sonnerie : etat.elevage.son = { actif, type, volume, repete, avance (minutes) } ── */
 const elSon = () => elEtat().son || (elEtat().son = { actif: true, type: "clochette", volume: 60, repete: true, avance: 2 });
@@ -44,7 +47,8 @@ function elRepeter() {
 }
 /* ce qu'il faut faire dans le jeu entre deux étapes */
 function elConsigne(x) {
-  const ici = x.plan[x.n], suite = x.plan[x.n + 1];
+  const ici = x.plan[x.n], suite = elPlan(x)[x.n + 1];
+  if (!suite && x.plan.length && x.plan[x.n].j.includes("xp")) return "La monture doit être féconde. L'expérience, elle, continue tant que sa jauge n'est pas vide.";
   if (!suite) return x.plan.length ? "Coupe les jauges : la monture doit être féconde." : "Passe voir tes montures.";
   const coupe = ici.j.filter(j => !suite.j.includes(j));
   return (coupe.length ? "Coupe : " + elNomJauges(coupe) + ".\n" : "") + "Ensuite, active : " + elNomJauges(suite.j) + ".";
@@ -52,18 +56,20 @@ function elConsigne(x) {
 const elSereniteVisee = x => { const i = x.plan[x.n]; return i && Number.isFinite(i.a) && i.j.some(j => j === "plus" || j === "moins") ? "Sérénité visée" + (i.h ? " (la plus haute du lot)" : "") + " : " + (i.a > 0 ? "+" : "") + elNb(i.a) + ".\n" : ""; };
 /* action = « elevage-<suite|tard|vu>:<enclos>:<fin du minuteur> » ; un minuteur remplacé entre-temps n'est pas touché */
 function elActionNotif(action) {
-  const [, quoi, enclos, fin] = /^elevage-(suite|tard|vu):([0-5]):(\d+)$/.exec(action) || [];
+  const [, quoi, enclos, fin] = /^elevage-(suite|tard|vu|plein):([0-5]):(\d+)$/.exec(action) || [];
   const x = quoi && elMinuteurs().find(m => m.enclos === Number(enclos) && m.fin === Number(fin));
   if (!x) return;
   if (quoi === "suite") return elSuivante(x);
+  if (quoi === "plein") return elRemplir(x);
   elTaire(x.enclos);
   if (quoi === "tard") { x.dit = false; x.rappel = Date.now() + 5 * 60000; sauver(); if (elVisible()) afficherElevage(); }
 }
-function elSuivante(x) { const s = x.plan[x.n + 1]; if (s && x.fin <= Date.now()) elLancer(x.enclos, s.s, elNomJauges(s.j), x.plan, x.n + 1); }
+function elSuivante(x) { if (x.fin <= Date.now()) elPasser(x); }
 function elRappels() {
   if (!etatCharge) return;
   elRepeter();
-  const t = Date.now(), avance = elSon().avance * 60000, nom = x => "Élevage : enclos " + Elevage.ENCLOS[x.enclos][0], cle = (x, a) => "elevage-" + a + ":" + x.enclos + ":" + x.fin;
+  elReprise(Date.now()); elAlerteVide(Date.now());
+  const t = Date.now(), avance = elSon().avance * 60000, nom = x => "Élevage : enclos " + elNomEnclos(x.enclos), cle = (x, a) => "elevage-" + a + ":" + x.enclos + ":" + x.fin;
   /* pas d'alerte en avance pour une étape trop courte */
   const bientot = avance ? elMinuteurs().filter(x => !x.av && !x.dit && x.fin > t && x.fin - t <= avance && x.fin - x.debut > 2 * avance) : [];
   const finis = elMinuteurs().filter(x => !x.dit && Math.max(x.fin, x.rappel || 0) <= t);
@@ -74,9 +80,9 @@ function elRappels() {
     elSonner(x.enclos, false);
   });
   finis.forEach(x => {
-    x.dit = true;
-    const suite = x.plan[x.n + 1], retard = (t - x.fin) / 1000;
-    notifierBoutons({ cle: "elevage" + x.enclos, titre: nom(x), texte: x.titre + " : c'est fini" + (retard > 60 ? " depuis " + elTemps(retard) : "") + ".\n" + elSereniteVisee(x) + elConsigne(x),
+    x.dit = x.vide = true;
+    const suite = elPlan(x)[x.n + 1], bilan = elBilan(x, t), retard = (t - x.fin) / 1000;
+    notifierBoutons({ cle: "elevage" + x.enclos, titre: nom(x), texte: x.titre + " : c'est fini" + (retard > 60 ? " depuis " + elTemps(retard) : "") + ".\n" + (retard > 60 && bilan.length ? bilan.join("\n") + "\n" : elSereniteVisee(x)) + elConsigne(x),
       duree: EL_REPETE_MAX, clic: cle(x, "vu"), boutons: [...(suite ? [[cle(x, "suite"), "C'est fait, étape suivante"]] : []), [cle(x, "tard"), "Rappelle-moi dans 5 min"]] });
     elSonner(x.enclos, true);
   });
@@ -97,12 +103,19 @@ function elNombre(nom, min, max, valeur, quand, pas) {
 const elInfo = (nom, valeur, teinte) => elTeinte(fmBloc("el-info", el("span", "fm-lab", nom), el("strong", "", valeur)), teinte || "#4caf50");
 function elChoixEnclos() {
   const l = el("label", "ec-champ"), s = document.createElement("select"); s.className = "fm-champ ec-enclos";
-  Elevage.ENCLOS.forEach(([n], i) => s.add(new Option(n + (elMinuteurs().some(x => x.enclos === i && x.fin > Date.now()) ? " (occupé)" : ""), String(i))));
+  Elevage.ENCLOS.forEach((_, i) => s.add(new Option(elNomEnclos(i) + (elMinuteurs().some(x => x.enclos === i && x.fin > Date.now()) ? " (occupé)" : ""), String(i))));
   s.value = String(EC.enclos);
   s.addEventListener("change", () => { EC.enclos = Number(s.value); document.querySelectorAll("#elevage .ec-enclos").forEach(x => { x.value = s.value; }); });
   l.append(el("span", "fm-lab", "Enclos"), s); return l;
 }
 function elCarte(titre, sous, teinte, ...x) { return elTeinte(fmBloc("carte ec-carte", el("h3", "", titre), el("p", "note", sous), ...x), teinte); }
+
+/* noms des six enclos ; vide = nom du jeu */
+function elNomsEnclos() {
+  const d = document.createElement("details"), sm = document.createElement("summary"), g = el("div", "ec-noms"); sm.textContent = "✎ Renommer mes enclos"; d.className = "ec-noms-bloc"; d.open = EC.noms; d.addEventListener("toggle", () => { EC.noms = d.open; });
+  Elevage.ENCLOS.forEach(([n], i) => { const l = el("label", "ec-champ"), c = document.createElement("input"); c.type = "text"; c.className = "fm-champ"; c.maxLength = 20; c.placeholder = n; c.value = (elEtat().noms || {})[i] || ""; c.addEventListener("change", () => elRenommer(i, c.value)); l.append(el("span", "fm-lab", n), c); g.append(l); });
+  d.append(sm, g); return d;
+}
 
 /* ── Mes minuteurs ── */
 let elTic = null;
@@ -111,19 +124,21 @@ function elCarteMinuteurs() {
   l.forEach(x => {
     const c = elTeinte(el("div", "ec-minuteur"), "#4caf50"), reste = el("strong", "ec-reste"), quand = el("small", ""), jauge = el("div", "ec-jauge"), b = el("span", ""), boutons = el("div", "fm-reponses");
     jauge.append(b);
-    const suite = x.plan[x.n + 1];
-    const maj = () => { const r = (x.fin - Date.now()) / 1000, fini = r <= 0; c.classList.toggle("fini", fini);
+    const plan = elPlan(x), suite = plan[x.n + 1], bloc = x.m ? elBlocEtat(x) : null;
+    const maj = () => { if (bloc) bloc.maj(); const r = (x.fin - Date.now()) / 1000, fini = r <= 0; c.classList.toggle("fini", fini);
       reste.textContent = fini ? "Terminé ✓" : r < 60 ? "moins d'une minute" : elTemps(r); quand.textContent = fini ? "depuis " + elTemps(-r) : "fini " + elHeure(x.fin); if (fini && x.rappel > Date.now()) quand.textContent += " · nouveau rappel " + elHeure(x.rappel);
       b.style.width = Math.max(0, Math.min(100, 100 * (Date.now() - x.debut) / Math.max(1, x.fin - x.debut))) + "%"; };
-    if (suite) boutons.append(elBouton("Étape suivante : " + elNomJauges(suite.j) + " (" + elTemps(suite.s) + ")", () => elLancer(x.enclos, suite.s, elNomJauges(suite.j), x.plan, x.n + 1)));
+    if (suite) boutons.append(elBouton("Étape suivante : " + elNomJauges(suite.j) + " (" + elTemps(suite.s) + ")", () => elPasser(x)));
+    if (x.m && elVides(x, Date.now()).length) boutons.append(elBouton("J'ai rempli la jauge vide", () => elRemplir(x)));
+    if (elPlaceLibre(x)) boutons.append(elBouton(x.xp ? "− Expérience" : "+ Expérience active aussi", () => elAjouterXp(x)));
     if (elSonne.has(x.enclos)) boutons.append(elBouton("🔕 Couper la sonnerie", () => { elTaire(x.enclos); afficherElevage(); }));
     boutons.append(elBouton(x.fin <= Date.now() ? "Retirer" : "Arrêter", () => elArreter(x.enclos)));
-    c.append(fmBloc("ec-min-tete", el("strong", "", "Enclos " + Elevage.ENCLOS[x.enclos][0]), el("small", "", x.titre + (x.plan.length > 1 ? " · étape " + (x.n + 1) + " / " + x.plan.length : ""))), reste, quand, jauge, boutons);
+    c.append(fmBloc("ec-min-tete", el("strong", "", "Enclos " + elNomEnclos(x.enclos)), el("small", "", x.titre + (plan.length > 1 ? " · étape " + (x.n + 1) + " / " + plan.length : ""))), reste, quand, jauge, ...(bloc ? [bloc.noeud] : []), boutons);
     maj(); majs.push(maj); zone.append(c);
   });
   if (!l.length) zone.append(el("p", "note", "Aucun minuteur en cours. Choisis un calcul ci-dessous, puis lance-le."));
   clearInterval(elTic); elTic = l.length ? setInterval(() => { if (elVisible()) majs.forEach(f => f()); else { clearInterval(elTic); elTic = null; } }, 1000) : null;
-  const c = elCarte("Mes minuteurs", "Un par enclos. Compagnon te prévient à la fin, même réduit, tant qu'il reste ouvert.", "#4caf50", zone, elReglageSon());
+  const c = elCarte("Mes minuteurs", "Un par enclos. Compagnon te prévient à la fin, même réduit, tant qu'il reste ouvert.", "#4caf50", zone, elReglageSon(), elNomsEnclos());
   if (!etat.notifications.actif) c.append(el("p", "ec-alerte", "Les rappels sont coupés dans les Paramètres : le minuteur tournera et sonnera, mais sans notification."));
   return c;
 }
@@ -135,7 +150,9 @@ function elListeEtapes(p) {
     li.append(el("span", "fm-num", String(i + 1)), t, el("small", "", "sérénité " + elNb(e.de) + (e.a === e.de ? "" : " → " + elNb(e.a))), el("strong", "", elTemps(e.s))); ol.append(li); });
   return ol;
 }
-const elLancerProgramme = (p, haute) => elLancerChoisi(p.etapes[0].s, elNomJauges(p.etapes[0].j), p.etapes.map(e => ({ j: e.j, s: e.s, a: e.a, h: !!haute })));
+const elLancerProgramme = (p, haute, d) => elLancerChoisi(p.etapes[0].s, elNomJauges(p.etapes[0].j), p.etapes.map(e => ({ j: e.j, s: e.s, a: e.a, h: !!haute })), d);
+/* niveau des jauges au lancement, dans le palier du carburant choisi */
+const elChampPlein = p => elNombre("Jauges remplies à", Elevage.PALIERS[p].min + 1000, Elevage.PALIERS[p].max, elPlein(p), v => { EC.plein = v; }, 1000);
 /* carte en deux colonnes : ce qu'on règle, ce qu'on obtient */
 const elDuo = (reglages, res) => fmBloc("ec-duo", fmBloc("ec-reglages", ...reglages), res);
 const elPaliers = (palier, quand) => fmBloc("ec-palier", el("span", "fm-lab", "Carburant"), elChoix(Elevage.PALIERS.map((p, i) => [i, p.nom + " +" + p.par]), palier, quand));
@@ -160,7 +177,7 @@ function elCarteLot() {
     if (l.methode === "pas" && l.fond > -5000 && basse !== haute) res.append(el("p", "ec-alerte", "Seul −5 000 remet toutes les montures au même point."));
     if (!p.reussi) res.append(el("p", "ec-alerte", "Avec ces valeurs, une partie du lot ne sera pas féconde : descends plus bas."));
     if (groupe) res.append(el("p", "note", "Sérénités indiquées : celles de la monture la plus haute du lot."));
-    res.append(el("p", "el-detail", "Carburant par jauge : " + elCarburant(p) + "."), fmBloc("fm-ligne ec-lancer", elChoixEnclos(), elBouton("Lancer le lot", () => elLancerProgramme(p, groupe), "bouton")));
+    res.append(el("p", "el-detail", "Carburant par jauge : " + elCarburant(p) + "."), fmBloc("fm-ligne ec-lancer", elChoixEnclos(), elChampPlein(l.palier), elBouton("Lancer le lot", () => elLancerProgramme(p, groupe, elDepartLot(l, elPlein(l.palier))), "bouton")));
   };
   const change = (k, v) => { l[k] = v; sauver(); maj(); };
   /* les champs des cibles gardent la frappe en cours : ils ne sont recréés que si la méthode change */
@@ -200,9 +217,9 @@ function elCarteProgramme() {
     const z = Elevage.zone(EC.m.serenite), p = Elevage.programme(EC.m, EC.palier);
     humeur.replaceChildren(elVisage(z), el("span", "", EL_HUMEURS[z].nom));
     if (!p.etapes.length) { res.replaceChildren(el("p", "fm-resultat-calc", "Cette monture est déjà féconde : elle peut s'accoupler.")); return; }
-    const lancer = elBouton("Lancer l'étape 1", () => elLancerProgramme(p), "bouton");
+    const lancer = elBouton("Lancer l'étape 1", () => elLancerProgramme(p, false, elDepart([EC.m], EC.palier, elPlein(EC.palier))), "bouton");
     res.replaceChildren(fmBloc("el-infos", elInfo("Féconde dans", elTemps(p.secondes), "#e0583f"), elInfo("Changements à faire", String(p.etapes.length - 1), "#e0583f"), elInfo("Carburant en tout", elNb(p.total) + " points", "#e0583f")),
-      elListeEtapes(p), el("p", "el-detail", "Carburant par jauge : " + elCarburant(p) + ". L'expérience est facultative : elle profite seulement de la place libre."), fmBloc("fm-ligne ec-lancer", elChoixEnclos(), lancer));
+      elListeEtapes(p), el("p", "el-detail", "Carburant par jauge : " + elCarburant(p) + ". L'expérience est facultative : elle profite seulement de la place libre."), fmBloc("fm-ligne ec-lancer", elChoixEnclos(), elChampPlein(EC.palier), lancer));
   };
   const champ = (n, k, min, max) => elNombre(n, min, max, EC.m[k], v => { EC.m[k] = v; maj(); });
   const c = elCarte("Une monture déjà commencée", "Recopie ses jauges : tu obtiens l'ordre des jauges à activer et le temps de chaque étape.", "#e0583f", elDuo([
@@ -212,6 +229,12 @@ function elCarteProgramme() {
   maj(); return c;
 }
 
+/* monture type pour suivre une seule jauge : il lui manque les points demandés */
+function elDepartJauge() {
+  const j = EC.quelle, n = EC.points, m = { serenite: { endurance: -1, amour: 1, plus: Math.max(-5000, 5000 - n), moins: Math.min(5000, n - 5000) }[j] || 0, endurance: 0, maturite: 0, amour: 0 };
+  if (j in m && j !== "serenite") m[j] = Math.max(0, Elevage.JAUGE - n);
+  return { ...elDepart([m], Math.max(0, Elevage.palierDe(EC.reserve)), EC.reserve), j: [j] };
+}
 /* ── Durée d'une jauge, paliers traversés compris ── */
 function elCarteJauge() {
   const res = el("div", "ec-resultat"), champs = el("div", "ec-champs");
@@ -219,10 +242,11 @@ function elCarteJauge() {
     const d = Elevage.pourPoints(EC.points, EC.reserve), i = [];
     i.push(elInfo(d.atteint ? "Points gagnés dans" : "Jauge vide dans", elTemps(d.secondes), "#3f8fe0"), elInfo("Il restera dans la jauge", elNb(d.reste), "#3f8fe0"));
     if (!d.atteint) i.push(elInfo("Il manquera", elNb(EC.points - d.gagne) + " points", "#e0583f"));
-    const l = elBouton("Lancer le minuteur", () => elLancerChoisi(d.secondes, d.atteint ? elNb(d.gagne) + " points à gagner" : "Jauge à recharger"), "bouton"); l.disabled = !d.secondes;
+    const l = elBouton("Lancer le minuteur", () => elLancerChoisi(d.secondes, d.atteint ? elNb(d.gagne) + " points à gagner" : "Jauge à recharger", [], elDepartJauge()), "bouton"); l.disabled = !d.secondes;
     res.replaceChildren(fmBloc("el-infos", ...i), fmBloc("fm-ligne", elChoixEnclos(), l));
   };
-  const poser = () => champs.replaceChildren(elNombre("Points à gagner par monture", 0, 900000, EC.points, v => { EC.points = v; maj(); }), elNombre("Jauge de l'enclos remplie à", 0, 200000, EC.reserve, v => { EC.reserve = v; maj(); }));
+  const quelle = el("label", "ec-champ"), sq = document.createElement("select"); sq.className = "fm-champ"; Object.entries(EL_JAUGES).forEach(([k, x]) => sq.add(new Option(x.nom, k))); sq.value = EC.quelle; sq.addEventListener("change", () => { EC.quelle = sq.value; maj(); }); quelle.append(el("span", "fm-lab", "Jauge"), sq);
+  const poser = () => champs.replaceChildren(quelle, elNombre("Points à gagner par monture", 0, 900000, EC.points, v => { EC.points = v; maj(); }), elNombre("Jauge de l'enclos remplie à", 0, 200000, EC.reserve, v => { EC.reserve = v; maj(); }));
   const vite = fmBloc("fm-reponses", ...[["Une jauge entière", 20000], ["Niveau 1 à 100", Elevage.XP[100]], ["Niveau 1 à 200", Elevage.XP[200]]].map(([t, v]) => elBouton(t, () => { EC.points = v; poser(); maj(); })));
   poser(); maj();
   return elCarte("Combien de temps pour une jauge ?", "La jauge ralentit en passant sous 180 000, 140 000 puis 80 000 : c'est compté.", "#3f8fe0", elDuo([champs, vite], res));

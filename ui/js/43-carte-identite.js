@@ -27,7 +27,7 @@ function cidStats(p) {
   return cidAvec(p.id, () => {
     const s = {};
     try {
-      if (referentiel && referentiel.donjons.length) { const d = referentiel.donjons; s.donjons = [d.filter(x => progressionDonjon(x).completTotal).length, d.length]; }
+      if (referentiel && referentiel.donjons.length) { const d = referentiel.donjons; s.donjons = [d.filter(x => progressionDonjon(x).termine).length, d.length]; }
     } catch (e) { /* données des donjons incomplètes */ }
     try {
       if (referentielQuetes) {
@@ -38,9 +38,9 @@ function cidStats(p) {
     } catch (e) { /* données des quêtes incomplètes */ }
     try {
       if (ency && ency.succes) {
-        const g = encyGroupesSucces().filter(x => !succesAPart({ groupe: x.nom }) && x.total);
+        const g = encyGroupesSucces().filter(x => x.total), c = succesComptes();
         s.categories = g.map(x => ({ nom: x.nom, faits: x.faits, total: x.total }));
-        s.succes = [g.reduce((n, x) => n + x.faits, 0), g.reduce((n, x) => n + x.total, 0)];
+        s.succes = [c.faits.length, c.tous.length];
         s.points = pointsSucces();
         if (referentielQuetes) s.dofus = routeCalculer().ordre.filter(n => n.genre === "dofus").map(n => ({ nom: n.d.nom, img: n.d.img, fait: routeFait(n) }));
       }
@@ -66,7 +66,7 @@ function cidImage(sources) {
   }));
   return cidImages.get(cle);
 }
-const cidImageClasse = c => c ? cidImage(["img/classes/" + c.id + ".png", RACINE_ASSETS + "classes/" + c.id + ".png"]) : Promise.resolve(null);
+const cidImageClasse = c => c ? cidImage([RACINE_ASSETS + "classes/" + c.id + ".png", ...sourcesImage(iconeClasse(c))]) : Promise.resolve(null);
 const cidImageObjet = u => cidImage(sourcesImage(u));
 
 /* ── Couleurs ── */
@@ -121,7 +121,7 @@ async function cidDessiner(canvas, p, s, r) {
   /* médaillon de la classe */
   const mx = 140, my = 138, mr = 86;
   g.save(); g.beginPath(); g.arc(mx, my, mr, 0, Math.PI * 2); g.fillStyle = (c && c.couleur) || "#8a7a5a"; g.fill(); g.clip();
-  if (imClasse) { const k = Math.max(2 * mr / imClasse.width, 2 * mr / imClasse.height), l = imClasse.width * k, h = imClasse.height * k; g.drawImage(imClasse, mx - l / 2, my - h / 2, l, h); }
+  if (imClasse) { const k = Math.max(2 * mr / imClasse.width, 2 * mr / imClasse.height) * (imClasse.src.includes("symbol_") ? .7 : 1), l = imClasse.width * k, h = imClasse.height * k; g.drawImage(imClasse, mx - l / 2, my - h / 2, l, h); }
   else { g.font = "80px " + CID_POLICE; g.textAlign = "center"; g.textBaseline = "middle"; g.fillStyle = "#fff"; g.fillText(c ? c.symbole : "?", mx, my + 4); }
   g.restore();
   g.beginPath(); g.arc(mx, my, mr + 3, 0, Math.PI * 2); g.strokeStyle = P.accent; g.lineWidth = 6; g.stroke();
@@ -267,7 +267,7 @@ async function afficherCarteId() {
   d.copier.disabled = d.garder.disabled = !p;
   if (!p) { d.manque.textContent = "Ajoute d'abord un personnage dans les Paramètres."; d.canvas.getContext("2d").clearRect(0, 0, CID_L, CID_H); return; }
   const s = cidStats(p), manque = [];
-  if (!s.succes) manque.push("les succès et les Dofus demandent l'Encyclopédie (Encyclopédie → Succès pour la télécharger)");
+  if (!s.succes) manque.push("les succès et les Dofus demandent les données de l'Encyclopédie (Progression → Succès pour les télécharger)");
   if (!s.donjons && !s.quetes) manque.push("les compteurs demandent les données des donjons et des quêtes");
   d.manque.textContent = manque.length ? "À savoir : " + manque.join(" ; ") + "." : "";
   d.canvas.setAttribute("aria-label", "Carte d'identité de " + (p.nom || "ce personnage"));

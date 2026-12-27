@@ -31,7 +31,6 @@ body[data-theme] .as-titre h2::before { display: none; }
 .as-case-texte { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
 .as-case-texte strong { font-size: 15px; font-weight: 600; }
 .as-case-texte small { font-size: 13px; line-height: 1.35; color: var(--muted); }
-.as-case-texte .as-bonus { color: var(--a3); }
 .as-coche { flex: none; width: 24px; height: 24px; display: grid; place-items: center; border: 1px solid var(--line2); border-radius: 6px; font-size: 14px; font-weight: 700; color: transparent; }
 .as-case.fait { border-color: var(--good); background: color-mix(in srgb, var(--good) 12%, var(--surf-bg)); }
 .as-case.fait .as-coche { border-color: var(--good); background: var(--good); color: var(--on-good); }

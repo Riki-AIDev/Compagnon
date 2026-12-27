@@ -48,7 +48,7 @@ function statutMetiers(texte, occupe, ko) {
 }
 
 /* ── Téléchargements (mêmes échanges que les imports, sans toucher à leur état) ── */
-function metiersOccupe() { return !!(metiersImport || outilsImport || importQuetesEnCours || majAutoEnCours || (typeof equipImport !== "undefined" && equipImport) || (typeof encyImport !== "undefined" && encyImport)); }
+function metiersOccupe() { return !!(metiersImport || outilsImport || importQuetesEnCours || majAutoEnCours || (typeof equipImport !== "undefined" && equipImport) || (typeof classesImport !== "undefined" && classesImport) || (typeof encyImport !== "undefined" && encyImport)); }
 function metiersLancer(file, apres, force) {
   if (!force && metiersOccupe()) { statutMetiers("Un autre téléchargement est en cours : réessaie dans un instant.", false, true); return false; }
   metiersImport = { file: file.slice(), genre: "", minuteur: null, apres };

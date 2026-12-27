@@ -7,9 +7,8 @@ const liesDe = id => (((ency && ency.succes[id]) || {}).k || []).map(o => (Strin
 const estGlobal = id => { const k = ((ency && ency.succes[id]) || {}).k || []; return k.length > 0 && liesDe(id).length === k.length; };
 
 /* ── Succès de niveaux ── */
-/* « Atteindre le niveau 100 [dans 2 métiers | d'un alignement | avec la classe Bellaphone] » ; Temporis est un autre serveur, rien n'y est déduit */
+/* « Atteindre le niveau 100 [dans 2 métiers | d'un alignement | avec la classe Bellaphone] » */
 function succesNiveau(s) {
-  if (succesAPart(s)) return null;
   const pts = String(s.desc || "").match(/^Obtenir ([\d\s]+) points de succès\.?$/i);
   if (pts) return { genre: "points", niv: Number(pts[1].replace(/\s/g, "")), nb: 1, classe: "" };
   const r = String(s.desc || "").match(/^Atteindre le niveau (\d+)(?: dans (un|\d+) (métier)s?| d.un (alignement)| avec la classe (.+?))?\.?$/i);
@@ -23,7 +22,7 @@ function pointsSucces() {
   if (pointsEnCours) return 0;
   pointsEnCours = true;
   let n = 0;
-  try { encyRenvois().succes.forEach(s => { if (s.points && !succesAPart(s) && succesFait(s)) n += s.points; }); } finally { pointsEnCours = false; }
+  try { encyRenvois().succes.forEach(s => { if (s.points && succesFait(s)) n += s.points; }); } finally { pointsEnCours = false; }
   queueMicrotask(oublierPoints);
   return pointsLus = n;
 }

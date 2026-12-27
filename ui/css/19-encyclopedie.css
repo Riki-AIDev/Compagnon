@@ -1,6 +1,4 @@
 /* ═══ Encyclopédie : listes filtrables et fiches reliées ═══ */
-#encyclopedie > .sous-onglets { gap: 8px; }
-#encyclopedie > .sous-onglets button { width: auto; min-width: 128px; padding: 9px 14px; }
 .ency-liste { display: flex; flex-direction: column; min-width: 0; }
 .ency-filtres { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 .ency-filtres select, .ency-filtres input { width: 100%; min-width: 0; box-sizing: border-box; margin: 0; }
@@ -89,3 +87,13 @@
 .boss-puce.fort { border-color: #e5706c; color: #e5706c; }
 .ency-resultat .region-succes { display: block; margin: 0; font-size: 12.5px; color: var(--muted); }
 .ency-table .ency-col-groupe { text-align: left; font-weight: 600; color: var(--accent); }
+
+/* conseils de donjon */
+.dj-conseils { margin: 14px 0; padding: 12px 14px; border: 1px solid var(--line2); border-radius: 12px; background: var(--field); font-size: 14.5px; }
+.dj-conseils summary { cursor: pointer; } .dj-conseils summary small { margin-left: 8px; padding: 1px 8px; border: 1px solid var(--line2); border-radius: 999px; color: var(--muted); font-size: 12px; }
+.dj-bref { margin: 10px 0 12px; font-weight: 600; line-height: 1.45; }
+.dj-grille { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr)); gap: 10px 18px; align-items: start; }
+.dj-grille section { padding-left: 12px; border-left: 3px solid var(--line2); } .dj-grille .dj-eviter { border-color: #e5706c; } .dj-grille .dj-faire { border-color: var(--good); } .dj-grille .dj-ordre { border-color: var(--accent); }
+.dj-grille h3 { margin: 0 0 6px; font-size: 14.5px; } .dj-grille ul, .dj-grille ol { margin: 0; padding: 0; list-style: none; display: grid; gap: 7px; line-height: 1.42; } .dj-grille ul li { padding-left: 13px; position: relative; } .dj-grille ul li::before { content: "•"; position: absolute; left: 0; color: var(--muted); }
+.dj-ordre li { display: flex; align-items: center; gap: 9px; }
+.dj-lot { display: flex; flex-wrap: wrap; gap: 6px; margin: 6px 0; } .dj-lot-succes { display: inline-flex; align-items: center; gap: 7px; padding: 3px 10px 3px 4px; border: 1px solid var(--line2); border-radius: 9px; background: var(--surf); font-size: 13.5px; font-weight: 600; cursor: help; }

@@ -4,7 +4,7 @@ Assistant personnel de suivi de progression pour **Dofus Unity**, sous Windows.
 
 **[Découvrir et télécharger Compagnon](https://riki-aidev.github.io/Compagnon/)**
 
-Compagnon ne touche pas au jeu : il ne lit pas sa mémoire, n'intercepte pas ses communications, n'automatise aucune action et ne surveille pas l'écran. C'est un carnet de bord qui s'ouvre à côté du jeu.
+Compagnon ne touche pas au jeu : il ne lit pas sa mémoire, n'intercepte pas ses communications, n'automatise aucune action et ne surveille pas l'écran. Quand il lit quelque chose à l'écran (niveaux, indice de chasse, prix), c'est une seule image, prise à ta demande. C'est un carnet de bord qui s'ouvre à côté du jeu.
 
 ![Accueil de Compagnon](docs/accueil.png)
 
@@ -13,10 +13,17 @@ Compagnon ne touche pas au jeu : il ne lit pas sa mémoire, n'intercepte pas ses
 - Assistant : te place dans une zone ou une sous-zone et t’aide à la vider (quêtes, donjons, succès de monstres), puis propose la suivante ; petite fenêtre à garder sur le jeu
 - Journal et objectifs, Almanax du jour
 - Groupe et suivi par personnage
-- Donjons : solutions et succès
+- Donjons : succès à cocher (Duo et Trio compris), conseils tirés des sorts des monstres, succès réalisables dans un même combat
+- Quêtes : solutions détaillées, avec objets à préparer, chemins et dialogues
+- Recherche posée sur le jeu : fiches et solutions sans quitter Dofus
+- Classes : sorts, variantes et effets
+- Équipement (exos, forgemagie par objet, panoplies), forgemagie, niveaux et XP
+- Élevage : tutoriel, calculateurs, minuteurs d'enclos avec sonnerie, monture visée, affichage sur le jeu
+- Prix en hôtel de vente : lecture à la demande de la liste affichée, prix moins 1 kama à copier
+- Carte du monde dessinée, ressources et circuits de récolte
 - Encyclopédie : monstres, donjons, équipements, panoplies, objets, succès, toutes les quêtes (aussi celles hors succès), feuille de route des Dofus
 - Quêtes d'alignement : étapes de Bonta et de Brâkmar, objets à apporter
-- Échanges d'archimonstres (en chantier, la page revient en plus grand) : annonces entre joueurs du même serveur, envoyées seulement si tu les publies (pseudo, serveur, archimonstres ; 14 jours au plus dans l'application, aussi postées sur le Discord)
+- Échanges d'archimonstres : un stand par joueur, annonces entre joueurs du même serveur, envoyées seulement si tu les publies (pseudo, serveur, archimonstres ; 14 jours au plus dans l'application, aussi postées sur le Discord)
 - Chasse au trésor (fenêtre détachable, bouton à poser sur le jeu)
 - Atelier : recettes de métiers, liste de craft, ressources
 - Montée de métier : calcul du parcours de craft ou de récolte le plus économique
@@ -66,6 +73,7 @@ Une question, un bug, une idée ? Rejoins le [Discord de Compagnon](https://disc
 - [Tauri](https://tauri.app)
 - Données du jeu : [DofusDB](https://dofusdb.fr)
 - Guides de quêtes : [Dofus pour les Noobs](https://www.dofuspourlesnoobs.com), ouverts dans le navigateur depuis l'application ; leurs listes ont servi à recouper les objets à apporter des quêtes d'alignement. Merci à eux !
+- Chemins vers les cartes cachées des quêtes : calculés avec le plan des déplacements de [Dofus-Batteries-Included](https://github.com/Dofus-Batteries-Included/DDC)
 - Univers, noms, illustrations des classes et visuels du jeu : © [Ankama](https://www.ankama.com). Les visuels visibles sur la capture d'écran appartiennent à Ankama.
 
 Dofus est une marque d'Ankama. Compagnon est un projet de fan indépendant, sans lien avec Ankama ni approuvé par Ankama.

@@ -4,7 +4,7 @@
   background: linear-gradient(180deg, rgba(255,255,255,.06), rgba(255,255,255,.01)); box-shadow: inset 0 1px 0 rgba(255,255,255,.07); transition: background .15s, transform .15s, opacity .15s; }
 .sous-onglets button:hover { transform: translateY(-1px); }
 .sous-onglets button.actif { background: linear-gradient(180deg, var(--accent, #c9972b), #a87b1f); box-shadow: 0 2px 8px rgba(201,151,43,.35); }
-#encyclopedie > .separateur-chasse, #quetes > .separateur-chasse { margin: 14px auto 18px; }
+#quetes > .separateur-chasse { margin: 14px auto 18px; }
 
 /* v13.5 : la barre de défilement réserve sa place, le contenu ne bouge plus quand elle apparaît */
 html { scrollbar-gutter: stable; }

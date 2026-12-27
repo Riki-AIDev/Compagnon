@@ -4,7 +4,7 @@ use std::time::Duration;
 
 use serde_json::{json, Value};
 
-const API: &str = "https://api.dofusdb.fr";
+pub const API: &str = "https://api.dofusdb.fr";
 
 /// Client HTTP de Compagnon : il se présente sous son propre nom (jamais déguisé en navigateur).
 pub fn client() -> ureq::Agent {
@@ -348,6 +348,24 @@ fn importer_parametre(agent: &ureq::Agent, param: &str, envoyer: &dyn Fn(String)
         "eruns" => pages(cle, &format!("{API}/items?typeId=78&{}", &choix(&["id", "name", "level", "img", "iconId", "effects"])[1..]), 0, 100)?,
         "ecarac" => pages(cle, &format!("{API}/characteristics?{}", &choix(&["id", "keyword", "name", "categoryId", "order", "visible"])[1..]), 0, 100)?,
         "epanos" => pages(cle, &format!("{API}/item-sets?{}", &choix(&["id", "name", "effects", "level"])[1..]), 0, 100)?,
+        // Classes et sorts : classes, paires de sorts, puis tout ce que leurs effets citent (ids envoyés par l'interface)
+        "kclasses" => pages(cle, &format!("{API}/breeds?{}", &choix(&["id", "shortName", "description", "gameplayDescription", "breedRoles", "complexity"])[1..]), 0, 50)?,
+        "kroles" => pages(cle, &format!("{API}/breed-roles"), 0, 50)?,
+        "ksorts" => pages(cle, &format!("{API}/spell-variants"), 0, 50)?,
+        "keffets" => pages(cle, &format!("{API}/effects?{}", &choix(&["id", "description"])[1..]), 0, 100)?,
+        "kniveaux" | "ksous" | "knoms" | "kmonstres" | "ketats" => {
+            let (table, champ, suite) = match cle {
+                "kniveaux" => ("spell-levels", "id", String::new()),
+                "ksous" => ("spell-levels", "spellId", String::new()),
+                "knoms" => ("spells", "id", choix(&["id", "name"])),
+                "kmonstres" => ("monsters", "id", choix(&["id", "name"])),
+                _ => ("spell-states", "id", choix(&["id", "name"])),
+            };
+            for lot in ids(reste).chunks(50) {
+                let q: String = lot.iter().map(|i| format!("{champ}%5B%24in%5D%5B%5D={i}&")).collect();
+                pages(cle, &format!("{API}/{table}?{}{suite}", q.trim_end_matches('&')), 0, 50)?;
+            }
+        }
         // Encyclopédie : listes complètes (objets, monstres, zones, succès), par grandes pages
         "gtypes" => pages(cle, &format!("{API}/item-types?{}", &choix(&["id", "name", "superTypeId"])[1..]), 0, 100)?,
         "gobjets" => {

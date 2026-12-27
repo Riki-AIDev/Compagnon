@@ -82,7 +82,7 @@ body[data-theme] .grille > .carte:nth-child(3n) .jauge span { background: var(--
 body[data-theme] .badge { background: var(--chip); color: var(--ink); border: 0; border-radius: 3px; font-weight: 600; box-shadow: none; text-transform: none; }
 body[data-theme] .badge.termine { background: var(--good); color: var(--on-good); }
 body[data-theme] .badge.semaine { background: var(--warn); color: #1a1405; }
-body[data-theme] .badge.duo, body[data-theme] .tag-duo { background: var(--a3); color: #fff; border-radius: 3px; }
+body[data-theme] .badge.duo { background: var(--a3); color: #fff; border-radius: 3px; }
 body[data-theme] .etiquette { background: var(--accent); color: var(--on); border: 0; box-shadow: none; border-radius: 4px; }
 body[data-theme] .etoiles { background: none; border: 0; box-shadow: none; padding: 0; color: var(--star); text-shadow: none; letter-spacing: 3px; }
 

@@ -608,7 +608,7 @@ function objJournee() {
 }
 function objZoneJournee(zone, options = {}) {
   const groupes = objJournee();
-  if (!groupes.length) { zone.replaceChildren(el("p", "vide", etat.objectifs.length ? "Rien de prévu aujourd'hui." : "Aucun objectif : crée-les dans l'onglet Objectifs.")); return; }
+  if (!groupes.length) { zone.replaceChildren(el("p", "vide", etat.objectifs.length ? "Rien de prévu aujourd'hui." : "Aucun objectif : crée-les dans la page Objectifs.")); return; }
   const sorties = [];
   groupes.forEach(g => {
     const faits = g.lignes.filter(l => l.fait).length;

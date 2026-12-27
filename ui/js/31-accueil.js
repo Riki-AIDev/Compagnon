@@ -38,7 +38,7 @@ function accSalut() {
   z.hidden = !p;
   if (!p) return;
   const date = new Date().toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long" });
-  const toolbox = boutonEncy("Ouvrir la toolbox", () => document.getElementById("btn-barre").click(), "bouton acc-toolbox", "Les petits outils à poser sur le jeu : guide, chasse au trésor, Dopeuls, moisson, salles à trous");
+  const toolbox = boutonEncy("Recherche sur le jeu", () => document.getElementById("btn-barre").click(), "bouton acc-toolbox", "Une petite barre à poser sur le jeu : monstres, objets, donjons, quêtes, zones, sorts et outils");
   z.replaceChildren(el("strong", "", (h >= 18 || h < 5 ? "Bonsoir, " : "Bonjour, ") + p.nom), el("span", "", date + " · niveau " + (p.niveau || "?")), toolbox);
 }
 
@@ -156,7 +156,7 @@ function accSucces() {
   const carte = document.getElementById("acc-succes-carte");
   carte.hidden = !ency;
   if (!ency) return;
-  const tous = [...encyRenvois().succes.values()].filter(s => !succesAPart(s)), faits = tous.filter(s => succesFait(s)), points = faits.reduce((n, s) => n + (s.points || 0), 0);
+  const { tous, faits } = succesComptes(), points = faits.reduce((n, s) => n + (s.points || 0), 0);
   document.getElementById("acc-succes-barre").style.width = (tous.length ? 100 * faits.length / tous.length : 0) + "%";
   document.getElementById("acc-succes-valeur").textContent = nbEncy(faits.length) + " sur " + nbEncy(tous.length) + " · " + nbEncy(points) + " points";
 }
