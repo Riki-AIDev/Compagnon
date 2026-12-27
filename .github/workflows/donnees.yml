@@ -1,0 +1,25 @@
+name: Publier les données du jeu
+on:
+  push:
+    branches: [donnees-jeu]
+permissions:
+  contents: write
+jobs:
+  publier:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - name: Contrôler les empreintes
+        run: |
+          node -e '
+            const fs = require("fs"), c = require("crypto"), t = JSON.parse(fs.readFileSync("tables/sommaire.json")).tables;
+            for (const n in t) if (c.createHash("sha256").update(fs.readFileSync("tables/" + n + ".jsonl.gz")).digest("hex") !== t[n].sha256) { console.error("Empreinte fausse : " + n); process.exit(1); }
+            console.log(Object.keys(t).length + " tables");'
+      - name: Release « donnees »
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release view donnees >/dev/null 2>&1 || gh release create donnees --target "$GITHUB_SHA" --prerelease --latest=false \
+            --title "Données du jeu" --notes "Données téléchargées automatiquement par Compagnon : rien à installer ici. Pour l'application, prends la dernière version."
+          gh release upload donnees tables/*.jsonl.gz --clobber
+          gh release upload donnees tables/sommaire.json --clobber
