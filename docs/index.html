@@ -4,180 +4,230 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Compagnon, carnet de bord pour Dofus Unity</title>
-<meta name="description" content="Compagnon retient ce que tu as fait dans Dofus Unity, te dit quoi faire ensuite, dessine la carte du monde et garde tes outils sous la main, même par-dessus le jeu. Gratuit, pour Windows.">
+<meta name="description" content="Compagnon retient ce que tu as fait dans Dofus Unity, te dit quoi faire ensuite et garde quêtes, donjons, carte et élevage sous la main, même par-dessus le jeu. Gratuit, pour Windows.">
+<meta name="theme-color" content="#cfe5d3">
 <meta property="og:type" content="website">
 <meta property="og:title" content="Compagnon, carnet de bord pour Dofus Unity">
-<meta property="og:description" content="Assistant, carte du monde, objectifs, quêtes, donjons, métiers, forgemagie et équipements. Gratuit, pour Windows.">
+<meta property="og:description" content="Assistant, solutions de quêtes, conseils de donjon, carte du monde, métiers et élevage. Gratuit, pour Windows.">
 <meta property="og:url" content="https://riki-aidev.github.io/Compagnon/">
 <meta property="og:image" content="https://riki-aidev.github.io/Compagnon/img/accueil.webp">
 <link rel="icon" href="img/logo.svg" type="image/svg+xml">
 <link rel="alternate icon" href="img/logo.png" type="image/png">
 <link rel="apple-touch-icon" href="img/logo.png">
-<link rel="stylesheet" href="site.css?v=2800">
+<link rel="stylesheet" href="site.css?v=2814">
 </head>
 <body>
+<a class="saut" href="#contenu">Aller au contenu</a>
 <header class="haut">
-  <a class="marque" href="#debut"><img src="img/logo.svg" alt="" width="34" height="42"><span>Compagnon</span></a>
+  <a class="marque" href="#debut"><img src="img/logo.svg" alt="" width="30" height="37">Compagnon</a>
   <nav aria-label="Sections">
-    <a href="#fonctions">Fonctions</a>
-    <a href="#outils">Outils</a>
-    <a href="#installer">Installer</a>
+    <a href="#appli">L'appli</a>
+    <a href="#surjeu">Sur le jeu</a>
+    <a href="#limites">Ses limites</a>
     <a href="#nouveautes">Nouveautés</a>
-    <a href="#questions">Questions</a>
+    <a class="nav-installer" href="#installer">Installer</a>
   </nav>
 </header>
 
-<main id="debut">
-  <section class="accroche">
-    <div class="accroche-texte">
-      <div class="titre"><img src="img/logo.svg" alt="Logo de Compagnon : un œuf de Dofus" width="112" height="140"><h1>Ton carnet de bord pour Dofus</h1></div>
-      <p>Compagnon retient ce que tu as fait, te dit quoi faire ensuite et garde tes outils sous la main, même par-dessus le jeu. Un seul personnage ou toute une équipe de huit.</p>
-      <p>Tout est rangé dans un menu à gauche : l'accueil résume ta journée, l'objectif en cours, ton groupe et ton Atelier.</p>
-      <p class="action"><a class="bouton" data-telecharger href="https://github.com/Riki-AIDev/Compagnon/releases/download/v2.8.0.0/Compagnon_2.8.0_x64-setup.exe">Télécharger pour Windows</a>
-        <span class="precision"><span data-version>Version 2.8.0.0</span> · gratuit · Windows 10 ou 11</span></p>
-      <p class="mobile">Compagnon s'installe sur un ordinateur Windows : ouvre cette page depuis ton PC pour le télécharger.</p>
+<main id="contenu">
+  <section class="ouverture" id="debut">
+    <div class="ouverture-texte">
+      <h1>Ton carnet de bord pour Dofus</h1>
+      <p>Compagnon retient ce que tu as fait, te dit quoi faire ensuite et te suit par-dessus le jeu. Pour un personnage ou une équipe de huit.</p>
+      <p class="action"><a class="bouton" data-telecharger href="https://github.com/Riki-AIDev/Compagnon/releases/download/v2.8.1.4/Compagnon_2.8.1004_x64-setup.exe">Télécharger pour Windows</a></p>
+      <p class="precision"><span data-version>Version 2.8.1.4</span>, gratuit, Windows 10 ou 11</p>
+      <p class="mobile">Compagnon s'installe sur un ordinateur : ouvre cette page depuis ton PC.</p>
     </div>
-    <img class="ecran" src="img/accueil.webp?v=2800" width="1560" height="960" alt="L'accueil de Compagnon : le menu à gauche, les statistiques, le groupe, l'Almanax du jour, l'objectif en cours, l'Atelier et les objectifs du jour">
+    <p class="ouverture-note">Cette carte est celle de l'appli, dessinée par Compagnon.</p>
   </section>
 
-  <section id="fonctions">
-    <article class="fonction">
-      <div>
-        <h2>Un Assistant qui te dit quoi faire</h2>
-        <p>Il te place dans une zone et t'aide à la vider : séries de quêtes, donjons, succès de monstres, tout ce qui est à ta portée au même endroit, pour t'éviter les allers-retours. Une fois la zone terminée, il te propose la suivante.</p>
-        <p>Pour chaque boss, il rappelle ses résistances et les succès qu'il te reste. Chaque personnage garde sa propre progression, et ce que vous faites ensemble se valide pour tout le monde.</p>
+  <section class="appli" id="appli">
+    <div class="large">
+      <h2>Fais le tour de l'appli</h2>
+      <p class="chapeau">Les pages sont rangées comme dans Compagnon. Les personnages des captures sont inventés.</p>
+      <div class="visite">
+        <div class="visite-menu" role="tablist" aria-label="Pages de Compagnon" aria-orientation="vertical">
+          <div class="visite-groupe" role="presentation"><span role="presentation">Chaque jour</span>
+            <button type="button" role="tab" id="onglet-accueil" aria-controls="vue-accueil" aria-selected="true">Accueil</button>
+            <button type="button" role="tab" id="onglet-assistant" aria-controls="vue-assistant" aria-selected="false" tabindex="-1">Assistant</button>
+            <button type="button" role="tab" id="onglet-objectifs" aria-controls="vue-objectifs" aria-selected="false" tabindex="-1">Objectifs</button>
+          </div>
+          <div class="visite-groupe" role="presentation"><span role="presentation">Progression</span>
+            <button type="button" role="tab" id="onglet-quetes" aria-controls="vue-quetes" aria-selected="false" tabindex="-1">Quêtes</button>
+            <button type="button" role="tab" id="onglet-donjons" aria-controls="vue-donjons" aria-selected="false" tabindex="-1">Donjons et succès</button>
+          </div>
+          <div class="visite-groupe" role="presentation"><span role="presentation">Encyclopédie</span>
+            <button type="button" role="tab" id="onglet-carte" aria-controls="vue-carte" aria-selected="false" tabindex="-1">Carte du monde</button>
+            <button type="button" role="tab" id="onglet-panoplies" aria-controls="vue-panoplies" aria-selected="false" tabindex="-1">Panoplies et objets</button>
+            <button type="button" role="tab" id="onglet-classes" aria-controls="vue-classes" aria-selected="false" tabindex="-1">Classes</button>
+          </div>
+          <div class="visite-groupe" role="presentation"><span role="presentation">Personnage</span>
+            <button type="button" role="tab" id="onglet-equipement" aria-controls="vue-equipement" aria-selected="false" tabindex="-1">Mes équipements</button>
+            <button type="button" role="tab" id="onglet-niveaux" aria-controls="vue-niveaux" aria-selected="false" tabindex="-1">Niveaux</button>
+            <button type="button" role="tab" id="onglet-identite" aria-controls="vue-identite" aria-selected="false" tabindex="-1">Carte d'identité</button>
+          </div>
+          <div class="visite-groupe" role="presentation"><span role="presentation">Métiers</span>
+            <button type="button" role="tab" id="onglet-atelier" aria-controls="vue-atelier" aria-selected="false" tabindex="-1">Atelier</button>
+            <button type="button" role="tab" id="onglet-elevage" aria-controls="vue-elevage" aria-selected="false" tabindex="-1">Élevage</button>
+            <button type="button" role="tab" id="onglet-forgemagie" aria-controls="vue-forgemagie" aria-selected="false" tabindex="-1">Forgemagie</button>
+          </div>
+        </div>
+        <div class="visite-vues">
+          <article class="vue" role="tabpanel" id="vue-accueil" aria-labelledby="onglet-accueil">
+            <img src="img/accueil.webp?v=2814" width="1500" height="920" alt="L'accueil : statistiques, groupe, Almanax, objectif en cours, Atelier et objectifs du jour">
+            <div><h3>Ta journée en un coup d'œil</h3><p>Ton groupe, l'offrande de l'Almanax, la prochaine étape, ce que tu fabriques et tes objectifs du jour. Tout se coche d'ici.</p></div>
+          </article>
+          <article class="vue" role="tabpanel" id="vue-assistant" aria-labelledby="onglet-assistant">
+            <img src="img/assistant.webp?v=2814" width="1500" height="920" loading="lazy" alt="L'Assistant propose l'Antre de Crocabulia avec ses succès à cocher">
+            <div><h3>Il te dit quoi faire ensuite</h3><p>Il choisit une zone à ta portée et t'aide à la vider : quêtes, donjons, succès de monstres. Quand il n'y reste plus rien, il propose la suivante.</p></div>
+          </article>
+          <article class="vue" role="tabpanel" id="vue-objectifs" aria-labelledby="onglet-objectifs">
+            <img src="img/objectifs.webp?v=2814" width="1600" height="1000" loading="lazy" alt="La page Objectifs : Almanax du jour et du lendemain, série et objectifs">
+            <div><h3>Plus rien à retenir</h3><p>Quotidiens, hebdomadaires ou rechargeables, pour tout le compte ou par personnage. Ils se remettent à zéro seuls et te préviennent à l'heure choisie.</p></div>
+          </article>
+          <article class="vue" role="tabpanel" id="vue-quetes" aria-labelledby="onglet-quetes">
+            <img src="img/quetes.webp?v=2814" width="1500" height="920" loading="lazy" alt="La feuille de route des quêtes, avec les Dofus à obtenir">
+            <div><h3>Les Dofus, quête après quête</h3><p>L'histoire principale, les quêtes des Dofus et l'alignement, dans l'ordre où les faire. Chaque solution liste les objets à préparer, le chemin et les dialogues retrouvés.</p></div>
+          </article>
+          <article class="vue" role="tabpanel" id="vue-donjons" aria-labelledby="onglet-donjons">
+            <img src="img/donjons.webp?v=2814" width="1500" height="920" loading="lazy" alt="La fiche de la Cour du Bouftou Royal, avec les succès à faire ensemble et les conseils">
+            <div><h3>Prépare le donjon avant d'entrer</h3><p>Résistances du boss, ce qu'il faut éviter, par qui commencer et quels succès tenter dans le même combat. Ces conseils sont déduits des sorts des monstres : c'est de la théorie, à adapter à ton équipe.</p></div>
+          </article>
+          <article class="vue" role="tabpanel" id="vue-carte" aria-labelledby="onglet-carte">
+            <img src="img/carte.webp?v=2814" width="1500" height="920" loading="lazy" alt="La carte du monde dessinée par Compagnon">
+            <div><h3>Un monde entièrement redessiné</h3><p>Donjons, départs de quêtes, zaaps, souterrains et 86 ressources à récolter. Un clic sur une case copie son /travel.</p></div>
+          </article>
+          <article class="vue" role="tabpanel" id="vue-panoplies" aria-labelledby="onglet-panoplies">
+            <img src="img/panoplies.webp?v=2814" width="1500" height="920" loading="lazy" alt="La fiche d'une panoplie avec ses statistiques totales">
+            <div><h3>Tout le jeu dans une recherche</h3><p>Monstres, objets, équipements, panoplies : une seule recherche les trouve. Choisis les pièces d'une panoplie, leurs statistiques s'additionnent.</p></div>
+          </article>
+          <article class="vue" role="tabpanel" id="vue-classes" aria-labelledby="onglet-classes">
+            <img src="img/classes.webp?v=2814" width="1500" height="920" loading="lazy" alt="Les sorts du Crâ, présentés par paires de variantes">
+            <div><h3>Les sorts de chaque classe</h3><p>Les sorts et leurs variantes côte à côte, filtrés par élément ou par effet, à ton niveau. Les lignées du Bellaphone y sont aussi.</p></div>
+          </article>
+          <article class="vue" role="tabpanel" id="vue-equipement" aria-labelledby="onglet-equipement">
+            <img src="img/equipement.webp?v=2814" width="1500" height="920" loading="lazy" alt="Un équipement de Crâ avec ses statistiques">
+            <div><h3>Essaie un stuff avant de l'acheter</h3><p>Répartis tes points, ajoute un exo ou de la forgemagie sur chaque objet, vérifie tes bonus, puis partage le tout avec un code.</p></div>
+          </article>
+          <article class="vue" role="tabpanel" id="vue-niveaux" aria-labelledby="onglet-niveaux">
+            <img src="img/niveaux.webp?v=2814" width="1500" height="920" loading="lazy" alt="La courbe d'XP des niveaux Oméga">
+            <div><h3>Combien d'XP encore ?</h3><p>Personnage, Oméga, métier, monture, familier, guilde : ce qui te sépare du prochain niveau, et ce que tu gagnes jour après jour.</p></div>
+          </article>
+          <article class="vue" role="tabpanel" id="vue-identite" aria-labelledby="onglet-identite">
+            <img src="img/identite.webp?v=2814" width="1500" height="920" loading="lazy" alt="La carte d'identité d'un personnage">
+            <div><h3>Montre où tu en es</h3><p>Une image à copier dans une discussion : points de succès, donjons et Dofus obtenus.</p></div>
+          </article>
+          <article class="vue" role="tabpanel" id="vue-atelier" aria-labelledby="onglet-atelier">
+            <img src="img/atelier.webp?v=2814" width="1500" height="920" loading="lazy" alt="L'Atelier : objets à fabriquer et ressources à rassembler">
+            <div><h3>La liste de courses exacte</h3><p>Dis ce que tu veux fabriquer, l'Atelier calcule les ressources. Partage la liste avec un code : chacun coche ce qu'il apporte. Il sait aussi comment monter un métier au plus court.</p></div>
+          </article>
+          <article class="vue" role="tabpanel" id="vue-elevage" aria-labelledby="onglet-elevage">
+            <img src="img/elevage-calc.webp?v=2814" width="1500" height="920" loading="lazy" alt="Le calculateur d'élevage pour un lot de montures">
+            <div><h3>Des montures prêtes à l'heure</h3><p>Un tutoriel en dix chapitres, un programme pour tout un lot, des minuteurs qui sonnent, et le plan de croisement jusqu'à la couleur que tu veux.</p></div>
+          </article>
+          <article class="vue" role="tabpanel" id="vue-forgemagie" aria-labelledby="onglet-forgemagie">
+            <img src="img/forgemagie.webp?v=2814" width="1500" height="920" loading="lazy" alt="Le tutoriel de forgemagie, chapitre sur la méthode">
+            <div><h3>La forgemagie enfin expliquée</h3><p>Dix chapitres courts avec un quiz, la table des runes, et une page pour noter chaque rune passée et suivre ton reliquat.</p></div>
+          </article>
+        </div>
       </div>
-      <img class="ecran" src="img/assistant.webp?v=2800" width="1560" height="960" loading="lazy" alt="L'Assistant : la zone suivie à gauche, le Terrier du Wa Wabbit, les résistances du boss et ses succès à cocher à droite">
-    </article>
-
-    <article class="fonction inverse">
-      <div>
-        <p class="etiquette">Nouveau</p>
-        <h2>La carte du monde, dessinée pour toi</h2>
-        <p>Toutes les zones du Monde des Douze, d'Incarnam et des autres mondes, peintes à la main : forêts, champs, remparts des villes, lacs, montagnes et coulées de lave. Les souterrains ont leur propre étage.</p>
-        <p>Les donjons, les départs de quêtes et les zaaps y sont placés. Choisis une ou plusieurs ressources pour voir où les récolter, et clique sur une carte pour copier son <code>/travel</code>.</p>
-      </div>
-      <img class="ecran" src="img/carte.webp?v=2800" width="1560" height="960" loading="lazy" alt="La carte du monde dessinée par Compagnon, autour d'Astrub et d'Amakna, avec les donjons et les zaaps">
-    </article>
-
-    <article class="fonction">
-      <div>
-        <p class="etiquette">Nouveau</p>
-        <h2>Tes objectifs, jour après jour</h2>
-        <p>Quotidiens, hebdomadaires, tous les N jours ou rechargeables : chaque objectif se coche pour le compte entier ou pour chaque personnage, et se remet à zéro tout seul. Des modèles sont prêts : offrande de l'Almanax, trousseau, quêtes répétables.</p>
-        <p>Une série, un calendrier et un rappel à l'heure de ton choix t'aident à tenir. « Ma journée » les garde sur l'accueil et dans une petite fenêtre par-dessus le jeu.</p>
-      </div>
-      <img class="ecran" src="img/objectifs.webp?v=2800" width="1560" height="960" loading="lazy" alt="La page Objectifs : l'Almanax du jour et de demain, la série et les objectifs cochés pour chaque personnage">
-    </article>
-
-    <article class="fonction inverse">
-      <div>
-        <h2>Les Dofus, quête après quête</h2>
-        <p>La feuille de route mêle l'histoire principale et les quêtes des Dofus, dans l'ordre où les faire. Choisis un Dofus : tu ne vois plus que ce qu'il demande. Le suivi d'alignement compte tes étapes à Bonta ou à Brâkmar.</p>
-        <p>L'Encyclopédie réunit monstres, donjons, équipements, panoplies, objets, succès et avis de recherche. Une seule recherche fouille partout, et chaque quête renvoie vers son guide.</p>
-      </div>
-      <img class="ecran" src="img/route.webp?v=2800" width="1560" height="960" loading="lazy" alt="La feuille de route des quêtes : l'histoire principale et les Dofus à obtenir">
-    </article>
-
-    <article class="fonction">
-      <div>
-        <h2>Tes stuffs préparés à l'avance</h2>
-        <p>Compose un équipement, répartis tes points, ajoute un exo, vois les statistiques et les bonus de panoplie, puis partage-le avec un code. Tu peux aussi l'importer depuis le jeu.</p>
-      </div>
-      <img class="ecran" src="img/equipement.webp?v=2800" width="1560" height="960" loading="lazy" alt="La page Équipement : caractéristiques, statistiques, emplacements et liste d'objets">
-    </article>
-
-    <article class="fonction inverse">
-      <div>
-        <h2>L'Atelier, seul ou à plusieurs</h2>
-        <p>Ajoute les objets à fabriquer : l'Atelier calcule toutes les ressources à réunir et les étapes de fabrication. Partage ta liste avec un code de 8 caractères : chacun coche en direct ce qu'il a rassemblé ou fabriqué.</p>
-        <p>Tu montes un métier ? La montée de métier trouve les crafts ou les récoltes pour atteindre le niveau visé, avec le moins de ressources possible.</p>
-      </div>
-      <img class="ecran" src="img/atelier.webp?v=2800" width="1560" height="960" loading="lazy" alt="L'Atelier : l'Atelier partagé, les objets à fabriquer et les ressources à rassembler">
-    </article>
-  </section>
-
-  <section id="outils" class="outils">
-    <h2>Et tous les outils à côté</h2>
-    <div class="outils-grille">
-      <article>
-        <img src="img/forgemagie.webp?v=2800" width="1560" height="960" loading="lazy" alt="Le tutoriel de forgemagie, chapitre 1">
-        <h3>Forgemagie</h3>
-        <p>Un tutoriel en dix chapitres avec quiz, la table des runes, et une forge où tu notes chaque rune passée pour suivre ton reliquat.</p>
-      </article>
-      <article>
-        <img src="img/identite.webp?v=2800" width="1560" height="960" loading="lazy" alt="La carte d'identité d'un personnage, prête à être partagée">
-        <h3>Carte d'identité</h3>
-        <p>Une image de ton personnage à montrer : niveau, points de succès, donjons, succès par catégorie et Dofus obtenus.</p>
-      </article>
-      <article>
-        <img src="img/echanges.webp?v=2800" width="1560" height="960" loading="lazy" alt="Le stand d'un joueur dans les échanges d'archimonstres">
-        <h3>Échanges d'archimonstres</h3>
-        <p>Indique tes doubles et ce qui te manque : chaque joueur de ton serveur a son stand, et Compagnon te montre avec qui échanger.</p>
-      </article>
-      <article>
-        <img src="img/encyclopedie.webp?v=2800" width="1560" height="960" loading="lazy" alt="La fiche d'un donjon dans l'Encyclopédie">
-        <h3>Donjons et succès</h3>
-        <p>Chaque donjon avec ses monstres, son boss et ses succès à cocher, validés quand ton personnage a le niveau demandé par le jeu.</p>
-      </article>
-    </div>
-    <p class="outils-plus">Aussi : chasse au trésor, Dopeuls, Éternelle moisson, salles à trous, historique des validations annulable, lecteur de musique sur l'accueil, thèmes et taille du texte.</p>
-  </section>
-
-  <section class="surjeu">
-    <div class="surjeu-texte">
-      <h2>Et pendant que tu joues ?</h2>
-      <p>De petites fenêtres restent au-dessus de Dofus, là où tu les poses. Un raccourci clavier affiche ou masque la barre qui les réunit.</p>
-      <ul>
-        <li><strong>Guide de l'Assistant</strong> l'étape en cours, à cocher sans quitter le jeu</li>
-        <li><strong>Ma journée</strong> tes objectifs du jour, cochés en un clic</li>
-        <li><strong>Chasse au trésor</strong> la position du prochain indice</li>
-        <li><strong>Dopeuls et Éternelle moisson</strong> le trajet et ce qu'il te reste à faire</li>
-        <li><strong>Salles à trous</strong> le bon chemin affiché sur les cases</li>
-      </ul>
-    </div>
-    <div class="surjeu-images">
-      <img src="img/barre.webp?v=2800" alt="La barre d'outils à poser sur le jeu" loading="lazy">
-      <div class="surjeu-duo"><img src="img/guide.webp?v=2800" alt="La petite fenêtre de l'Assistant avec l'objectif en cours" loading="lazy"><img src="img/jour.webp?v=2800" alt="La petite fenêtre Ma journée avec les objectifs du jour" loading="lazy"></div>
     </div>
   </section>
 
-  <section class="promesse">
-    <h2>Compagnon ne joue pas à ta place</h2>
-    <p>Il ne lit pas la mémoire du jeu, n'intercepte pas ses communications et n'y fait aucune action. C'est toi qui coches ce que tu as fait. Ta progression reste sur ton ordinateur : pas de compte à créer. Seule exception, si tu le décides : une annonce d'échange d'archimonstres est publique, avec ton pseudo et ton serveur, pendant 14 jours au plus dans l'application ; elle est aussi postée sur le Discord. De même, une liste de l'Atelier partagé passe par le relais de Compagnon avec les pseudos de ceux qui la rejoignent, et s'efface au bout de 30 jours sans activité.</p>
+  <section class="surjeu large" id="surjeu">
+    <div class="surjeu-tete">
+      <h2>Il te suit dans le jeu</h2>
+      <p class="chapeau">De petites fenêtres se posent sur Dofus, là où tu veux. Un raccourci les affiche ou les masque.</p>
+    </div>
+    <div class="fenetres">
+      <figure class="f-rech"><img src="img/rech-liste.webp?v=2814" width="380" height="606" loading="lazy" alt="Le champ de recherche posé sur le jeu, avec les résultats pour « bouftou »"><figcaption><strong>Cherche sans quitter Dofus</strong> Monstre, donjon, objet, quête, zaap ou sort : écris les premières lettres.</figcaption></figure>
+      <figure class="f-donjon"><img src="img/rech-donjon.webp?v=2814" width="380" height="606" loading="lazy" alt="La fiche de la Cour du Bouftou Royal ouverte dans la recherche"><figcaption><strong>Lis la fiche sur place</strong> Succès manquants, résistances et conseils, ou la solution d'une quête.</figcaption></figure>
+      <figure class="f-enclos"><img src="img/enclos.webp?v=2814" width="330" height="722" loading="lazy" alt="Le panneau d'enclos : minuteur, monture visée et croisement à faire"><figcaption><strong>Surveille tes enclos</strong> Le temps restant, l'étape suivante et le croisement à faire, avec la touche de ton enclos.</figcaption></figure>
+      <figure class="f-guide"><img src="img/guide.webp?v=2814" width="360" height="313" loading="lazy" alt="La petite fenêtre de l'Assistant avec l'étape en cours"><figcaption><strong>Avance étape par étape</strong> La prochaine chose à faire, à cocher en jouant.</figcaption></figure>
+    </div>
+    <dl class="outils">
+      <div><dt>Chasse au trésor</dt><dd>Une touche lit l'indice affiché et copie le /travel de la prochaine carte.</dd></div>
+      <div><dt>Prix en hôtel de vente</dt><dd>Une touche lit les prix affichés et te propose le plus bas moins 1 kama, à coller toi-même.</dd></div>
+      <div><dt>Salles à trous</dt><dd>Le bon chemin s'affiche sur les cases.</dd></div>
+      <div><dt>Dopeuls</dt><dd>Le trajet entre les temples, selon tes zaaps.</dd></div>
+      <div><dt>Éternelle moisson</dt><dd>Les archimonstres qu'il te manque, étape par étape.</dd></div>
+      <div><dt>Ma journée</dt><dd>Tes objectifs du jour, dans une petite fenêtre.</dd></div>
+    </dl>
   </section>
 
-  <section id="installer" class="installer">
-    <h2>Installer Compagnon</h2>
+  <section class="ensemble large">
+    <div>
+      <h2>À huit personnages comme à plusieurs joueurs</h2>
+      <p>Chaque personnage a sa propre progression. Ce que ton groupe fait ensemble se valide pour ceux qui étaient là, et l'historique permet de tout corriger.</p>
+      <p>Pour un succès Duo ou Trio, Compagnon te demande avec qui tu l'as fait.</p>
+      <p>Avec d'autres joueurs, partage un Atelier en direct, ou tiens un stand d'échange d'archimonstres sur ton serveur.</p>
+    </div>
+    <div>
+      <h2>Des circuits de récolte tout tracés</h2>
+      <p>Choisis une ressource et une longueur : la carte trace une boucle qui part d'un zaap et y revient. À titre indicatif, car certains passages bloqués du jeu ne sont pas connus.</p>
+      <img src="img/circuit.webp?v=2814" width="1500" height="920" loading="lazy" alt="Un circuit de récolte de frêne tracé sur la carte">
+    </div>
+  </section>
+
+  <section class="limites" id="limites">
+    <div class="large">
+      <h2>Compagnon ne joue pas à ta place</h2>
+      <div class="limites-colonnes">
+        <div><h3>Ce qu'il ne fait jamais</h3>
+          <ul>
+            <li>Lire la mémoire du jeu ou intercepter ses communications</li>
+            <li>Cliquer, écrire ou agir dans le jeu</li>
+            <li>Surveiller ton écran en continu</li>
+            <li>Te demander un compte ou un mot de passe</li>
+          </ul></div>
+        <div><h3>Ce qu'il fait seulement si tu le demandes</h3>
+          <ul>
+            <li>Lire une image de l'écran, une seule à chaque appui, pour un niveau, un indice de chasse ou des prix</li>
+            <li>Réagir à la touche de ton enclos, quand Dofus est devant et que tu as activé l'option</li>
+            <li>Publier ton annonce d'échange, avec ton pseudo et ton serveur, 14 jours au plus dans l'appli ; elle est aussi postée sur le Discord</li>
+            <li>Envoyer une liste d'Atelier partagé avec les pseudos des participants, effacée après 30 jours sans activité</li>
+          </ul></div>
+      </div>
+      <p>Tout le reste demeure sur ton ordinateur. Compagnon est un projet indépendant, qu'Ankama n'a pas approuvé.</p>
+    </div>
+  </section>
+
+  <section class="installer large" id="installer">
+    <h2>Installe-le en trois étapes</h2>
     <ol>
-      <li><h3>Télécharge l'installateur</h3><p>Le fichier pèse environ 3 Mo et ne demande pas de droits administrateur.</p>
-        <p><a class="bouton" data-telecharger href="https://github.com/Riki-AIDev/Compagnon/releases/download/v2.8.0.0/Compagnon_2.8.0_x64-setup.exe">Télécharger pour Windows</a></p></li>
-      <li><h3>Lance-le</h3><p>Windows peut afficher « Windows a protégé votre ordinateur », car Compagnon n'a pas de signature d'éditeur, qui est payante. Clique sur <strong>Informations complémentaires</strong>, puis sur <strong>Exécuter quand même</strong>.</p></li>
-      <li><h3>Suis la visite</h3><p>Au premier lancement, Compagnon prépare les données du jeu pendant environ une minute. Ensuite, il te propose lui-même les nouvelles versions : tu n'as plus à revenir ici.</p></li>
+      <li><h3>Télécharge l'installateur</h3><p>Il ne demande pas de droits administrateur.</p>
+        <p><a class="bouton" data-telecharger href="https://github.com/Riki-AIDev/Compagnon/releases/download/v2.8.1.4/Compagnon_2.8.1004_x64-setup.exe">Télécharger pour Windows</a></p></li>
+      <li><h3>Lance-le</h3><p>Si Windows affiche « Windows a protégé votre ordinateur », clique sur <strong>Informations complémentaires</strong>, puis sur <strong>Exécuter quand même</strong>. Ce message apparaît parce que Compagnon n'a pas de signature d'éditeur, qui est payante.</p></li>
+      <li><h3>Suis la visite</h3><p>Le premier lancement prépare les données du jeu, en une minute environ. Ensuite, Compagnon te propose lui-même ses mises à jour.</p></li>
     </ol>
   </section>
 
-  <section id="nouveautes" class="nouveautes" hidden>
-    <h2>Nouveautés de la version <span data-numero></span></h2>
+  <section class="nouveautes large" id="nouveautes">
+    <h2>Nouveautés de la version <span data-numero>2.8.1.4</span></h2>
     <p class="date" data-date></p>
-    <div data-notes></div>
+    <div data-notes><p>La liste complète est sur <a href="https://github.com/Riki-AIDev/Compagnon/releases/latest">la page de la dernière version</a>.</p></div>
   </section>
 
-  <section id="questions" class="questions">
+  <section class="questions large" id="questions">
     <h2>Questions fréquentes</h2>
-    <details><summary>Est-ce que je risque quelque chose sur mon compte ?</summary><p>Compagnon ne touche pas au jeu : il n'automatise rien et ne lit ni sa mémoire ni ses communications. C'est toutefois un projet indépendant, qu'Ankama n'a pas approuvé.</p></details>
-    <details><summary>Comment mes niveaux sont-ils mis à jour ?</summary><p>À la main, ou en un clic : après un combat, la pastille de capture prend une image de la fenêtre du jeu et y lit les niveaux affichés. Rien n'est capturé sans ton clic, et tu confirmes avant tout changement.</p></details>
-    <details><summary>Où est enregistrée ma progression ?</summary><p>Sur ton ordinateur, dans le dossier <code>%APPDATA%\Compagnon</code>, avec une sauvegarde automatique chaque jour.</p></details>
-    <details><summary>Faut-il une connexion Internet ?</summary><p>Pour le premier lancement, l'almanax et la chasse au trésor, oui. Pour le reste, les données sont gardées sur ton ordinateur ; tu peux aussi y télécharger toutes les images.</p></details>
-    <details><summary>La carte du monde vient-elle d'un autre site ?</summary><p>Non : Compagnon lit seulement la position des cartes et des ressources dans les données publiques de DofusDB, puis dessine tout lui-même. Aucune image de carte n'est copiée.</p></details>
-    <details><summary>J'ai trouvé un bug ou j'ai une idée</summary><p>Viens en parler sur le <a href="https://discord.gg/T7efGxZDBZ">Discord de Compagnon</a>.</p></details>
+    <div>
+      <details><summary>Est-ce que je risque quelque chose sur mon compte ?</summary><p>Compagnon n'automatise rien et ne lit ni la mémoire ni les communications du jeu. C'est toutefois un projet indépendant, qu'Ankama n'a pas approuvé : à toi de décider.</p></details>
+      <details><summary>Comment mes niveaux sont-ils mis à jour ?</summary><p>À la main, ou en un clic après un combat : la pastille prend une image du jeu, y lit les niveaux et te demande de confirmer.</p></details>
+      <details><summary>Où est enregistrée ma progression ?</summary><p>Sur ton ordinateur, dans le dossier <code>%APPDATA%\Compagnon</code>, avec une sauvegarde automatique chaque jour.</p></details>
+      <details><summary>Faut-il une connexion Internet ?</summary><p>Oui pour le premier lancement, l'almanax, la chasse au trésor, les dialogues de quêtes et les partages. Le reste est gardé sur ton ordinateur, et tu peux aussi y télécharger toutes les images.</p></details>
+      <details><summary>Les conseils de donjon sont-ils fiables ?</summary><p>Ils sont déduits des sorts des monstres dans les données du jeu et n'ont pas été essayés en combat. Prends-les comme un point de départ.</p></details>
+      <details><summary>J'ai trouvé un bug ou j'ai une idée</summary><p>Viens en parler sur le <a href="https://discord.gg/T7efGxZDBZ">Discord de Compagnon</a>.</p></details>
+    </div>
   </section>
 </main>
 
 <footer>
-  <p><a href="https://discord.gg/T7efGxZDBZ">Discord</a> <a href="https://github.com/Riki-AIDev/Compagnon">Code source</a></p>
-  <p>Données du jeu : <a href="https://dofusdb.fr">DofusDB</a>. Guides de quêtes : <a href="https://www.dofuspourlesnoobs.com">Dofus pour les Noobs</a>. Dofus est une marque d'Ankama ; l'univers, les noms et les visuels du jeu présents sur les captures appartiennent à Ankama. Compagnon est un projet de fan indépendant, sans lien avec Ankama ni approuvé par Ankama.</p>
+  <div class="large">
+    <p class="liens"><a href="https://discord.gg/T7efGxZDBZ">Discord</a> <a href="https://github.com/Riki-AIDev/Compagnon">Code source</a></p>
+    <p>Données du jeu : <a href="https://dofusdb.fr">DofusDB</a>. Guides de quêtes : <a href="https://www.dofuspourlesnoobs.com">Dofus pour les Noobs</a>. Déplacements : <a href="https://github.com/Dofus-Batteries-Included/DDC">Dofus-Batteries-Included</a>.</p>
+    <p>Dofus est une marque d'Ankama ; l'univers, les noms et les visuels du jeu présents sur les captures appartiennent à Ankama. Compagnon est un projet de fan, sans lien avec Ankama.</p>
+  </div>
 </footer>
-<script src="site.js?v=2800"></script>
+<script src="site.js?v=2814"></script>
 </body>
 </html>

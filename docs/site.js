@@ -17,5 +17,24 @@
   }));
   document.querySelector("[data-numero]").textContent = numero;
   document.querySelector("[data-date]").textContent = "Publiée le " + new Date(v.published_at).toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric" });
-  document.getElementById("nouveautes").hidden = false;
+})();
+
+/* Tour de l'appli : un onglet par page ; sans JavaScript, toutes les pages se suivent */
+(() => {
+  const onglets = [...document.querySelectorAll('.visite-menu [role="tab"]')];
+  if (!onglets.length) return;
+  document.documentElement.classList.add("js");
+  const choisir = (o, focus) => {
+    onglets.forEach(x => { const oui = x === o; x.setAttribute("aria-selected", String(oui)); x.tabIndex = oui ? 0 : -1; document.getElementById(x.getAttribute("aria-controls")).hidden = !oui; });
+    if (focus) o.focus();
+  };
+  onglets.forEach((o, i) => {
+    o.addEventListener("click", () => choisir(o));
+    o.addEventListener("keydown", e => {
+      const n = { ArrowDown: i + 1, ArrowRight: i + 1, ArrowUp: i - 1, ArrowLeft: i - 1, Home: 0, End: onglets.length - 1 }[e.key];
+      if (n === undefined) return;
+      e.preventDefault(); choisir(onglets[(n + onglets.length) % onglets.length], true);
+    });
+  });
+  choisir(onglets[0]);
 })();
