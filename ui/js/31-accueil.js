@@ -44,7 +44,7 @@ function accSalut() {
 
 /* ── Almanax du jour ── */
 function accOffrande(date) {
-  const b = el("div", "acc-offrande"), donnees = etat.almanax.cache[date], info = donnees ? lireAlmanax(donnees) : null;
+  const b = el("div", "acc-offrande"), donnees = etat.almanax.cache[date], info = almanaxLocal(date) || (donnees ? lireAlmanax(donnees) : null);
   const t = el("div", "acc-texte");
   t.append(el("strong", "", info && info.nom ? info.quantite + " × " + info.nom : "Indisponible pour le moment"));
   if (info && info.bonus) { const p = el("p", "acc-bonus", info.bonus); p.title = info.bonus; t.appendChild(p); }
@@ -92,7 +92,7 @@ function accObjectif(g) {
     sorties.push(tete, etape);
     const b = el("div", "acc-boutons");
     b.append(boutonEncy("✓ C'est fait", guideValider, "bouton-petit", "Valider : " + e.titre), boutonEncy("Afficher sur le jeu ⧉", ouvrirGuide, "bouton-petit", "Petite fenêtre à garder au-dessus du jeu"));
-    if (e.quete) b.append(liensDeQuete(e.quete.id));          // guides de la quête : Dofus pour les Noobs et DofusDB
+    if (e.quete) b.append(liensDeQuete(e.quete.id));          // guide de la quête : Dofus pour les Noobs
     sorties.push(b);
   }
   if (g.niveauFini) sorties.push(boutonEncy("Ton niveau est-il à jour ?", () => aller("conseiller"), "as-lien", "Presque tout est fait autour du niveau " + niveauReference()));

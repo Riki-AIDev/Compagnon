@@ -1,7 +1,7 @@
 /* ═══ Échanges d'archimonstres ═══
    Ce qui manque vient du suivi de l'Éternelle moisson ; le joueur indique ses doubles. Les annonces publiées vont dans une liste commune (relais/, gardées 14 jours)
    et sur Discord ; on peut aussi en coller. Les joueurs se parlent en jeu ou sur Discord, jamais dans Compagnon. */
-/* Serveurs de jeu (liste de DofusDB, décembre 2026) ; « Autre serveur » permet d'en saisir un nouveau */
+/* Serveurs de jeu (liste des données du jeu, décembre 2026) ; « Autre serveur » permet d'en saisir un nouveau */
 const ECHANGE_SERVEURS = [["Multicompte", ["Brial", "Hell Mina", "Imagiro", "Orukam", "Rafal", "Salar", "Tal Kasha", "Tylezia"]], ["Monocompte", ["Dakal", "Draconiros", "Kourial", "Mikhal"]], ["Épique", ["Ombre"]]];
 function lireEchanges(x) {
   const o = objetSimple(x), ids = t => Object.fromEntries(Object.keys(objetSimple(t)).filter(i => ECHANGE.NOMS.has(Number(i))).map(i => [i, true]));
@@ -141,7 +141,7 @@ function ouvrirEchanges(enPage) {
       const l = ECHANGE.LISTE.filter(([id, nom]) => (filtre === "tous" || echangeStatut(id) === filtre) && (!q || norm(nom).includes(q)));
       const ligneArchi = ([id, nom, gfx]) => {
         const c = el("div", "ech-ligne"), v = el("span", "ech-image"), img = document.createElement("img"), s = echangeStatut(id), rapporte = echangeRapporte(id);
-        c.dataset.statut = s; img.alt = ""; img.loading = "lazy"; chargerImage(img, "https://api.dofusdb.fr/img/monsters/" + gfx + ".png", () => img.remove()); v.append(img);
+        c.dataset.statut = s; img.alt = ""; img.loading = "lazy"; chargerImage(img, "dofus:monsters/" + gfx, () => img.remove()); v.append(img);
         const choix = segmente([["cherche", "Cherche", rapporte ? "Déjà rapporté dans l'Éternelle moisson" : "Il te manque"], ["ai", "Je l'ai", "Tu l'as et tu le gardes"], ["double", "En double", "Tu peux l'échanger"]], s, x => { echangeRegler(id, x); c.dataset.statut = x; noter(); compter(); rendrePied(); }, nom);
         if (rapporte) choix.firstChild.disabled = true;
         c.append(v, el("span", "ech-nom", nom), choix);
@@ -204,7 +204,7 @@ function ouvrirEchanges(enPage) {
     const gfx = new Map(ECHANGE.LISTE.map(x => [x[0], x[2]]));
     const vignette = (id, classe, titre) => {
       const v = el("span", "ech-vignette " + classe), img = document.createElement("img");
-      img.alt = ""; img.loading = "lazy"; chargerImage(img, "https://api.dofusdb.fr/img/monsters/" + gfx.get(id) + ".png", () => { img.remove(); v.textContent = (ECHANGE.NOMS.get(id) || "?").slice(0, 2); });
+      img.alt = ""; img.loading = "lazy"; chargerImage(img, "dofus:monsters/" + gfx.get(id), () => { img.remove(); v.textContent = (ECHANGE.NOMS.get(id) || "?").slice(0, 2); });
       v.title = ECHANGE.NOMS.get(id) + (titre ? " · " + titre : ""); v.append(img); return v;
     };
     const rayon = (titre, ids, utiles, classe, quoi) => {

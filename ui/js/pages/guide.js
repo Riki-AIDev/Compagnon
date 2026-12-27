@@ -97,7 +97,7 @@ function afficher(d) {
   if (d.besoin) { const p = el("p", "gd-besoin", "À prévoir : " + d.besoin); p.title = d.besoin; texte.append(p); }
   if (d.lieu || d.coords) { const p = el("p", "gd-lieu", d.lieu ? d.lieu + " " : ""); if (d.coords) p.append(boutonCoord(d.coords[0], d.coords[1])); texte.append(p); }
   if (d.quete) {                                         // solution dans l'appli, guides de la quête dans le navigateur
-    const liens = liensQuete(d.quete.id, d.quete.page, envoyer), sol = el("button", "lien-quete gd-solution", "Solution");
+    const liens = liensQuete(d.quete.page, envoyer), sol = el("button", "lien-quete gd-solution", "Solution");
     sol.type = "button"; sol.title = "Ouvre la solution complète de la quête dans Compagnon";
     sol.addEventListener("click", () => envoyer("guide-action:solution"));
     liens.prepend(sol);

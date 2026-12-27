@@ -1,0 +1,24 @@
+/* ═══ Guide des Dofus du jeu (feuille de route) ═══ */
+.gdf-resume { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 14px; }
+.gdf-resume span { color: var(--muted); font-size: 14px; }
+.gdf { margin-top: 18px; }
+.gdf-tete { display: flex; align-items: center; gap: 14px; }
+.gdf-tete .mt-icone { width: 56px; height: 56px; object-fit: contain; }
+.gdf-tete h2, .gdf-tete .note { margin: 0; }
+.gdf-cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 8px 24px; }
+.gdf-cols h3 { margin: 16px 0 8px; }
+.gdf-cols h3 small { color: var(--muted); font-weight: 400; }
+.gdf-liste { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.gdf-etape { display: flex; align-items: center; gap: 8px; min-width: 0; border: 1px solid var(--line); border-radius: 10px; background: var(--field); padding: 7px 10px; }
+.gdf-bouton, .gdf-case { flex: 1; min-width: 0; display: flex; align-items: center; gap: 10px; font: inherit; color: var(--ink); text-align: left; background: none; border: 0; padding: 0; margin: 0; }
+button.gdf-bouton, .gdf-case { cursor: pointer; }
+.gdf-etape:has(button.gdf-bouton:hover, .gdf-case:hover) { background: var(--hover); }
+.gdf-bouton .mt-icone, .gdf-bouton > img, .gdf-etat { width: 30px; height: 30px; object-fit: contain; flex: none; }
+.gdf-etat { display: grid; place-items: center; color: var(--muted); }
+.gdf-case input { flex: none; margin: 0 6px; }
+.gdf-texte { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.gdf-texte strong { font-weight: 600; overflow-wrap: anywhere; }
+.gdf-texte small { color: var(--muted); font-size: 12.5px; }
+.gdf-bouton .jauge { flex: 0 0 70px; margin: 0; }
+.gdf-etape.fini strong { font-weight: 400; color: var(--muted); }
+.gdf-etape.fini .gdf-etat { color: var(--accent); font-weight: 700; }

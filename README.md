@@ -29,7 +29,7 @@ Compagnon ne touche pas au jeu : il ne lit pas sa mémoire, n'intercepte pas ses
 - Montée de métier : calcul du parcours de craft ou de récolte le plus économique
 - Sauvegardes quotidiennes automatiques, thèmes, présentation guidée
 
-Les données du jeu (donjons, quêtes, recettes, images) sont téléchargées depuis l'API publique de [DofusDB](https://dofusdb.fr) au premier lancement, puis gardées sur le PC.
+Les données du jeu (donjons, quêtes, recettes, images) viennent des fichiers du jeu publiés par [dofusdude](https://github.com/dofusdude/dofus3-main) ; elles sont téléchargées au premier lancement, puis gardées sur le PC.
 
 ## Installation
 
@@ -71,7 +71,8 @@ Une question, un bug, une idée ? Rejoins le [Discord de Compagnon](https://disc
 ## Crédits
 
 - [Tauri](https://tauri.app)
-- Données du jeu : [DofusDB](https://dofusdb.fr)
+- Données et images du jeu, Almanax : [dofusdude](https://github.com/dofusdude/dofus3-main) (GPL-3.0)
+- Points de récolte, zaaps et indices de chasse au trésor : lus dans les cartes du jeu (dossier `donnees/`) ; les dessins des indices ont été reconnus un par un pour Compagnon
 - Guides de quêtes : [Dofus pour les Noobs](https://www.dofuspourlesnoobs.com), ouverts dans le navigateur depuis l'application ; leurs listes ont servi à recouper les objets à apporter des quêtes d'alignement. Merci à eux !
 - Chemins vers les cartes cachées des quêtes : calculés avec le plan des déplacements de [Dofus-Batteries-Included](https://github.com/Dofus-Batteries-Included/DDC)
 - Univers, noms, illustrations des classes et visuels du jeu : © [Ankama](https://www.ankama.com). Les visuels visibles sur la capture d'écran appartiennent à Ankama.

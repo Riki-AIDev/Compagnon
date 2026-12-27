@@ -1,6 +1,10 @@
 let versionImagesMonstres = 1;
-/* Cache d'images : toute image DofusDB (hors cartes des solutions de quêtes) est lue depuis assets\monstres ; téléchargée une seule fois, à la demande */
-const estImageMonstre = u => typeof u === "string" && /^https:\/\/(renderer|api)\.dofusdb\.fr\//.test(u) && !/\/img\/maps\//.test(u);
+/* Images du jeu : « dofus:<genre>/<nom> » (publiées par dofusdude, voir src-tauri/src/paquets.rs), lues dans assets\images ; téléchargées une seule fois, à la demande.
+   Les données des anciennes versions gardent une adresse complète (« https://…/img/<genre>/<nom>.png ») : elle désigne la même image, lue ici, jamais en ligne. */
+const estImageMonstre = u => typeof u === "string" && !!cleImage(u);
+const cleImage = u => { const m = u.match(/^(?:dofus:|https:\/\/[^/]+\/img\/)([A-Za-z0-9_-]+)\/([A-Za-z0-9_-]+)(?:\.png(?:\?.*)?)?$/); return m ? [m[1], m[2]] : null; };
+/* seules les icônes d'objets existent une par une en ligne ; les autres images arrivent par archives entières (les objets aussi avec « Tout sur le PC ») */
+const imageDirecte = u => { const c = cleImage(u); return c && c[0] === "items" ? "https://api.dofusdu.de/dofus3/v1/img/item/" + c[1] + "-128.png" : ""; };
 let reseauHsDepuis = 0;                                       // date du dernier échec réseau constaté (0 = aucun)
 const enLigne = () => navigator.onLine !== false && (!reseauHsDepuis || Date.now() - reseauHsDepuis > 5 * 60000);
 function majEtatReseau() { document.body.classList.toggle("hors-ligne", !enLigne()); }
@@ -10,7 +14,7 @@ const imagesAttendues = [];                                   // {img, u, echec}
 const imagesTentees = new Set();                              // adresses déjà demandées pendant cette session : on ne redemande pas
 let demandeImagesEnCours = null;                              // "demande" pendant un téléchargement silencieux
 function chargerImage(img, u, echec) {
-  // copie locale d'abord ; si elle manque : lue sur DofusDB sans la garder (mode « En ligne ») ou téléchargée une seule fois (autres modes), sinon image de remplacement
+  // copie locale d'abord ; si elle manque : lue en ligne sans la garder (objets) (mode « En ligne ») ou téléchargée une seule fois (autres modes), sinon image de remplacement
   if (!u) { echec(); return; }
   if (!estImageMonstre(u)) { if (enLigne()) { img.addEventListener("error", echec); img.src = u; } else echec(); return; }
   img.addEventListener("error", () => {
@@ -19,15 +23,13 @@ function chargerImage(img, u, echec) {
     alt.push(RACINE_ASSETS + "monstres/" + empreinteImage(u) + ".png");                  // ancien rangement (images pas encore déplacées)
     const k = Number(img.dataset.ancien || 0);
     if (k < alt.length) { img.dataset.ancien = k + 1; img.src = alt[k]; return; }
-    if (etat.imagesMode === "ligne") {
+    const directe = etat.imagesMode === "ligne" && imageDirecte(u);
+    if (directe) {
       if (img.dataset.distant || !enLigne()) { echec(); return; }
-      img.dataset.distant = "1"; img.src = u; return;
+      img.dataset.distant = "1"; img.src = directe; return;
     }
     const absente = etat.imagesAbsentes[u] && donneesAJour(etat.imagesAbsentes[u]);   // déjà constatée absente du site : on ne la redemande pas à chaque lancement
-    if (imagesTentees.has(u) || absente || !enLigne()) {
-      if (imagesTentees.has(u) && !absente && Object.keys(etat.imagesAbsentes).length < 400) { etat.imagesAbsentes[u] = VERSION; sauver(); }
-      echec(); return;
-    }
+    if (imagesTentees.has(u) || absente || !enLigne()) { echec(); return; }      // une panne ou un refus temporaire ne la compte pas comme absente : noterAbsentes s'en charge (404)
     imagesAttendues.push({ img, u, echec });
     planifierDemandeImages();
   });
@@ -62,6 +64,7 @@ function finDemandeImages(msg) {
   const restantes = [];
   imagesAttendues.splice(0).forEach(a => {                    // on relit la copie locale : elle existe maintenant, sinon l'image de remplacement s'affiche
     if (!imagesTentees.has(a.u)) { restantes.push(a); return; }   // pas encore demandée (lot suivant)
+    delete a.img.dataset.ancien;
     if (a.img.isConnected) a.img.src = imageLocale(a.u);
   });
   imagesAttendues.push(...restantes);
@@ -74,29 +77,36 @@ function empreinteImage(u) {
   for (let i = 0; i < u.length; i++) { h ^= u.charCodeAt(i); h = Math.imul(h, 16777619) >>> 0; }
   return h.toString(16).padStart(8, "0");
 }
-/* Rangement des images : assets\images\<catégorie>\<nom>.png (monstres, objets, succes, quetes, challenges…). Le nom est celui de l'image sur DofusDB (son numéro), ce qui rend la recherche locale simple ;
+/* Rangement des images : assets\images\<catégorie>\<nom>.png (monstres, objets, succes, quetes, challenges…). Le nom est celui de l'image dans le jeu (son numéro), ce qui rend la recherche locale simple ;
    les images sans numéro (rendus de monstres) prennent une empreinte de leur adresse. Les sous-dossiers (types d'objets) viendront s'insérer entre la catégorie et le nom. */
-const DOSSIERS_IMAGES = { monsters: "monstres", items: "objets", achievements: "succes", quests: "quetes", challenges: "challenges", jobs: "metiers", spells: "sorts", npcs: "pnj", mounts: "montures", breeds: "classes" };
+const DOSSIERS_IMAGES = { monsters: "monstres", items: "objets", achievements: "succes", quests: "quetes", challenges: "challenges", jobs: "metiers", spells: "sorts", npcs: "pnj", mounts: "montures", breeds: "classes", ornaments: "ornements", stats: "stats", carac: "carac" };
 const cheminsImages = new Map();
 const sousParIcone = new Map();                               // numéro d'icône d'objet → dossier de son type (ex. « epee »)
 function dossierImage(u) {
-  const m = u.match(/^https:\/\/api\.dofusdb\.fr\/img\/([A-Za-z0-9_-]+)\//);
-  if (m) return DOSSIERS_IMAGES[m[1].toLowerCase()] || m[1].toLowerCase().replace(/[^a-z0-9_-]/g, "") || "divers";
-  return /^https:\/\/renderer\.dofusdb\.fr\//.test(u) ? "monstres" : "divers";
+  const m = cleImage(u);
+  if (m) return DOSSIERS_IMAGES[m[0].toLowerCase()] || m[0].toLowerCase();
+  return "divers";
 }
 function cheminImage(u) {
   let c = cheminsImages.get(u);
   if (c) return c;
-  const n = u.match(/^https:\/\/api\.dofusdb\.fr\/img\/[A-Za-z0-9_-]+\/([A-Za-z0-9_-]+)\.png(?:\?.*)?$/);
-  const nom = n ? n[1] : (u.startsWith("https://renderer.") ? "rendu-" : "x-") + empreinteImage(u);
+  const n = cleImage(u);
+  const nom = n ? n[1] : "x-" + empreinteImage(u);
   const sous = n && dossierImage(u) === "objets" ? sousParIcone.get(Number(n[1])) : "";
   c = dossierImage(u) + "/" + (sous ? sous + "/" : "") + nom;
   cheminsImages.set(u, c);
   return c;
 }
 function imageLocale(u) { return estImageMonstre(u) ? RACINE_ASSETS + "images/" + cheminImage(u) + ".png?v=" + versionImagesMonstres : u; }
-/* pour les fenêtres annexes : copie locale d'abord, puis l'original sur DofusDB */
-function sourcesImage(u) { return !u ? [] : estImageMonstre(u) ? [imageLocale(u), u] : [u]; }
+/* pour les fenêtres annexes : copie locale d'abord, puis l'original en ligne (objets) ; pour les autres genres, l'archive est installée si elle manque, une demande par genre et par session */
+const paquetsDemandes = new Set();
+function sourcesImage(u) {
+  if (!u) return [];
+  if (!estImageMonstre(u)) return [u];
+  const c = cleImage(u), directe = imageDirecte(u);
+  if (c && !directe && !paquetsDemandes.has(c[0])) { paquetsDemandes.add(c[0]); envoyer("images-paquets:" + c[0]); }
+  return [imageLocale(u), directe && RACINE_ASSETS + "images/objets/" + c[1] + ".png", directe].filter((x, i, l) => x && l.findIndex(y => y && y.split("?")[0] === x.split("?")[0]) === i);
+}
 /* Notification discrète en haut à droite pendant le téléchargement (en arrière-plan) */
 let minuteurNotif = null;
 function notifImages(texte, pct, dureeMs) {

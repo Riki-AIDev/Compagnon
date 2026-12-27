@@ -1,5 +1,5 @@
 /* ═══ Contenu relevé des objets « loterie » (Encyclopédie → Objets) ═══
-   DofusDB ne dit pas ce que contiennent ces objets : tout vient d'ouvertures faites en jeu et notées à partir du chat, rien n'est déduit.
+   Les données du jeu ne disent pas ce que contiennent ces objets : tout vient d'ouvertures faites en jeu et notées à partir du chat, rien n'est déduit.
    { numéro de l'objet : { nom, ouverts, maj, familles: [{ nom, lot, objets: [[numéro, nom, icône, quantité reçue]] }] } }
    « lot » : exemplaires donnés d'un coup par un objet ouvert. La somme des lots doit être égale au nombre d'objets ouverts (vérifié par les tests). */
 export const LOTERIE = {

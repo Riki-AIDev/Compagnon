@@ -1,6 +1,6 @@
 /* ═══ Carte du monde ═══
-   Dessinée par Compagnon, sans aucune image : une case par position de carte (ency.monde, genre gmonde = /map-positions de DofusDB),
-   colorée par zone et par sous-zone. Rien n'est copié du site DofusDB (choix de l'utilisateur, 2026-12-20 : pas de fond de carte).
+   Dessinée par Compagnon, sans aucune image : une case par position de carte (ency.monde, genre gmonde),
+   colorée par zone et par sous-zone. Aucune image de carte n'est reprise (choix de l'utilisateur, 2026-12-20 : pas de fond de carte).
    Repères : donjons (guideReperes().coords), départs de quêtes (q.depart), objectif de l'Assistant (guideChoisir), sous-zone suivie
    par l'Assistant, zones d'une ressource (encyZonesFarm). Un clic sur une case ouvre son détail ; les fiches s'ouvrent depuis ce panneau.
    Réglages (monde, calques) dans localStorage « compagnon-carte » : aucune donnée de progression n'est touchée. */
@@ -12,7 +12,7 @@ function carteMondes() {
 }
 const CARTE_ZOOM_MIN = 3, CARTE_ZOOM_MAX = 64;
 const CARTE_RATIO = .7;                    // hauteur ÷ largeur d'une case : les cartes du jeu sont plus larges que hautes
-const carteH = () => carteEtat.s * CARTE_RATIO;
+const carteH = () => carteEtat.s * carteRatio();
 const carteVue = Object.assign({ monde: "1", etage: "surface", recoltes: [], calques: { zaaps: true, donjons: true, quetes: true, faites: false, objectif: true, assistant: true, caches: true } },
   (() => { try { return JSON.parse(localStorage.getItem("compagnon-carte") || "{}"); } catch (_) { return {}; } })());
 if (!Array.isArray(carteVue.recoltes)) carteVue.recoltes = [];
@@ -173,7 +173,7 @@ const carteDuMonde = l => l.filter(p => p.wm === carteVue.monde);
 function ouvrirCarte() {
   if (!encyDemande) { encyDemande = true; envoyer("encyclopedie-lire"); }
   if (!carteDom) carteConstruire();
-  carteReperes = null;
+  carteReperes = null; carteJeuOuvrir();
   carteAfficher();
 }
 function carteConstruire() {
@@ -238,8 +238,10 @@ function carteChangerMonde(wm) {
 }
 function carteAfficher() {
   if (!carteDom) return;
+  if (ency && ency.monde) delete ency.monde[MONDE_INTERNE];      // données d'avant la 2.8.2
   if (ency && ency.monde && !ency.monde[carteVue.monde]) carteVue.monde = "1";
   const d = carteDom, D = carteDonnees();
+  cartePassagesDuJeu();
   carteMajMenuMondes();
   d.etage.querySelectorAll("button").forEach(b => b.classList.toggle("actif", b.dataset.etage === carteVue.etage));
   if (D) d.etage.lastChild.textContent = "⤵ Souterrains (" + D.parSzCache.size + ")";
@@ -261,13 +263,13 @@ function carteVide() {
   if (!encyLu) { v.replaceChildren(el("p", "", "Lecture des données…")); return; }
   if (encyImport && !ency) { v.replaceChildren(el("p", "", encyStatutTexte || "Téléchargement des données…"), el("p", "note", "La carte du monde arrive à la fin, avec les positions des cartes.")); return; }
   if (encyImport) {
-    v.replaceChildren(el("p", "", "Téléchargement de la carte du monde" + (carteDl > 0 ? " · " + Math.round(carteDl * 100) + " %" : "…")), el("p", "note", "Les positions des cartes viennent de l'API DofusDB, une seule fois (environ 8 800 cartes)."));
+    v.replaceChildren(el("p", "", "Téléchargement de la carte du monde" + (carteDl > 0 ? " · " + Math.round(carteDl * 100) + " %" : "…")), el("p", "note", "Les positions des cartes viennent des données du jeu, une seule fois (environ 8 800 cartes)."));
     return;
   }
   const b = el("button", "bouton", ency ? "Télécharger la carte du monde" : "Télécharger les données (environ une minute)"); b.type = "button";
   b.addEventListener("click", () => { carteDl = 0; if (ency) encyCompleter(); else encyLancerImport(); carteVide(); });
   v.replaceChildren(el("p", "", ency ? "La carte du monde n'est pas encore téléchargée." : "La carte utilise les données de l'Encyclopédie, pas encore téléchargées."),
-    el("p", "note", "Les positions des cartes viennent de l'API DofusDB. Aucune image n'est utilisée : la carte est dessinée par Compagnon."), b);
+    el("p", "note", "Les positions des cartes viennent des données du jeu. Aucune image n'est utilisée : la carte est dessinée par Compagnon."), b);
 }
 function carteProgression(f) {
   carteDl = f < 0 ? null : f;
@@ -287,7 +289,7 @@ function carteCadrer(silencieux) {
   const D = carteDonnees();
   if (!D) return;
   const [w, h] = carteTaille(), [x0, y0, x1, y1] = D.vue;
-  carteEtat.s = Math.max(CARTE_ZOOM_MIN, Math.min(CARTE_ZOOM_MAX, Math.min((w - 30) / (x1 - x0), (h - 30) / ((y1 - y0) * CARTE_RATIO))));
+  carteEtat.s = Math.max(CARTE_ZOOM_MIN, Math.min(CARTE_ZOOM_MAX, Math.min((w - 30) / (x1 - x0), (h - 30) / ((y1 - y0) * carteRatio()))));
   carteEtat.ox = w / 2 - (x0 + x1) / 2 * carteEtat.s; carteEtat.oy = h / 2 - (y0 + y1) / 2 * carteH();
   if (!silencieux) carteDessiner();
 }
@@ -296,7 +298,7 @@ function carteZoomMin() {
   const D = carteDonnees();
   if (!D || !D.vue) return CARTE_ZOOM_MIN;
   const [w, h] = carteTaille(), [x0, y0, x1, y1] = D.vue;
-  return Math.min(CARTE_ZOOM_MAX, Math.max(CARTE_ZOOM_MIN, .85 * Math.min((w - 30) / Math.max(1, x1 - x0), (h - 30) / (Math.max(1, y1 - y0) * CARTE_RATIO))));
+  return Math.min(CARTE_ZOOM_MAX, Math.max(CARTE_ZOOM_MIN, .85 * Math.min((w - 30) / Math.max(1, x1 - x0), (h - 30) / (Math.max(1, y1 - y0) * carteRatio()))));
 }
 function carteCentrer(x, y, s) {
   const [w, h] = carteTaille();
@@ -317,7 +319,7 @@ function carteCadrerSur(ids) {
   if (!l.length) return false;
   const xs = l.map(p => p[0]), ys = l.map(p => p[1]), [w, h] = carteTaille();
   const x0 = Math.min(...xs), x1 = Math.max(...xs) + 1, y0 = Math.min(...ys), y1 = Math.max(...ys) + 1;
-  carteCentrer((x0 + x1) / 2 - .5, (y0 + y1) / 2 - .5, Math.min(40, (w - 80) / (x1 - x0), (h - 80) / ((y1 - y0) * CARTE_RATIO)));
+  carteCentrer((x0 + x1) / 2 - .5, (y0 + y1) / 2 - .5, Math.min(40, (w - 80) / (x1 - x0), (h - 80) / ((y1 - y0) * carteRatio())));
   return true;
 }
 
@@ -384,18 +386,19 @@ function carteBulle(x, y) {
   const l = [el("span", "cm-b-titre", "[" + x + ", " + y + "]")], rc = carteRecoltesIci(x, y);
   if (!rc.length) return l;
   const choisies = new Set(carteVue.recoltes || []), groupes = new Map(), o = id => (ency && ency.objets[id]) || [];
-  rc.forEach(([id, q]) => {
+  rc.forEach(([id, q, , doute]) => {
     const t = o(id)[1] || 0;
-    if (!groupes.has(t)) groupes.set(t, { nom: ((ency && ency.types[t]) || [])[0] || "Autres", l: [], total: 0, choisi: false });
-    const g = groupes.get(t); g.l.push([id, q]); g.total += q; if (choisies.has(id)) g.choisi = true;
+    if (!groupes.has(t)) groupes.set(t, { nom: ((ency && ency.types[t]) || [])[0] || "Autres", l: [], choisi: false });
+    const g = groupes.get(t); g.l.push([id, q, 0, doute]); if (choisies.has(id)) g.choisi = true;
   });
+  groupes.forEach(g => { g.total = carteNbRecoltes(g.l); });
   [...groupes.values()].sort((a, b) => b.choisi - a.choisi || b.total - a.total || a.nom.localeCompare(b.nom, "fr")).forEach(g => {
     const bloc = el("span", "cm-b-groupe"), rang = el("span", "cm-b-recoltes");
     bloc.append(el("span", "cm-b-type", g.nom + " · " + g.total));
-    g.l.sort((a, b) => choisies.has(b[0]) - choisies.has(a[0]) || (o(b[0])[2] || 0) - (o(a[0])[2] || 0)).forEach(([id, q]) => {
+    g.l.sort((a, b) => choisies.has(b[0]) - choisies.has(a[0]) || (o(b[0])[2] || 0) - (o(a[0])[2] || 0)).forEach(([id, q, , doute]) => {
       const r = el("span", "cm-b-rec" + (choisies.has(id) ? " choisie" : ""));
       if (o(id)[3]) { const img = document.createElement("img"); img.alt = ""; chargerImage(img, iconeItem(o(id)[3]), () => { img.style.visibility = "hidden"; }); r.append(img); }
-      r.append(el("b", "", "×" + q)); rang.append(r);
+      r.append(el("b", "", doute ? "≤" + q : "×" + q)); rang.append(r);
     });
     bloc.append(rang); l.push(bloc);
   });

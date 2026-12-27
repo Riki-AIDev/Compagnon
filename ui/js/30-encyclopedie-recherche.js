@@ -1,7 +1,7 @@
 /* ═══ Encyclopédie : recherche dans toutes les catégories, où farmer, éléments d'un boss, « Faire maintenant » ═══ */
 
 /* ── Versions d'un même monstre ──
-   DofusDB donne une fiche par version (quête, invocation, expédition…). La liste n'en garde qu'une par nom, les autres sont sur sa fiche. */
+   Le jeu a une fiche par version (quête, invocation, expédition…). La liste n'en garde qu'une par nom, les autres sont sur sa fiche. */
 const encyAPart = m => /^(monstres? de quête|invocation)|\(expéditions\)/i.test(ency.races[m.r] || "");
 const encyRare = m => /archimonstre|avis de recherche|nowel|vulkania|pwâk|événementiel|titans|anomalies/i.test(ency.races[m.r] || "") || /halouine/i.test(m.n);
 const encyVersion = m => (encyAPart(m) ? 0 : 1e6) + m.z.length * 1000 + m.d.length;      // la plus grande = la version habituelle
@@ -87,7 +87,7 @@ function blocElements(d) {
     const li = el("div", "boss-ligne"), t = el("div", "boss-texte"), p = el("div", "boss-puces");
     t.append(el("strong", "", b.nom), el("small", "", conseilBoss(b)));
     b.res.forEach(([nom, v]) => {
-      const s = el("span", "boss-puce" + (b.faible.includes(nom) ? " faible" : b.fort.includes(nom) ? " fort" : ""), nom + " " + String(v).replace("-", "−") + " %");
+      const s = el("span", "boss-puce" + (b.faible.includes(nom) ? " faible" : b.fort.includes(nom) ? " fort" : "")); s.append(icoCarac(CARAC_ELEMENTS[ENCY_ELEMENTS.indexOf(nom)]), nom + " " + String(v).replace("-", "−") + " %");
       s.title = "Résistance " + nom.toLowerCase() + " : " + v + " %"; p.append(s);
     });
     const ic = boutonEncy("", () => ouvrirFicheEncy("bestiaire", b.id), "ency-farm-icone", "Ouvrir la fiche de " + b.nom);
@@ -159,7 +159,7 @@ function boutonFaire(cle) {
 }
 
 /* ── Recherche dans toutes les catégories ── */
-const ENCY_PARTOUT = [["bestiaire", "Monstres"], ["donjons", "Donjons"], ["equipements", "Équipement"], ["panoplies", "Panoplies"], ["objets", "Objets"], ["succes", "Succès"], ["quetes", "Quêtes"]];
+const ENCY_PARTOUT = [["bestiaire", "Monstres"], ["donjons", "Donjons"], ["equipements", "Équipement"], ["panoplies", "Panoplies"], ["objets", "Objets"], ["succes", "Succès"], ["quetes", "Quêtes"], ["titres", "Titres et ornements"], ["defis", "Challenges"]];
 function encyIndexPartout() {
   const x = encyRenvois();
   if (x.partout) return x.partout;
@@ -179,6 +179,8 @@ function encyIndexPartout() {
     Object.entries(bibliothequeEquip.panos).forEach(([id, p]) => { const pieces = x.pieces[id]; if (pieces && pieces.length) ajouter("panoplies", Number(id), p.n, "niv. " + p.l, () => iconeOb(bibliothequeEquip.objets[pieces[0]].img)); });
   }
   x.succes.forEach(s => ajouter("succes", s.id, s.nom, s.sous + (s.niv ? " · niv. " + s.niv : ""), () => iconeSucces(s, "petite")));
+  if (ency) Object.entries(ency.titres || {}).forEach(([id, t]) => ajouter("titres", Number(id), t.n, t.g === "titre" ? "Titre" : "Ornement", () => iconeTitre(t)));
+  if (ency) Object.entries(ency.defis || {}).forEach(([id, d]) => ajouter("defis", Number(id), d.n, "Challenge", () => iconeDefi(d)));
   const quetes = new Set();
   ((referentielQuetes && referentielQuetes.regions) || []).forEach(r => r.succes.forEach(s => s.quetes.forEach(q => {
     if (quetes.has(q.id)) return;

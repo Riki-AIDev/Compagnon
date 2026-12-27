@@ -20,3 +20,28 @@
 .re-solution { padding: 0 4px; } .re-solution .liens-quete { display: flex; gap: 6px; margin: 6px 0; } .re-solution .lien-quete { flex: 1; font-size: 12px; }
 .re-solution :is(p, li, .objectif-ligne, .sol-pas, .sol-dit) { font-size: 13px; line-height: 1.4; user-select: text; } .re-solution .sol-chemin { margin: 4px 0; padding: 5px 8px; } .re-solution .sol-chemin summary { font-size: 13px; }
 .re-solution ul { padding-left: 14px; } .re-solution .sol-chemin ol { padding-left: 16px; } .re-solution .vignette-objet { flex: none; width: 34px; height: 34px; } .re-solution .sol-rond { width: 26px; height: 26px; margin: -13px 0 0 -13px; }
+/* fenêtre de jeu en réduction : le rond marque le passage à prendre */
+.sol-schema { position: relative; width: min(220px, 100%); aspect-ratio: 1.97; margin: 6px 0 10px; border: 1px solid var(--line2, #555); border-radius: 8px; background: linear-gradient(var(--line, #3a3a3a), var(--line, #3a3a3a)) center / 74% 94% no-repeat, var(--field, #1a1a1a); }
+.sol-schema .sol-rond { width: 16px; height: 16px; margin: -8px 0 0 -8px; }
+.sol-lieu { color: var(--muted, #999); }
+/* résumé, jauge et objectifs à cocher */
+.sol-resume { display: grid; gap: 8px; padding: 12px 14px; margin-bottom: 14px; border: 1px solid var(--line2); border-radius: 10px; background: var(--surf); }
+.sol-rang { display: flex; gap: 10px; align-items: baseline; font-size: 14px; } .sol-rang-titre { flex: 0 0 92px; color: var(--muted); font-size: 13px; } .sol-rang-corps { flex: 1; min-width: 0; display: flex; flex-wrap: wrap; gap: 5px 7px; align-items: center; }
+.sol-puce { padding: 2px 9px; border-radius: 99px; background: var(--hover); font-size: 13px; }
+.sol-arret { display: inline-flex; align-items: center; gap: 4px; } .sol-arret b { min-width: 18px; height: 18px; padding: 0 4px; border-radius: 9px; background: #6d28d9; color: #fff; font-size: 11px; line-height: 18px; text-align: center; box-sizing: border-box; } .sol-arret.deduit { opacity: .75; }
+.sol-trajet { justify-self: start; padding: 6px 12px; } .sol-resume .solution-besoin { margin: 4px 0 0; } .sol-resume .sol-chemin { margin: 0; }
+.sol-jauge { display: flex; align-items: center; gap: 10px; margin: 0 0 12px; font-size: 14px; } .sol-jauge span { flex: 1; height: 7px; border-radius: 4px; background: var(--line2); overflow: hidden; } .sol-jauge i { display: block; height: 100%; background: var(--good, #6fae6b); transition: width .2s; } .sol-jauge small { color: var(--muted); }
+.solution .sol-objectifs { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 4px; }
+.solution .sol-obj { display: flex; gap: 10px; align-items: flex-start; margin: 0; padding: 7px 9px; border-radius: 8px; border: 1px solid transparent; }
+.sol-obj.actuel { border-color: var(--accent); background: var(--hover); } .sol-obj.fait .sol-obj-texte { text-decoration: line-through; opacity: .6; }
+.sol-obj > input { flex: none; width: 17px; height: 17px; margin: 3px 0 0; accent-color: var(--accent); cursor: pointer; } .sol-obj-corps { flex: 1; min-width: 0; }
+.solution-etape.finie .etape-titre::after { content: "✓"; color: var(--good, #6fae6b); font-weight: 700; }
+.sol-deduit { font-size: 13px; color: var(--muted); margin-top: 2px; } .sol-precis { margin: 4px 0 0; color: var(--muted); }
+.sol-voir { font: inherit; font-size: 12px; padding: 1px 7px; border: 1px solid var(--line2); border-radius: 99px; background: transparent; color: var(--ink); cursor: pointer; } .sol-voir:hover { border-color: var(--accent); }
+.sol-livre { margin: 5px 0; font-size: 13.5px; } .sol-livre summary { cursor: pointer; color: var(--accent); } .sol-livre p { white-space: pre-line; margin: 6px 0 0; padding: 8px 10px; border-left: 3px solid var(--line2); }
+.re-solution .sol-resume { padding: 8px 10px; } .re-solution .sol-rang-titre { flex-basis: 78px; } .re-solution .sol-objectifs { padding-left: 0; }
+.cm-p-trajet ol { margin: 6px 0; padding-left: 22px; } .cm-p-trajet li { margin: 3px 0; }
+.sol-deduit.doute { font-style: italic; }
+
+.sol-livre .note { border: 0; padding: 0; font-size: 12px; } .sol-paroles { margin: 6px 0 0; padding: 6px 10px 6px 26px; border-left: 3px solid var(--line2); }
+.sol-paroles li { white-space: pre-line; } .sol-paroles-titre { list-style: none; margin: 6px 0 2px -18px; font-weight: 600; }

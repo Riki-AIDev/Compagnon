@@ -1,4 +1,4 @@
-/* Conseils de donjon : ce qu'il faut éviter et faire, déduit des sorts du boss et des monstres dans les données du jeu (API DofusDB, lue le 2026-12-27).
+/* Conseils de donjon : ce qu'il faut éviter et faire, déduit des sorts du boss et des monstres dans les données du jeu (publiées par dofusdude, lues le 2026-12-27).
    Textes écrits pour Compagnon : aucun guide recopié. C'est de la théorie, rien n'a été essayé en jeu ; ce qui reste flou va dans « doute », jamais deviné.
    Numéro de donjon → { bref, eviter, faire, ordre: [[monstre, pourquoi]], doute }. Donjon absent = pas de bloc. */
 export const CONSEILS_DONJONS = {

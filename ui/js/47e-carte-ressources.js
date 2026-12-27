@@ -1,27 +1,25 @@
 /* ═══ Carte du monde : ressources récoltables, /travel et choix du monde ═══ */
-/* ── Ressources récoltables (ency.recoltes, genre grecoltes = /recoltable de DofusDB) ── */
+/* ── Ressources récoltables (ency.recoltes, genre grecoltes : lues dans les cartes du jeu, donnees/lire-cartes.mjs) ── */
 let carteRecIndex = null, carteRecCache = null;
 const carteMondeImages = new Map();
 const carteNomObjet = id => (ency && ency.objets[id] ? ency.objets[id][0] : "Objet " + id);
-// points de récolte que DofusDB donne mais qui n'existent pas en jeu (signalés par l'utilisateur) : { monde: ["x,y"] }
-const CARTE_RECOLTES_FAUSSES = { 1: ["-1,-1", "-1,1", "0,0", "0,-1", "1,0"] };
-const carteRecolteFausse = (wm, k) => (CARTE_RECOLTES_FAUSSES[wm] || []).includes(k);
-const carteRecoltesIci = (x, y) => carteRecolteFausse(carteVue.monde, carteCle(x, y)) ? [] : ((ency && ency.recoltes && ency.recoltes[carteVue.monde]) || {})[carteCle(x, y)] || [];
+/* nombre de points de récolte d'une liste : un banc commun à plusieurs poissons (4e valeur) n'est compté qu'une fois */
+const carteNbRecoltes = l => { const bancs = new Map(); return l.reduce((n, r) => { if (!r[3]) return n + r[1]; bancs.set(r[3], Math.max(bancs.get(r[3]) || 0, r[1])); return n; }, 0) + [...bancs.values()].reduce((a, b) => a + b, 0); };
+const carteRecoltesIci = (x, y) => ((ency && ency.recoltes && ency.recoltes[carteVue.monde]) || {})[carteCle(x, y)] || [];
 /* ressources présentes dans le monde affiché, rangées par type d'objet (bois, céréale, minerai…) */
 function carteIndexRecoltes() {
   const m = ency && ency.recoltes && ency.recoltes[carteVue.monde];
   if (!m) return null;
   if (carteRecIndex && carteRecIndex.m === m) return carteRecIndex;
   const objets = new Map(), types = new Map();
-  const p = Object.fromEntries(Object.entries(m).filter(([k]) => !carteRecolteFausse(carteVue.monde, k)));     // sans les points faux
-  Object.values(p).forEach(l => l.forEach(([id]) => objets.set(id, (objets.get(id) || 0) + 1)));
+  Object.values(m).forEach(l => l.forEach(([id]) => objets.set(id, (objets.get(id) || 0) + 1)));
   objets.forEach((n, id) => {
     const o = ency.objets[id], t = o ? o[1] : 0;
     if (!types.has(t)) types.set(t, { nom: (ency.types[t] || [])[0] || "Autres", ids: [] });
     types.get(t).ids.push(id);
   });
   types.forEach(t => t.ids.sort((a, b) => ((ency.objets[a] || [])[2] || 0) - ((ency.objets[b] || [])[2] || 0) || carteNomObjet(a).localeCompare(carteNomObjet(b), "fr")));
-  return carteRecIndex = { m, p, objets, types: [...types.entries()].sort((a, b) => a[1].nom.localeCompare(b[1].nom, "fr")) };
+  return carteRecIndex = { m, objets, types: [...types.entries()].sort((a, b) => a[1].nom.localeCompare(b[1].nom, "fr")) };
 }
 /* menu des ressources récoltables : cases à cocher par type (bois, minerai…) et par ressource, filtre par nom */
 function carteMenuRecoltes() {
@@ -114,7 +112,7 @@ function carteRecolte() {
   if (carteRecCache && carteRecCache.m === I.m && carteRecCache.cle === cle) return carteRecCache;
   const ids = new Set(carteVue.recoltes.filter(id => I.objets.has(id))), cases = new Map();
   if (!ids.size) return null;
-  Object.entries(I.p).forEach(([k, l]) => {
+  Object.entries(I.m).forEach(([k, l]) => {
     const la = l.filter(r => ids.has(r[0])).sort((a, b) => b[1] - a[1]);
     if (la.length) cases.set(k, la);
   });

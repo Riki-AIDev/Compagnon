@@ -12,33 +12,9 @@ body[data-theme] .bouton.bouton-danger:hover { background: var(--bad, #c0392b); 
 .effacer-confirm p { margin: 0 0 10px; line-height: 1.45; }
 
 /* Paramètres guidés (1.9.0) : menu des étapes à gauche, Assistant en haut, contenu à droite — fenêtre de taille fixe */
-.pg-fenetre { display: flex; width: min(980px, 100%); height: min(660px, calc(100vh - 32px)); overflow: hidden; border-radius: 16px; background: var(--surf, #f6edd5); color: var(--ink, #33220f); border: 1px solid var(--line, #c9a227); box-shadow: 0 18px 50px rgba(0, 0, 0, .55); }
-.pg-menu { flex: none; display: flex; background: var(--surf-bg, rgba(0, 0, 0, .18)); }
-.pg-menu-titre { font-size: 11px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: var(--accent, #c9972b); }
-.pg-menu-item { display: flex; align-items: center; gap: 10px; border: 1px solid transparent; border-radius: 9px; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; opacity: .82; }
-.pg-menu-item:hover { opacity: 1; background: rgba(128, 128, 128, .13); }
-.pg-menu-item.actif { opacity: 1; font-weight: 700; background: rgba(128, 128, 128, .16); border-color: var(--accent, #c9972b); }
-.pg-droite { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 12px; }
-.pg-contenu { flex: 1 1 0; min-height: 0; overflow-y: auto; padding-right: 4px; display: flex; flex-direction: column; gap: 10px; }
-.pg-contenu .carte { background: transparent; border: 0; box-shadow: none; padding: 0; margin: 0; }
-.pg-contenu .carte > h2 { font-size: 16px; margin: 0 0 4px; }
 .pg-contenu .liste-groupe { grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); }
-.pg-pied { flex: none; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding-top: 12px; border-top: 1px dashed rgba(128, 128, 128, .4); }
-@media (max-width: 720px) {
-  .pg-menu-titre { display: none; }
-}
 .pg-contenu .perso-rang .align-perso { flex: 0 0 auto; min-width: 0; width: 112px; font-size: 13px; }
 
-/* 1.9.1 — menu horizontal sur une seule ligne, boutons plus petits */
-.pg-fenetre { flex-direction: column; }
-.pg-menu { width: auto; flex-direction: row; align-items: center; gap: 6px; padding: 12px 18px; border-right: 0; border-bottom: 1px solid var(--line, rgba(128,128,128,.35)); overflow: hidden; flex-wrap: nowrap; }
-.pg-menu-titre { padding: 0 10px 0 0; white-space: nowrap; }
-.pg-menu-item { width: auto; flex: 1 1 0; justify-content: center; white-space: nowrap; padding: 8px 12px; font-size: 14.5px; }
-.pg-droite { padding: 14px 22px 14px; }
-.pg-contenu .carte + .carte { margin-top: 6px; padding-top: 12px; border-top: 1px dashed rgba(128,128,128,.4); }
-.pg-fenetre .bouton, .pg-fenetre .bouton-petit, .bouton, .bouton-petit { font-size: 13px !important; padding: 5px 11px !important; border-radius: 9px; box-shadow: 0 2px 0 rgba(0,0,0,.28) !important; }
-.pg-fenetre .bouton, .pg-fenetre .bouton-petit { min-height: 0; }
-@media (max-width: 720px) { .pg-menu-item { flex: none; } .pg-menu { overflow-x: auto; } }
 /* 1.9.2 — thèmes sur deux lignes, guide de premier démarrage simplifié */
 .choix-theme { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
 .theme-tuile { min-width: 0; }
@@ -50,3 +26,5 @@ body[data-theme] .bouton.bouton-danger:hover { background: var(--bad, #c0392b); 
 
 .medaillon img.illustration { object-fit: cover; width: 100%; height: 100%; }
 .medaillon img.illustration { object-position: center top; }
+
+.bouton, .bouton-petit { font-size: 13px !important; padding: 5px 11px !important; border-radius: 9px; box-shadow: 0 2px 0 rgba(0,0,0,.28) !important; }

@@ -1,7 +1,7 @@
 /* Combat tactique de la quête « Ultime réminiscence » (1471, Dofus Émeraude) : le joueur, transformé en Reflet de Prysmaradoth, affronte seul
    le Dark Vlad, qui joue en premier. Aucune dépendance, utilisable dans node.
-   Règles : DofusDB, monstres 3577 (Reflet : 10 000 PV, 4 PA, 4 PM, sorts 4312 à 4317) et 3578 (Dark Vlad : 15 000 PV, 3 PA, 3 PM, sorts 4308 à 4310).
-   Le sort « Vitesse » du Dark Vlad (+3 PM de temps en temps, relance visible dans ses boosts) n'est pas dans DofusDB : il vient d'un guide
+   Règles : données du jeu, monstres 3577 (Reflet : 10 000 PV, 4 PA, 4 PM, sorts 4312 à 4317) et 3578 (Dark Vlad : 15 000 PV, 3 PA, 3 PM, sorts 4308 à 4310).
+   Le sort « Vitesse » du Dark Vlad (+3 PM de temps en temps, relance visible dans ses boosts) n'est pas dans les données du jeu : il vient d'un guide
    fourni par l'utilisateur.
    Plan : relevé sur une capture du mode tactique de Dofus Unity (vidéo « Tuto Dark Vlad : Combat final EMERAUDE » de Persodax), grille recalée
    sur le damier ; la zone de déplacement verte du Reflet (4 PM) confirme le calage. Le bas du plateau est en partie caché par l'interface et par
@@ -31,7 +31,7 @@ export const EmeraudeMoteur = (function () {
   const I = c => Math.floor(c / NJ) + IMIN, J = c => c % NJ + JMIN;
   const DEPART_MOI = C(0, 28), DEPART_VLAD = C(1, 37);                      // positions au début du combat (capture)
   const PV_MOI = 10000, PV_VLAD = 15000, PM = 4, PM_VLAD = 3, BONUS_PM = 3, RELANCE = 5, DEGATS = 1800, SOIN = 1200;
-  /* Sorts du Reflet (DofusDB) */
+  /* Sorts du Reflet */
   const SORTS = {
     ardeur: { img: 12362, nom: "Ardeur", min: 1, max: 10, ligne: true, vue: true, degats: DEGATS },
     ferocite: { img: 1588, nom: "Férocité", min: 1, max: 3, ligne: false, vue: true, degats: DEGATS },

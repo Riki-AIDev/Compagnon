@@ -1,5 +1,5 @@
 /* Combat tactique de la quête « Une âme en peine » (Minogolem séculaire) : règles et calcul du meilleur coup. Aucune dépendance.
-   Règles : sorts 4758, 4759, 4763, 4788 à 4790 de DofusDB et guide Dofus pour les Noobs. Plan relevé sur l'image de ce guide, puis recoupé
+   Règles : sorts 4758, 4759, 4763, 4788 à 4790 des données du jeu et guide Dofus pour les Noobs. Plan relevé sur l'image de ce guide, puis recoupé
    avec celui de Teckium (capture du jeu de novembre 2026) : même sol, 24 blocs au départ. # = case où l'on marche, X = bloc fixe, espace = trou.
    Arrivée en haut, départ en bas. Un mur peut tomber sur la case verte (vu en jeu par Teckium) : elle n'est alors plus accessible. */
 const AME_PLAN = [

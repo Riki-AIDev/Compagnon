@@ -1,8 +1,8 @@
 /* Lignées draconiques du Bellaphone (classe 21) : absentes de la liste des sorts de la classe, relevées dans les sorts 33262-33275 (Bellauras),
-   33244-33256 et 33300 (sorts ultimes) et 33238 (Ovation) de l'API DofusDB le 2026-12-27.
+   33244-33256 et 33300 (sorts ultimes) et 33238 (Ovation) des données du jeu le 2026-12-27.
    Le lien lignée → sort ultime suit l'ordre des icônes (15703-15708 et 15710-15715) et les noms. Les données ne disent ni le coût des sorts ultimes,
    ni comment la lignée évolue : la page le précise. « aura » = numéro de l'aura dans les cibles des effets (HCH{n}). */
-const image = n => "https://api.dofusdb.fr/img/spells/sort_" + n + ".png";
+const image = n => "dofus:spells/sort_" + n;
 export const LIGNEES = [
   { id: "emeraude", nom: "Émeraude", couleur: "#2fa866", aura: 13, img: image(15703), allies: "Bouclier de 100 % du niveau à la fin de leur tour", ennemis: "10 % d'érosion",
     ultime: { nom: "Pic des Tempêtes", img: image(15710), effets: ["41 à 45 dommages du meilleur élément aux ennemis dans la Bellaura", "Bouclier de 300 % du niveau aux alliés dans la Bellaura, 1 tour", "Ces alliés renvoient 30 % des dommages subis à l'attaquant"] } },

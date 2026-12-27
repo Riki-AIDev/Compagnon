@@ -6,10 +6,10 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
 mod barre;
+mod base;
 mod capture;
 mod combat;
 mod donnees;
-mod dialogues;
 mod enclos;
 mod fenetres;
 mod fichiers;
@@ -17,8 +17,10 @@ mod hdv;
 mod hud;
 mod images;
 mod indice;
+mod jeu;
 mod mise_a_jour;
 mod musique;
+mod paquets;
 mod reconnaissance;
 mod reseau;
 
@@ -34,15 +36,13 @@ use tauri::{AppHandle, Manager, State, WebviewWindow};
 
 /// Sites de référence des quêtes, ouverts dans le navigateur à la demande du joueur.
 const SITE_GUIDES: &str = "https://www.dofuspourlesnoobs.com/";
-const SITE_QUETES: &str = "https://dofusdb.fr/database/quest/";
 
-/// « dpln:page », « dpln: » (accueil) ou « dofusdb:numéro » → adresse. Rien d'autre ne peut être ouvert.
+/// « dpln:page » ou « dpln: » (accueil) → adresse. Rien d'autre ne peut être ouvert.
 fn adresse_site(param: &str) -> Option<String> {
     let (site, page) = param.split_once(':')?;
     match site {
         "dpln" if page.is_empty() => Some(SITE_GUIDES.into()),
         "dpln" if page.len() <= 120 && page.chars().all(|c| c.is_ascii_alphanumeric() || c == '-') => Some(format!("{SITE_GUIDES}{page}.html")),
-        "dofusdb" if (1..=7).contains(&page.len()) && page.chars().all(|c| c.is_ascii_digit()) => Some(format!("{SITE_QUETES}{page}")),
         _ => None,
     }
 }
@@ -59,8 +59,7 @@ mod tests_sites {
     #[test]
     fn seules_les_pages_de_quetes() {
         assert_eq!(adresse_site("dpln:cliquetis-fou").unwrap(), "https://www.dofuspourlesnoobs.com/cliquetis-fou.html");
-        assert_eq!(adresse_site("dofusdb:375").unwrap(), "https://dofusdb.fr/database/quest/375");
-        for x in ["", "dpln", "dpln:../x", "dpln:a b", "dofusdb:", "dofusdb:12a", "autre:1", "https://exemple.fr"] {
+        for x in ["", "dpln", "dpln:../x", "dpln:a b", "autre:1", "https://exemple.fr"] {
             assert!(adresse_site(x).is_none(), "{x}");
         }
     }
@@ -70,6 +69,7 @@ pub struct Appli {
     chemins: Chemins,
     assets: PathBuf,
     http: ureq::Agent,
+    base: base::Base,
     canaux: Mutex<HashMap<String, Channel<String>>>,
     reduire_zone: Mutex<bool>,
     import_en_cours: AtomicBool,
@@ -246,7 +246,7 @@ impl Appli {
             let param = param.to_string();
             en_fond(app, fenetre, move |a, f| {
                 let depart = std::time::Instant::now();
-                match reseau::importer(&a.http, &param, &|texte| a.envoyer(f, texte)) {
+                match a.base.importer(&param, &|texte| a.envoyer(f, texte)) {
                     Ok(genre) => {
                         a.journaliser(&format!("Import « {genre} » terminé en {} ms", depart.elapsed().as_millis()));
                         a.envoyer(f, json!({ "type": "import-fin", "genre": genre }).to_string());
@@ -260,7 +260,7 @@ impl Appli {
             });
         } else if let Some(param) = msg.strip_prefix("chasse:") {
             let param = param.to_string();
-            en_fond(app, fenetre, move |a, f| a.envoyer(f, if param == "vider" { indice::vider(a) } else { indice::chercher(a, &param) }));
+            en_fond(app, fenetre, move |a, f| a.envoyer(f, indice::chercher(a, &param)));
         } else if let Some(v) = msg.strip_prefix("musique-activer:") {
             // lecteur de musique de l'accueil : case des Paramètres (Apparence)
             if let Err(e) = donnees::ecrire_reglage(c, "perso", "musique", if v == "oui" { "oui" } else { "non" }) {
@@ -298,8 +298,52 @@ impl Appli {
             }
             let param = param.to_string();
             en_fond(app, fenetre, move |a, f| {
-                images::telecharger_images(&a.http, &a.assets, &param, &|t| a.envoyer(f, t), &|t| a.journaliser(t));
+                images::telecharger_images(&a.http, &a.assets, &a.base.version(), &param, &|t| a.envoyer(f, t), &|t| a.journaliser(t));
                 a.images_en_cours.store(false, Ordering::SeqCst);
+            });
+        } else if let Some(genres) = msg.strip_prefix("images-paquets:") {
+            // archives d'images utiles aux petites fenêtres, qui ne peuvent pas les demander elles-mêmes
+            let genres = genres.to_string();
+            en_fond(app, fenetre, move |a, f| {
+                let mut ok = true;
+                for g in genres.split(',') {
+                    match paquets::installer(&a.http, &a.assets, g, &a.base.version()) {
+                        Ok(0) => {}
+                        Ok(n) => a.journaliser(&format!("Images du jeu installées ({g}) : {n}")),
+                        Err(raison) => {
+                            ok = false;
+                            a.journaliser(&format!("Images du jeu non reçues ({g}) : {raison}"));
+                        }
+                    }
+                }
+                a.envoyer(f, json!({ "type": "images-paquets", "genres": genres, "ok": ok }).to_string());
+            });
+        } else if let Some(cle) = msg.strip_prefix("carte-jeu:") {
+            // carte du monde du jeu, si le joueur l'a acceptée : « ouvrir », « effacer » ou un carreau « monde/zoom/numéro »
+            let cle = cle.to_string();
+            en_fond(app, fenetre, move |a, f| {
+                let r = match cle.as_str() {
+                    "ouvrir" => jeu::ouvrir_cartes(&a.assets).map(|_| ()),
+                    "effacer" => {
+                        jeu::effacer_cartes(&a.assets);
+                        return;
+                    }
+                    _ => jeu::carreau(&a.assets, &cle),
+                };
+                if let Err(raison) = &r {
+                    a.journaliser(&format!("Carte du jeu ({cle}) : {raison}"));
+                }
+                a.envoyer(f, json!({ "type": "carte-jeu", "cle": cle, "ok": r.is_ok(), "raison": r.err() }).to_string());
+            });
+        } else if let Some(nom) = msg.strip_prefix("image-jeu:") {
+            // illustration d'une classe, lue dans le jeu installé (jeu.rs)
+            let nom = nom.to_string();
+            en_fond(app, fenetre, move |a, f| {
+                let r = jeu::preparer(&a.assets, Some(&nom));
+                if let Err(raison) = &r {
+                    a.journaliser(&format!("Image du jeu {nom} : {raison}"));
+                }
+                a.envoyer(f, json!({ "type": "image-jeu", "nom": nom, "ok": r.is_ok() }).to_string());
             });
         } else if let Some(param) = msg.strip_prefix("images-etat:") {
             let param = param.to_string();
@@ -469,7 +513,7 @@ impl Appli {
             fenetres::hauteur_confirmation(app, h);
         } else if let Some(id) = msg.strip_prefix("quete-dialogues:").filter(|_| matches!(fenetre, "solution" | "barre")).and_then(|i| i.parse::<u32>().ok()) {
             en_fond(app, fenetre, move |a, f| {
-                let r = dialogues::quete(&a.http, id).unwrap_or_else(|e| json!({ "type": "quete-dialogues", "id": id, "erreur": e }));
+                let r = a.base.dialogues(id).unwrap_or_else(|e| json!({ "type": "quete-dialogues", "id": id, "erreur": e }));
                 a.envoyer(f, r.to_string());
             });
         } else if let Some(param) = msg.strip_prefix("lien-site:").filter(|_| fenetre == "barre") {
@@ -653,7 +697,7 @@ impl Appli {
             } else if let Some(h) = msg.strip_prefix("guide-hauteur:").and_then(|h| h.parse::<f64>().ok()) {
                 fenetres::hauteur_guide(app, h);
             } else if let Some(param) = msg.strip_prefix("lien-site:") {
-                ouvrir_site(param); // guides de la quête (Dofus pour les Noobs, DofusDB), dans le navigateur
+                ouvrir_site(param); // guide de la quête (Dofus pour les Noobs), dans le navigateur
             } else if let Some(a) = msg.strip_prefix("guide-action:").filter(|a| matches!(*a, "fait" | "prec" | "suiv" | "autre" | "annuler" | "niveau" | "quete" | "tout" | "solution" | "sz-suivante") || a.strip_prefix("coche:").or_else(|| a.strip_prefix("passage:")).or_else(|| a.strip_prefix("histo:")).or_else(|| a.strip_prefix("sdonjon:")).is_some_and(|n| !n.is_empty() && n.chars().all(|c| c.is_ascii_digit())) || a.strip_prefix("equipe:").is_some_and(|n| !n.is_empty() && n.chars().all(|c| c.is_ascii_digit() || c == ':' || c == ','))) {
                 if a == "niveau" {
                     fenetres::restaurer_principale(app);
@@ -811,6 +855,8 @@ fn main() {
                 &chemins,
                 &format!("Démarrage : Compagnon {} (Tauri), dossier {}", app.package_info().version, chemins.data.display()),
             );
+            // indices de chasse gardés par les anciennes versions : les données du jeu les remplacent
+            let _ = std::fs::remove_file(chemins.data.join("chasses.json"));
             let sans_progression = !chemins.etat.exists();
             donnees::creer_reglages_par_defaut(&chemins);
             donnees::sauvegarde_du_jour(&chemins);
@@ -822,6 +868,7 @@ fn main() {
             let ini = donnees::lire_reglages(&chemins);
             let reduire = reglage(&ini, "fenetre", "reduire_zone", "0") == "1";
             app.manage(Appli {
+                base: base::Base::nouvelle(chemins.data.join("base"), reseau::client()),
                 chemins,
                 assets: assets.clone(),
                 http: reseau::client(),
@@ -871,6 +918,13 @@ fn main() {
                     fenetres::ouvrir_pastille(&app);
                 });
             }
+            // portraits des classes en meilleure qualité, si le jeu est installé sur ce PC
+            let (poignee, dossier) = (app.handle().clone(), assets.clone());
+            std::thread::spawn(move || match jeu::preparer(&dossier, None) {
+                Ok(0) => {}
+                Ok(n) => poignee.state::<Appli>().journaliser(&format!("Portraits des classes lus dans le jeu : {n}")),
+                Err(raison) => poignee.state::<Appli>().journaliser(&format!("Portraits des classes : {raison}")),
+            });
             // images de l'ancienne version : copiées en fond (plusieurs centaines de Mo), l'ancien dossier n'est pas modifié
             if let Some(source) = ancien_assets {
                 let app = app.handle().clone();

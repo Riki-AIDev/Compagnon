@@ -362,7 +362,7 @@ function blocAide() {
     "La carte vient d'une capture d'une vidéo du combat ; un bout était caché. Si une case ne correspond pas, corrige-la. Compagnon ne lit rien dans le jeu.",
   ].forEach(t => ul.appendChild(el("li", "", t)));
   d.appendChild(ul);
-  d.appendChild(el("p", "em-note", "Sources : sorts et caractéristiques de DofusDB ; conseils inspirés des guides de Gamosaurus et d'un guide de joueur ; carte relevée sur la vidéo de Persodax « Tuto Dark Vlad : Combat final EMERAUDE »."));
+  d.appendChild(el("p", "em-note", "Sources : sorts et caractéristiques des données du jeu ; conseils inspirés des guides de Gamosaurus et d'un guide de joueur ; carte relevée sur la vidéo de Persodax « Tuto Dark Vlad : Combat final EMERAUDE »."));
   return d;
 }
 function afficher() {

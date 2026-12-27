@@ -1,5 +1,5 @@
 /* Points de téléportation du Monde des Douze et trajet de la chasse aux Dopeuls.
-   Positions des zaaps : repères « Zaap » du jeu (DofusDB, genre gzaapsjeu de l'Encyclopédie).
+   Positions des zaaps : repères « Zaap » du jeu (genre gzaapsjeu de l'Encyclopédie).
    Transports (dirigeable, bateau, plateforme, portail, points de téléportation) : donnés par l'utilisateur le 2026-12-21.
    Dans Dofus Unity, « /travel x,y » téléporte de lui-même au zaap débloqué le plus proche de la destination,
    puis le personnage marche. */

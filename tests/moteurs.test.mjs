@@ -55,10 +55,22 @@ test("chaque fichier appelé par une page existe", () => {
 
 test("salles à trous : chemins continus, aucun trou traversé", () => {
   const M = SalleTrous;
-  M.SALLES.forEach(s => s.chemins.forEach(([nom, c]) => {
+  M.SALLES.forEach(s => (s.chemins || [["calculé", M.chercher(Object.assign({}, s, { depart: s.depart >= 0 ? s.depart : 496 }))]]).forEach(([nom, c]) => {
     assert.ok(!c.some(x => s.trous.includes(x)), s.id + " : trou sur « " + nom + " »");
     c.slice(1).forEach((x, i) => assert.ok(M.voisins(c[i]).some(v => v[0] === x), s.id + " : saut de " + c[i] + " à " + x));
   }));
+});
+
+test("salles à trous : vrai sol du jeu, départ libre, trous et portes", () => {
+  const M = SalleTrous;
+  M.SALLES.forEach(s => {
+    assert.ok(s.sol.length > 60, s.id + " : sol"); assert.ok(s.trous.every(c => s.sol.includes(c)), s.id + " : trou hors du sol");
+    (s.chemins || []).forEach(([nom, c]) => assert.deepEqual(c.filter(x => !s.sol.includes(x) || (s.doute || []).includes(x)), [], s.id + " : " + nom));
+    if (!s.complet) return;
+    if (s.porte >= 0) assert.ok(M.voisins(s.arrivee).some(([c]) => c === s.porte), s.id + " : porte à côté de l'arrivée");
+    let ok = 0; s.sol.filter(c => !s.trous.includes(c)).forEach(depart => { const c = M.chercher(Object.assign({}, s, { depart })); if (!c) return; ok++; assert.ok(c.every(x => s.sol.includes(x) && !s.trous.includes(x)), s.id + " depuis " + depart); });
+    assert.ok(ok > s.sol.length * .7, s.id + " : " + ok + " départs sur " + s.sol.length);
+  });
 });
 
 test("validation en groupe : qui la reçoit, correction sans toucher à l'existant", () => {
@@ -553,4 +565,25 @@ test("succès de donjon : ensemble ou séparés", () => {
   // aucune contradiction laissée dans un même combat, quelles que soient les règles
   const tous = [duo, hardi, prudent, compagnon, statue, zombie, premier, s(9, "TM=m,0"), s(10, "Ck#9,1")];
   for (const c of SuccesEnsemble.calculer(0, tous, tous).combats) for (const a of c.succes) for (const b of c.succes) if (a !== b) { const k = SuccesEnsemble.lien(a, b); assert.ok(!k || !k.non); }
+});
+
+test("passages : ceux du jeu servent de fond, les corrections du joueur restent", () => {
+  const P = Passages.creer({ 1: { surface: ["9,9"] } }, { bloque: { 1: { surface: ["0,0|1,0", "3,3|4,3"] } }, ouvre: {} });
+  P.poser("1", "surface", ["7,7>8,7"], true);
+  const v = P.version(); P.fonder({ 1: ["0,0|1,0", "5,5|6,5"] });
+  assert.ok(P.version() > v);
+  assert.deepEqual(P.entrees("1", "surface"), ["0,0|1,0", "3,3|4,3", "5,5|6,5", "7,7>8,7", "9,9"]);
+  P.poser("1", "surface", ["5,5>6,5", "6,5>5,5"], false);
+  P.fonder({ 1: ["0,0|1,0", "5,5|6,5"] });
+  assert.ok(!P.murs("1", "surface").has("5,5>6,5"), "débloqué par le joueur : le reste après une mise à jour des données");
+  assert.deepEqual(P.garder().bloque, { 1: { surface: ["3,3|4,3", "7,7>8,7"] } });
+});
+
+test("guide des Dofus : 30 Dofus et la Réunification, étapes et renvois valides", () => {
+  const l = vm.runInNewContext(lire("ui/js/donnees-dofus.js") + ";JSON.stringify(DOFUS_JEU)"), G = JSON.parse(l), ids = new Set(G.map(g => g.id));
+  assert.equal(G.filter(g => g.objets.length).length, 30); assert.equal(G.filter(g => g.primordial).length, 6);
+  G.forEach(g => {
+    assert.ok(g.min <= g.max && g.etapes.length, g.nom);
+    [...g.avant, ...g.etapes].forEach(([genre, id, nom]) => assert.ok([1, 2, 3, 4].includes(genre) && id > 0 && (genre === 4 ? ids.has(id) : genre === 1 || nom), g.nom + " : " + id));
+  });
 });

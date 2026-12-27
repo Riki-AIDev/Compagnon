@@ -10,7 +10,7 @@ const ROUTE_TYPE_DOFUS = 23;
 const ROUTE_HORS = [
   { id: 439, nom: "L'éternelle moisson", niveau: 40, critere: "PL>39", lieu: "Otomaï", dofus: 7754, longue: true, note: "Très longue (capturer tous les monstres demandés) : à commencer tôt" },
   { id: 1665, nom: "L'ombre et la proie", niveau: 140, critere: "(Qa=1656&Qo>9997)|Qf=1656", lieu: "Île de Moon" }];
-const ROUTE_KALIPTUS = { dofus: 8072, succes: 69 };          // offert en sortant vainqueur du Repaire de Skeunk (guide Millenium, rien dans DofusDB)
+const ROUTE_KALIPTUS = { dofus: 8072, succes: 69 };          // offert en sortant vainqueur du Repaire de Skeunk (guide Millenium, rien dans les données du jeu)
 const ROUTE_TRANCHES = [[1, 30], [31, 60], [61, 100], [101, 150], [151, 189], [190, 200]];
 const routeTranche = niv => Math.max(0, ROUTE_TRANCHES.findIndex(t => niv <= t[1]));
 let routeCache = null;
@@ -57,6 +57,7 @@ function routeCalculer() {
     if ((ency.objets[o.id] || [])[1] === ROUTE_TYPE_DOFUS && !dofus.some(d => d.id === o.id)) dofus.push({ id: o.id, nom: o.nom, img: o.img, quete: q.id, s: { id: "o" + o.id, nom: q.nom, desc: "", niv: q.niveau, parQuete: true } });
   })));
 
+  const ajouts = dofusCompleter(dofus, S, quetes, succesDe);
   const connue = id => quetes.has(id) && quetePertinente(quetes.get(id));
   const lier = (n, partie) => {
     const r = routeLire(partie, connue);
@@ -100,6 +101,7 @@ function routeCalculer() {
     if (d.s.quete) succes(d.s.id).forEach(x => ajoute(n, x));
     c.forEach(x => { const avant = n.deps.size; lier(n, x[0]); if (n.deps.size === avant && x[1] && !routeLire(x[0], connue).quetes.length && !/^\(?OA=/.test(x[0])) n.autres.push(x[1]); });      // « Parler à Volkaragnar »…
     if (d.id === ROUTE_OCRE[0]) { const o = [...S.values()].find(s => s.id === 5220); if (o) succes(o.id).forEach(x => { ajoute(n, x); n.choix.add(x.cle); }); ajoute(n, quete(439)); n.note = "La série « Ocre d'ambre » n'est pas exigée pour l'obtenir"; }
+    (d.etapes || []).forEach(([genre, id, nom]) => { if (genre === 1) succes(id).forEach(x => ajoute(n, x)); else if (genre === 3) ajoute(n, quete(id)); else if (genre === 2) n.autres.push("Parler à " + nom); });
     if (!n.deps.size) n.niv = Math.max(1, d.s.niv || 1);
     return n;
   };
@@ -110,6 +112,12 @@ function routeCalculer() {
     const d = noeuds.get("d" + o.id);
     if (d && !mene(d, n, new Set())) n.deps.add(d);
   }));
+  // guide des Dofus du jeu : ce qu'il demande en plus passe avant, sans jamais être coché en cascade
+  dofus.filter(d => d.guide).forEach(d => {
+    const n = noeuds.get("d" + d.id), g = d.guide;
+    [...g.avant, ...g.etapes].flatMap(([genre, id]) => genre === 1 ? succes(id) : genre === 3 ? [quete(id)] : genre === 4 ? dofus.filter(x => x.guide && x.guide.id === id).map(arrivee) : [])
+      .forEach(x => { if (x !== n && !n.deps.has(x) && !mene(x, n, new Set())) { n.deps.add(x); if (!ajouts.has(d.id) || !g.etapes.some(e => e[0] === 3 && "q" + e[1] === x.cle)) n.choix.add(x.cle); } });
+  });
   // « Finir la quête X » parmi les étapes : X est obligatoire, et ne s'ouvre qu'une fois la quête commencée
   const parNom = new Map([...quetes.values()].filter(q => connue(q.id)).map(q => [q.nom, q.id]));
   for (let avant = -1; avant !== noeuds.size;) {
@@ -283,7 +291,7 @@ function afficherRoute() {
   const r = routeCalculer(), reg = etat.route;
   const choisi = r.dofus.find(d => String(d.id) === reg.filtre) || null;
   if (!choisi && !["histoire", "alignement"].includes(reg.filtre)) reg.filtre = "tout";
-  const arrivees = r.ordre.filter(n => n.genre === "dofus");
+  const arrivees = r.ordre.filter(n => n.genre === "dofus").sort((a, b) => dofusRang(a.d) - dofusRang(b.d));       // ordre du guide du jeu
   const garde = choisi ? n => n.dofus.has(choisi.id) : reg.filtre === "histoire" ? n => n.histoire || (n.genre === "dofus" && [...n.deps].some(x => x.histoire)) : () => true;
   const ordre = r.ordre.filter(garde), faits = new Map(r.ordre.map(n => [n, routeFait(n)]));
   const compte = l => [l.filter(n => faits.get(n)).length, l.length];
@@ -301,24 +309,24 @@ function afficherRoute() {
   arrivees.forEach(a => {
     const actif = choisi === a.d, c = compte([...a.d.noeuds]), fini = faits.get(a);
     const b = routeBouton("rt-oeuf" + (actif ? " actif" : "") + (fini ? " fini" : ""), "", () => routeFiltrer(actif ? "tout" : a.d.id));
-    b.title = a.d.nom + (fini ? " : obtenu" : " : " + c[0] + " étape(s) sur " + c[1]) + " · niveau " + a.eff;
+    b.title = a.d.nom + (fini ? " : obtenu" : " : " + c[0] + " étape(s) sur " + c[1]) + " · " + dofusNiveaux(a.d, a.eff);
     b.setAttribute("aria-pressed", String(actif));
     b.append(iconeObjet(a.d.img), el("span", "", routeNomCourt(a.d.nom)), el("small", "", fini ? "✓ Obtenu" : c[0] + " / " + c[1]));
     grille.appendChild(b);
   });
   tete.append(vues);
   if (reg.filtre === "alignement") { zone.replaceChildren(tete, ...alignPage()); return; }
-  tete.append(grille);
+  tete.append(dofusResume(arrivees, faits), grille);
 
   /* blocs et étape en cours : la première à faire que le niveau du personnage permet */
   let blocs = routeBlocs(ordre);
   const niveau = niveauReference() || 200, fini = b => b.noeuds.every(n => faits.get(n));
-  const ici = blocs.find(b => b.noeuds.some(n => !faits.get(n) && n.eff <= niveau && !(n.q && n.q.hors && n.q.hors.longue))) || blocs.find(b => !fini(b));
+  const ici = blocs.find(b => b.noeuds.some(n => !faits.get(n) && n.eff <= niveau && !(n.q && n.q.hors && n.q.hors.longue) && !dofusEvenement(n))) || blocs.find(b => !fini(b));
   if (reg.masquer) blocs = blocs.filter(b => !fini(b));
 
   const barre = el("div", "rt-barre"), titre = el("div", "rt-titre");
   const total = compte(ordre);
-  titre.append(el("h2", "", choisi ? choisi.nom : reg.filtre === "histoire" ? "Histoire principale" : "Toutes les quêtes de l'histoire et des Dofus"),
+  titre.append(el("h2", "", choisi ? choisi.guide ? "Toutes les quêtes, dans l'ordre" : choisi.nom : reg.filtre === "histoire" ? "Histoire principale" : "Toutes les quêtes de l'histoire et des Dofus"),
     el("p", "note", choisi ? choisi.s.nom + " · niveau " + Math.max(...ordre.map(n => n.eff)) + " pour tout finir · " + total[0] + " étape(s) sur " + total[1]
       : total[0] + " étapes faites sur " + total[1] + ", dans l'ordre à suivre"));
   const actions = el("div", "rt-actions");
@@ -359,7 +367,7 @@ function afficherRoute() {
     fil.appendChild(l);
   });
   if (!blocs.length) fil.appendChild(el("p", "vide", "Tout est fait ici. Bravo !"));
-  zone.replaceChildren(tete, fil);
+  zone.replaceChildren(tete, ...(choisi && choisi.guide ? [dofusGuide(choisi, r, faits)] : []), fil);
   if (routeAller) { routeAller = false; if (visible) visible.scrollIntoView({ block: "center" }); }
 }
 function routeMini(d, obtenu) {

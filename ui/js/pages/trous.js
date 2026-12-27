@@ -9,11 +9,12 @@ const page = document.getElementById("am-page");
 const cases = l => [...new Set((Array.isArray(l) ? l : []).filter(c => Number.isInteger(c) && c >= 0 && c < 560))];
 const uneCase = c => Number.isInteger(c) && c >= 0 && c < 560 ? c : -1;
 const nettoyer = s => ({ id: "p" + Date.now().toString(36) + Math.floor(Math.random() * 1e6).toString(36), nom: String(s.nom || "Ma salle").slice(0, 60), trous: cases(s.trous), decor: cases(s.decor), surs: cases(s.surs), main: cases(s.main), depart: uneCase(s.depart), arrivee: uneCase(s.arrivee) });
-let R = { salle: M.SALLES[0].id, chemin: 0, opacite: 1, couleur: "#19c3e6", numeros: true, voirTrous: false, perso: [] };
+let R = { salle: M.SALLES[0].id, chemin: 0, opacite: 1, couleur: "#19c3e6", numeros: true, voirTrous: false, perso: [], departs: {} };
 try {
   const l = JSON.parse(localStorage.getItem(CLE) || "{}");
   ["salle", "couleur"].forEach(k => { if (typeof l[k] === "string") R[k] = l[k]; });
   ["numeros", "voirTrous"].forEach(k => { if (typeof l[k] === "boolean") R[k] = l[k]; });
+  if (l.departs && typeof l.departs === "object") M.SALLES.forEach(s => { const c = uneCase(l.departs[s.id]); if (s.sol.includes(c)) R.departs[s.id] = c; });
   if (l.opacite >= .2 && l.opacite <= 1) R.opacite = l.opacite;
   if (Array.isArray(l.perso)) R.perso = l.perso.map(s => Object.assign(nettoyer(s), { id: String(s.id) }));
 } catch (_) { /* première ouverture */ }
@@ -22,8 +23,9 @@ let mode = "", outil = "depart", info = "", histoire = [];             // mode d
 const garder = () => { try { localStorage.setItem(CLE, JSON.stringify(R)); } catch (_) { /* rien */ } };
 const perso = () => R.perso.find(s => s.id === R.salle);
 const salle = () => perso() || M.SALLES.find(s => s.id === R.salle) || M.SALLES[0];
-function chemin() { const s = salle(); return s.chemins ? (s.chemins[R.chemin] || s.chemins[0])[1] : s.main.length ? s.main : M.chercher(s) || []; }
-function dessin(grille) { const s = salle(); return { chemin: chemin(), trous: s.trous, decor: s.decor, surs: s.surs, depart: s.depart, arrivee: s.arrivee, couleur: R.couleur, opacite: R.opacite, numeros: R.numeros, voirTrous: R.voirTrous, grille }; }
+const departDe = s => perso() ? s.depart : uneCase(R.departs[s.id]) >= 0 && s.complet ? R.departs[s.id] : uneCase(s.depart);
+function chemin() { const s = salle(); if (s.complet && (!s.chemins || R.departs[s.id] >= 0)) return M.chercher(Object.assign({}, s, { depart: departDe(s) })) || []; return s.chemins ? (s.chemins[R.chemin] || s.chemins[0])[1] : s.main.length ? s.main : M.chercher(s) || []; }
+function dessin(grille) { const s = salle(); return { chemin: chemin(), trous: s.trous, decor: s.decor, surs: s.surs, doute: s.doute, porte: s.porte, sol: grille ? s.sol : undefined, depart: departDe(s), arrivee: s.arrivee, couleur: R.couleur, opacite: R.opacite, numeros: R.numeros, voirTrous: R.voirTrous, grille }; }
 function hud(nouveau) {
   if (nouveau !== undefined) mode = nouveau;
   envoyer(mode ? "hud-etat:" + JSON.stringify(Object.assign({ type: "hud", mode }, dessin(false))) : "hud-cacher");
@@ -32,7 +34,8 @@ const maj = () => { garder(); afficher(); if (mode) hud(); };
 const bascule = (l, c) => l.includes(c) ? l.filter(x => x !== c) : l.concat(c);
 
 function clic(c) {
-  const s = perso(); if (!s) return;
+  if (!perso()) { const s = salle(); if (!s.complet || s.trous.includes(c)) return; R.departs[s.id] = c; info = chemin().length ? "" : "Aucun chemin sûr depuis cette case."; maj(); return; }
+  const s = perso();
   histoire.push(JSON.stringify(s)); if (histoire.length > 60) histoire.shift();
   const ch = chemin(), sans = k => { s[k] = s[k].filter(x => x !== c); };
   if (outil === "depart" || outil === "arrivee") { s[outil] = c; sans("trous"); sans("decor"); }
@@ -63,6 +66,10 @@ function blocSalle() {
   const s = salle();
   if (s.chemins && s.chemins.length > 1) { const m = el("div", "am-modes tr-large"); s.chemins.forEach(([n], i) => m.appendChild(bouton(n, () => { R.chemin = i; maj(); }, "am-petit" + (R.chemin === i ? " actif" : "")))); z.appendChild(m); }
   if (s.note) z.appendChild(el("p", "am-note tr-large", s.note));
+  if (s.complet) {
+    z.appendChild(el("p", (departDe(s) < 0 ? "am-alerte" : "am-note") + " tr-large", departDe(s) < 0 ? "Clique sur le plan, là où est ton personnage." : "Clique sur le plan pour partir d'une autre case."));
+    if (R.departs[s.id] >= 0) z.appendChild(bouton(uneCase(s.depart) >= 0 || s.chemins ? "Départ habituel" : "Effacer le départ", () => { delete R.departs[s.id]; info = ""; maj(); }));
+  }
   return z;
 }
 function blocHud() {
@@ -90,7 +97,7 @@ function blocOptions() {
 }
 function blocEditeur() {
   const s = perso(), z = el("section", "tr-edit");
-  if (!s) { z.appendChild(bouton("Corriger cette salle", () => { const b = salle(), ch = chemin(); creer({ nom: b.nom + " (corrigée)", trous: b.trous, surs: b.trous.length ? [] : ch, depart: ch[0], arrivee: ch[ch.length - 1], main: ch }, "Copie modifiable créée."); }, "am-petit", "Crée une copie que tu peux modifier")); z.appendChild(bouton("Importer un code", importer)); return z; }
+  if (!s) { z.appendChild(bouton("Corriger cette salle", () => { const b = salle(), ch = chemin(); creer({ nom: b.nom + " (corrigée)", trous: b.trous, decor: Array.from({ length: 560 }, (_, c) => c).filter(c => !b.sol.includes(c)).concat(b.doute || []), surs: b.trous.length ? [] : ch, depart: ch[0], arrivee: ch.length ? ch[ch.length - 1] : b.arrivee, main: ch }, "Copie modifiable créée."); }, "am-petit", "Crée une copie que tu peux modifier")); z.appendChild(bouton("Importer un code", importer)); return z; }
   const nom = document.createElement("input"); nom.value = s.nom; nom.maxLength = 60; nom.setAttribute("aria-label", "Nom de la salle"); nom.addEventListener("change", () => { s.nom = nom.value.trim() || "Ma salle"; maj(); });
   const m = el("div", "am-modes");
   [["depart", "Départ"], ["arrivee", "Arrivée"], ["tombe", "Je suis tombé ici"], ["trou", "Trou"], ["decor", "Mur ou décor"], ["sure", "Case sûre"], ["main", "Tracer à la main"]].forEach(([k, t]) => { const b = bouton(t, () => { outil = k; afficher(); }, "am-petit" + (outil === k ? " actif" : "")); b.setAttribute("aria-pressed", String(outil === k)); m.appendChild(b); });
@@ -118,7 +125,7 @@ function importer() {
 function afficher() {
   const haut = page.scrollTop, tete = el("header", "am-tete"), t = el("div", "");
   t.append(el("h1", "", "Salles à trous"), el("small", "", "Le bon chemin, posé sur le jeu")); tete.appendChild(t);
-  const boite = el("div", "am-boite tr-carte"); boite.appendChild(M.dessiner(dessin(true), perso() ? clic : null));
+  const boite = el("div", "am-boite tr-carte"); boite.appendChild(M.dessiner(dessin(true), perso() || salle().complet ? clic : null));
   const i = el("p", "am-alerte", info); i.setAttribute("role", "status"); i.hidden = !info;
   page.replaceChildren(tete, blocSalle(), blocHud(), blocOptions(), boite, i, blocEditeur());
   page.scrollTop = haut;

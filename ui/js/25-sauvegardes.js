@@ -1,7 +1,7 @@
 /* ═══ Solidité : vérification des imports, sauvegardes, journal d'erreurs ═══
    - noterEnvoi / noterImport suivent chaque import (ce qui est arrivé, ce qui a échoué, quand) dans etat.rapportImport ;
-   - la carte « Vérification des données » (Paramètres › Synchronisation) l'affiche ;
-   - la carte « Sauvegardes et diagnostic » (Paramètres › Avancé) pilote les sauvegardes de data\sauvegardes,
+   - la carte « Vérification des données » (Paramètres › Données et images) l'affiche ;
+   - la carte « Sauvegardes et diagnostic » (Paramètres › Sauvegardes) pilote les sauvegardes de data\sauvegardes,
      l'export / l'import d'un fichier de sauvegarde et le journal d'erreurs (data\journal-erreurs.log).
    Rien ici ne touche au jeu : ce sont uniquement des fichiers de Compagnon. */
 

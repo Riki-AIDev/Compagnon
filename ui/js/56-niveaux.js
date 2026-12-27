@@ -234,5 +234,5 @@ function afficherNiveaux() {
     const grille = el("div", "nv-grille"); nvEtat().suivis.forEach(s => grille.append(nvCarte(s)));
     suite.push(nvCarteAjout(), nvEtat().suivis.length ? grille : el("p", "note", "Rien de suivi pour l'instant : choisis un type ci-dessus."));
   }
-  zone.replaceChildren(tete, message, ...suite, el("p", "note nv-sources", "Personnage et Oméga : données du jeu (3.8, via dofusdude). Monture, familier, guilde, JcJ et objet vivant : tableaux de Dofus pour les Noobs, merci à eux. Guilde : une autre source annonce 1 890 XP au lieu de 1 870 pour le niveau 20."));
+  zone.replaceChildren(tete, message, ...suite, el("p", "note nv-sources", "Personnage et Oméga : données du jeu (3.8, via dofusdude). Monture, familier, guilde, JcJ et objet vivant : tableaux de DPLN, merci à eux. Guilde : une autre source annonce 1 890 XP au lieu de 1 870 pour le niveau 20."));
 }

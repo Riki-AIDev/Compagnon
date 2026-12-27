@@ -49,7 +49,7 @@ function cidStats(p) {
   });
 }
 
-/* ── Images (dossier local d'abord, puis DofusDB ; les deux autorisent le dessin dans un canvas) ── */
+/* ── Images (dossier local d'abord, puis en ligne ; les deux autorisent le dessin dans un canvas) ── */
 function cidImage(sources) {
   const l = sources.filter(Boolean), cle = l.join("|");
   if (!cle) return Promise.resolve(null);
@@ -66,7 +66,6 @@ function cidImage(sources) {
   }));
   return cidImages.get(cle);
 }
-const cidImageClasse = c => c ? cidImage([RACINE_ASSETS + "classes/" + c.id + ".png", ...sourcesImage(iconeClasse(c))]) : Promise.resolve(null);
 const cidImageObjet = u => cidImage(sourcesImage(u));
 
 /* ── Couleurs ── */
@@ -105,7 +104,7 @@ const cidPct = (a, b) => b ? Math.floor(a * 100 / b) : 0;
 
 async function cidDessiner(canvas, p, s, r) {
   const c = classeDe(p.classe), P = cidPalette(r.fond, c), g = canvas.getContext("2d"), v = r.voir;
-  const [imClasse, ...imDofus] = await Promise.all([cidImageClasse(c), ...((v.dofus && s.dofus) || []).map(d => cidImageObjet(d.img))]);
+  const [imFond, ...imDofus] = await Promise.all([c && r.fond === "classe" ? illustrationClasse(c).then(u => u && cidImage([u])) : null, ...((v.dofus && s.dofus) || []).map(d => cidImageObjet(d.img))]);
   canvas.width = CID_L; canvas.height = CID_H;
   g.clearRect(0, 0, CID_L, CID_H);
 
@@ -114,25 +113,25 @@ async function cidDessiner(canvas, p, s, r) {
   deg.addColorStop(0, P.fond1); deg.addColorStop(1, P.fond2);
   cidRect(g, 0, 0, CID_L, CID_H, 36); g.fillStyle = deg; g.fill();
   g.save(); cidRect(g, 0, 0, CID_L, CID_H, 36); g.clip();
-  g.globalAlpha = .05; g.fillStyle = P.ink;                               // grand cercle décoratif derrière le médaillon
+  if (imFond) {                                                           // illustration de la classe en haut, estompée vers le bas et les textes
+    const o = document.createElement("canvas"), q = o.getContext("2d"), h = CID_L * imFond.height / imFond.width;
+    o.width = CID_L; o.height = Math.round(h); q.drawImage(imFond, 0, 0, CID_L, h);
+    const voile = q.createLinearGradient(0, 0, 0, h); voile.addColorStop(0, "rgba(0,0,0,.5)"); voile.addColorStop(.35, "rgba(0,0,0,.3)"); voile.addColorStop(1, "rgba(0,0,0,0)");
+    q.globalCompositeOperation = "destination-in"; q.fillStyle = voile; q.fillRect(0, 0, CID_L, h);
+    const cote = q.createLinearGradient(0, 0, CID_L, 0); cote.addColorStop(.35, "rgba(0,0,0,.3)"); cote.addColorStop(.62, "rgba(0,0,0,1)");
+    q.fillStyle = cote; q.fillRect(0, 0, CID_L, h); g.drawImage(o, 0, 0);
+  }
+  g.globalAlpha = .05; g.fillStyle = P.ink;                               // grand cercle décoratif derrière le nom
   g.beginPath(); g.arc(150, 130, 330, 0, Math.PI * 2); g.fill(); g.globalAlpha = 1; g.restore();
   cidRect(g, 14, 14, CID_L - 28, CID_H - 28, 26); g.strokeStyle = P.ligne; g.lineWidth = 2; g.stroke();
 
-  /* médaillon de la classe */
-  const mx = 140, my = 138, mr = 86;
-  g.save(); g.beginPath(); g.arc(mx, my, mr, 0, Math.PI * 2); g.fillStyle = (c && c.couleur) || "#8a7a5a"; g.fill(); g.clip();
-  if (imClasse) { const k = Math.max(2 * mr / imClasse.width, 2 * mr / imClasse.height) * (imClasse.src.includes("symbol_") ? .7 : 1), l = imClasse.width * k, h = imClasse.height * k; g.drawImage(imClasse, mx - l / 2, my - h / 2, l, h); }
-  else { g.font = "80px " + CID_POLICE; g.textAlign = "center"; g.textBaseline = "middle"; g.fillStyle = "#fff"; g.fillText(c ? c.symbole : "?", mx, my + 4); }
-  g.restore();
-  g.beginPath(); g.arc(mx, my, mr + 3, 0, Math.PI * 2); g.strokeStyle = P.accent; g.lineWidth = 6; g.stroke();
-
   /* nom, classe, niveau, serveur */
   const droiteTete = v.succes && s.points !== undefined ? 820 : CID_L - 60;
-  cidTexte(g, p.nom || "Sans nom", 262, 112, 60, "800", P.ink, droiteTete - 282);
+  cidTexte(g, p.nom || "Sans nom", 56, 118, 66, "800", P.ink, droiteTete - 76);
   const niv = Number(p.niveau) || 1, omega = niv >= 200 && Number(p.omega) ? " · Oméga " + Number(p.omega) : "";
-  cidTexte(g, (c ? c.nom + " · " : "") + "Niveau " + niv + omega, 264, 158, 30, "600", P.accent, droiteTete - 284);
+  cidTexte(g, (c ? c.nom + " · " : "") + "Niveau " + niv + omega, 58, 166, 32, "600", P.accent, droiteTete - 78);
   const serveur = String(r.serveur || "").trim();
-  if (serveur) cidTexte(g, "Serveur " + serveur, 264, 198, 24, "500", P.muted, droiteTete - 284);
+  if (serveur) cidTexte(g, "Serveur " + serveur, 58, 206, 25, "500", P.muted, droiteTete - 78);
 
   /* points de succès, en haut à droite */
   if (v.succes && s.points !== undefined) {

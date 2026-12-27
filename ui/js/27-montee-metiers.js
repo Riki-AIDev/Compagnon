@@ -2,13 +2,13 @@
    Les formules viennent de sources communautaires, elles n'ont pas été vérifiées en jeu : le champ « Multiplicateur » sert à les caler sur ce que tu observes.
    - XP pour passer du niveau L au niveau L+1 : 20 × L (cumul jusqu'au niveau N : 10 × N × (N − 1))
    - XP d'un craft : 20 × niveauRecette / ((niveauMétier − niveauRecette)^1,1 / 10 + 1) × coefficient / 100 ; nul au-delà de 100 niveaux d'écart.
-     Le coefficient est un pourcentage donné par DofusDB (potion 5, clef 60…). Formule recoupée sur 17 relevés en jeu (Alchimiste 157, Bricoleur 147) : exacte à l'XP près.
+     Le coefficient est un pourcentage donné par les données du jeu (potion 5, clef 60…). Formule recoupée sur 17 relevés en jeu (Alchimiste 157, Bricoleur 147) : exacte à l'XP près.
      Recettes sans coefficient (la plupart des équipements) : valeur par défaut réglable, à confirmer en jeu. */
 const MONTEE = { type: "craft", metier: "", niveau: 1, cible: 200, mode: "crafts", mult: 1, defaut: 100, cond: false, prot: true };
 
 const xpCumule = n => 10 * n * (n - 1);
 function xpCoefficient(r) {
-  if (r && r.cx === 0) return 0;                 // ratio nul chez DofusDB : aucune expérience
+  if (r && r.cx === 0) return 0;                 // ratio nul : aucune expérience
   const c = Number(r && r.cx);
   return (c > 0 ? c : MONTEE.defaut) / 100;
 }
@@ -166,7 +166,7 @@ function ouvrirMontee() {
   // options avancées
   const mult = num(MONTEE.mult, 0.01, 100, "any"), defaut = num(MONTEE.defaut, 0, 1000, "any");
   mult.title = "1 = formule telle quelle. 2 = XP doublée (bonus), 0,5 = moitié moins.";
-  defaut.title = "Coefficient (en %) des recettes pour lesquelles DofusDB n'en donne pas, surtout les équipements. 100 = XP pleine.";
+  defaut.title = "Coefficient (en %) des recettes pour lesquelles les données du jeu n'en donnent pas, surtout les équipements. 100 = XP pleine.";
   const cond = el("input"); cond.type = "checkbox"; cond.checked = MONTEE.cond;
   const prot = el("input"); prot.type = "checkbox"; prot.checked = MONTEE.prot;
   const caseA = (c, texte, aide) => { const l = el("label", "montee-case"); l.append(c, el("span", "", texte)); if (aide) l.title = aide; return l; };
@@ -336,5 +336,5 @@ function afficherMontee(zone, res, ajouter) {
     tab.append(tr);
   });
   zone.append(tab);
-  if (estimes) zone.append(el("p", "montee-note", "Pour " + estimes + " recette(s), DofusDB ne donne pas de coefficient : la valeur du champ « Coef. des recettes sans valeur » (" + MONTEE.defaut + " %) est utilisée."));
+  if (estimes) zone.append(el("p", "montee-note", "Pour " + estimes + " recette(s), les données du jeu ne donnent pas de coefficient : la valeur du champ « Coef. des recettes sans valeur » (" + MONTEE.defaut + " %) est utilisée."));
 }

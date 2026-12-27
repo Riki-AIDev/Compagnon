@@ -1,5 +1,5 @@
 /* ═══ Encyclopédie : monstres, équipement, panoplies, objets et succès ═══
-   Les objets, monstres et succès viennent de l'API DofusDB (genres gtypes … gsucces) : téléchargés à la demande, gardés dans encyclopedie.json
+   Les objets, monstres et succès viennent des données du jeu (genres gtypes … gsucces, src-tauri/src/base.rs) : téléchargés à la demande, gardés dans encyclopedie.json
    et lus à la première ouverture de l'Encyclopédie. L'équipement et les panoplies utilisent les données de l'onglet Équipement, les recettes
    celles de l'Atelier. Les pages se répondent : monstre ↔ butin ↔ recette ↔ panoplie ↔ succès ↔ donjon. Rien n'est lu dans le jeu.
 
@@ -10,14 +10,14 @@
             monde:{"1"|"2":{"x,y":sous-zone}} (carte du monde : Monde des Douze et Incarnam, la sous-zone visible de chaque position),
             mondeSous:{"1"|"2":{"x,y":[sous-zones]}} (sous-zones cachées sous la même position : souterrains, grottes…),
             recoltes:{"1"|"2":{"x,y":[[objet,quantité,souterrain]]}} (ressources récoltables par position, cartes souterraines comprises) } */
-const ENCY_VERSION = 1, ENCY_PAR_PAGE = 120;
+const ENCY_VERSION = 2, ENCY_PAR_PAGE = 120;
 let ency = null, encyDemande = false, encyLu = false, encyImport = null, encyStatutTexte = "";
 let encyIndex = null;                        // renvois calculés au chargement : qui laisse quoi, qui sert à quoi
 const encyPages = {};                        // état de chaque page : fiche ouverte, filtres, éléments affichés
 let encyHistorique = [];                     // fiches visitées par lien, pour le bouton Retour
 const nbEncy = n => Number(n).toLocaleString("fr-FR");
 const pluriel = (n, mot) => nbEncy(n) + " " + mot + (n > 1 ? "s" : "");
-const iconeItem = n => n ? "https://api.dofusdb.fr/img/items/" + n + ".png" : "";
+const iconeItem = n => n ? "dofus:items/" + n : "";
 
 /* ── Lecture et téléchargement ── */
 function ouvrirEncyclopedie(page) {
@@ -36,11 +36,11 @@ function recevoirEncyclopedie(msg) {
   if (ency && encyIncomplete()) encyCompleter();
 }
 /* Fichier enregistré avant l'ajout des entrées de donjons ou des conditions des succès : seule la partie manquante est demandée, en fond */
-const encyIncomplete = () => !ency.entrees || !ency.conditions || !ency.alignement || !ency.pnj || !ency.monde || !ency.mondeSous || !ency.recoltes || !ency.mondesNoms || !ency.zaaps || ency.zaapsV !== 2;
+const encyIncomplete = () => !ency.entrees || !ency.conditions || !ency.alignement || !ency.pnj || !ency.monde || !ency.mondeSous || !ency.recoltes || !ency.passages || !ency.mondesNoms || !ency.zaaps || ency.zaapsV !== 2 || !ency.almanax || !ency.titres || !ency.defis;
 function encyCompleter() {
   if (!ency || !encyIncomplete() || encyImport) return;
   if (metiersOccupe()) { setTimeout(encyCompleter, 5000); return; }
-  const complement = (ency.conditions ? [] : ["gconditions"]).concat(ency.entrees ? [] : ["gdonjons", "gcartes"], ency.alignement ? [] : ["galign"], ency.pnj ? [] : ["gpnj"], !ency.mondesNoms ? ["gmondes", "gzaapsjeu", "gzaaps", "gmonde", "grecoltes"] : !ency.zaaps || ency.zaapsV !== 2 ? ["gzaapsjeu", "gzaaps", "gmonde"].concat(ency.recoltes ? [] : ["grecoltes"]) : (ency.monde && ency.mondeSous ? [] : ["gmonde"]).concat(ency.recoltes ? [] : ["grecoltes"]));
+  const complement = (ency.conditions ? [] : ["gconditions"]).concat(ency.entrees ? [] : ["gdonjons", "gcartes"], ency.alignement ? [] : ["galign"], ency.pnj ? [] : ["gpnj"], !ency.mondesNoms ? ["gmondes", "gzaapsjeu", "gzaaps", "gmonde", "grecoltes"] : !ency.zaaps || ency.zaapsV !== 2 ? ["gzaapsjeu", "gzaaps", "gmonde"].concat(ency.recoltes ? [] : ["grecoltes"]) : (ency.monde && ency.mondeSous ? [] : ["gmonde"]).concat(ency.recoltes ? [] : ["grecoltes"])).concat(ency.passages ? [] : ["gpassages"], ency.almanax ? [] : ["galmanax"], ency.titres ? [] : ["gtitres"], ency.defis ? [] : ["gdefis"]);
   if (!ency.entrees) ency.entrees = {};
   encyImport = { etape: 0, genre: "", minuteur: null, complement, b: ency };
   encyEtape();
@@ -51,8 +51,9 @@ function encyStatut(texte) {
   if (typeof carteDom !== "undefined" && carteDom && carteVisible() && !carteDonnees()) carteVide();
 }
 const ENCY_ETAPES = [["gtypes", "types d'objets"], ["gzones", "zones"], ["gaires", "régions"], ["graces", "familles de monstres"], ["gcats", "catégories de succès"],
-  ["gsucces", "succès"], ["gconditions", "conditions des succès"], ["gmonstres", "monstres"], ["gobjets", "objets"], ["gdonjons", "entrées des donjons"], ["gcartes", "coordonnées des donjons"], ["galign", "quêtes d'alignement"], ["gpnj", "personnages des quêtes"], ["gmondes", "noms des mondes"], ["gzaapsjeu", "zaaps"], ["gzaaps", "zaaps des sous-zones"], ["gmonde", "carte du monde"], ["grecoltes", "ressources récoltables"]];
-const ENCY_FACULTATIFS = ["gconditions", "gaires", "graces", "gdonjons", "gcartes", "galign", "gpnj", "gmondes", "gzaapsjeu", "gzaaps", "gmonde", "grecoltes"];        // sans eux, il manque seulement un libellé
+  ["gsucces", "succès"], ["gconditions", "conditions des succès"], ["gmonstres", "monstres"], ["gobjets", "objets"], ["gdonjons", "entrées des donjons"], ["gcartes", "coordonnées des donjons"], ["galign", "quêtes d'alignement"], ["gpnj", "personnages des quêtes"], ["gmondes", "noms des mondes"], ["gzaapsjeu", "zaaps"], ["gzaaps", "zaaps des sous-zones"], ["gmonde", "carte du monde"], ["grecoltes", "ressources récoltables"], ["gpassages", "passages bloqués"], ["galmanax", "Almanax de l'année"], ["gtitres", "titres et ornements"], ["gdefis", "challenges"]];
+const MONDE_INTERNE = 19;        // « Mappemondes » : cartes de rêves et de quêtes rangées là par le jeu, à des positions fictives ; ce n'est pas un lieu
+const ENCY_FACULTATIFS = ["gconditions", "gaires", "graces", "gdonjons", "gcartes", "galign", "gpnj", "gmondes", "gzaapsjeu", "gzaaps", "gmonde", "grecoltes", "gpassages", "galmanax", "gtitres", "gdefis"];        // sans eux, il manque seulement un libellé
 const ENCY_POIDS = { gobjets: 49, gmonstres: 25, gsucces: 12 };
 function encyLancerImport() {
   if (encyImport) return;
@@ -107,11 +108,11 @@ function encyRanger(b, genre, x) {
   else if (genre === "graces") b.races[x.id] = nom;
   else if (genre === "galign") (b.alignement || (b.alignement = {}))[x.id] = alignReduire(x);
   else if (genre === "gpnj") (b.pnj || (b.pnj = {}))[x.id] = nom;
+  else if (["galmanax", "gtitres", "gdefis"].includes(genre)) almRanger(b, genre, x);
   else if (genre === "gcats") b.cats[x.id] = [nom, Number(x.parentId) || 0, Number(x.order) || 0];
   else if (genre === "gobjets") {
     if (!nom || eqReserveMJ({ n: nom, c: x.criterions || "" })) return;
-    const m = typeof x.img === "string" && x.img.match(/\/img\/items\/(\d+)\.png/);
-    b.objets[x.id] = [nom, Number(x.typeId) || 0, Number(x.level) || 0, m ? Number(m[1]) : 0, frM(x.description)];
+    b.objets[x.id] = [nom, Number(x.typeId) || 0, Number(x.level) || 0, Number(x.iconId) || 0, frM(x.description)];
   } else if (genre === "gmonstres") {
     if (!nom) return;
     const taux = d => (Array.isArray(d.percentDropsForGrades) ? d.percentDropsForGrades : []).map(Number).filter(v => Number.isFinite(v) && v > 0);
@@ -126,16 +127,18 @@ function encyRanger(b, genre, x) {
   } else if (genre === "gmonde") {                            // une position peut porter plusieurs cartes (maisons, souterrains) : la carte du dessus l'emporte
     const wm = Number(x.worldMap), sz = Number(x.subAreaId);
     if (b._zaapIds && b._zaapIds[x.id] && wm > 0) (b._zaapPos || (b._zaapPos = {}))[x.id] = [wm, x.posX, x.posY, sz];
-    if (!(wm > 0) || !Number.isInteger(x.posX) || !Number.isInteger(x.posY) || !Number.isInteger(sz)) return;
+    if (!(wm > 0) || wm === MONDE_INTERNE || !Number.isInteger(x.posX) || !Number.isInteger(x.posY) || !Number.isInteger(sz)) return;
     const m = (b._monde || (b._monde = {}))[wm] || (b._monde[wm] = {}), k = x.posX + "," + x.posY, poids = (x.hasPriorityOnWorldmap ? 2 : 0) + (x.outdoor ? 1 : 0);
     if (!m[k]) m[k] = [sz, poids, []];
     else if (m[k][1] < poids) { m[k][2].push(m[k][0]); m[k][0] = sz; m[k][1] = poids; }
     else m[k][2].push(sz);
+  } else if (genre === "gpassages") {                         // passages bloqués à pied, tirés des liaisons entre cartes (donnees/convertir.mjs) : { monde: ["a|b", "a>b"] }
+    (b.passages || (b.passages = {}))[x.id] = x.bloque || [];
   } else if (genre === "grecoltes") {                         // toutes les cartes d'une position s'additionnent (mines et grottes comprises)
     const p = x.pos || {}, wm = Number(p.worldMap);
     if (!Number.isInteger(p.posX) || !Number.isInteger(p.posY)) return;
     const l = ((b._recoltes || (b._recoltes = [])));
-    (x.quantities || []).filter(q => q && Number(q.item) > 0).forEach(q => l.push([wm, p.posX, p.posY, Number(q.item), Number(q.quantity) || 1]));
+    (x.quantities || []).filter(q => q && Number(q.item) > 0).forEach(q => l.push([wm, p.posX, p.posY, Number(q.item), Number(q.quantity) || 1, Number(q.doute) || 0, Number(p.surface) || 0]));
   } else if (genre === "gconditions") {                        // ce que demande un succès (autres succès, quêtes…) : feuille de route des quêtes
     b.conditions = true;
     if (b.succes[x.id]) b.succes[x.id].k = (x.objectives || []).filter(Boolean).sort((a, c) => (a.order || 0) - (c.order || 0)).map(o => [String(o.criterion || ""), frM(o.name)]);
@@ -193,19 +196,20 @@ function encyTerminer() {
   }
   if (b._recoltes) {                                         // rangées par position du Monde des Douze (1) ou d'Incarnam (2) ; une carte souterraine compte à sa position si elle existe en surface
     const monde = b.monde || (ency && ency.monde), rec = { 1: {}, 2: {} }, ici = (wm, k) => !!(monde[wm] && monde[wm][k] !== undefined);
-    if (monde) b._recoltes.forEach(([wm, x, y, objet, qte]) => {
-      // dans son propre monde s'il est connu (Srambad, Ecaflipus…), sinon à la même position en surface
-      const k = x + "," + y, ou = wm > 0 && ici(wm, k) ? wm : ici(1, k) ? 1 : ici(2, k) ? 2 : 0;
+    if (monde) b._recoltes.forEach(([wm, x, y, objet, qte, doute, region]) => {
+      // dans son propre monde s'il est connu (Srambad, Ecaflipus…), sinon à la même position en surface, d'abord dans le monde de sa région (mine d'Incarnam)
+      const k = x + "," + y, ou = wm > 0 && ici(wm, k) ? wm : region && ici(region, k) ? region : ici(1, k) ? 1 : ici(2, k) ? 2 : 0;
       if (!ou) return;
       const r = rec[ou] || (rec[ou] = {}), l = r[k] || (r[k] = []), a = l.find(r => r[0] === objet), sous = wm === ou ? 0 : 1;
-      if (a) { a[1] += qte; a[2] = a[2] && sous; } else l.push([objet, qte, sous]);
+      if (a) { a[1] += qte; a[2] = a[2] && sous; if (!doute) a.length = 3; } else l.push(doute ? [objet, qte, sous, doute] : [objet, qte, sous]);      // doute : numéro du banc commun à plusieurs poissons
     });
     delete b._recoltes;
     if (Object.keys(rec[1]).length > 100) b.recoltes = rec;
   }
   if (typeof carteRafraichir === "function") setTimeout(carteRafraichir, 0);
+  setTimeout(almRafraichir, 0);
   if (complement) {
-    if (b.entrees || b.conditions || b.alignement || b.mondeSous || b.recoltes || b.mondesNoms || b.zaaps) { guideReperesLus = null; afficherRoute(); envoyer("encyclopedie-ref:" + JSON.stringify(b)); afficherConseiller(); if (document.getElementById("donjons").classList.contains("visible")) afficherFiche(); }
+    if (b.entrees || b.conditions || b.alignement || b.mondeSous || b.recoltes || b.passages || b.mondesNoms || b.zaaps || b.almanax || b.titres) { guideReperesLus = null; afficherRoute(); envoyer("encyclopedie-ref:" + JSON.stringify(b)); afficherConseiller(); if (document.getElementById("donjons").classList.contains("visible")) afficherFiche(); }
     return;
   }
   const n = [b.monstres, b.objets, b.succes].map(o => Object.keys(o).length);
@@ -308,7 +312,7 @@ function encyObjet(id) {                     // un objet, d'où qu'il vienne : �
 }
 function imagesMonstreEncy(id) {
   const b = bibliothequeRecettes.bestiaire[id], m = ency && ency.monstres[id];
-  return b && b.imgs && b.imgs.length ? b.imgs : m && m.i ? ["https://api.dofusdb.fr/img/monsters/" + m.i + ".png"] : [];
+  return b && b.imgs && b.imgs.length ? b.imgs : m && m.i ? ["dofus:monsters/" + m.i] : [];
 }
 function iconeBestiaire(id, taille) {
   const boite = el("span", "icone-donjon " + (taille || "petite")), l = imagesMonstreEncy(id);
@@ -408,7 +412,7 @@ function ficheMonstreEncy(id) {
     const groupes = encyTaillesGroupe(m);
     const t = el("table", "ency-table"), tete = el("tr", ""), th = el("thead", ""), tb = el("tbody", ""), cadre = el("div", "ency-defile");
     if (groupes) { const h = el("th", "ency-col-groupe", "Groupe"); h.title = "Nombre de personnages au combat"; tete.appendChild(h); }
-    ["Niveau", "Vie", "PA", "PM", "Neutre", "Terre", "Feu", "Eau", "Air"].forEach((c, i) => { const h = el("th", "", c); if (i > 3) h.title = "Résistance " + c.toLowerCase(); tete.appendChild(h); });
+    ["Niveau", "Vie", "PA", "PM", "Neutre", "Terre", "Feu", "Eau", "Air"].forEach((c, i) => { const h = el("th", ""); if (i) h.append(icoCarac([0, 0, 1, 23, ...CARAC_ELEMENTS][i]), " "); h.append(c); if (i > 3) h.title = "Résistance " + c.toLowerCase(); tete.appendChild(h); });
     th.appendChild(tete);
     m.g.forEach((g, n) => { const tr = el("tr", ""); if (groupes) { const c = el("td", "ency-col-groupe", groupes[n]); if (n > 4) c.title = "Version particulière du boss"; tr.appendChild(c); } g.forEach((v, i) => tr.appendChild(el("td", i > 3 ? (v > 0 ? "res-plus" : v < 0 ? "res-moins" : "") : "", i > 3 ? v + " %" : nbEncy(v)))); tb.appendChild(tr); });
     t.append(th, tb); cadre.appendChild(t);
@@ -433,7 +437,7 @@ function ficheMonstreEncy(id) {
   const versions = encyVersions(m.n).filter(i => i !== Number(id));
   if (versions.length) out.push(blocEncy("Autres versions", grilleEncy(versions.map(i => () => tuileMonstre(i, "", ency.races[ency.monstres[i].r])), 12)));
   if (x.succesMonstre[id]) out.push(blocEncy("Compte pour ces succès", listeLiensSucces(x.succesMonstre[id])));
-  if (out.length === 1) out.push(el("p", "vide", "DofusDB ne donne pas d'autre information sur ce monstre."));
+  if (out.length === 1) out.push(el("p", "vide", "Les données du jeu ne donnent pas d'autre information sur ce monstre."));
   return out;
 }
 function ficheObjetEncy(id) {
@@ -465,8 +469,8 @@ function ficheObjetEncy(id) {
 /* pièces qu'un même personnage peut porter ensemble : deux anneaux, une seule arme, etc. */
 const encyPlaces = cat => EQ_EMPLACEMENTS.filter(e => e.cat === cat).length || 1;
 /* statistiques d'une partie de la panoplie : { carac: { bas, haut, bonus } }, pièces (du plus petit au plus grand jet) et bonus de panoplie compris */
-function encyTotalPanoplie(id, pieces) {
-  const eq = bibliothequeEquip.objets, bonus = pieces.length >= 2 ? bibliothequeEquip.panos[id].b[pieces.length - 1] || [] : [], bas = {}, haut = {}, pano = {}, t = {};
+function encyTotalPanoplie(id, pieces, n = pieces.length) {
+  const eq = bibliothequeEquip.objets, bonus = n >= 2 ? bibliothequeEquip.panos[id].b[n - 1] || [] : [], bas = {}, haut = {}, pano = {}, t = {};
   pieces.forEach(i => { eqAjouterEffets(bas, eq[i].e, "min"); eqAjouterEffets(haut, eq[i].e, "max"); });
   eqAjouterEffets(pano, bonus, "max");
   Object.keys({ ...haut, ...pano }).forEach(c => { const b = pano[c] || 0, x = (bas[c] || 0) + b, y = (haut[c] || 0) + b; if (x || y || b) t[c] = { bas: Math.min(x, y), haut: Math.max(x, y), bonus: b }; });
@@ -477,46 +481,53 @@ function encyNomStat(c) {
   for (const [g, nom] of [["dommages", "Dommages"], ["resistances", "Résistance"]]) { const x = EQ_GROUPES[g].find(l => l[0] === c); if (x) return (x[1].startsWith("% ") ? "% " : "") + nom + " " + x[1].replace("% ", "").toLowerCase(); }
   return eqNomCarac(c);
 }
-function blocTotalPanoplie(id, pieces) {
-  const eq = bibliothequeEquip.objets, choix = el("div", "ency-pano-pieces"), zone = el("div", ""), resume = el("p", "note"), raccourcis = el("div", "ency-pano-actions");
+/* totaux en petites cases, en trois groupes : principales (caractéristiques, PA, PM, portée), secondaires, résistances ; puis l'ordre de l'onglet Équipement */
+function encyListeTotaux(t) {
+  const premiers = [11, 12, 10, 15, 13, 14, 25, 1, 23, 19], suite = [...EQ_DEJA_AFFICHEES], signe = v => (v > 0 ? "+" : "") + nbEncy(v), zone = el("div", ""), resis = new Set(EQ_GROUPES.resistances.map(l => l[0]));
+  const groupes = { Principales: el("ul", "ency-pano-stats"), Secondaires: el("ul", "ency-pano-stats"), "Résistances": el("ul", "ency-pano-stats") };
+  const ordre = c => premiers.includes(c) ? premiers.indexOf(c) - 100 : suite.includes(c) ? suite.indexOf(c) : 999;
+  Object.keys(t).map(Number).sort((a, b) => ordre(a) - ordre(b)).forEach(c => {
+    const x = t[c], li = el("li", x.haut < 0 ? "negatif" : "");
+    li.append(icoCarac(c), el("strong", "", x.bas === x.haut ? signe(x.haut) : signe(x.bas) + " à " + nbEncy(x.haut)), el("span", "", encyNomStat(c)));
+    if (x.bonus) { li.classList.add("de-pano"); li.title = "Dont " + signe(x.bonus) + " de panoplie"; }
+    groupes[premiers.includes(c) ? "Principales" : resis.has(c) ? "Résistances" : "Secondaires"].append(li);
+  });
+  Object.entries(groupes).forEach(([nom, ul]) => { if (ul.children.length) zone.append(el("h4", "ency-pano-groupe", nom), ul); });
+  return zone;
+}
+/* bonus de la panoplie et statistiques des pièces à gauche, pièces portées à droite : les deux se suivent (choisir des pièces montre leur bonus, choisir un nombre met autant de pièces) */
+function blocBonusPanoplie(id, pieces) {
+  const eq = bibliothequeEquip.objets, bonus = bibliothequeEquip.panos[id].b, paliers = bonus.map((l, i) => [i + 1, l]).filter(([n, l]) => n >= 2 && l.length);
+  const zone = el("div", ""), choix = el("div", "choix choix-filtre ency-paliers"), pose = el("div", "ency-pano-pieces"), titre = el("h3", ""), raccourcis = el("div", "ency-pano-actions"), duo = el("div", "ency-pano-duo");
   let mis = [];
-  const mettre = i => { const cat = eqCategorie(eq[i]), meme = mis.filter(x => eqCategorie(eq[x]) === cat); if (meme.length >= encyPlaces(cat)) mis = mis.filter(x => x !== meme[0]); mis.push(i); };
-  const toutes = () => { mis = []; pieces.forEach(i => { if (mis.filter(x => eqCategorie(eq[x]) === eqCategorie(eq[i])).length < encyPlaces(eqCategorie(eq[i]))) mis.push(i); }); };
-  const signe = v => (v > 0 ? "+" : "") + nbEncy(v);
-  const montrer = () => {
-    choix.querySelectorAll("button").forEach(b => { const oui = mis.includes(b.dataset.id); b.classList.toggle("actif", oui); b.setAttribute("aria-pressed", String(oui)); });
-    const t = encyTotalPanoplie(id, mis), rang = c => (EQ_DEJA_AFFICHEES.has(Number(c)) ? [...EQ_DEJA_AFFICHEES].indexOf(Number(c)) : 999);
-    // caractéristiques d'abord, puis PA, PM, puis le reste dans l'ordre de l'onglet Équipement
-    const premiers = [11, 12, 10, 15, 13, 14, 25, 1, 23, 19], ordre = c => premiers.includes(Number(c)) ? premiers.indexOf(Number(c)) - 100 : rang(c), ul = el("ul", "ency-pano-stats");
-    Object.keys(t).sort((a, b) => ordre(a) - ordre(b)).forEach(c => {
-      const x = t[c], li = el("li", x.haut < 0 ? "negatif" : ""); li.append(icoCarac(Number(c)), el("strong", "", x.bas === x.haut ? signe(x.haut) : signe(x.bas) + " à " + signe(x.haut)), el("span", "", encyNomStat(Number(c))));
-      if (x.bonus) li.append(el("small", "", "dont " + signe(x.bonus) + " de panoplie")); ul.append(li);
-    });
-    resume.textContent = !mis.length ? "Clique sur une pièce pour voir ce qu'elle apporte." : pluriel(mis.length, "pièce") + " : du plus petit au plus grand jet" + (mis.length >= 2 && (bibliothequeEquip.panos[id].b[mis.length - 1] || []).length ? ", bonus de panoplie compris." : ", sans bonus de panoplie à ce nombre.");
-    zone.replaceChildren(resume, ul);
+  const cat = i => eqCategorie(eq[i]), libre = i => !mis.includes(i) && mis.filter(x => cat(x) === cat(i)).length < encyPlaces(cat(i));
+  const completer = n => { pieces.forEach(i => { if (mis.length < n && libre(i)) mis.push(i); }); };
+  const montrer = (n = mis.length) => {
+    zone.replaceChildren(n ? encyListeTotaux(encyTotalPanoplie(id, mis, n)) : el("p", "note", "Choisis des pièces pour voir leur total."));
+    choix.querySelectorAll("button").forEach(x => x.classList.toggle("actif", Number(x.dataset.n) === n));
+    pose.querySelectorAll("button").forEach(x => { const oui = mis.includes(x.dataset.id); x.classList.toggle("actif", oui); x.setAttribute("aria-pressed", String(oui)); });
+    titre.textContent = "Pièces portées : " + mis.length;
   };
-  pieces.forEach(i => { const b = boutonEncy("", () => { if (mis.includes(i)) mis = mis.filter(x => x !== i); else mettre(i); montrer(); }, "ency-pano-piece", eq[i].n + " : mettre ou retirer"); b.dataset.id = i; b.append(iconeOb(eq[i].img), el("span", "", eq[i].n)); choix.append(b); });
-  raccourcis.append(boutonEncy("Toutes les pièces", () => { toutes(); montrer(); }, "bouton-petit"), boutonEncy("Aucune", () => { mis = []; montrer(); }, "bouton-petit"));
-  toutes(); montrer();
-  return blocEncy("Statistiques totales", choix, raccourcis, zone);
+  paliers.forEach(([n]) => { const b = boutonEncy(n + " pièces", () => { mis = mis.slice(0, n); completer(n); montrer(n); }, ""); b.dataset.n = n; choix.append(b); });
+  pieces.forEach(i => {
+    const b = boutonEncy("", () => {
+      if (mis.includes(i)) mis = mis.filter(x => x !== i);
+      else { if (!libre(i)) { const prise = mis.find(x => cat(x) === cat(i)); mis = mis.filter(x => x !== prise); } mis.push(i); }
+      montrer();
+    }, "ency-pano-piece", eq[i].n + " : mettre ou retirer");
+    b.dataset.id = i; b.append(iconeOb(eq[i].img), el("span", "", eq[i].n)); pose.append(b);
+  });
+  raccourcis.append(boutonEncy("Toutes les pièces", () => { completer(99); montrer(); }, "bouton-petit"), boutonEncy("Aucune", () => { mis = []; montrer(); }, "bouton-petit"));
+  completer(99); montrer();
+  const gauche = blocEncy("Bonus de panoplie", choix, zone), droite = el("section", "ency-bloc"); droite.append(titre, pose, raccourcis);
+  duo.append(gauche, droite); return duo;
 }
 function fichePanoplieEncy(id) {
   const eq = bibliothequeEquip.objets, p = bibliothequeEquip.panos[id], pieces = (encyRenvois().pieces[id] || []).slice().sort((a, b) => eq[a].l - eq[b].l);
   const out = [enteteEncy(iconeOb(pieces.length ? eq[pieces[0]].img : "", "grande"), p.n, "Niveau " + p.l + " · " + pluriel(pieces.length, "pièce"),
     pieces.some(i => bibliothequeRecettes.recettes[i]) && bibliothequeRecettes.panoplies[id] ? [boutonAction("+ Atelier", "Ajoutée ✓", "Ajouter toutes les pièces fabricables à la liste de l'Atelier", () => metiersAjouterPanoplie(Number(id)))] : [])];
   out.push(blocEncy("Pièces", grilleEncy(pieces.map(i => () => tuileObjet(i, "niv. " + eq[i].l)), 20)));
-  if (pieces.length) out.push(blocTotalPanoplie(id, pieces.map(String)));
-  const paliers = p.b.map((l, i) => [i + 1, l]).filter(([n, l]) => n >= 2 && l.length);
-  if (paliers.length) {
-    const zone = el("div", ""), choix = el("div", "choix choix-filtre ency-paliers");
-    const montrer = n => {
-      zone.replaceChildren(eqListeEffets(paliers.find(x => x[0] === n)[1]));
-      choix.querySelectorAll("button").forEach(b => b.classList.toggle("actif", Number(b.dataset.n) === n));
-    };
-    paliers.forEach(([n]) => { const b = el("button", "", n + " pièces"); b.type = "button"; b.dataset.n = n; b.addEventListener("click", () => montrer(n)); choix.appendChild(b); });
-    out.push(blocEncy("Bonus de panoplie", choix, zone));
-    montrer(paliers[paliers.length - 1][0]);
-  }
+  if (pieces.length) out.push(blocBonusPanoplie(id, pieces.map(String)));
   return out;
 }
 function ficheSuccesEncy(id) {
@@ -687,7 +698,7 @@ function construirePageEncy(id) {
     i.addEventListener("input", () => { e[k] = i.value; relister(); });
     niveaux.appendChild(i);
   });
-  filtres.appendChild(niveaux);
+  if (!c.sansNiveau) filtres.appendChild(niveaux);
   if (c.arbre) { d.arbre = el("nav", "carte ency-arbre"); d.arbre.setAttribute("aria-label", "Catégories de succès"); }
   d.compte = el("p", "ency-compte"); d.liste = el("ul", "liste-donjons"); d.pied = el("div", "ency-pied");
   gauche.append(barre, filtres, d.compte, d.liste, d.pied);
@@ -742,7 +753,7 @@ function remplirListeEncy(id) {
   d.liste.scrollTop = y;
 }
 function existeEncy(id, choix) {
-  return id === "bestiaire" ? !!ency.monstres[choix] : id === "panoplies" ? !!bibliothequeEquip.panos[choix] : id === "succes" ? encyRenvois().succes.has(choix) : !!encyObjet(choix);
+  return id === "bestiaire" ? !!ency.monstres[choix] : id === "panoplies" ? !!bibliothequeEquip.panos[choix] : id === "succes" ? encyRenvois().succes.has(choix) : id === "titres" || id === "defis" ? !!ency[id][choix] : !!encyObjet(choix);
 }
 function remplirFicheEncy(id) {
   const e = pageEncy(id), retour = boutonRetourEncy();
@@ -752,8 +763,8 @@ function ligneStatutEncy() { const s = el("p", "note ency-statut", encyStatutTex
 function carteSansDonnees(id) {
   const c = ENCY_PAGES[id], lu = c.equip ? equipLu : encyLu, enCours = c.equip ? equipImport : encyImport, carte = el("article", "carte ency-absent");
   carte.append(el("h2", "", "Données à télécharger"), el("p", "note", enCours ? "Téléchargement en cours : tu peux continuer à utiliser Compagnon." : !lu ? "Chargement…"
-    : c.equip ? "L'équipement et les panoplies viennent de la base communautaire DofusDB. À télécharger une seule fois, environ une minute."
-    : "Les monstres, objets et succès viennent de la base communautaire DofusDB. À télécharger une seule fois, sans bloquer l'appli."));
+    : c.equip ? "L'équipement et les panoplies se téléchargent une seule fois, en quelques secondes."
+    : "Les monstres, objets et succès se téléchargent une seule fois, sans bloquer l'appli."));
   if (lu && !enCours) carte.appendChild(boutonEncy("Télécharger", c.equip ? () => { equipLancerImport(); afficherEncyVisible(); } : encyLancerImport, "bouton"));
   carte.appendChild(ligneStatutEncy());
   return carte;
@@ -780,7 +791,7 @@ function afficherEncy(id) {
   // d'où viennent les données, et de quoi les rafraîchir
   const src = c.equip ? bibliothequeEquip : ency, enCours = c.equip ? equipImport : encyImport;
   d.pied.replaceChildren(el("span", "note", src ? "Données du " + new Date(src.date).toLocaleDateString("fr-FR") : "Seuls les succès de donjons, de quêtes et de monstres sont déjà là."));
-  if (!enCours) d.pied.appendChild(boutonEncy(src ? "Mettre à jour" : "Télécharger tous les succès", c.equip ? equipLancerImport : encyLancerImport, "bouton-petit", "Télécharger depuis DofusDB"));
+  if (!enCours) d.pied.appendChild(boutonEncy(src ? "Mettre à jour" : "Télécharger tous les succès", c.equip ? equipLancerImport : encyLancerImport, "bouton-petit", "Télécharger les données du jeu"));
   d.pied.appendChild(ligneStatutEncy());
   page.scrollTop = haut;
 }

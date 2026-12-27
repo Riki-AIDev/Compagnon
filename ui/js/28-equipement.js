@@ -1,8 +1,8 @@
 /* ═══ Équipement : création de stuffs ═══
-   Données : objets équipables, effets, caractéristiques et bonus de panoplies téléchargés depuis l'API DofusDB
+   Données : objets équipables, effets, caractéristiques et bonus de panoplies téléchargés (données du jeu)
    (genres eobjets / eeffets / ecarac / epanos), gardés dans equipements.json et lus à la première ouverture de l'onglet.
    Les stuffs (etat.stuffs) ne sont rattachés à aucun personnage. Rien n'est lu dans le jeu. */
-const EQ_VERSION_DONNEES = 2;                 // 2 : poids des effets (effectPowerRate) et runes de forgemagie, pour 45-forgemagie.js
+const EQ_VERSION_DONNEES = 3;                 // 2 : poids des effets (effectPowerRate) et runes de forgemagie, pour 45-forgemagie.js
 const EQ_CATEGORIES = {
   chapeau: { nom: "Chapeau", types: [16] },
   cape: { nom: "Cape", types: [17] },
@@ -20,7 +20,7 @@ const EQ_EMPLACEMENTS = [
   ["ceinture", "ceinture"], ["bottes", "bottes"], ["arme", "arme"], ["bouclier", "bouclier"], ["familier", "familier"],
   ["dofus1", "dofus"], ["dofus2", "dofus"], ["dofus3", "dofus"], ["dofus4", "dofus"], ["dofus5", "dofus"], ["dofus6", "dofus"]
 ].map(([id, cat]) => ({ id, cat }));
-// caractéristiques de base (identifiants DofusDB) : points répartis et parchemins
+// caractéristiques de base (identifiants du jeu) : points répartis et parchemins
 const EQ_BASE = [[11, "Vitalité"], [12, "Sagesse"], [10, "Force"], [15, "Intelligence"], [13, "Chance"], [14, "Agilité"]];
 const EQ_NOMS_SECOURS = { 1: "PA", 23: "PM", 19: "Portée", 44: "Initiative", 26: "Invocations", 18: "% Critique", 48: "Prospection", 11: "Vitalité", 12: "Sagesse", 10: "Force", 15: "Intelligence", 13: "Chance", 14: "Agilité", 25: "Puissance", 49: "Soins" };
 const EQ_EXOS_IDS = [1, 23, 19];
@@ -43,7 +43,7 @@ function normaliserStuffs(liste) {
     const niv = Math.floor(Number(s.niveau));
     const { exos, fm } = eqLireForge(s), forge = {};
     // forgemagie objet par objet : gardée seulement si l'objet forgé est toujours dans son emplacement
-    EQ_EMPLACEMENTS.forEach(e => { const x = s.forge && s.forge[e.id]; if (x && EQ_FORGEABLES.includes(e.cat) && x.o === objets[e.id]) { const l = eqLireForge(x); if (l.fm.length || Object.keys(l.exos).length) forge[e.id] = { o: x.o, ...l }; } });
+    EQ_EMPLACEMENTS.forEach(e => { const x = s.forge && s.forge[e.id]; if (x && EQ_FORGEABLES.includes(e.cat) && x.o === objets[e.id]) { const l = eqLireForge(x), drac = dracLire(x.drac); if (drac) l.drac = drac; if (drac || l.fm.length || Object.keys(l.exos).length) forge[e.id] = { o: x.o, ...l }; } });
     return { id: String(s.id || uid()).slice(0, 40), nom: String(s.nom || "Stuff").slice(0, 60), niveau: niv >= 1 && niv <= 200 ? niv : 200,
       jet: ["max", "min", "moy"].includes(s.jet) ? s.jet : "max", base: nombres(s.base), parcho: nombres(s.parcho), objets,
       classe: typeof s.classe === "string" ? s.classe.slice(0, 20) : "", perso: typeof s.perso === "string" ? s.perso.slice(0, 40) : "",
@@ -169,6 +169,7 @@ function eqTotaux(s, objets) {
   const forges = [s, ...Object.keys(objets).map(slot => eqForge(s, slot, objets)).filter(Boolean)];
   EQ_EXOS_IDS.forEach(c => { if (forges.some(x => x.exos && x.exos[c])) t[c] = (t[c] || 0) + 1; });
   forges.forEach(x => (x.fm || []).forEach(([c, v]) => { t[c] = (t[c] || 0) + v; }));
+  Object.keys(objets).forEach(slot => { const d = dracPose(s, slot, objets); if (d) Object.entries(d.delta).forEach(([c, v]) => { t[c] = (t[c] || 0) + v; }); });
   // valeurs dérivées des caractéristiques (formules usuelles du jeu)
   const f = k => Math.max(0, t[k] || 0);
   t[44] = (t[44] || 0) + f(10) + f(15) + f(13) + f(14);
@@ -192,14 +193,25 @@ function eqPoserExo(s, slot, c, oui) {
   [s, ...Object.values(s.forge || {})].forEach(x => { if (x.exos) delete x.exos[c]; });
   if (oui) eqForgeAEcrire(s, slot).exos[c] = 1;
 }
-/* une ligne au-dessus du maximum de l'objet ne dépasse pas 101 de poids (46-forgemagie-tutoriel.js) */
-function eqForgePossible(s, slot, c, v) {
-  const o = eqObjet(s.objets[slot]);
-  if (!o) return true;
-  const w = Object.values(bibliothequeEquip.effets).filter(e => e.c === c && e.op !== "-" && e.w > 0).map(e => e.w), somme = jet => o.e.reduce((n, f) => f[3] === c && f[4] !== 2 ? n + eqValeur(f, jet) : n, 0);
-  const total = somme(s.jet) + v;
-  return !w.length || total <= somme("max") || total * Math.min(...w) <= 101;
+/* Limites de l'aide du jeu : 101 de poids par ligne (vérifié au-dessus du maximum), et 101 pour tout l'objet en comptant les exos et ce qui dépasse des maximums ; un malus pèse moitié moins.
+   Renvoie { lignes: caractéristiques qui dépassent, exo: poids total des exos et overs, ok } ; « plus » = bonus à essayer en plus [[caractéristique, valeur]]. */
+function eqForgeBilan(s, slot, plus) {
+  const o = eqObjet(s.objets[slot]), x = eqForge(s, slot) || { exos: {}, fm: [] }, ajouts = {}, lignes = [];
+  if (!o) return { lignes, exo: 0, ok: true };
+  [...Object.keys(x.exos).map(c => [Number(c), 1]), ...x.fm, ...(plus || [])].forEach(([c, v]) => { ajouts[c] = (ajouts[c] || 0) + v; });
+  let exo = 0;
+  Object.keys(ajouts).map(Number).forEach(c => {
+    const w = Object.values(bibliothequeEquip.effets).filter(e => e.c === c && e.op !== "-" && e.w > 0).map(e => e.w); if (!w.length) return;
+    const de = o.e.filter(f => f[3] === c && f[4] !== 2), max = de.reduce((n, f) => n + Math.max(eqValeur(f, "max"), eqValeur(f, "min")), 0), total = de.reduce((n, f) => n + eqValeur(f, s.jet), 0) + ajouts[c];
+    const poids = n => n * Math.min(...w) * (n < 0 ? .5 : 1);
+    if (total <= max) return;
+    if (poids(total) > 101 + 1e-6) lignes.push(c);
+    exo += poids(total) - poids(max);
+  });
+  exo = Math.round(exo * 100) / 100;
+  return { lignes, exo, ok: !lignes.length && exo <= 101 };
 }
+const eqForgePossible = (s, slot, c, v) => eqForgeBilan(s, slot, [[c, v]]).ok;
 function eqNomCarac(c) {
   const x = bibliothequeEquip && bibliothequeEquip.carac[c];
   return (x && x.n) || EQ_NOMS_SECOURS[c] || "Caractéristique " + c;
@@ -263,6 +275,11 @@ function eqProblemes(s) {
       const r = eqEvaluer(eqAnalyserCritere(o.c), s, eqTotaux(s, sans));        // la condition se vérifie sans l'objet lui-même
       if (r.ok === false) ajouter(slot, "Condition non remplie : " + r.texte);   // les conditions inconnues (métier, alignement, quête…) restent affichées sur la fiche
     }
+  });
+  Object.keys(s.objets).forEach(slot => {
+    if (!eqForge(s, slot)) return;
+    if (!eqForgeBilan(s, slot).ok) ajouter(slot, "Forgemagie impossible : plus de 101 de poids en exo et over");
+    const d = dracPose(s, slot); if (d && !d.ok) ajouter(slot, dracTitre(d.rune) + " impossible (" + d.raison + ")");
   });
   const o1 = s.objets.anneau1, o2 = s.objets.anneau2;
   if (o1 && o1 === o2 && eqObjet(o1) && eqObjet(o1).s) ajouter("anneau2", "Deux anneaux identiques d'une même panoplie ne peuvent pas être portés ensemble");

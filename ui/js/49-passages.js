@@ -12,6 +12,9 @@
       return Passages.creer(PASSAGES_LIVRES, null);
     }
   })();
+  /* passages bloqués des données du jeu : posés une fois par version des données */
+  let fond = null;
+  window.cartePassagesDuJeu = () => { const l = ency && ency.passages; if (l && l !== fond) { fond = l; cartePassages.fonder(l); } };
   window.carteEdition = { actif: false, outil: "mur", trait: null, cible: null, dom: null };
   const E = carteEdition, P = () => cartePassages, ici = () => [carteVue.monde, carteVue.etage];
   const OUTILS = [
@@ -158,7 +161,7 @@
      en mode édition, passage livré puis débloqué : pointillés verts ; proposé par un autre éditeur : violet */
   let dessin = { cle: "" };
   window.carteDessinerPassages = function (g, X, Y, s, sh, w, h) {
-    if (!E.actif && carteVue.calques.passages === false) return;
+    if (!E.actif && (carteVue.calques.passages === false || s < 9)) return;       // plus de mille murs : illisibles de loin
     const cle = ici().join("|") + "|" + P().version();
     if (dessin.cle !== cle) {
       const lire = t => ({ t, sens: t.includes(">"), p: t.split(/[|>]/).map(k => k.split(",").map(Number)) });

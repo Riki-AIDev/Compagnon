@@ -1,17 +1,17 @@
 /* ═══ Élevage (page ouverte depuis les outils) : tutoriel pas à pas des bases de l'élevage ═══
    Règles et calculs : elevage-moteur.js (Dofus 3.5 à 3.8). Affichage des chapitres commun avec la forgemagie : tutoAfficher (46-forgemagie-tutoriel.js).
-   Schémas dessinés ici ; icônes d'objets et de montures : images de DofusDB (iconeObjet). Aucune image ni texte de guide n'est repris.
+   Schémas dessinés ici ; icônes d'objets et de montures : images du jeu (iconeObjet). Aucune image ni texte de guide n'est repris.
    Progression : etat.elevage = { lus: [chapitres], chap, minuteurs } (liste blanche dans 02-etat.js). Calculateurs : 52-elevage-calculs.js. */
 const EL_SOURCES = [
-  ["Dofus pour les Noobs : Guide de l'éleveur", "https://www.dofuspourlesnoobs.com/guide-de-l-eleveur.html"],
+  ["DPLN : Guide de l'éleveur", "https://www.dofuspourlesnoobs.com/guide-de-l-eleveur.html"],
   ["DofusElevage : Guide de la refonte", "https://dofuselevage.fr/guide"],
   ["Dafous : Guide de l'éleveur", "https://dafous.app/guides/guide-eleveur.html"],
   ["DofusElevage : généalogie des trois familles", "https://dofuselevage.fr/tools/reproduction"],
   ["JeuxOnline : Les Dragodindes", "https://dofus.jeuxonline.info/article/13334/dragodindes"],
   ["SigilOS : Élevage de montures", "https://beta.sigilos.fr/guides/guide-elevage-enclos-guilde-dofus"]
 ];
-const EL_IMG = n => "https://api.dofusdb.fr/img/items/" + n + ".png";
-/* familles : montures à une couleur par génération impaire [nom, image], nombre de montures par génération (succès du jeu, DofusDB) */
+const EL_IMG = n => "dofus:items/" + n;
+/* familles : montures à une couleur par génération impaire [nom, image], nombre de montures par génération (succès du jeu) */
 const EL_FAMILLES = {
   dragodinde: { nom: "Dragodinde", pl: "Dragodindes", teinte: "#d9822b", img: 97010, bonus: "Vitalité", detail: "300 au niveau 100, 400 au niveau 200", lieu: "Territoire des dragodindes sauvages", ou: "Montagne des Koalaks", coord: [-14, 6], ressource: "Neurone",
     gens: { 1: [["Amande", 97020], ["Dorée", 97018], ["Rousse", 97010]], 3: [["Ébène", 97004], ["Indigo", 97017]], 5: [["Pourpre", 97019], ["Orchidée", 97022]], 7: [["Ivoire", 97016], ["Turquoise", 97015]], 9: [["Émeraude", 97021], ["Prune", 97023]] }, doubles: { 2: 3, 4: 7, 6: 11, 8: 15, 10: 19 } },
@@ -307,7 +307,7 @@ const EL_CHAPITRES = [
       el("p", "", "Il y en a une par famille et par palier de génération. Une makina sert pour sa génération et toutes celles d'avant : celle de génération 8 marche pour une cible 5, mais pas l'inverse."),
       el("h4", "", "Les capacités, tirées à la naissance"),
       (() => { const t = el("table", "fm-mini large"), h = document.createElement("tr"); ["Capacité", "Effet", "Chance"].forEach(x => h.append(el("th", "", x))); t.append(h); [["Amoureuse", "gagne l'amour deux fois plus vite", "8 %"], ["Endurante", "gagne l'endurance deux fois plus vite", "8 %"], ["Sage", "gagne l'expérience deux fois plus vite", "6 %"], ["Reproductrice", "donne un bébé de plus, même si c'est le mâle", "3 %"], ["Caméléone", "prend les couleurs de ton personnage", "Kromakina"]].forEach(l => { const r = document.createElement("tr"); l.forEach((x, i) => r.append(el("td", i ? "" : "fm-mini-nom", x))); t.append(r); }); return t; })(),
-      el("p", "note", "Chances relevées par Dofus pour les Noobs. Une capacité ne s'hérite pas des parents."),
+      el("p", "note", "Chances relevées par DPLN. Une capacité ne s'hérite pas des parents."),
       fmDesaccord("Certains guides citent une capacité « Précoce » (maturité deux fois plus vite), d'autres ne la comptent plus. Même doute pour le bonus Almanax du 10 novembre : lis l'offrande du jour avant de prévoir tes naissances."),
       fmAstuce("Le 10 de chaque mois, l'Almanax aide les éleveurs : jauge doublée, capacité offerte ou recettes moins chères. Garde tes montures fécondes prêtes pour ce jour-là."),
       fmRetenir("Optimakina pour monter en génération.", "Animakina quand il te manque un mâle ou une femelle.", "Une seule Reproductrice suffit par couple : deux ne donnent pas plus de bébés.")
@@ -368,5 +368,5 @@ function afficherElevage() {
   if (elOnglet === "calcul") { zone.replaceChildren(tete, ...elCalculateurs()); return; }
   if (elOnglet === "moi") { zone.replaceChildren(tete, ...monElevage()); return; }
   zone.replaceChildren(tete, ...tutoAfficher({ chapitres: EL_CHAPITRES, etat: elEtat(), rafraichir: afficherElevage, page: "elevage", sources: EL_SOURCES,
-    note: "Montures, générations, carburants et makinas : données du jeu via DofusDB. Règles de Dofus 3.5 à 3.8, recoupées le 23 décembre 2026 dans ces guides publics (reformulées, merci à leurs auteurs). Si le jeu change, fie-toi au jeu." }));
+    note: "Montures, générations, carburants et makinas : données du jeu publiées par dofusdude. Règles de Dofus 3.5 à 3.8, recoupées le 23 décembre 2026 dans ces guides publics (reformulées, merci à leurs auteurs). Si le jeu change, fie-toi au jeu." }));
 }

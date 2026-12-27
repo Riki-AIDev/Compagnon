@@ -26,13 +26,15 @@ function carteDessinerMaintenant() {
   g.setTransform(dpr, 0, 0, dpr, 0, 0);
   g.clearRect(0, 0, w, h);
   if (!D) return;
-  const T = carteCouleursTheme(), e = carteEtat, s = e.s, sh = s * CARTE_RATIO, X = x => e.ox + x * s, Y = y => e.oy + y * sh;
+  const T = carteCouleursTheme(), e = carteEtat, s = e.s, sh = s * carteRatio(), X = x => e.ox + x * s, Y = y => e.oy + y * sh;
   const R = carteReperes || {}, cal = carteVue.calques;
   // sous-zones mises en avant (ressource, zone cherchée) : les autres sont estompées
   const avant = e.ressource ? e.ressource.ids : e.zone ? e.zone.ids : null, rec = carteRecolte(), avantCases = avant ? carteCasesDe(avant) : null;
   const visible = (x, y) => X(x + 1) >= 0 && X(x) <= w && Y(y + 1) >= 0 && Y(y) <= h;
   const sous = carteSous(), estompe = k => (avantCases && !avantCases.has(k)) || (rec && !rec.cases.has(k));
-  carteFond(g, D, T, w, h, s, sh, X, Y, visible, sous);
+  const reel = carteJeuDessiner(g, w, h, s, sh, X, Y);          // images du jeu, si le joueur les a acceptées
+  if (!reel) carteFond(g, D, T, w, h, s, sh, X, Y, visible, sous);
+  else if (avantCases || rec) carteJeuVoile(g, D, estompe, visible, X, Y, s, sh);
   if (sous) {
     // étage souterrain : la surface en ombre grise pour se repérer, les sous-zones cachées en couleur
     g.fillStyle = T.inkA(T.sombre ? .07 : .09);
@@ -42,13 +44,13 @@ function carteDessinerMaintenant() {
       if (!visible(x, y)) return;
       g.globalAlpha = estompe(k) ? .28 : 1; g.fillStyle = carteCouleur(D.infos.get(l[0]), T.sombre); g.fillRect(X(x), Y(y), s + .5, sh + .5);
     });
-  } else D.parSz.forEach((l, sz) => {
+  } else if (!reel) D.parSz.forEach((l, sz) => {
     g.fillStyle = carteCouleur(D.infos.get(sz), T.sombre);
     l.forEach(([x, y]) => { if (!visible(x, y)) return; g.globalAlpha = estompe(carteCle(x, y)) ? .28 : 1; carteCaseRonde(g, D.pos, x, y, X(x), Y(y), s, sh); });
   });
   g.globalAlpha = 1;
-  if (!sous) { carteTrousFond(g, D, s, sh, X, Y, visible); carteIles(g, D, s, sh, X, Y, visible); }
-  if (!sous && !avantCases && !rec) { cartePeindre(g, D, T, s, sh, X, Y, visible); carteEaux(g, D, s, sh, X, Y, visible); carteCuvettes(g, D, s, sh, X, Y, visible); carteChamps(g, D, s, sh, X, Y, visible); carteMontagnes(g, D, T, s, sh, X, Y, visible); }
+  if (!sous && !reel) { carteTrousFond(g, D, s, sh, X, Y, visible); carteIles(g, D, s, sh, X, Y, visible); }
+  if (!sous && !reel && !avantCases && !rec) { cartePeindre(g, D, T, s, sh, X, Y, visible); carteEaux(g, D, s, sh, X, Y, visible); carteCuvettes(g, D, s, sh, X, Y, visible); carteChamps(g, D, s, sh, X, Y, visible); carteMontagnes(g, D, T, s, sh, X, Y, visible); }
   const tracer = (segs, couleur, epaisseur) => {
     g.beginPath();
     segs.forEach(([a, b, c2, d2]) => { g.moveTo(X(a), Y(b)); g.lineTo(X(c2), Y(d2)); });
@@ -60,13 +62,13 @@ function carteDessinerMaintenant() {
     g.beginPath();
     for (let x = Math.floor(-e.ox / s); X(x) <= w; x++) { const px = Math.round(X(x)) + .5; g.moveTo(px, 0); g.lineTo(px, h); }
     for (let y = Math.floor(-e.oy / sh); Y(y) <= h; y++) { const py = Math.round(Y(y)) + .5; g.moveTo(0, py); g.lineTo(w, py); }
-    g.strokeStyle = T.sombre ? "rgba(255,255,255," + (s >= 14 ? .1 : .06) + ")" : "rgba(255,255,255," + (s >= 14 ? .5 : .32) + ")"; g.lineWidth = 1; g.stroke();
+    g.strokeStyle = reel ? "rgba(255,255,255," + (s >= 14 ? .22 : .1) + ")" : T.sombre ? "rgba(255,255,255," + (s >= 14 ? .1 : .06) + ")" : "rgba(255,255,255," + (s >= 14 ? .5 : .32) + ")"; g.lineWidth = 1; g.stroke();
   }
-  if (!sous) { carteRemparts(g, s, sh, X, Y, visible); carteEnceintes(g, s, sh, X, Y, visible); carteEmblemes(g, D, s, sh, X, Y); }
+  if (!sous && !reel) { carteRemparts(g, s, sh, X, Y, visible); carteEnceintes(g, s, sh, X, Y, visible); carteEmblemes(g, D, s, sh, X, Y); }
   // zone ou sous-zone survolée : éclaircie et entourée
   const survolee = e.cible ? new Set(e.cible.aire !== undefined ? D.aireSz.get(e.cible.aire) || [] : [e.cible.sz]) : null;
   if (survolee) {
-    g.fillStyle = T.sombre ? "rgba(255,255,255,.16)" : "rgba(255,255,255,.38)";
+    g.fillStyle = T.sombre || reel ? "rgba(255,255,255,.16)" : "rgba(255,255,255,.38)";
     survolee.forEach(sz => carteCoordsSz(sz).forEach(([x, y]) => { if (visible(x, y)) g.fillRect(X(x), Y(y), s + .5, sh + .5); }));
   }
   // sous-zone suivie par l'Assistant : contour
@@ -128,7 +130,7 @@ function carteDessinerMaintenant() {
   if (icones && cal.quetes && s >= 5) {
     // une seule icône par carte : « à faire » l'emporte sur « déjà faite »
     const parCase = new Map();
-    carteDuMonde(R.quetes || []).forEach(p => { if (cal.faites || !p.fait) { const k = carteCle(p.x, p.y); parCase.set(k, parCase.get(k) === "quete" || !p.fait ? "quete" : "faite"); } });
+    carteDuMonde(R.quetes || []).forEach(p => { if (cal.faites || !p.fait) { const k = carteCle(p.x, p.y); const g1 = p.fait ? "faite" : p.q.rep ? "repetable" : "quete", rang = { faite: 0, repetable: 1, quete: 2 }; if (!parCase.has(k) || rang[g1] > rang[parCase.get(k)]) parCase.set(k, g1); } });
     [...parCase].sort((a, b) => (a[1] === "faite" ? 0 : 1) - (b[1] === "faite" ? 0 : 1)).forEach(([k, genre]) => { const [x, y] = k.split(",").map(Number); place(x, y, genre, deux.has(k) ? .6 : 0); });
   }
   if (icones && cal.donjons) carteDuMonde(R.donjons || []).forEach(p => place(p.x, p.y, "donjon", deux.size && cal.quetes && s >= 5 && carteDuMonde(R.quetes || []).some(q => q.x === p.x && q.y === p.y && (cal.faites || !q.fait)) ? -.6 : 0));
@@ -140,6 +142,7 @@ function carteDessinerMaintenant() {
   g.globalAlpha = 1;
   carteDessinerPassages(g, X, Y, s, sh, w, h);                 // passages bloqués (49-passages.js)
   if (typeof carteDessinerCircuit === "function" && rec) carteDessinerCircuit(g, X, Y, s, sh);      // circuit de récolte choisi (48-circuits-recolte.js)
+  if (e.trajet) carteDessinerTrajet(g, X, Y, s, sh);            // trajet d'une quête (60-solution-quete.js)
   if (e.marque) carteCible(g, X(e.marque[0]), Y(e.marque[1]), s, sh, T.ink);
   if (e.survol && !carteEdition.actif && D.pos.has(carteCle(...e.survol))) { g.lineWidth = 2; g.strokeStyle = T.ink; g.strokeRect(X(e.survol[0]) + 1, Y(e.survol[1]) + 1, s - 2, sh - 2); }
   if (e.choix) { g.lineWidth = 3; g.strokeStyle = T.accent; g.strokeRect(X(e.choix[0]) + 1.5, Y(e.choix[1]) + 1.5, s - 3, sh - 3); }
@@ -158,10 +161,15 @@ function carteContour(g, ids, couleur, epaisseur, X, Y) {
   }); });
   g.strokeStyle = couleur; g.lineWidth = epaisseur; g.lineCap = "round"; g.stroke(); g.lineCap = "butt";
 }
-/* icônes dessinées à la manière du jeu (rien n'est copié) : point d'exclamation doré pour une quête, crâne sur écu pour un donjon */
+/* icônes dessinées à la manière du jeu (rien n'est copié) : point d'exclamation vert pour une quête (bleu si elle est répétable), crâne sur écu pour un donjon */
 function carteIcone(g, genre, cx, cy, t) {
+  const officielle = carteJeuIcone(genre); if (officielle) {
+    const l = t * (genre === "zaap" || genre === "donjon" ? 1.12 : 1.4); g.save(); g.imageSmoothingQuality = "high";
+    if (genre === "faite") { g.filter = "grayscale(1)"; g.globalAlpha = .75; }
+    g.drawImage(officielle, cx - l / 2, cy - l / 2, l, l); g.restore(); return;
+  }
   g.save();
-  if (genre === "quete" || genre === "faite") {
+  if (genre === "quete" || genre === "repetable" || genre === "faite") {
     const fait = genre === "faite", trait = Math.max(1.2, t * .09);
     const haut = cy - t * .5, bas = cy + t * .14, l1 = t * .17, l2 = t * .09, rp = t * .13, yp = cy + t * .36;
     const forme = () => {
@@ -170,9 +178,9 @@ function carteIcone(g, genre, cx, cy, t) {
       g.moveTo(cx + rp, yp); g.arc(cx, yp, rp, 0, Math.PI * 2);
     };
     const dg = g.createLinearGradient(0, haut, 0, yp + rp);
-    if (fait) { dg.addColorStop(0, "#d5d8dd"); dg.addColorStop(1, "#8d939c"); } else { dg.addColorStop(0, "#fff3a0"); dg.addColorStop(.45, "#ffd23a"); dg.addColorStop(1, "#e08a00"); }
+    if (fait) { dg.addColorStop(0, "#d5d8dd"); dg.addColorStop(1, "#8d939c"); } else if (genre === "repetable") { dg.addColorStop(0, "#b9f0ff"); dg.addColorStop(.45, "#3fc3ee"); dg.addColorStop(1, "#1583b8"); } else { dg.addColorStop(0, "#d6ff7a"); dg.addColorStop(.45, "#8fdc1e"); dg.addColorStop(1, "#4f9e08"); }
     g.globalAlpha = fait ? .75 : 1;
-    forme(); g.lineJoin = "round"; g.lineWidth = trait * 2.2; g.strokeStyle = fait ? "#3c4048" : "#3a2100"; g.stroke();
+    forme(); g.lineJoin = "round"; g.lineWidth = trait * 2.2; g.strokeStyle = fait ? "#3c4048" : genre === "repetable" ? "#08283a" : "#12300a"; g.stroke();
     g.fillStyle = dg; g.fill();
     if (t >= 14) { g.beginPath(); g.moveTo(cx - l1 * .45, haut + l1 * .7); g.lineTo(cx - l2 * .3, bas - t * .05); g.lineWidth = Math.max(1, t * .05); g.lineCap = "round"; g.strokeStyle = "rgba(255,255,255,.65)"; g.stroke(); }
   } else if (genre === "zaap") {                              // portail : arche de pierre et tourbillon bleu
@@ -216,7 +224,7 @@ function carteIcone(g, genre, cx, cy, t) {
 /* même icône en petite image, pour la légende et les calques */
 function carteIconeImage(genre, taille) {
   const c = document.createElement("canvas"), dpr = window.devicePixelRatio || 1, t = taille || 18;
-  c.width = c.height = Math.round(t * dpr); c.className = "cm-icone"; c.style.width = c.style.height = t + "px";
+  c.width = c.height = Math.round(t * dpr); c.className = "cm-icone"; c.dataset.genre = genre; c.style.width = c.style.height = t + "px";
   const g = c.getContext("2d"); g.scale(dpr, dpr);
   carteIcone(g, genre, t / 2, t / 2 + (genre === "donjon" ? 0 : t * .04), t * .92);
   return c;

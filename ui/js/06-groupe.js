@@ -27,7 +27,31 @@ const classeDe = id => CLASSES.find(c => c.id === id) || null;
 
 const grilleGroupe = document.getElementById("grille-groupe");
 
-const iconeClasse = c => "https://api.dofusdb.fr/img/breeds/symbol_" + c.breed + ".png";
+const iconeClasse = c => "dofus:breeds/Head_" + c.breed + "0";
+/* portraits d'une classe, du meilleur au moins bon : ton image (assets/classes), le jeu installé (jeu.rs, 128 px), les données du jeu (64 px) */
+const portraitsClasse = c => [RACINE_ASSETS + "classes/" + c.id + ".png", RACINE_ASSETS + "jeu/Head_" + c.breed + "0.png", ...sourcesImage(iconeClasse(c))];
+/* grande illustration (1980 × 1024), lue dans le jeu installé et gardée ; null si le jeu n'est pas sur ce PC */
+const imagesJeu = new Map();
+function illustrationClasse(c) {
+  const nom = "LevelUp" + c.breed;
+  if (!imagesJeu.has(nom)) { let ok; const p = new Promise(r => { ok = r; }); p.repondre = ok; imagesJeu.set(nom, p); envoyer("image-jeu:" + nom); }
+  return imagesJeu.get(nom);
+}
+function recevoirImageJeu(msg) { const p = imagesJeu.get(msg.nom); if (p) p.repondre(msg.ok ? RACINE_ASSETS + "jeu/" + msg.nom + ".png" : null); }
+/* pose l'illustration en fond d'un cadre (classe « ill-classe ») dès qu'elle est prête ; rien ne change si elle manque */
+function poserIllustration(cadre, c) {
+  const i = document.createElement("img"); i.alt = ""; i.className = "ill-classe"; i.onerror = () => i.remove();
+  illustrationClasse(c).then(u => { if (!u) return; i.onload = () => cadre.classList.add("avec-illustration"); i.src = u; cadre.prepend(i); });
+  return i;
+}
+function agrandirIllustration(c) {
+  illustrationClasse(c).then(u => {
+    if (!u) return;
+    const d = document.createElement("dialog"), i = document.createElement("img"); d.className = "ill-grand"; d.setAttribute("aria-label", "Illustration : " + c.nom);
+    i.src = u; i.alt = "Illustration de la classe " + c.nom; d.append(i); d.addEventListener("click", () => d.close()); d.addEventListener("close", () => d.remove());
+    document.body.append(d); d.showModal();
+  });
+}
 function remplirMedaillon(zone, classeId) {
   const c = classeDe(classeId);
   zone.replaceChildren();
@@ -35,11 +59,12 @@ function remplirMedaillon(zone, classeId) {
   const symbole = document.createElement("span");
   symbole.textContent = c ? c.symbole : "❔";
   if (!c) { zone.appendChild(symbole); return; }
-  // 1) ton image locale assets/classes/<classe>.png  2) l'icône de la classe sur DofusDB  3) le symbole de secours
+  // 1) ton image locale assets/classes/<classe>.png  2) le portrait du jeu installé  3) celui des données du jeu  4) le symbole de secours
   const img = document.createElement("img");
   img.alt = "";
   img.className = "illustration";                  // illustration de la classe (programme ou dossier assets), en remplissage : elle occupe tout le médaillon
   img.onerror = () => {
+    if (!img.dataset.jeu) { img.dataset.jeu = "1"; img.className = "icone-classe"; img.src = RACINE_ASSETS + "jeu/Head_" + c.breed + "0.png"; return; }
     const icone = document.createElement("img"); icone.alt = ""; icone.className = "icone-classe";
     img.replaceWith(icone); chargerImage(icone, iconeClasse(c), () => icone.replaceWith(symbole));
   };

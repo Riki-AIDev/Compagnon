@@ -34,6 +34,9 @@ if (pont) {
     else if (msg.type === "capture-erreur") { arreterCapture(); recevoirCapture([], "Lecture automatique impossible (" + msg.message + "). Tu peux saisir les niveaux à la main ci-dessous."); }
     else if (msg.type === "capture-annule") arreterCapture();
     else if (msg.type === "images-monstres") recevoirImagesMonstres(msg);
+    else if (msg.type === "carte-jeu") recevoirCarteJeu(msg);
+    else if (msg.type === "image-jeu") recevoirImageJeu(msg);
+    else if (msg.type === "images-paquets") { if (msg.genres === "items") imgToutObjetsRecus(msg.ok); }
     else if (msg.type === "images-etat") recevoirEtatImages(msg);
     else if (msg.type === "quetes-ecrit") { etat.donneesQuetes = null; const p = document.getElementById("import-quetes-statut"); if (p) p.textContent = (p.textContent || "") + " Enregistré dans data\\quetes.json (" + Math.round(msg.octets / 1024) + " Ko)."; }   // simple texte : ne doit jamais toucher à l'écran d'ouverture ni au blocage
     else if (msg.type === "import") { noterImport(msg); recevoirImport(msg); }
@@ -44,7 +47,7 @@ if (pont) {
     else if (msg.type === "info-sauvegarde") statutSauvegarde(msg.message, !msg.ok);
     else if (msg.type === "demarrage-etat") { reglages.lancerDemarrage = !!msg.actif; const c = document.getElementById("opt-demarrage"); if (c) c.checked = !!msg.actif; }
     else if (msg.type === "solution-valider") basculerQuete(Number(msg.id), !!msg.fait, listeSolution);
-    else if (msg.type === "outil-action") { if (msg.a && msg.a.outil === "jour") objActionJour(msg.a); else if (msg.a && msg.a.outil === "quete") ouvrirOutilQuete(Number(msg.a.id)); else if (msg.a && msg.a.outil === "solution") solutionAtelier(Number(msg.a.id)); else actionOutil(msg.a || {}); }
+    else if (msg.type === "outil-action") { if (msg.a && msg.a.outil === "jour") objActionJour(msg.a); else if (msg.a && msg.a.outil === "quete") ouvrirOutilQuete(Number(msg.a.id)); else if (msg.a && msg.a.outil === "solution") solutionAtelier(Number(msg.a.id)); else if (msg.a && msg.a.outil === "pas") sqPoserPas(Number(msg.a.id), Number(msg.a.n) || 0); else if (msg.a && msg.a.outil === "trajet") { const q = listeSolution.find(x => x.id === Number(msg.a.id)); if (q) sqVoirTrajet(q, Number(msg.a.n) || 0); } else actionOutil(msg.a || {}); }
     else if (msg.type === "guide-action") actionGuide(msg.a);
     else if (msg.type === "notif-action") elActionNotif(String(msg.a || ""));          // boutons des notifications d'élevage (52-elevage-calculs.js)
     else if (msg.type === "equipements") recevoirEquipements(msg);

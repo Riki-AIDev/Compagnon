@@ -1,6 +1,6 @@
 /* ═══ Objets « loterie » : chances calculées à partir des ouvertures relevées (donnees-loterie.js) ═══ */
 export const Loterie = {
-  TYPE: 89,                                    // type « Cadeau » de DofusDB
+  TYPE: 89,                                    // type « Cadeau » des données du jeu
   /* Marge à 95 % d'une proportion : `fois` tirages sur `total` (intervalle de Wilson), entre 0 et 1 */
   marge(fois, total) {
     const z = 1.96 ** 2, p = fois / total, d = 1 + z / total, c = p + z / (2 * total), e = Math.sqrt(z * (p * (1 - p) / total + z / (4 * total ** 2)));

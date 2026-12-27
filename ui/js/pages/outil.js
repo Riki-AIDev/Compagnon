@@ -231,7 +231,7 @@ function rendreMoisson(corps) {
       ul.appendChild(li);
     });
     d.appendChild(ul);
-    d.appendChild(el("p", "note", "Le PNJ et l'objet à rapporter viennent de la quête DofusDB ; le lieu exact n'y est pas indiqué."));
+    d.appendChild(el("p", "note", "Le PNJ et l'objet à rapporter viennent des données de la quête ; le lieu exact n'y est pas indiqué."));
     corps.appendChild(d);
   }
 }

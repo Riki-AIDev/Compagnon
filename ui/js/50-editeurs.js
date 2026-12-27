@@ -1,5 +1,5 @@
 /* ═══ Éditeurs de la carte : plusieurs personnes choisies saisissent les passages bloqués ═══
-   Le responsable crée un code par éditeur (« Équipe… ») ; la personne le colle dans Paramètres → Avancé → Rang éditeur et l'outil de la carte apparaît.
+   Le responsable crée un code par éditeur (« Équipe… ») ; la personne le colle dans Paramètres → À propos → Rang éditeur et l'outil de la carte apparaît.
    Chacun garde ses passages sur son PC ; le relais (relais/editeurs.mjs) en tient une copie, visible des autres éditeurs, en violet.
    Ceux du responsable font foi : il accepte (les propositions passent dans les siens) ou refuse. Rien ne va aux joueurs sans donnees-passages.js.
    Gardé dans localStorage « compagnon-editeur » : { code, nom, rang, maj, refus, retire }. Le code ne part que vers le relais.

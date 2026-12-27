@@ -1,7 +1,7 @@
 # Données personnelles de l'utilisateur (progression, réglages, journaux, sauvegardes)
 data/
 
-# Images téléchargées depuis DofusDB et visuels du jeu
+# Images téléchargées et visuels du jeu
 assets/*
 !assets/classes/
 assets/classes/*

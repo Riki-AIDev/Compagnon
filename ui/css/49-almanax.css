@@ -1,0 +1,34 @@
+/* ═══ Almanax de l'année, titres et ornements, challenges (63-almanax-annee.js) ═══ */
+.alm-tete { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 20px; margin-bottom: 14px; }
+.alm-tete h2 { margin: 0; }
+.alm-outils { display: flex; flex-wrap: wrap; gap: 8px; }
+.alm-outils .alm-champ { width: 300px; max-width: 100%; margin: 0; }
+.parchemin .alm-outils input, .parchemin .alm-outils select { padding: 8px 10px; border-radius: 8px; font-size: 14px; }
+.ico-defi, img.ico-defi { background-color: #cfc6b4 !important; }      /* dessins presque noirs */
+.alm-outils select { width: auto; max-width: 260px; margin: 0; }
+.alm-grille { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 16px; align-items: start; }
+.alm-mois { margin: 18px 0 6px; font-size: 14px; color: var(--accent); }
+.alm-mois::first-letter { text-transform: uppercase; }
+.alm-jour { display: grid; grid-template-columns: 44px minmax(0, 1fr) 220px auto; align-items: center; gap: 6px 14px; padding: 9px 8px; border-bottom: 1px solid var(--line); border-radius: 8px; }
+.alm-jour.auj { background: color-mix(in srgb, var(--accent) 12%, transparent); border-color: transparent; }
+.alm-jour.pret .alm-offrande { opacity: .55; }
+.alm-date { display: grid; justify-items: center; line-height: 1.15; }
+.alm-date strong { font-size: 19px; font-variant-numeric: tabular-nums; }
+.alm-date span { font-size: 11.5px; color: var(--muted); }
+.alm-texte p { margin: 2px 0 0; font-size: 13px; line-height: 1.4; color: var(--muted); }
+.alm-fete { margin-left: 8px; font-style: normal; font-weight: 500; font-size: 12px; color: var(--accent); }
+.parchemin button.alm-offrande { display: flex; align-items: center; gap: 8px; width: auto; min-width: 0; padding: 4px 8px; margin: 0; border: 0; border-radius: 8px; background: transparent; color: var(--ink); font: inherit; font-size: 13.5px; text-align: left; cursor: pointer; }
+.parchemin button.alm-offrande:hover, .parchemin button.alm-offrande:focus-visible { background: var(--hover); }
+.alm-offrande img, .alm-offrande .icone { width: 30px; height: 30px; flex: none; object-fit: contain; }
+.alm-pret { display: flex; align-items: center; gap: 4px; margin: 0; font-size: 12.5px; color: var(--muted); white-space: nowrap; }
+.alm-pret input, .alm-prep-ligne input { width: auto; margin: 0; }
+.alm-prep { position: sticky; top: 0; max-height: calc(100vh - 130px); overflow-y: auto; }
+.alm-prep h3 { margin: 0; }
+.alm-prep-ligne { display: flex; align-items: center; gap: 4px; padding: 3px 0; border-bottom: 1px solid var(--line); }
+.alm-prep-ligne .alm-offrande { flex: 1; }
+.alm-prep-ligne small { color: var(--muted); white-space: nowrap; }
+.ency-titre-tete { display: flex; align-items: center; gap: 14px; }
+.ency-titre-tete h2 { margin: 0; } .ency-titre-tete .note { margin: 4px 0 0; }
+.ency-titre-tete img { max-width: 120px; max-height: 80px; object-fit: contain; }
+.ency-defis { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 4px; }
+@media (max-width: 1250px) { .alm-grille { grid-template-columns: minmax(0, 1fr); } .alm-prep { position: static; max-height: none; order: -1; } .alm-jour { grid-template-columns: 44px minmax(0, 1fr) auto; } .alm-jour .alm-offrande { grid-column: 2; } }

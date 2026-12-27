@@ -28,7 +28,7 @@
     const rec = carteRecolte(), D = carteDonnees();
     if (!rec || !D) return;
     const r1 = carteCircuitRessource(), garder = new Set(r1 ? [r1] : carteCircuitIds()), cases = new Map();
-    rec.cases.forEach((l, k) => { const la = l.filter(r => garder.has(r[0])); if (la.length) cases.set(k, la); });
+    rec.cases.forEach((l, k) => { const la = l.filter(r => garder.has(r[0])); if (la.length) cases.set(k, la.filter((r, i) => !r[3] || la.findIndex(s => s[3] === r[3]) === i)); });      // un banc de poissons commun à plusieurs espèces ne compte qu'une fois
     const C = carteCircuits, avant = suite && C.liste ? { rien: C.liste.length > 0 && C.choisi < 0, zaap: C.liste[C.choisi] && C.liste[C.choisi].zaap } : null;
     C.calcul = true; carteMajPanneau();
     setTimeout(() => {
@@ -46,7 +46,7 @@
   window.carteCadrerCircuit = function (c) {
     const xs = c.chemin.map(p => p[0]), ys = c.chemin.map(p => p[1]);
     const [w, h] = carteTaille(), x0 = Math.min(...xs), x1 = Math.max(...xs) + 1, y0 = Math.min(...ys), y1 = Math.max(...ys) + 1;
-    const s = Math.max(CARTE_ZOOM_MIN, Math.min(CARTE_ZOOM_MAX, Math.min(w * .8 / (x1 - x0), h * .8 / ((y1 - y0) * CARTE_RATIO))));
+    const s = Math.max(CARTE_ZOOM_MIN, Math.min(CARTE_ZOOM_MAX, Math.min(w * .8 / (x1 - x0), h * .8 / ((y1 - y0) * carteRatio()))));
     carteCentrer((x0 + x1) / 2 - .5, (y0 + y1) / 2 - .5, s);
   };
   /* bloc du panneau : longueur, calcul, circuits proposés, étapes du circuit choisi */
@@ -55,8 +55,8 @@
     const tete = el("div", "cm-circ-titre");
     tete.append(el("h4", "", "🔁 Circuits de récolte"));
     const nbMurs = cartePassages.entrees(carteVue.monde, "surface").length;
-    const av = el("p", "cm-circ-avert", "⚠ À titre indicatif : seuls les passages bloqués signalés sur la carte sont évités (" + nbMurs + " ici). D'autres barrières du jeu peuvent t'obliger à un détour.");
-    av.title = "Un passage manque ? Ajoute-le avec « Modifier les passages », au-dessus de la carte. Récoltes d'après DofusDB (2022-2023).";
+    const av = el("p", "cm-circ-avert", nbMurs ? "🧱 " + nbMurs.toLocaleString("fr-FR") + " passages bloqués évités, d'après les liaisons entre cartes du jeu. Quelques cartes coupées en deux peuvent encore t'obliger à un détour." : "⚠ À titre indicatif : les passages bloqués de ce monde ne sont pas connus.");
+    av.title = "Un passage est faux ou manque ? Corrige-le avec « Modifier les passages », au-dessus de la carte. Récoltes lues dans les cartes du jeu ; pour les poissons, l'espèce exacte d'un banc n'est pas toujours connue.";
     b.append(tete, av);
     const ids = carteCircuitIds(), minerais = carteVue.recoltes.filter(carteEstMinerai).length;
     if (!ids.length) { b.append(el("p", "note", "Pas de circuit pour les minerais (mines trop éparpillées) : choisis du bois, des céréales, des plantes ou des poissons.")); return b; }

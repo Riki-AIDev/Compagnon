@@ -164,9 +164,10 @@ const svg = (nom, attrs, texte) => { const n = document.createElementNS("http://
 const X = c => (M.J(c) - M.I(c)) * 30, Y = c => (M.I(c) + M.J(c)) * 15;
 const losange = (c, k) => { const x = X(c), y = Y(c); return `${x},${y - 15 * k} ${x + 30 * k},${y} ${x},${y + 15 * k} ${x - 30 * k},${y}`; };
 const voisin = c => [[1, 0], [-1, 0], [0, 1], [0, -1]].some(([a, b]) => { const i = M.I(c) + a, j = M.J(c) + b; return M.existe(i, j) && (plan.sol[M.C(i, j)] || plan.bloc[M.C(i, j)]); });
+const imageDe = k => RACINE_ASSETS + "images/monstres/" + T[k].img + ".png";
 function portrait(k, classe) {
-  const i = document.createElement("img"), u = "img/monsters/" + T[k].img + ".png"; i.className = classe; i.alt = "";
-  chargerSources(i, [(typeof RACINE_ASSETS === "string" ? RACINE_ASSETS : "assets/") + "images/monstres/" + T[k].img + ".png", "https://api.dofusdb.fr/" + u], () => i.remove());
+  const i = document.createElement("img"); i.className = classe; i.alt = "";
+  chargerSources(i, imageDe(k), () => i.remove());
   return i;
 }
 function menaces() {                                                       // case → nombre de démons qui peuvent la toucher au prochain tour
@@ -332,7 +333,7 @@ function dessinJeu(D, touche, retour, lire) {
       if (q === d) D.texte(D.x(c), D.y(c) + 5, nom(q), "h-nom"); else D.nom(c, nom(q), ennemi(q) ? "h-rouge" : "");
     });
     if (cibleJeu && d && ennemi(d)) { const sorts = M.sortsDe(d), c = place(cibleJeu), large = 140 * sorts.length, x0 = Math.max(4, Math.min(866 - large, D.x(c) - large / 2)); sorts.forEach((x, n) => D.bouton(x0 + n * 140, Math.max(4, D.y(c) - 72), 134, M.SORTS[x].nom, x + ":" + cibleJeu, estTouche(d, x, cibleJeu))); }
-    const image = q => "https://api.dofusdb.fr/img/monsters/" + T[q].img + ".png";
+    const image = imageDe;
     return { saisie: true, ennemi: true, titre: seul ? "Tour d'un démon" : "Tour des démons", gros: (d ? [d] : s.groupe).map(q => [nom(q) + (!d && s.pos[q] !== undefined ? " ✓" : ""), image(q)]),
       suite: d ? "Clique la case où il est maintenant" + (ennemi(d) ? ", puis ceux qu'il a touchés." : ".") : "Laisse-" + (seul ? "le" : "les tous") + " jouer. Puis clique le nom d'un démon mal placé, et la case où il est.",
       alerte: d ? (s.touches[d] || []).map(([x, q]) => M.SORTS[x].nom + " → " + nom(q)).join(" · ") : "", touches: touche + " : tout est bien placé · " + retour + " : retour" };
@@ -382,12 +383,12 @@ function blocAide() {
     "Au tour des démons, laisse-les jouer, puis clique la case où chacun est maintenant (et coche qui il a touché si tu l'as vu). Recopie ensuite les vrais PV : les dégâts affichés sont des moyennes sans coup critique.",
     "Un pion mal placé ? Utilise « Corriger ». Si l'ordre de jeu diffère, clique sur le portrait de celui qui joue."
   ].forEach(t => ul.append(el("li", "", t)));
-  return repli("aide", "Comment ça marche", ul, el("p", "ba-note", "Sources : sorts et caractéristiques de DofusDB ; déroulement d'après le guide de Dofus pour les Noobs (merci à eux) ; carte vérifiée sur une capture de Dofus Unity. Compagnon ne lit rien dans le jeu. Sur 200 combats simulés, suivre le conseil en gagne environ trois sur quatre, moins d'un sur deux si les démons s'acharnent sur Barnabé : garde ton propre jugement."));
+  return repli("aide", "Comment ça marche", ul, el("p", "ba-note", "Sources : sorts et caractéristiques des données du jeu ; déroulement d'après DPLN (merci à eux) ; carte vérifiée sur une capture de Dofus Unity. Compagnon ne lit rien dans le jeu. Sur 200 combats simulés, suivre le conseil en gagne environ trois sur quatre, moins d'un sur deux si les démons s'acharnent sur Barnabé : garde ton propre jugement."));
 }
 function afficher() {
   const haut = page.scrollTop, tete = el("header", "ba-entete"), t = el("div", "");
   t.append(el("h1", "", "Barnabé dans l'espace"), el("small", "", "Combat contre les quatre démons"));
-  tete.append(t, liensQuete(QUETE, "barnabe-dans-l-espace", envoyer), bouton("Recommencer", commencer, "ba-petit", "Nouveau combat"));
+  tete.append(t, liensQuete("barnabe-dans-l-espace", envoyer), bouton("Recommencer", commencer, "ba-petit", "Nouveau combat"));
   const boite = el("div", "ba-boite"); boite.append(carte());
   page.replaceChildren(tete, blocConsigne(), ...(pont ? [jeu.bloc()] : []), boite, blocDanger(), blocCombattants(), blocCorriger(), blocFiches(), blocAide());
   page.scrollTop = haut; garder(); jeu.maj(); preparer();

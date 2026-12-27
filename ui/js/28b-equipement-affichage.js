@@ -1,6 +1,6 @@
 /* ═══ Équipement : affichage ═══ */
 /* ── Affichage ── */
-// pictogrammes (caractères colorés, pas d'images du jeu) : [symbole, couleur]
+// pictogrammes de secours (caractères colorés), tant que l'icône du jeu n'est pas là : [symbole, couleur]
 const EQ_ICO = {
   pv: ["♥", "#e5485f"], 1: ["★", "#46a8ff"], 23: ["◆", "#56c86f"], 19: ["◉", "#2cc6b6"], 26: ["✪", "#e0913c"],
   25: ["ϟ", "#f2c230"], 18: ["❢", "#e5484d"], 44: ["➹", "#b874e0"], 48: ["⌕", "#58a4e6"], 40: ["⚖", "#c9c9c9"], 49: ["✚", "#e5484d"],
@@ -22,7 +22,24 @@ const EQ_GROUPES = {
 const EQ_DEJA_AFFICHEES = new Set([...Object.values(EQ_GROUPES).flatMap(l => l.map(x => x[0])), ...EQ_BASE.map(b => b[0])]);
 const EQ_SLOTS_GAUCHE = ["chapeau", "cape", "arme", "bouclier", "familier"], EQ_SLOTS_DROITE = ["amulette", "anneau1", "anneau2", "ceinture", "bottes"];
 const EQ_EXOS = [[1, "+1 PA"], [23, "+1 PM"], [19, "+1 PO"]];
-const icoCarac = c => { const i = EQ_ICO[c] || ["•", "var(--muted)"]; const s = el("span", "eq-ico", i[0]); s.style.color = i[1]; return s; };
+/* icônes du jeu : « carac » = celles de l'interface de Dofus (guide du jeu) ; « stats » = l'image la plus proche, pour les caractéristiques qui n'y sont pas
+   (critique, soins, sorts, armes, mêlée, distance, pièges). Une résistance reprend l'icône de ce qu'elle réduit, avec un petit bouclier. */
+const CARAC_ICONES = { pv: "carac/health", 0: "carac/health", 11: "carac/health", 1: "carac/pa", 23: "carac/pm", 19: "carac/po", 26: "carac/invocation", 25: "carac/power", 44: "carac/initiative", 48: "carac/prospection", 40: "carac/pod",
+  78: "carac/flee", 79: "carac/tacle", 27: "carac/dodgePA", 28: "carac/dodgePM", 82: "carac/attackPA", 83: "carac/attackPM", 16: "carac/damage", 86: "carac/CriticalDmg", 84: "carac/push", 85: "carac/pushRes",
+  12: "carac/wisdom", 10: "carac/earth", 15: "carac/fire", 13: "carac/water", 14: "carac/wind", 88: "carac/earth", 89: "carac/fire", 90: "carac/water", 91: "carac/wind", 92: "carac/neutral",
+  18: "stats/29", 49: "stats/33", 123: "stats/22", 122: "stats/21", 31: "stats/21", 125: "stats/64", 120: "stats/47", 70: "stats/43", 69: "stats/43" };
+const CARAC_RES = { 37: 92, 58: 92, 33: 10, 54: 10, 34: 15, 55: 15, 35: 13, 56: 13, 36: 14, 57: 14, 87: 18, 121: 120, 124: 125, 141: 123, 142: 122 };
+const CARAC_ELEMENTS = [92, 10, 15, 13, 14];                  // Neutre, Terre, Feu, Eau, Air (ordre de l'Encyclopédie et des classes)
+const imageCarac = c => { const n = CARAC_ICONES[CARAC_RES[c] || c]; return n ? "dofus:" + n : ""; };
+const icoCarac = c => {
+  const i = EQ_ICO[c] || ["•", "var(--muted)"], s = el("span", "eq-ico", i[0]), u = imageCarac(c); s.style.color = i[1];
+  if (u) {
+    const img = document.createElement("img"); img.alt = "";
+    img.addEventListener("load", () => { s.replaceChildren(img); s.classList.add("image"); if (CARAC_RES[c]) s.classList.add("res"); });
+    chargerImage(img, u, () => {});
+  }
+  return s;
+};
 
 /* Points de caractéristiques : 5 par niveau gagné jusqu'au niveau 200 (995 au niveau 200), et la conversion n'est pas 1 pour 1 :
    - Vitalité : 1 point = 1 Vitalité (Sacrieur : 1 point = 2 Vitalité) ;
@@ -67,7 +84,7 @@ function afficherEquipement() {
   masquerBulle();
   if (!bibliothequeEquip) {
     const carte = el("div", "carte eq-vide");
-    carte.append(el("h2", "", "Équipement"), el("p", "note", equipImport ? "Téléchargement en cours…" : equipDemande ? "Les données d'équipement ne sont pas encore sur cet ordinateur. Elles viennent de la base communautaire DofusDB (environ une minute à télécharger, une seule fois)." : "Chargement…"));
+    carte.append(el("h2", "", "Équipement"), el("p", "note", equipImport ? "Téléchargement en cours…" : equipDemande ? "Les données d'équipement ne sont pas encore sur cet ordinateur. Elles se téléchargent une seule fois, en quelques secondes." : "Chargement…"));
     if (equipDemande && !equipImport) {
       const b = el("button", "bouton", "Télécharger les équipements");
       b.type = "button"; b.addEventListener("click", equipLancerImport);
@@ -107,7 +124,7 @@ function barreStuffs(s) {
   action("Importer un code", "Coller le code d'un stuff partagé", () => equipDemanderTexte("Colle le code du stuff", "", v => importerCodeStuff(v), true));
   action("Importer depuis le jeu", "Créer un stuff à partir d'une capture de ta fiche d'équipement (ou du profil d'un joueur)", ouvrirImportJeu);
   action("Envoyer à l'Atelier", "Ajouter les objets fabricables de ce stuff à la liste de l'Atelier", () => stuffVersAtelier(s));
-  action("Mettre à jour les objets", "Télécharger à nouveau les objets depuis DofusDB", () => equipLancerImport());
+  action("Mettre à jour les objets", "Télécharger à nouveau les objets", () => equipLancerImport());
   plus.append(el("summary", "bouton-petit", "Partager et importer ▾"), menu);
   const vus = eqObjetsVisibles(), objets = boutonEq(vus ? "Cacher les objets" : "Montrer les objets", "Liste des objets à équiper", () => eqMontrerObjets(!vus), "bouton-petit eq-voir-objets" + (vus ? " actif" : ""));
   objets.setAttribute("aria-pressed", String(vus));
@@ -266,6 +283,7 @@ function panneauBuild(s) {
   if (vise || eqForgeGlobale) centre.append(panneauForge(s, vise));
   else {
     const c = classeDe(s.classe), bilan = bilanForge(s);
+    if (c) poserIllustration(centre, c);
     centre.append(medaillonGarde("eq-grand-medaillon", s.classe), el("strong", "eq-scene-nom", c ? c.nom : "Aucune classe"), el("span", "eq-scene-sous", lie ? "lié à " + lie.nom : "niveau " + s.niveau), bilan);
   }
   const haut = el("div", "eq-poupee-haut"); haut.append(gauche, centre, droite);
@@ -293,7 +311,10 @@ function eqPuce(c, texte, titre, f, classe) { const p = boutonEq("", titre, f, "
 function bilanForge(s) {
   const zone = el("div", "eq-bilan"), puces = el("div", "eq-fm-puces"), ouvrirGlobal = () => { eqForgeGlobale = true; afficherEquipement(); };
   const lignes = (x, slot, ou) => [...Object.keys(x.exos || {}).map(c => [Number(c), 1]), ...(x.fm || [])].forEach(([c, v]) => puces.append(eqPuce(c, eqTexteBonus(c, v) + " · " + ou, slot ? "Voir la forgemagie de cet objet" : "Bonus sans objet précis", () => slot ? choisirSlot(slot) : ouvrirGlobal(), slot ? "" : "libre")));
-  Object.keys(s.objets).forEach(slot => { const x = eqForge(s, slot); if (x) lignes(x, slot, nomSlot(slot)); });
+  Object.keys(s.objets).forEach(slot => {
+    const x = eqForge(s, slot); if (!x) return; lignes(x, slot, nomSlot(slot));
+    if (x.drac) { const b = boutonEq("", "Voir la Dracorune de cet objet", () => choisirSlot(slot), "eq-puce"); b.append(dracIcone(x.drac[0]), " " + dracTitre(x.drac) + " · " + nomSlot(slot)); puces.append(b); }
+  });
   lignes(s, "", "sans objet");
   zone.append(puces, el("p", "note", "Clique sur un objet équipé pour le forgemager (PA, PM, PO…)."), boutonEq("Bonus sans objet précis", "Ajouter une forgemagie sans choisir l'objet", ouvrirGlobal, "eq-lien"));
   return zone;
@@ -306,7 +327,7 @@ function panneauForge(s, slot) {
   const exos = el("div", "eq-fm");
   EQ_EXOS.forEach(([c, txt]) => {
     const ici = !!x.exos[c], possible = !slot || ici || eqForgePossible(s, slot, c, 1), ailleurs = !ici && ([...Object.keys(s.objets)].find(k => k !== slot && eqForge(s, k) && eqForge(s, k).exos[c]));
-    const b = boutonEq("", !possible ? "Impossible : cet objet a déjà ce bonus, et une ligne ne dépasse pas 101 de poids" : ici ? "Retirer cet exo" : ailleurs ? "Déplacer ici : un seul exo de ce type compte par personnage (il est sur : " + nomSlot(ailleurs) + ")" : "Ajouter cet exo",
+    const b = boutonEq("", !possible ? "Impossible : pas plus de 101 de poids par ligne, ni pour tous les exos et overs de l'objet réunis" : ici ? "Retirer cet exo" : ailleurs ? "Déplacer ici : un seul exo de ce type compte par personnage (il est sur : " + nomSlot(ailleurs) + ")" : "Ajouter cet exo",
       () => { eqPoserExo(s, slot, c, !ici); refaire(); }, "eq-exo" + (ici ? " actif" : ""));
     b.disabled = !possible; b.setAttribute("aria-pressed", String(ici));
     b.append(icoCarac(c), " " + txt); if (ailleurs && possible) b.append(el("small", "", "sur " + nomSlot(ailleurs).toLowerCase()));
@@ -319,10 +340,11 @@ function panneauForge(s, slot) {
   carac.value = "11";
   const ajout = boutonEq("Ajouter", "Ajouter ce bonus", () => { const v = Math.floor(Number(val.value) || 0); if (!v) return; eqForgeAEcrire(s, slot).fm.push([Number(carac.value), v]); refaire(); });
   const ligne = el("div", "eq-fm-ligne"); ligne.append(carac, val, ajout);
-  const puces = el("div", "eq-fm-puces");
-  x.fm.forEach(([c, v], i) => puces.append(eqPuce(c, eqTexteBonus(c, v) + " ✕", "Retirer ce bonus", () => { x.fm.splice(i, 1); refaire(); }, slot && !eqForgePossible(s, slot, c, v) ? "ko" : "")));
+  const puces = el("div", "eq-fm-puces"), bilan = slot && eqForgeBilan(s, slot);
+  x.fm.forEach(([c, v], i) => puces.append(eqPuce(c, eqTexteBonus(c, v) + " ✕", "Retirer ce bonus", () => { x.fm.splice(i, 1); refaire(); }, bilan && (bilan.lignes.includes(c) || (v > 0 && bilan.exo > 101)) ? "ko" : "")));
   zone.append(tete, exos, ligne, puces);
-  if (slot && x.fm.some(([c, v]) => !eqForgePossible(s, slot, c, v))) zone.append(el("p", "eq-alerte-texte", "En rouge : au-delà de 101 de poids sur la ligne, impossible en jeu."));
+  if (bilan && bilan.exo > 0) zone.append(el("p", bilan.ok ? "eq-lbl eq-poids" : "eq-alerte-texte", "Exo et over : " + bilan.exo.toLocaleString("fr-FR") + " de poids sur 101" + (bilan.ok ? "" : bilan.exo > 101 ? ". Impossible en jeu." : ", mais une ligne dépasse 101 à elle seule. Impossible en jeu.")));
+  if (slot) zone.append(blocDracorune(s, slot, refaire));
   // bonus notés sans objet : à placer d'un clic
   const libres = slot ? [...Object.keys(s.exos).map(c => [Number(c), 1, -1]), ...s.fm.map(([c, v], i) => [c, v, i])] : [];
   if (libres.length) {
@@ -342,7 +364,7 @@ function caseSlot(s, slotId, pb) {
   else b.appendChild(el("span", "eq-slot-vide", c.nom.split(" /")[0]));
   if (pb[slotId]) b.appendChild(el("span", "eq-alerte", "!"));
   const forge = eqForge(s, slotId);
-  if (o && forge) { const m = el("span", "eq-forge-marques"); m.append(...Object.keys(forge.exos).map(c => icoCarac(Number(c)))); if (forge.fm.length) m.append("⚒"); b.append(m); }
+  if (o && forge) { const m = el("span", "eq-forge-marques"); m.append(...Object.keys(forge.exos).map(c => icoCarac(Number(c)))); if (forge.fm.length) m.append("⚒"); if (forge.drac) m.append(dracIcone(forge.drac[0])); b.append(m); }
   b.addEventListener("mouseenter", () => { if (o && !eqDrag) montrerBulle(s, id, b, false, forge); });
   b.addEventListener("mouseleave", masquerBulle);
   b.addEventListener("mousedown", ev => { if (o) eqDebutGlisser(ev, { type: "slot", slot: slotId }, o.img, e.cat); });
@@ -573,7 +595,8 @@ function montrerBulle(s, id, ancre, comparer, forge) {
   titre.append(el("strong", "", o.n), el("small", "", (EQ_CATEGORIES[eqCategorie(o)] || {}).nom + " · niveau " + o.l + (o.s && bibliothequeEquip.panos[o.s] ? " · " + bibliothequeEquip.panos[o.s].n : "")));
   tete.append(iconeObjet(o.img), titre);
   bulle.replaceChildren(tete, eqListeEffets(o.e, o.a));
-  if (forge) { const ul = el("ul", "eq-effets eq-effets-forge"); [...Object.keys(forge.exos).map(c => [Number(c), 1]), ...forge.fm].forEach(([c, v]) => { const li = el("li", ""); li.append("⚒ ", icoCarac(c), " " + eqTexteBonus(c, v)); ul.append(li); }); bulle.append(ul); }
+  if (forge) { const ul = el("ul", "eq-effets eq-effets-forge"); [...Object.keys(forge.exos).map(c => [Number(c), 1]), ...forge.fm].forEach(([c, v]) => { const li = el("li", ""); li.append("⚒ ", icoCarac(c), " " + eqTexteBonus(c, v)); ul.append(li); }); if (ul.children.length) bulle.append(ul); }
+  if (forge && forge.drac) { const slot = ancre.dataset.slot, d = slot && dracPose(s, slot); if (d) { const t = el("p", "eq-drac-titre"), ul = el("ul", "eq-effets eq-drac-bulle"); t.append(dracIcone(forge.drac[0]), " " + dracTitre(forge.drac)); ul.append(...(d.ok ? dracEcarts(d.delta, "li") : [el("li", "perte", "Impossible : " + d.raison)])); bulle.append(t, ul); } }
   if (o.c) { const r = eqEvaluer(eqAnalyserCritere(o.c), s, eqTotaux(s)); bulle.appendChild(el("p", "eq-condition" + (r.ok === false ? " ko" : ""), "Condition : " + r.texte)); }
   if (comparer) bulle.appendChild(el("p", "eq-bulle-aide", "Double-clic ou glisser pour l'équiper · différence affichée dans les statistiques"));
   bulle.hidden = false;

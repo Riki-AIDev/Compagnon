@@ -61,15 +61,17 @@ function carteMajPanneau() {
     if (rc.length) {
       const b = el("div", "cm-p-bloc"), ul = el("ul", "cm-p-recoltes");
       b.append(el("h4", "", "🌿 Ressources à récolter (" + rc.length + ")"));
-      rc.forEach(([id, q, sous]) => {
+      rc.forEach(([id, q, sous, doute]) => {
         const li = el("li"), bt = carteBouton("", () => carteBasculerRecolte(id), "as-lien" + (carteVue.recoltes.includes(id) ? " cm-p-choisie" : ""), carteVue.recoltes.includes(id) ? "Ne plus montrer cette ressource" : "Montrer aussi cette ressource sur la carte"), o = ency.objets[id];
         const img = document.createElement("img"); img.alt = ""; img.className = "cm-p-icone";
         if (o && o[3]) chargerImage(img, iconeItem(o[3]), () => img.remove()); else img.remove();
         bt.append(img, carteNomObjet(id) + (o && o[2] ? " · niv. " + o[2] : ""));
-        li.append(bt, el("small", "", " ×" + q + (sous ? " · souterrain" : "")));
+        li.append(bt, el("small", "", (doute ? " ×" + q + " au plus" : " ×" + q) + (sous ? " · souterrain" : "")));
         ul.append(li);
       });
-      b.append(ul); blocs.push(b);
+      b.append(ul);
+      if (rc.some(r => r[3])) b.append(el("p", "note", "« Au plus » : le jeu dessine plusieurs poissons de la même façon. L'espèce exacte de ces bancs n'est pas connue, c'est l'une de celles de la zone."));
+      blocs.push(b);
     }
     if (info && ency) {
       const mons = carteMonstres(sz);
@@ -88,14 +90,15 @@ function carteMajPanneau() {
     blocs.push(el("h3", "", "Carte du monde"),
       el("p", "note", "Glisse pour te déplacer, molette pour zoomer, clic sur une case pour voir ce qui s'y trouve."));
     const leg = el("ul", "cm-legende");
-    [["donjon", "Entrée de donjon"], ["quete", "Départ de quête à faire"], ["faite", "Départ de quête déjà faite"], ["zaap", "Zaap"], ["souterrain", "Souterrain ou sous-zone cachée"], ["cm-l-objectif", "Objectif de l'Assistant"], ["cm-l-assistant", "Zone suivie par l'Assistant"]].forEach(([c, t]) => { const li = el("li"); li.append(c.startsWith("cm-") ? el("i", c) : carteIconeImage(c, 20), " " + t); leg.append(li); });
+    [["donjon", "Entrée de donjon"], ["quete", "Départ de quête à faire"], ["repetable", "Départ de quête répétable"], ["faite", "Départ de quête déjà faite"], ["zaap", "Zaap"], ["souterrain", "Souterrain ou sous-zone cachée"], ["cm-l-objectif", "Objectif de l'Assistant"], ["cm-l-assistant", "Zone suivie par l'Assistant"]].forEach(([c, t]) => { const li = el("li"); li.append(c.startsWith("cm-") ? el("i", c) : carteIconeImage(c, 20), " " + t); leg.append(li); });
     blocs.push(leg);
     const R = carteReperes;
     if (R && R.objectif && carteVue.calques.objectif) blocs.push(carteBouton("🎯 Aller à l'objectif : " + R.objectif.nom, () => carteVoir(R.objectif.x, R.objectif.y, R.objectif.wm)));
     if (R && R.assistant && carteVue.calques.assistant) blocs.push(carteBouton("Voir la zone de l'Assistant : " + R.assistant.nom, () => carteCadrerSur(R.assistant.ids)));
-    blocs.push(el("p", "note cm-source", "Positions des cartes : API DofusDB. Dessin : Compagnon, sans image du jeu."));
+    blocs.push(el("p", "note cm-source", "Positions et récoltes : données du jeu. " + (carteJeuCalage() ? "Images : ton jeu, © Ankama." : "Dessin : Compagnon, sans image du jeu.")));
   }
   if (typeof carteBlocCircuits === "function" && carteRecolte()) blocs.splice(e.choix ? 0 : 1, 0, carteBlocCircuits());   // circuits de récolte (48-circuits-recolte.js)
+  if (e.trajet) blocs.splice(e.choix ? 1 : 0, 0, carteBlocTrajet());      // trajet d'une quête (60-solution-quete.js)
   p.replaceChildren(...blocs);
 }
 function carteBouton(texte, f, classe, titre) { const b = el("button", classe || "bouton-petit", texte); b.type = "button"; if (titre) b.title = titre; b.addEventListener("click", f); return b; }
@@ -132,6 +135,7 @@ function carteMajFiltres() {
     if (rec.ids.size > 1 && rec.ids.size <= 6) l.push(pastille("Tout retirer", () => carteChoisirRecoltes([])));
     l.push(el("span", "cm-filtres-note", rec.cases.size + " cartes · autres icônes masquées"));
   }
+  if (e.trajet) l.push(pastille("🧭 Trajet : " + e.trajet.nom, carteRetirerTrajet));
   if (e.zone) l.push(pastille("Zone : " + e.zone.nom, () => { e.zone = null; carteMajFiltres(); carteDessiner(); }));
   if (e.marque) l.push(pastille("Position [" + e.marque.join(", ") + "]", () => { e.marque = null; carteMajFiltres(); carteDessiner(); }));
   f.replaceChildren(...l); f.hidden = !l.length;

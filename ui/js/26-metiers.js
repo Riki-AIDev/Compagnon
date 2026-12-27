@@ -1,6 +1,6 @@
 /* ═══ Atelier : liste de courses de craft ═══
    Tu cherches un objet à fabriquer (même principe que la recherche d'indice de la chasse au trésor : suggestions et résultats
-   au fil de la frappe). Compagnon télécharge sa recette sur DofusDB UNE seule fois puis la garde sur ton ordinateur
+   au fil de la frappe). Compagnon télécharge sa recette UNE seule fois puis la garde sur ton ordinateur
    (data\recettes.json) : ensuite tout est instantané et fonctionne hors connexion. Il développe les ingrédients eux-mêmes
    fabricables, additionne les ressources et retire ce que tu indiques avoir. Tout est saisi à la main : rien n'est lu dans le jeu.
 
@@ -212,12 +212,6 @@ function recevoirImportMetiers(msg) {
     metiersTrouves += lignes.length;
   } else if (msg.genre === "cpanoplies") {
     metiersTrouvesPano += metiersIngererPanoplies(lignes, bib, norm(metiersTexteEnLigne));
-  } else if (msg.genre === "aobjets") {                         // icône des offrandes de l'Almanax
-    lignes.forEach(x => {
-      const m = x && typeof x.img === "string" && x.img.match(/\/img\/items\/(\d+)\.png/);
-      const ic = m ? Number(m[1]) : (x && Number.isInteger(x.iconId) ? x.iconId : 0);
-      if (x && x.id && ic) etat.almanax.icones[x.id] = "https://api.dofusdb.fr/img/items/" + ic + ".png";
-    });
   } else if (msg.genre === "cdrops") {
     lignes.forEach(x => { if (x.id) bib.drops[x.id] = (Array.isArray(x.dropMonsterIds) ? x.dropMonsterIds : []).filter(Number.isInteger).slice(0, 20); });
   } else if (msg.genre === "cprotect") {                      // protecteurs de ressources (races 62 à 66) : nom et objets laissés
@@ -249,7 +243,7 @@ function recevoirImportMetiers(msg) {
   } else if (msg.genre === "cskills" && metiersSync) {                // compétences de récolte : métier, niveau minimum et nom de la ressource (l'XP se déduit du niveau)
     lignes.forEach(x => {
       const nom = x && x.item ? frM(x.item.name) : "";
-      if (x && x.gatheredRessourceItem > 0 && nom && Number.isInteger(x.levelMin) && Number.isInteger(x.parentJobId)) metiersSync.skills.push({ job: x.parentJobId, niv: x.levelMin, nom, img: typeof x.item.img === "string" && /^https:\/\/api\.dofusdb\.fr\//.test(x.item.img) ? x.item.img : "" });
+      if (x && x.gatheredRessourceItem > 0 && nom && Number.isInteger(x.levelMin) && Number.isInteger(x.parentJobId)) metiersSync.skills.push({ job: x.parentJobId, niv: x.levelMin, nom, img: x.item.img || "" });
     });
     metiersProgressionSync(msg, 0.97, 1, "Téléchargement des récoltes…");
   } else if (msg.genre === "cbesti" && metiersSync) {                 // bestiaire : nom et adresses d'image de tous les monstres (les images se téléchargent à part, sur proposition)
@@ -276,14 +270,7 @@ function metiersCharger(ids, fin) {
   });
 }
 
-/* images candidates d'un monstre, dans l'ordre : sa fiche, puis son rendu (« look », comme sur dofusdb.fr), puis son numéro d'image ; la première qui existe est gardée */
-function metiersImagesMonstre(x) {
-  const l = [];
-  if (typeof x.img === "string" && x.img) l.push(x.img);
-  if (x.look) { const hex = [...new TextEncoder().encode(String(x.look))].map(b => b.toString(16).padStart(2, "0")).join(""); l.push("https://renderer.dofusdb.fr/look/" + hex + "/full/1/300_300.png"); }
-  if (x.gfxId) l.push("https://api.dofusdb.fr/img/monsters/" + x.gfxId + ".png");
-  return [...new Set(l)];
-}
+const metiersImagesMonstre = x => x.gfxId ? ["dofus:monsters/" + x.gfxId] : [];
 function iconeMonstreAtelier(mo, surEchec, rang) {
   rang = rang || 0;
   const liste = mo.imgs && mo.imgs.length ? mo.imgs : (mo.img ? [mo.img] : []);
@@ -293,7 +280,7 @@ function iconeMonstreAtelier(mo, surEchec, rang) {
   });
   return ic;
 }
-/* protecteurs de ressources : les monstres des races 62 à 66 de DofusDB, avec les objets qu'ils laissent (utilisés pour écarter certaines recettes) */
+/* protecteurs de ressources : les monstres des races 62 à 66, avec les objets qu'ils laissent (utilisés pour écarter certaines recettes) */
 const RACES_PROTECTEURS = "62-66";
 function chargerProtecteurs(apres) {
   const bib = bibliothequeRecettes;
@@ -396,15 +383,14 @@ function metiersChercherEnLigne(texte) {
   if (!texte) return;
   if (/^\d+$/.test(texte)) { metiersAjouter(Number(texte), 1); return; }
   metiersTexteEnLigne = texte; metiersTrouves = 0; metiersTrouvesPano = 0; metiersPanoEchec = false;
-  const motif = texte.replace(/[.*+?^${}()|[\]\\]/g, "\\$&").split("").map(c => c.toLowerCase() !== c.toUpperCase() ? "[" + c.toLowerCase() + c.toUpperCase() + "]" : c).join("");
   statutMetiers("Recherche en ligne…", true);
-  metiersLancer([["crecherche", paramUrl(motif)], ["cpanoplies", paramUrl(motif)]], metiersFinRecherche);
+  metiersLancer([["crecherche", paramUrl(texte)], ["cpanoplies", paramUrl(texte)]], metiersFinRecherche);
 }
 function metiersFinRecherche() {
   const n = metiersTrouves + metiersTrouvesPano;
   const detail = [metiersTrouves ? metiersTrouves + " objet(s)" : "", metiersTrouvesPano ? metiersTrouvesPano + " panoplie(s)" : ""].filter(Boolean).join(" et ");
   statutMetiers(n ? detail + " trouvé(s) et enregistré(s) sur ton ordinateur." + (metiersPanoEchec ? " (La recherche de panoplies n'a pas abouti.)" : "")
-    : "Aucun résultat pour « " + metiersTexteEnLigne + " ». Essaie le nom exact, ou saisis l'identifiant de l'objet (le nombre à la fin de l'adresse de sa fiche DofusDB).", false, !n);
+    : "Aucun résultat pour « " + metiersTexteEnLigne + " ». Essaie le nom exact de l'objet, ou son identifiant dans le jeu.", false, !n);
   afficherMetiers();
 }
 

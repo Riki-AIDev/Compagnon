@@ -66,7 +66,7 @@ function guideReperes() {
     const m = o.carte.match(/^(.*) - Sortie$/), id = m && parNom.get(norm(m[1]));
     if (id && !x.coords[id]) x.coords[id] = [o.x, o.y];
   })))));
-  if (e && e.entrees) Object.keys(e.entrees).forEach(d => { if (Array.isArray(e.entrees[d])) x.coords[d] = e.entrees[d]; });      // carte d'entrée donnée par DofusDB : plus sûre et complète
+  if (e && e.entrees) Object.keys(e.entrees).forEach(d => { if (Array.isArray(e.entrees[d])) x.coords[d] = e.entrees[d]; });      // carte d'entrée donnée par les données du jeu : plus sûre et complète
   x.parNom = parNom;
   return x;
 }
@@ -213,7 +213,7 @@ function etapesQuetes(quetes, lieuDefaut, valider) {
       // « Finir la quête X » validée : X est cochée aussi
       const m = String(o.texte || "").match(/^(?:Finir|Terminer) la quête\s*:?\s*\**(.+?)\**\s*$/), autre = m && queteParNom(m[1]);
       const suite = k < obj.length - 1 ? () => { pas[q.id] = k + 1; } : fini;
-      return { groupe: q.nom, titre: titreQuete(q), texte: o.texte, sous: obj.length > 1 ? (k + 1) + " sur " + obj.length : "", lieu: o.carte || (place ? "" : lieuDefaut), coords: place ? [o.x, o.y] : null,
+      return { groupe: q.nom, titre: titreQuete(q), texte: o.texte, sous: obj.length > 1 ? (k + 1) + " sur " + obj.length : "", lieu: o.carte || (place ? "" : o.deduit && o.deduit.l.length === 1 && !SQ_DOUTE.has(o.deduit.par) ? "sans doute " + o.deduit.l[0].carte : lieuDefaut), coords: place ? [o.x, o.y] : null,
         besoin: k === 0 && !debut.length ? besoin : "", quete: q, valider: autre && autre.id !== q.id ? () => { suite(); valider(autre); } : suite };
     }));
   };
@@ -610,7 +610,7 @@ function guideAppliquer(action, vue) {
 let guideMinuteur = null;
 function guideSuite() {
   afficherConseiller();
-  sauver();
+  sauver(); synchroSolution();
   clearTimeout(guideMinuteur);
   guideMinuteur = setTimeout(rafraichirProgression, 350);
 }

@@ -8,9 +8,8 @@ const alignOuverts = new Map();
 
 /* donnée reçue → forme gardée dans encyclopedie.json */
 function alignReduire(x) {
-  const q = reduireQuete(x), lieux = new Set();
-  (x.steps || []).forEach(e => (e.objectives || []).filter(Boolean).forEach(o => (((o.need || {}).generated || {}).dungeons || []).forEach(d => lieux.add(Number(d)))));
-  return { id: x.id, nom: frM(x.name), niveau: Number(x.levelMin) || 0, critere: q.critere, besoin: q.besoin, donjons: [...lieux], etapes: q.etapes };
+  const q = reduireQuete(x);
+  return { id: x.id, nom: frM(x.name), niveau: Number(x.levelMin) || 0, critere: q.critere, besoin: q.besoin, donjons: (x.dungeons || []).map(Number), etapes: q.etapes };
 }
 function alignPnj(quetes) {
   const ids = new Set();
@@ -43,7 +42,7 @@ function alignCamp(camp) {
   });
   return alignCache[camp] = { etapes, suites, ordres };
 }
-/* Textes de DofusDB : les numéros de PNJ, monstres et objets laissent place à leur nom */
+/* Textes du jeu : les numéros de PNJ, monstres et objets laissent place à leur nom */
 function alignTexte(t) {
   // carte sans nom : la mention est retirée, la position est déjà donnée à côté
   return String(t || "").replace(/ sur la carte \{map,\d+(?:::)?\}/g, "").replace(/\{map,\d+::([^}]+)\}/g, "**$1**").replace(/\{(\w+),(\d+)[^}]*\}/g, (_, type, id) => {
@@ -56,7 +55,7 @@ function alignQuete(q) {              // prête pour la fenêtre « Solution »
     etapes: q.etapes.map(e => ({ ...e, description: alignTexte(e.description), objectifs: e.objectifs.map(o => ({ ...o, texte: alignTexte(o.texte) })) })) };
 }
 const alignNomObjet = b => b.id ? (ency.objets[b.id] || [])[0] || "Objet " + b.id : b.note;
-const alignImage = id => { const o = ency.objets[id]; return o && o[3] ? "https://api.dofusdb.fr/img/items/" + o[3] + ".png" : ""; };
+const alignImage = id => { const o = ency.objets[id]; return o && o[3] ? "dofus:items/" + o[3] : ""; };
 const alignNiveau = p => Math.min(100, Math.max(0, Math.floor(Number(p && p.niveauAlignement) || 0)));
 const alignRequis = q => { const m = q.critere.match(/PL>(\d+)/); return m ? Number(m[1]) + 1 : q.niveau; };
 /* Autres personnages du même camp arrivés à la même étape : ils peuvent la valider en même temps */
@@ -179,7 +178,7 @@ function alignPreparer(p, c, niv) {
   } else carte.appendChild(el("p", "note", "Aucune ressource à réunir d'avance."));
   const dj = alignDonjons(s.donjons);
   if (dj) carte.append(el("h3", "sous-titre", "Donjons à traverser"), dj);
-  carte.appendChild(el("p", "note al-source", "Objets et donjons recoupés avec le guide Dofus pour les Noobs. Certaines quêtes demandent aussi des kamas, un métier ou l'aide d'autres joueurs."));
+  carte.appendChild(el("p", "note al-source", "Objets et donjons recoupés avec DPLN. Certaines quêtes demandent aussi des kamas, un métier ou l'aide d'autres joueurs."));
   return carte;
 }
 function alignLigne(q, fait, action, texte, suites) {

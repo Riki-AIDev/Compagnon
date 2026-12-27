@@ -1,6 +1,6 @@
 /* Résultats de la recherche sur le jeu, sous le champ de la barre (barre.html, barre.js) : affiche la liste ou la fiche préparée par la fenêtre principale (58-recherche-jeu.js). */
 import { el, appliquerThemePage, boutonCoord, chargerSources, liensQuete } from "../commun.js";
-import { corpsQuete, dialogues, demanderDialogues } from "../solution-corps.js";
+import { corpsQuete, marquerPas, dialogues, demanderDialogues } from "../solution-corps.js";
 import { tuileSucces, fermerBulleSucces } from "../succes-tuiles.js";
 
 const pont = window.pontCompagnon || (window.chrome && window.chrome.webview);
@@ -21,11 +21,18 @@ function ligne(x) {
 function choisir(i) { document.querySelectorAll(".re-choix").forEach(b => { const a = Number(b.dataset.n) === i && b.dataset.n !== undefined; b.classList.toggle("actif", a); if (a) b.scrollIntoView({ block: "nearest" }); }); }
 /* solution d'une quête, dans la fiche ; redessinée seule quand ses dialogues arrivent */
 let solution = null;
-function rendreSolution() { return corpsQuete(solution.q, { replie: true, atelier: id => agir("action:atelier-" + id) }); }
+function rendreSolution() { return corpsQuete(solution.q, { atelier: id => agir("action:atelier-" + id), cocher: cocherObjectif, carte: n => agir("action:trajet-" + n) }); }
+/* le dernier objectif valide la quête ; en décocher un dans une quête validée la rouvre */
+function cocherObjectif(n) {
+  const q = solution.q, total = q.etapes.reduce((s, e) => s + (e.objectifs || []).length, 0);
+  if (n >= total) { if (!q.fait) agir("action:quete"); return; }
+  if (q.fait) { agir("action:reprendre-" + n); return; }
+  q.pas = n; marquerPas(solution.z, n, false); agir("action:pas-" + n);
+}
 function poserSolution(q) {
   const z = el("section", "solution re-solution");
   solution = { q, z }; demanderDialogues(q.id, envoyer);
-  z.append(liensQuete(q.id, q.guide, envoyer, true), rendreSolution());
+  z.append(liensQuete(q.guide, envoyer, true), rendreSolution());
   z.addEventListener("click", ev => { if (ev.target.closest(".coord")) setTimeout(() => envoyer("recherche-jeu"), 250); });
   z.addEventListener("toggle", mesurer, true); z.addEventListener("load", mesurer, true);
   return z;
@@ -42,7 +49,7 @@ function rendre(m) {
     if (f.solution) corps.append(poserSolution(f.solution));
     f.blocs.forEach(b => {
       const s = el("section", "re-bloc"); if (b.t) s.append(el("h2", "", b.t));
-      if (b.p) { const z = el("div", "re-puces"); b.p.forEach(p => { const x = el("span", p.ton || "", p.n + " "); x.append(el("b", "", String(p.v))); z.append(x); }); s.append(z); }
+      if (b.p) { const z = el("div", "re-puces"); b.p.forEach(p => { const x = el("span", p.ton || ""); if (p.i && p.i.length) { const g = document.createElement("img"); g.alt = ""; chargerSources(g, p.i, () => g.remove()); x.append(g); } x.append(p.n + " ", el("b", "", String(p.v))); z.append(x); }); s.append(z); }
       if (b.s) { const z = el("div", "pf-liste"); z.append(...b.s.map(x => tuileSucces(x))); s.append(z); }
       (b.x || []).forEach(x => s.append(el("p", "", x)));
       s.append(...(b.l || []).map(ligne)); corps.append(s);

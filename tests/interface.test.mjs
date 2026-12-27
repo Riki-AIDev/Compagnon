@@ -42,7 +42,7 @@ async function ouvrir() {
   const cdp = (method, params = {}) => new Promise(r => { attente.set(++n, r); ws.send(JSON.stringify({ id: n, method, params })); });
   await cdp("Page.enable"); await cdp("Runtime.enable");
   // aucune requête ne sort du PC pendant les tests
-  await cdp("Network.enable"); await cdp("Network.setBlockedURLs", { urls: ["*dofusdb*", "*assets.localhost*"] });
+  await cdp("Network.enable"); await cdp("Network.setBlockedURLs", { urls: ["*dofusdu.de*", "*assets.localhost*"] });
   await cdp("Page.addScriptToEvaluateOnNewDocument", { source: PONT });
   const base = "http://127.0.0.1:" + serveur.address().port + "/";
   // attend qu'une condition soit vraie dans la page : les machines de GitHub sont parfois très lentes
@@ -75,8 +75,46 @@ test("interface", { skip: navigateur ? false : "aucun navigateur trouvé", timeo
   try {
     await p.aller("index.html");
     await t.test("démarre avec une progression", async () => { assert.equal(await p.lire(DEPART), true); await erreurs(); });
-    for (const page of ["accueil", "conseiller", "agenda", "bestiaire", "donjons", "equipements", "panoplies", "objets", "succes", "quetes", "avis", "metiers", "equipement", "carte", "niveaux", "classes", "forgemagie", "elevage"])
+    for (const page of ["accueil", "conseiller", "agenda", "bestiaire", "donjons", "equipements", "panoplies", "objets", "succes", "quetes", "avis", "metiers", "equipement", "carte", "niveaux", "classes", "forgemagie", "elevage", "titres", "defis", "almanax-annee"])
       await t.test("page " + page, async () => { await p.lire(`(async()=>{aller("${page}");await new Promise(r=>setTimeout(r,250))})()`); await p.attendre(`document.getElementById("${page}").offsetHeight>0`, "page " + page); await erreurs(); });
+    await t.test("illustration de classe : posée si le jeu est là, rien sinon", async () => {
+      assert.deepEqual(await p.lire(`(async()=>{
+        const sans = document.createElement("div"), avec = document.createElement("div"), a = CLASSES[0], b = CLASSES[1], dit = recevoir;
+        poserIllustration(sans, a); poserIllustration(avec, b); poserIllustration(avec, b);
+        const demandes = ENV.filter(m => m.startsWith("image-jeu:")).length;
+        dit({ type: "image-jeu", nom: "LevelUp" + a.breed, ok: false }); dit({ type: "image-jeu", nom: "LevelUp" + b.breed, ok: true });
+        await new Promise(r => setTimeout(r, 0)); const o = [demandes, sans.children.length, avec.querySelectorAll(".ill-classe").length]; imagesJeu.clear(); return o; })()`), [2, 0, 2]);
+      await erreurs();
+    });
+    await t.test("carte réaliste : seulement si acceptée, effacée sinon", async () => {
+      assert.deepEqual(await p.lire(`(()=>{
+        ENV.splice(0); const c = document.getElementById("opt-carte-jeu"), dits = () => ENV.splice(0).filter(m => m.startsWith("carte-jeu:")), o = [];
+        ouvrirParametres("apparence"); o.push(c.checked, dits());
+        c.click(); o.push(dits()); recevoir({ type: "carte-jeu", cle: "ouvrir", ok: true }); o.push(carteRatio() > .71);
+        carteJeu.file.push("1/1/1", "1/1/2", "1/1/3", "1/1/4"); carteJeuSuivant(); o.push(dits()); recevoir({ type: "carte-jeu", cle: "1/1/4", ok: false, raison: "x" }); o.push(dits());
+        carteJeu.etat = ""; carteJeuOuvrir(); recevoir({ type: "carte-jeu", cle: "ouvrir", ok: false, raison: "jeu introuvable sur ce PC" }); o.push(/introuvable/.test(document.getElementById("carte-jeu-statut").textContent), carteRatio());
+        aller("carte"); const s = carteAfficher, vus = []; carteAfficher = () => vus.push(1); dits(); c.click(); carteAfficher = s; o.push(dits(), etat.carteJeu, vus.length); fermerPresentation(); return o; })()`),
+      [false, [], ["carte-jeu:ouvrir"], true, ["carte-jeu:1/1/4", "carte-jeu:1/1/3", "carte-jeu:1/1/2"], ["carte-jeu:1/1/1"], true, .7, ["carte-jeu:effacer"], false, 1]);
+      await erreurs();
+    });
+    await t.test("Almanax de l'année, titres et challenges", async () => {
+      assert.deepEqual(await p.lire(`(()=>{
+        const avant = ency, lu = encyLu, alm = JSON.stringify(etat.almanax), jour = dateAlmanax(0), demain = dateAlmanax(1), o = {};
+        ency = { version: ENCY_VERSION, types: {}, objets: { 7: ["Pain", 1, 1, 5, ""] }, monstres: {}, races: {}, zones: {}, aires: {}, cats: {}, succes: {}, conditions: true, entrees: {}, alignement: {}, pnj: {} }; encyLu = true; ALM.dom = null;
+        [[jour, 2, "Butin"], [demain, 3, "Récolte abondante"]].forEach(([d, n, t]) => almRanger(ency, "galmanax", { date: d, receveur: "Korri", objet: 7, quantite: n, type: t, bonus: "Bonus " + t, fete: "" }));
+        almRanger(ency, "gtitres", { id: 1, genre: "titre", name: { fr: "Vampyre" }, nameFemale: { fr: "Vampyre" }, visible: 0, objets: [7] });
+        almRanger(ency, "gtitres", { id: 2, genre: "titre", name: { fr: "Caché" }, visible: 0 });
+        almRanger(ency, "gdefis", { id: 1, name: { fr: "Zombie" }, description: { fr: "Un PM par tour" }, iconId: 1, incompatibleChallenges: [2] });
+        almRanger(ency, "gdefis", { id: 2, name: { fr: "Nomade" }, description: { fr: "Tous ses PM" }, iconId: 2, incompatibleChallenges: [1] });
+        etat.almanax.cache = {}; afficherAlmanax(); o.horsLigne = document.getElementById("almanax-jour").textContent;
+        aller("almanax-annee"); const prep = () => [...document.querySelectorAll(".alm-prep-ligne span")].map(x => x.textContent).filter(Boolean).join();
+        o.avant = prep(); almPreparer([jour], true); o.apres = prep(); ALM.type = "Butin"; almRemplir(); o.filtre = document.querySelectorAll(".alm-jour").length; ALM.type = "";
+        ouvrirFicheEncy("titres", 1); o.titre = document.querySelector("#titres .ency-fiche h2").textContent; o.titres = Object.keys(ency.titres).length;
+        ouvrirFicheEncy("defis", 1); o.non = document.querySelector("#defis .ency-defis").textContent;
+        etat.almanax = JSON.parse(alm); ency = avant; encyLu = lu; ALM.dom = null; aller("accueil"); return o; })()`),
+      { horsLigne: "PainQuantité : 2Bonus Butin", avant: "5 × Pain", apres: "3 × Pain", filtre: 1, titre: "Vampyre", titres: 1, non: "Nomade" });
+      await erreurs();
+    });
     await t.test("menu latéral : chaque groupe déplié tient à toutes les tailles", async () => {
       for (const [l, h] of [[1560, 960], [1280, 800], [1100, 720], [880, 576]]) {      // la dernière : fenêtre minimale, texte à 125 %
         await p.taille(l, h);
@@ -90,8 +128,16 @@ test("interface", { skip: navigateur ? false : "aucun navigateur trouvé", timeo
       }
       await p.taille(); await erreurs();
     });
-    for (const section of ["sync", "apparence", "groupe", "jeu", "avance"])
-      await t.test("paramètres " + section, async () => { await p.lire(`(ouvrirParametres("${section}"),fermerPresentation())`); await erreurs(); });
+    for (const section of ["groupe", "apparence", "fenetre", "jeu", "notifs", "sync", "sauvegardes", "apropos", "avance"])
+      await t.test("paramètres " + section, async () => {
+        assert.deepEqual(await p.lire(`(()=>{ouvrirParametres("${section}");const z=document.querySelector(".pg-contenu"),o=[document.querySelectorAll(".pg-menu-item.actif").length,z.children.length>0,z.scrollWidth<=z.clientWidth+1];fermerPresentation();return o})()`), [1, true, true]); await erreurs();
+      });
+    await t.test("paramètres : recherche, ouverture du réglage, dernière rubrique retenue", async () => {
+      assert.deepEqual(await p.lire(`(()=>{ouvrirParametres("groupe");const c=document.getElementById("pg-cherche"),dire=v=>{c.value=v;c.dispatchEvent(new Event("input"));return[...document.querySelectorAll(".pg-resultat")].map(x=>x.innerText.replace(/\\s+/g," "))},o=[dire("plein ecran").length>0,dire("exporter"),dire("zzz").length];
+        dire("pastille");document.querySelector(".pg-resultat").click();o.push(presentation.etape===indexSection("jeu"),!!document.querySelector(".pg-contenu .pg-vu #opt-pastille"));
+        document.getElementById("pg-cherche").value="";fermerPresentation();ouvrirParametres();o.push(presentation.etape===indexSection("jeu"));fermerPresentation();
+        o.push(document.querySelectorAll("#parametres > .carte").length);return o})()`), [true, ["Sauvegardes Rubrique"], 0, true, true, true, 9]); await erreurs();
+    });
     const OBJECTIFS_CHANTIER_TEST = await p.lire("OBJECTIFS_CHANTIER");   // page Objectifs en chantier : son étape de visite est retirée
     for (const vide of [false, true]) await t.test("visite guidée " + (vide ? "sans personnage" : "avec un groupe"), async () => {
       const r = await p.lire(`(async()=>{const g=etat.groupe;if(${vide}){etat.groupe=[];majSelectReference()}
@@ -102,7 +148,7 @@ test("interface", { skip: navigateur ? false : "aucun navigateur trouvé", timeo
           visiteAller(1);await new Promise(r=>setTimeout(r,60))}
         const o=[vus.length,vus.includes("perso"),soucis,etat.presentationFaite,document.querySelector(".cadre").inert,presentation.ouverte,document.querySelectorAll("#parametres > #param-groupe, #parametres > #param-apparence").length];
         fermerPresentation();etat.groupe=g;delete etat.progression[ID_SANS_GROUPE];noterInstantaneProgression();majSelectReference();return o})()`);
-      assert.deepEqual(r, [(vide ? 22 : 23) - (OBJECTIFS_CHANTIER_TEST ? 1 : 0), !vide, [], true, false, vide, vide ? 1 : 2]); await erreurs();
+      assert.deepEqual(r, [(vide ? 23 : 24) - (OBJECTIFS_CHANTIER_TEST ? 1 : 0), !vide, [], true, false, vide, vide ? 1 : 2]); await erreurs();
     });
     await t.test("notes de mise à jour ligne par ligne", async () => {
       const r = await p.lire(`(()=>{const o=[lignesNotes("Assistant : ordre revu. Les régions suivent. Historique : tout s'annule.")];
@@ -178,7 +224,7 @@ test("interface", { skip: navigateur ? false : "aucun navigateur trouvé", timeo
         ency = avant.ency; etat.groupe = JSON.parse(avant.groupe); etat.route.filtre = avant.filtre; alignAnnulation = null; aller("accueil");
         return o;
       })()`);
-      assert.deepEqual(r, { texte: "Aller voir Ned", fait: [20, 1], besoin: "7x3", ajout: "44x10", garde: true, suiveur: false, annule: 19, saut: 31, retour: 10, place: [true, false, null], liens: 1, envois: "lien-site:dpln:cliquetis-fou,lien-site:dofusdb:375", ordreCache: true, ordre: [9200, 2], camps: true }); await erreurs();
+      assert.deepEqual(r, { texte: "Aller voir Ned", fait: [20, 1], besoin: "7x3", ajout: "44x10", garde: true, suiveur: false, annule: 19, saut: 31, retour: 10, place: [true, false, null], liens: 0, envois: "lien-site:dpln:cliquetis-fou", ordreCache: true, ordre: [9200, 2], camps: true }); await erreurs();
     });
     await t.test("carte du monde : positions, recherche, détail, coordonnées", async () => {
       const r = await p.lire(`(async () => {
@@ -195,12 +241,16 @@ test("interface", { skip: navigateur ? false : "aucun navigateur trouvé", timeo
           recoltes: { 1: { "7,1": [[9101, 3, 0], [9102, 1, 1]], "8,1": [[9101, 1, 0]] }, 2: {} } };
         ency.objets = { ...ency.objets, 9101: ["Frêne d'essai", 38, 1, 0, ""], 9102: ["Fer d'essai", 39, 1, 0, ""] };
         ency.types = { ...ency.types, 38: ["Bois", "Ressources"], 39: ["Minerai", "Ressources"] };
-        // récoltes reçues de l'API : rangées par position, souterrain si la carte n'est pas du Monde des Douze
+        // récoltes reçues : rangées par position, souterrain si la carte n'est pas du Monde des Douze
         const br = { monde: { 1: { "0,0": 5 }, 2: {} } };
         encyRanger(br, "grecoltes", { id: 1, pos: { posX: 0, posY: 0, worldMap: 1 }, quantities: [{ item: 9101, quantity: 2 }] });
         encyRanger(br, "grecoltes", { id: 2, pos: { posX: 0, posY: 0, worldMap: -1 }, quantities: [{ item: 9102, quantity: 4 }] });
         encyRanger(br, "grecoltes", { id: 3, pos: { posX: 50, posY: 50, worldMap: -1 }, quantities: [{ item: 9102, quantity: 4 }] });
         o.recuesBrutes = br._recoltes.length;
+        const mine = { monde: { 1: { "1,-5": 5 }, 2: { "1,-5": 6 } } };                                    // la mine d'Incarnam reste à Incarnam, « Mappemondes » n'est pas gardée
+        encyRanger(mine, "grecoltes", { id: 4, pos: { posX: 1, posY: -5, worldMap: -1, surface: 2 }, quantities: [{ item: 9102, quantity: 9 }] });
+        encyRanger(mine, "gmonde", { id: 5, posX: 3, posY: 3, worldMap: 19, subAreaId: 922 });
+        o.mine = JSON.stringify(mine._recoltes) + !!mine._monde;
         encyLu = true; carteRafraichir(); aller("carte"); await a(150);
         const c = document.querySelector("#carte .cm-cadre canvas");
         o.canvas = c.width > 100 && c.height > 100;
@@ -245,7 +295,7 @@ test("interface", { skip: navigateur ? false : "aucun navigateur trouvé", timeo
         return o;
       })()`);
       assert.deepEqual(r, { rangees: '{"1":{"0,0":[11,1,[10]],"1,0":[10,0,[]],"0,1":[12,3,[]]},"2":{"3,3":[20,1,[]]},"7":{"9,9":[10,3,[]]}}', canvas: true, vide: true, sz: 3,
-        panneau: "[7, 1] · Bois d'Essai", resultats: ["Montagne Fictive"], zone: "Montagne Fictive", incarnam: "2", coord: true, recuesBrutes: 3, recoltesIci: 2, zaapProche: true, zaapCherche: true, cachee: "⤵ Aussi à cette position : Souterrain d'Essai", cacheeCherchee: "Souterrain d'Essai 1", etage: true, autres: "Monde des Douze300 cartes|Incarnam1 carte|Mine d'Essai2 cartes", autreMonde: "13 2 🗺Mine d'Essai▾ true false", menu: "Bois:1,Minerai:1", recolte: "2 true", plusieurs: ["9101,9102", "9101,9102", true], copie: true }); await erreurs();
+        panneau: "[7, 1] · Bois d'Essai", resultats: ["Montagne Fictive"], zone: "Montagne Fictive", incarnam: "2", coord: true, recuesBrutes: 3, mine: "[[-1,1,-5,9102,9,0,2]]false", recoltesIci: 2, zaapProche: true, zaapCherche: true, cachee: "⤵ Aussi à cette position : Souterrain d'Essai", cacheeCherchee: "Souterrain d'Essai 1", etage: true, autres: "Monde des Douze300 cartes|Incarnam1 carte|Mine d'Essai2 cartes", autreMonde: "13 2 🗺Mine d'Essai▾ true false", menu: "Bois:1,Minerai:1", recolte: "2 true", plusieurs: ["9101,9102", "9101,9102", true], copie: true }); await erreurs();
     });
     await t.test("carte du monde : modifier les passages bloqués", async () => {
       const r = await p.lire(`(async () => {
@@ -269,7 +319,7 @@ test("interface", { skip: navigateur ? false : "aucun navigateur trouvé", timeo
         o.compte = document.querySelector(".cm-ed-compte").textContent;
         o.sansCopie = carteDom.toast.hidden && carteEtat.choix === null;
         await a(1000); o.detour = carteCircuitActif().longueur;
-        o.averti = document.querySelector(".cm-circ-avert").textContent.includes("(2 ici)");
+        o.averti = document.querySelector(".cm-circ-avert").textContent.includes("2 passages bloqués évités");
         o.stocke = localStorage.getItem("compagnon-passages");
         clic(3.02, .5); o.debloque = etatP();
         document.querySelector(".cm-ed [aria-label=Annuler]").click(); o.annule = etatP();
@@ -349,10 +399,11 @@ test("interface", { skip: navigateur ? false : "aucun navigateur trouvé", timeo
         carteChoisirRecoltes([9101, 9102]); [...document.querySelectorAll(".cm-circuits button")].find(b => b.textContent === "Calculer").click(); await a(150);
         const c = carteCircuitActif(); o.circuit = [c.zaap.nom, c.longueur, c.points]; o.etapes = document.querySelectorAll(".cm-circ-pas").length;
         o.averti = document.querySelector(".cm-circ-avert").textContent.includes("À titre indicatif");
+        o.banc = carteNbRecoltes([[1, 3, 0, 1018], [2, 3, 0, 1018], [3, 1, 0]]);      // un banc commun à deux poissons ne compte qu'une fois
         carteChoisirRecoltes([]); carteEtat.s = 0; aller("accueil"); ency = avant; encyLu = lu; carteRafraichir();
         return o;
       })()`);
-      assert.deepEqual(r, { circuit: ["Plaine des Tests", 8, 4], etapes: 1, averti: true }); await erreurs();
+      assert.deepEqual(r, { circuit: ["Plaine des Tests", 12, 13], etapes: 2, averti: true, banc: 4 }); await erreurs();
     });
     await t.test("élevage : chapitres, quiz et monture féconde", async () => {
       const r = await p.lire(`(async () => {
@@ -410,14 +461,15 @@ test("interface", { skip: navigateur ? false : "aucun navigateur trouvé", timeo
       assert.deepEqual(r, { cree: [199, 200, true], moitie: 925904000, refus: [925904000, true], reporte: ["omega", 1, 24096000, 1], deux: [200, 200, 0], gain: "74096000", passe: [1, "omega", 0, 10], omega: [1, 10000000, 200, 1], synchro: 5, total: true, courbe: [1, "Essai", "Oméga 99", true], guilde: [20, "≈ 19 semaines pour l'objectif, 1 pour le prochain niveau"], relu: true,
         lignes: { "Personnage": 200, "Oméga": 101, "Métier": 200, "Monture": 200, "Familier ou montilier": 100, "Guilde": 20, "Grade JcJ": 10, "Objet vivant": 20 }, net: true }); await erreurs();
     });
-    await t.test("panoplies : statistiques totales selon les pièces portées", async () => {
+    await t.test("panoplies : bonus + statistiques des pièces choisies à droite, les deux se suivent", async () => {
       const r = await p.lire(`(() => {
-        const avant = bibliothequeEquip, ob = (n, t, e) => ({ n, t, l: 50, img: "", s: 9, c: "", e }), b = t => [...z.querySelectorAll("button")].find(x => x.textContent === t), stats = () => [...z.querySelectorAll(".ency-pano-stats li")].map(l => l.querySelector("strong").textContent + "|" + (l.querySelector("small") || {}).textContent);
+        const avant = bibliothequeEquip, ob = (n, t, e) => ({ n, t, l: 50, img: "", s: 9, c: "", e }), z = document.createElement("div"), b = t => [...z.querySelectorAll("button")].find(x => x.textContent === t);
+        const vu = () => [z.querySelectorAll(".ency-pano-piece.actif").length, (z.querySelector(".ency-paliers .actif") || {}).textContent || "", ...[...z.querySelectorAll(".ency-pano-stats li")].map(l => l.querySelector("strong").textContent + "|" + l.title)];
         bibliothequeEquip = { version: 2, objets: { 1: ob("Coiffe", 16, [[1, 10, 20, 11, 0]]), 2: ob("Cape", 17, [[1, 5, 0, 11, 0], [2, 3, 0, 1, 0]]), 3: ob("Épée A", 6, [[1, 100, 0, 11, 0]]), 4: ob("Épée B", 6, [[1, 200, 0, 11, 0]]) }, runes: {}, carac: { 11: { n: "Vitalité" }, 1: { n: "PA" } }, effets: { 1: { d: "", c: 11, op: "+" }, 2: { d: "", c: 1, op: "-" } }, panos: { 9: { n: "Essai", l: 50, b: [[], [[1, 7, 0, 11, 0]], [[1, 30, 0, 11, 0]]] } } };
-        const z = document.createElement("div"); z.append(blocTotalPanoplie(9, ["1", "2", "3", "4"])); const o = { tout: stats() };
-        b("Épée B").click(); o.arme = [z.querySelectorAll(".ency-pano-piece.actif").length, stats()[0]]; b("Aucune").click(); o.vide = stats().length; b("Coiffe").click(); o.une = stats(); b("Cape").click(); o.deux = stats()[0]; bibliothequeEquip = avant; return o;
+        z.append(blocBonusPanoplie(9, ["1", "2", "3", "4"])); const o = { tout: vu() };
+        b("Épée B").click(); o.arme = [vu()[2], b("Épée A").classList.contains("actif")]; b("2 pièces").click(); o.deux = vu(); b("3 pièces").click(); o.trois = vu()[2]; o.groupes = [...z.querySelectorAll(".ency-pano-groupe")].map(x => x.textContent + x.nextSibling.children.length); b("Aucune").click(); o.vide = vu(); b("Coiffe").click(); o.une = vu(); bibliothequeEquip = avant; return o;
       })()`);
-      assert.deepEqual(r, { tout: ["+145 à +155|dont +30 de panoplie", "-3|undefined"], arme: [3, "+245 à +255|dont +30 de panoplie"], vide: 0, une: ["+10 à +20|undefined"], deux: "+22 à +32|dont +7 de panoplie" }); await erreurs();
+      assert.deepEqual(r, { tout: [3, "3 pièces", "+145 à 155|Dont +30 de panoplie", "-3|"], arme: ["+245 à 255|Dont +30 de panoplie", false], deux: [2, "2 pièces", "+22 à 32|Dont +7 de panoplie", "-3|"], trois: "+145 à 155|Dont +30 de panoplie", groupes: ["Principales2"], vide: [0, ""], une: [1, "", "+10 à 20|"] }); await erreurs();
     });
     await t.test("équipement : forgemagie par objet, un seul exo de chaque, objets cachés, partage", async () => {
       const r = await p.lire(`(async () => {
@@ -429,16 +481,32 @@ test("interface", { skip: navigateur ? false : "aucun navigateur trouvé", timeo
         aller("equipement"); o.depart = [total(1), total(23)];
         choisirSlot("chapeau"); b("+1 PA").click(); o.coiffe = [total(1), !!stuffActif().forge.chapeau.exos[1], !!document.querySelector('[data-slot="chapeau"] .eq-forge-marques')];
         choisirSlot("cape"); b("+1 PA").click(); o.deplace = [total(1), Object.keys(stuffActif().forge.chapeau.exos).length, stuffActif().forge.cape.exos[1]];
-        [...document.querySelectorAll("#equipement .eq-forge .eq-puce.libre")][0].click(); o.place = [total(23), Object.keys(stuffActif().exos).length, stuffActif().forge.cape.exos[23]];
+        o.deuxExos = document.querySelectorAll("#equipement .eq-forge .eq-puce.libre").length; choisirSlot("chapeau"); [...document.querySelectorAll("#equipement .eq-forge .eq-puce.libre")][0].click(); o.place = [total(23), Object.keys(stuffActif().exos).length, stuffActif().forge.chapeau.exos[23]];
         choisirSlot("anneau1"); o.impossible = b("+1 PA").disabled; choisirSlot("dofus1"); o.dofus = !!document.querySelector("#equipement .eq-forge"); choisirSlot("dofus1");
-        const s = normaliserStuffs(JSON.parse(JSON.stringify(etat.stuffs)))[0]; o.garde = s.forge.cape.exos; o.limite = [eqForgePossible(s, "chapeau", 11, 205), eqForgePossible(s, "chapeau", 11, 206)];
+        const s = normaliserStuffs(JSON.parse(JSON.stringify(etat.stuffs)))[0]; o.garde = [s.forge.cape.exos, s.forge.chapeau.exos]; o.limite = [55, 56].map(v => eqForgePossible(s, "chapeau", 11, v)); s.forge = {}; o.limite.push(...[205, 206].map(v => eqForgePossible(s, "chapeau", 11, v)));
         importerCodeStuff(codeStuff(stuffActif())); o.partage = [etat.stuffs.length, stuffActif().forge.cape.exos[1]];
         equiper(stuffActif(), 5, "chapeau"); stuffActif().objets.cape = 5; o.remplace = total(1); stuffActif().objets.cape = 2; afficherEquipement();
         b("Cacher les objets").click(); o.cache = getComputedStyle(document.querySelector("#equipement .eq-liste")).display; b("Montrer les objets").click(); o.montre = getComputedStyle(document.querySelector("#equipement .eq-liste")).display;
         const z = document.querySelector("#eq-contenu"); o.net = !/undefined|NaN/.test(z.textContent) && z.scrollWidth <= z.clientWidth + 1;
         [bibliothequeEquip, etat.stuffs, etat.stuffActif, eqListe] = avant; eqSlotCible = ""; equipFiltreCat = ""; aller("accueil"); return o;
       })()`);
-      assert.deepEqual(r, { depart: [8, 4], coiffe: [9, true, true], deplace: [9, 0, 1], place: [4, 0, 1], impossible: true, dofus: false, garde: { 1: 1, 23: 1 }, limite: [true, false], partage: [2, 1], remplace: 8, cache: "none", montre: "flex", net: true }); await erreurs();
+      assert.deepEqual(r, { depart: [8, 4], coiffe: [9, true, true], deplace: [9, 0, 1], place: [4, 0, 1], impossible: true, dofus: false, deuxExos: 0, garde: [{ 1: 1 }, { 23: 1 }], limite: [true, false, true, false], partage: [2, 1], remplace: 8, cache: "none", montre: "flex", net: true }); await erreurs();
+    });
+    await t.test("équipement : dracorunes, éléments changés, refus et partage", async () => {
+      const r = await p.lire(`(() => {
+        const o = {}, avant = [bibliothequeEquip, etat.stuffs, etat.stuffActif, eqListe], b = t => [...document.querySelectorAll("#equipement .eq-drac button")].find(x => x.textContent === t), T = (...c) => c.map(x => eqTotaux(stuffActif())[x] || 0);
+        const ob = (n, t, e, s) => ({ n, t, l: 200, img: "", s: s || 0, c: "", e: e.map(([c, v]) => [c, v, 0, c, 0]) }), caracs = [10, 13, 14, 15, 16, 25, 33, 34, 54, 55, 88, 90, 91], effets = {}, carac = {}; caracs.forEach(c => { effets[c] = { d: "", c, op: "+", w: 1 }; carac[c] = { n: "C" + c }; });
+        bibliothequeEquip = { version: 3, objets: { 1: ob("Coiffe", 16, [[10, 100], [13, 50], [88, 10], [90, 5], [33, 8], [54, 12]]), 2: ob("Cape", 17, [[10, 40], [14, 30], [91, 4]]), 3: ob("Amulette", 1, [[10, 40], [25, 20]]), 4: ob("Ceinture", 10, [[10, 40]], 460), 5: ob("Bottes", 11, [[10, 40], [91, 6]]) }, panos: { 460: { n: "V", l: 200, b: [] } }, runes: {}, carac, effets }; eqListe = null;
+        etat.stuffs = normaliserStuffs([{ id: "d", nom: "D", niveau: 200, objets: { chapeau: 1 } }]); etat.stuffActif = "d"; aller("equipement"); choisirSlot("chapeau");
+        o.refus = ["Ocre", "Pourpre", "Turquoise", "Émeraude", "Ivoire", "Ébène"].map(x => b(x).disabled); b("Émeraude").click(); o.air = T(10, 14, 88, 91, 13);
+        const c = document.querySelector("#equipement .eq-drac select"); o.choix = [...c.options].map(x => x.textContent); c.value = "emeraude|2|3"; c.dispatchEvent(new Event("change")); o.eau = T(10, 13, 14, 90, 91);
+        b("Ébène").click(); o.ebene = T(10, 13, 25, 88, 90, 16); eqForgeAEcrire(stuffActif(), "chapeau").fm.push([10, 1]); o.arrondi = T(25); stuffActif().forge.chapeau.fm = []; b("Ivoire").click(); o.ivoire = T(33, 34, 54, 55, 10);
+        const s = normaliserStuffs(JSON.parse(JSON.stringify(etat.stuffs)))[0]; o.garde = s.forge.chapeau.drac; importerCodeStuff(codeStuff(stuffActif())); o.partage = stuffActif().forge.chapeau.drac; o.faux = [["rubis", 0, 1], ["ivoire", 1, 1], ["ocre", 0, 0], "ocre", ["constructor", 0, 1]].map(dracLire);
+        const x = stuffActif(); Object.assign(x.objets, { cape: 2, amulette: 3, ceinture: 4, bottes: 5 }); o.autres = [["cape", ["emeraude", 0, 3]], ["amulette", ["ebene", 0, 0]], ["ceinture", ["pourpre", 0, 1]], ["bottes", ["emeraude", 0, 3]]].map(([k, d]) => dracEssai(x, k, d).ok);
+        x.forge.cape = { o: 2, exos: {}, fm: [], drac: ["emeraude", 0, 3] }; o.probleme = eqProblemes(x).pb.cape.length; o.sansEffet = T(14); afficherEquipement(); montrerBulle(x, 1, document.querySelector('[data-slot="chapeau"]'), false, x.forge.chapeau); o.bulle = document.querySelectorAll("#eq-bulle .eq-drac-bulle li").length; masquerBulle();
+        const z = document.querySelector("#eq-contenu"); o.net = !/undefined|NaN/.test(z.textContent) && z.scrollWidth <= z.clientWidth + 1; [bibliothequeEquip, etat.stuffs, etat.stuffActif, eqListe] = avant; eqSlotCible = ""; equipFiltreCat = ""; aller("accueil"); return o;
+      })()`);
+      assert.deepEqual(r, { refus: [true, false, true, false, false, false], air: [0, 100, 0, 10, 50], choix: ["Terre → Air", "Eau → Air"], eau: [100, 0, 50, 0, 5], ebene: [0, 0, 70, 0, 0, 7], arrondi: [70], ivoire: [0, 8, 0, 12, 100], garde: ["ivoire", 0, 1], partage: ["ivoire", 0, 1], faux: [null, null, null, null, null], autres: [false, false, false, true], probleme: 1, sansEffet: [30], bulle: 4, net: true }); await erreurs();
     });
     await t.test("élevage : lot de montures, alerte en avance, sonnerie et boutons de la notification", async () => {
       const r = await p.lire(`(async () => {
@@ -632,13 +700,38 @@ test("interface", { skip: navigateur ? false : "aucun navigateur trouvé", timeo
     });
     for (const f of ["chasse.html", "solution.html", "outil.html?outil=dopeuls", "outil.html?outil=moisson", "ame.html", "emeraude.html", "barnabe.html", "trous.html", "guide.html", "hud.html", "barre.html", "enclos.html", "hdv.html", "pastille.html", "jour.html", "indice.html?theme=ivoire", "confirm.html?theme=ivoire&c=a|b", "notif.html?t=Essai&m=Texte", "notif.html?t=Essai&m=Texte&c=vu&b=" + encodeURIComponent('[["a","Suite"],["b","Plus tard"]]')])
       await t.test("fenêtre " + f, async () => { await p.aller(f); await erreurs(); });
+    await t.test("solution : résumé, lieux déduits, objectifs à cocher et trajet", async () => {
+      await p.aller("index.html"); await p.lire(DEPART);
+      const q = { id: 77, nom: "Essai", depart: null, besoin: [], etapes: [{ nom: "A", objectifs: [{ texte: "Aller voir **Bob**", x: 1, y: 2, carteId: 0 }, { texte: "Vaincre x2 **Bouftou** en un seul combat", x: 1, y: 2, carteId: 0 }] },
+        { nom: "B", objectifs: [{ texte: "Lire la pancarte", x: null, y: null, carteId: 0, deduit: { par: "pnj", l: [{ x: 5, y: 6, carte: "Port", carteId: 9 }] } }, { texte: "Chercher", x: null, y: null, carteId: 0 }] }] };
+      const s = await p.lire(`solutionDetaillee(${JSON.stringify(q)})`);
+      assert.deepEqual([s.resume.combats, s.resume.arrets.map(a => [a.n, a.x, a.y, a.deduit]), s.etapes.flatMap(e => e.objectifs.map(o => o.arret || 0)), s.pas], [[{ nom: "Bouftou", qte: 2 }], [[1, 1, 2, false], [2, 5, 6, true]], [1, 1, 2, 0], 0]);
+      const doute = JSON.parse(JSON.stringify(q)); doute.etapes[1].objectifs[0].deduit.par = "bouge";
+      assert.equal((await p.lire(`solutionDetaillee(${JSON.stringify(doute)})`)).resume.arrets.length, 1, "un PNJ qui se déplace n'entre pas dans le trajet");
+      const sac = JSON.parse(JSON.stringify(q)); sac.etapes[0].objectifs[0].ramasser = { id: 5, nom: "Peigne", grotte: true, x: 1, y: 2, carte: "Plage", carteId: 3 };
+      const r = await p.lire(`solutionDetaillee(${JSON.stringify(sac)})`);
+      assert.deepEqual([r.preparer.map(x => [x.nom, x.ramasser.x]), r.resume.arrets.map(a => [a.n, a.objet || "", a.x]), r.etapes[0].objectifs[0].arret], [[["Peigne", 1]], [[1, "Peigne", 1], [2, "", 1], [3, "", 5]], 2], "objet à ramasser : premier arrêt, distinct du personnage au même endroit");
+      assert.deepEqual(await p.lire(`(()=>{sqPoserPas(77,2);const a=sqPas(77);sqPoserPas(77,0);return[a,sqPas(77),"s77" in guidePas()]})()`), [2, 0, false]);
+      await p.aller("solution.html");
+      assert.deepEqual(await p.lire(`(()=>{recevoir({quetes:[${JSON.stringify({ id: 77, nom: "Essai", ...s })}],index:0,faits:{}});recevoir({type:"quete-dialogues",id:77,etapes:{},objectifs:{"1.0":"Regarde bien"},livres:{"1.0":{titre:"Carnet",texte:"Au port"}}});
+        const c=()=>[...document.querySelectorAll(".sol-obj")].map(x=>x.classList.contains("fait")?1:0).join(""),clic=n=>document.querySelectorAll(".sol-obj input")[n].click(),o=[document.querySelector(".sol-deduit").textContent.includes("autres quêtes"),document.querySelector(".sol-precis").textContent,document.querySelector(".sol-livre summary").textContent,c()];
+        ENV.splice(0);clic(1);o.push(c(),ENV.at(-1));clic(3);o.push(c(),ENV.at(-1));clic(3);o.push(c(),ENV.slice(-2).join());document.querySelector(".sol-trajet").click();o.push(ENV.at(-1));return o})()`),
+        [true, "💬 « Regarde bien »", "📖 Carnet", "0000", "1100", 'outil-action:{"outil":"pas","id":77,"n":2}', "1111", "solution-valider:77:1", "1110", 'solution-valider:77:0,outil-action:{"outil":"pas","id":77,"n":3}', 'outil-action:{"outil":"trajet","id":77,"n":0}']);
+    });
+    await t.test("solution dans la recherche : objectifs cochés, dernier qui valide, réouverture", async () => {
+      await p.aller("barre.html");
+      const q = { id: 5, etapes: [{ nom: "E", objectifs: [{ texte: "Un", x: 1, y: 2 }, { texte: "Deux", x: 1, y: 2 }] }], preparer: [], pas: 0, guide: "" };
+      assert.deepEqual(await p.lire(`(()=>{const poser=s=>recevoir({type:"recherche",theme:"ivoire",fiche:{nom:"Essai",sous:"",img:[],actions:[],blocs:[],solution:s}}),clic=n=>document.querySelectorAll(".sol-obj input")[n].click(),o=[],q=${JSON.stringify(q)};
+        poser(q);clic(0);o.push(ENV.at(-1),document.querySelectorAll(".sol-obj.fait").length);clic(1);o.push(ENV.at(-1));poser({...q,fait:true});o.push(document.querySelectorAll(".sol-obj.fait").length);clic(1);o.push(ENV.at(-1));return o})()`),
+        ["recherche-action:action:pas-1", 1, "recherche-action:action:quete", 2, "recherche-action:action:reprendre-1"]);
+    });
     await t.test("solution détaillée : objets, chemin, dialogue", async () => {
       await p.aller("index.html"); await p.lire('demarrer({etat:{presentationFaite:true}})').catch(() => 0);
       const q = { id: 1, nom: "Essai", depart: null, besoin: [{ id: 5, nom: "Clef", qte: 2 }], etapes: [{ nom: "E", objectifs: [{ texte: "Ramener à **Bob** : x3 **Os**", x: 1, y: 2, carteId: 0 }, { texte: "Montrer à **Bob** : 2 **Os**", x: 1, y: 2, carteId: 0 }] }] };
       assert.deepEqual(await p.lire(`solutionDetaillee(${JSON.stringify(q)}).preparer.map(x=>[x.nom,x.qte])`), [["Os", 3], ["Clef", 2]]);
-      const petite = { id: 1, etapes: [{ nom: "E", objectifs: [{ texte: "Aller voir **Bob**", x: 1, y: 2, carteId: 9 }] }], preparer: [{ id: 7, nom: "Os", qte: 3, img: "", recette: [{ nom: "Bois", qte: 6 }], zones: [] }], guide: "" };
+      const petite = { id: 1, etapes: [{ nom: "E", objectifs: [{ texte: "Aller voir **Bob**", x: 1, y: 2, carteId: 9, carte: "Cave", chemin: [{ m: 8, x: 1, y: 2, c: 0, g: "p" }] }] }], preparer: [{ id: 7, nom: "Os", qte: 3, img: "", recette: [{ nom: "Bois", qte: 6 }], zones: [] }], guide: "" };
       await p.aller("barre.html");
-      assert.deepEqual(await p.lire(`(()=>{ENV.splice(0);recevoir({type:"recherche",theme:"ivoire",fiche:{nom:"Essai",sous:"",img:[],actions:[],blocs:[],solution:${JSON.stringify(petite)}}});const o=[ENV.includes("quete-dialogues:1"),document.querySelector(".re-solution details summary").textContent];recevoir({type:"quete-dialogues",id:1,etapes:{0:{pnj:"Bob",texte:"Salut",suite:[]}}});o.push(document.querySelector(".sol-dit").textContent);document.querySelector(".sol-atelier").click();o.push(ENV.at(-1));return o})()`), [true, "🗺️ Voir la carte", "💬 Bob : « Salut »", "recherche-action:action:atelier-7"]);
+      assert.deepEqual(await p.lire(`(()=>{ENV.splice(0);recevoir({type:"recherche",theme:"ivoire",fiche:{nom:"Essai",sous:"",img:[],actions:[],blocs:[],solution:${JSON.stringify(petite)}}});const o=[ENV.includes("quete-dialogues:1"),document.querySelector(".re-solution details summary").textContent,document.querySelector(".sol-pas").textContent.includes("en haut à gauche"),document.querySelector(".sol-lieu").textContent.trim()];recevoir({type:"quete-dialogues",id:1,etapes:{0:{pnj:"Bob",texte:"Salut",suite:[]}}});o.push(document.querySelector(".sol-dit").textContent);document.querySelector(".sol-atelier").click();o.push(ENV.at(-1));return o})()`), [true, "🧭 Comment y aller : un passage depuis [1, 2]", true, "Cave", "💬 Bob : « Salut »", "recherche-action:action:atelier-7"]);
       await p.aller("solution.html");
       const s = { ...q, preparer: [{ id: 7, nom: "Os", qte: 3, img: "", recette: [{ nom: "Bois", qte: 6 }], zones: [] }], etapes: [{ nom: "E", objectifs: [{ texte: "Aller voir **Bob**", x: 1, y: 2, carteId: 9, chemin: [{ m: 8, x: 1, y: 2, c: 198, g: "p", si: ["Avant"] }] }, { texte: "Chercher", x: null, y: null, carteId: 0 }] }] };
       assert.deepEqual(await p.lire(`(()=>{ENV.splice(0);recevoir({quetes:[${JSON.stringify(s)}],index:0,faits:{}});const o=[ENV.includes("quete-dialogues:1")];recevoir({type:"quete-dialogues",id:1,etapes:{0:{pnj:"Bob",texte:"Salut",suite:[{p:true,t:"Salut"},{p:false,t:"Partir"}]}}});document.querySelector(".sol-atelier").click();o.push(ENV.at(-1),document.querySelectorAll(".sol-rond").length,document.querySelector(".sol-dit").textContent,document.querySelector(".sol-reponse").textContent,document.querySelector(".sol-si").textContent.includes("Avant"),document.querySelectorAll(".sol-vu").length);return o})()`),
@@ -800,11 +893,11 @@ test("interface", { skip: navigateur ? false : "aucun navigateur trouvé", timeo
         const c=document.createElement("canvas");c.width=v.l;c.height=v.h;const x=c.getContext("2d");x.fillStyle="rgb(55,57,80)";x.fillRect(0,0,v.l,v.h);
         v.fleches.forEach(([a,b,l,h],i)=>{x.fillStyle="#f0f0f0";const d=v.attendu[i][0],k="→←".includes(d);x.save();x.translate(a+l/2,b+h/2);x.rotate({"→":0,"↓":1,"←":2,"↑":3}[d]*Math.PI/2);const L=k?l:h,H=k?h:l;x.fillRect(-L/2,-H*.2,L*.6,H*.4);x.beginPath();x.moveTo(L/2+1,0);x.lineTo(0,-H/2);x.lineTo(0,H/2);x.fill();x.restore();x.fillStyle=v.marques[i]==="1"?"rgb(240,180,50)":"#f0f0f0";x.fillRect(250,b,9,12)});
         const img=c.toDataURL("image/png").split(",")[1],lectures=[v.mots.map(([t,x,y,w,h])=>({t,x,y,w,h}))],noms=v.attendu.map(t=>t.slice(2));
-        // DofusDB : chaque indice est toujours sur la carte voisine de droite
+        // données de chasse : chaque indice est toujours sur la carte voisine de droite
         let vus=0;const repondre=(erreur)=>{ENV.slice(vus).forEach(m=>{const q=/^chasse:(-?\\d+),(-?\\d+),(\\d)$/.exec(m);if(!q)return;const [x,y,dir]=q.slice(1).map(Number);recevoir(erreur?{type:"chasse-erreur",x,y,dir,message:"Connexion impossible"}:{type:"chasse",x,y,dir,page:{data:[{posX:x+1,posY:y,distance:1,pois:noms.map((fr,id)=>({id,name:{fr}}))}]}})});vus=ENV.length};
         const suite=async e=>{for(let i=0;i<12;i++){await pause(30);repondre(e)}},texte=()=>document.getElementById("ind-message").textContent;
         document.getElementById("ind-lire").click();o.push(ENV.includes("indice-lire"),document.getElementById("ind-lire").disabled);
-        recevoir({type:"panneau",img,lectures});await suite(true);o.push(texte().includes("DofusDB ne répond pas"),document.getElementById("ind-lire").disabled);
+        recevoir({type:"panneau",img,lectures});await suite(true);o.push(texte().includes("ne sont pas encore sur ton PC"),document.getElementById("ind-lire").disabled);
         recevoir({type:"indice-touche"});recevoir({type:"panneau",img,lectures});await suite();
         const [X,Y]=v.depart.split(",").map(Number),but=(X+noms.length)+","+Y;o.push(ENV.filter(m=>m.startsWith("indice-copier:")).join()==="indice-copier:"+but,texte().includes(noms.at(-1))&&!!document.querySelector(".ind-tuile[role=img] path[transform]"));
         recevoir({type:"indice-copie",ok:true});await pause(80);const haut=()=>Math.ceil(document.getElementById("ind").getBoundingClientRect().height),derniere=()=>Number(ENV.filter(m=>m.startsWith("indice-hauteur:")).at(-1).slice(15));o.push(haut()===derniere()&&haut()>100&&document.getElementById("ind").getBoundingClientRect().right===innerWidth);o.push(texte().includes("/travel copié"),ENV.includes("chasse:"+but+",0")&&ENV.includes("chasse:"+but+",6"));

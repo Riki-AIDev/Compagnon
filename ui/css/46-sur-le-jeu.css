@@ -22,7 +22,7 @@ body[data-fenetre=barre] { display: flex; flex-direction: column; min-height: 0;
 .re-choix em { font-style: normal; font-size: 12.5px; color: var(--muted); white-space: nowrap; }
 .re-texte { flex: 1; min-width: 0; display: flex; flex-direction: column; } .re-texte strong { font-size: 13.5px; font-weight: 600; } .re-texte small { font-size: 12px; color: var(--muted); } .re-texte :is(strong, small) { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .re-img { flex: none; display: grid; place-items: center; width: 30px; height: 30px; font-size: 18px; } .re-img img { max-width: 100%; max-height: 100%; } .re-tete .re-img { width: 40px; height: 40px; }
-.re-puces { display: flex; flex-wrap: wrap; gap: 4px; margin: 2px 4px; } .re-puces span { padding: 2px 8px; border-radius: 8px; background: var(--field); font-size: 12.5px; } .re-puces .bon { background: color-mix(in srgb, var(--good) 24%, transparent); } .re-puces .mauvais { background: color-mix(in srgb, var(--bad) 20%, transparent); }
+.re-puces { display: flex; flex-wrap: wrap; gap: 4px; margin: 2px 4px; } .re-puces img { width: 14px; height: 14px; object-fit: contain; margin-right: 4px; vertical-align: -2px; } .re-puces span { padding: 2px 8px; border-radius: 8px; background: var(--field); font-size: 12.5px; } .re-puces .bon { background: color-mix(in srgb, var(--good) 24%, transparent); } .re-puces .mauvais { background: color-mix(in srgb, var(--bad) 20%, transparent); }
 .re-pied { flex: none; display: flex; flex-wrap: wrap; gap: 6px; padding: 7px 8px; border-top: 1px solid var(--line); } .re-pied button { flex: 1 1 auto; }
 
 /* fond transparent (--plein : part du fond gardée), textes pleins avec un contour */

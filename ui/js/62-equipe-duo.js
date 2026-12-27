@@ -47,7 +47,7 @@ function equipeReponseGuide(a) {
 /* pour la petite fenêtre : { t, max, type, source, noms, persos: [{ i, nom, sous, img, deja }] } */
 function equipeDonneesGuide() {
   const q = equipeQuestion(true);
-  return q && { ...q, persos: q.persos.map(p => { const c = classeDe(p.classe); return { i: p.i, nom: p.nom, deja: p.deja, img: c ? [RACINE_ASSETS + "classes/" + c.id + ".png", ...sourcesImage(iconeClasse(c))] : [] }; }) };
+  return q && { ...q, persos: q.persos.map(p => { const c = classeDe(p.classe); return { i: p.i, nom: p.nom, deja: p.deja, img: c ? portraitsClasse(c) : [] }; }) };
 }
 
 function equipeOuvrir() {

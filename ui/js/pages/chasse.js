@@ -51,7 +51,7 @@ function recevoirChasse(msg) {
   const noms = [...new Set(cartes.flatMap(c => c.indices.map(i => i.nom)))].sort((a, b) => a.localeCompare(b, "fr"));
   const dl = document.getElementById("chasse-indices");
   dl.replaceChildren(...noms.map(n => { const o = document.createElement("option"); o.value = n; return o; }));
-  statutChasse(cartes.length ? cartes.length + " carte(s) trouvée(s) depuis [" + msg.x + ", " + msg.y + "]." : "Aucune carte connue dans cette direction (données communautaires).", false);
+  statutChasse(cartes.length ? cartes.length + " carte(s) trouvée(s) depuis [" + msg.x + ", " + msg.y + "]." : "Aucune carte connue dans cette direction.", false);
   afficherChasse();
 }
 function afficherChasse() {
@@ -66,7 +66,7 @@ function afficherChasse() {
   const toutes = terme ? cartes.filter(correspond) : cartes;
   // avec un indice choisi, seule la carte la plus proche compte (c'est la bonne dans le jeu) ; les suivantes sont masquées
   const trouvees = terme ? toutes.slice(0, 1) : toutes;
-  if (terme && !trouvees.length) { zone.appendChild(el("p", "vide", "Aucune carte avec cet indice dans cette direction. Vérifie l'indice et la direction ; les données communautaires peuvent être incomplètes.")); return; }
+  if (terme && !trouvees.length) { zone.appendChild(el("p", "vide", "Aucune carte avec cet indice dans cette direction. Vérifie l'indice et la direction ; quelques indices rares manquent peut-être encore.")); return; }
   const ul = el("ul", "liste-chasse");
   trouvees.forEach((c, i) => {
     const commande = "/travel " + c.x + "," + c.y;
@@ -96,7 +96,6 @@ const touches = document.getElementById("indice-touche");
 [...Array.from({ length: 12 }, (_, i) => "F" + (i + 1)), "aucune"].forEach(t => { const o = el("option", "", t === "aucune" ? "Aucune" : t); o.value = t; touches.append(o); });
 touches.addEventListener("change", () => envoyer("indice-touche:" + touches.value));
 document.getElementById("indice-basculer").addEventListener("click", () => envoyer("indice-basculer:" + document.body.dataset.theme));
-document.getElementById("chasse-vider").addEventListener("click", () => envoyer("chasse:vider"));
 function recevoirIndice(m) {
   touches.value = m.touche;
   document.getElementById("indice-basculer").textContent = m.visible ? "Retirer le bouton du jeu" : "Poser le bouton sur le jeu";
@@ -109,7 +108,6 @@ if (pont) pont.addEventListener("message", e => {
   if (msg.type === "chasse") recevoirChasse(msg);
   else if (msg.type === "chasse-erreur") statutChasse("Recherche impossible : " + msg.message, false);
   else if (msg.type === "indice-etat") recevoirIndice(msg);
-  else if (msg.type === "chasse-vide") statutChasse(msg.ok ? "Recherches effacées." : "Les recherches gardées n'ont pas pu être effacées.", false);
   else if (msg.type === "theme" && detachee) appliquerThemePage(msg.id);
 });
 envoyer("indice-etat");

@@ -1,4 +1,4 @@
-//! Images DofusDB gardées sur le PC (dossier assets\images\<catégorie>\<nom>.png) : téléchargement en parallèle,
+//! Images du jeu gardées sur le PC (dossier assets\images\<catégorie>\<nom>.png) : téléchargement en parallèle,
 //! état d'une catégorie, rangement des anciennes images.
 
 use std::fs;
@@ -8,6 +8,8 @@ use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::Mutex;
 
 use serde_json::json;
+
+use crate::paquets;
 
 /// Vrai si le fichier existe et commence par la signature d'un PNG.
 pub fn image_valide(chemin: &Path) -> bool {
@@ -40,11 +42,10 @@ fn fichier_image(assets: &Path, rel: &str) -> PathBuf {
     p
 }
 
-/// « catégorie/nom=https://… » → (chemin relatif, adresse), seulement pour les images DofusDB (jamais les cartes).
+/// « catégorie/nom=dofus:genre/nom » → (chemin relatif, adresse), seulement pour les images du jeu connues (paquets.rs).
 fn lire_ligne(ligne: &str) -> Option<(&str, &str)> {
     let (rel, url) = ligne.split_once('=')?;
-    let dofusdb = url.starts_with("https://renderer.dofusdb.fr/") || url.starts_with("https://api.dofusdb.fr/");
-    (chemin_relatif_valide(rel) && dofusdb && !url.contains("/img/maps/") && !url.contains(char::is_whitespace)).then_some((rel, url))
+    (chemin_relatif_valide(rel) && paquets::lire_adresse(url).is_some()).then_some((rel, url))
 }
 
 struct ATelecharger {
@@ -52,19 +53,40 @@ struct ATelecharger {
     cible: PathBuf,
 }
 
+/// Les objets peuvent être rangés dans le dossier de leur type (anciennes versions) ou directement dans « objets » (archive).
+fn presente(cible: &Path) -> bool {
+    image_valide(cible) || cible.parent().and_then(Path::parent).filter(|p| p.ends_with("images/objets")).zip(cible.file_name()).is_some_and(|(p, n)| image_valide(&p.join(n)))
+}
+
+/// Le site limite le nombre de demandes : sur un refus temporaire (HTTP 429), on attend un peu avant de recommencer.
+fn demander(agent: &ureq::Agent, adresse: &str) -> Result<ureq::Response, String> {
+    let mut essai = 0;
+    loop {
+        match agent.get(adresse).call() {
+            Ok(r) => return Ok(r),
+            Err(ureq::Error::Status(429, _)) if essai < 5 => {
+                essai += 1;
+                std::thread::sleep(std::time::Duration::from_millis(500 << essai));
+            }
+            Err(ureq::Error::Status(code, _)) => return Err(format!("HTTP {code}")),
+            Err(e) => return Err(e.to_string()),
+        }
+    }
+}
+
 /// Télécharge une image dans un fichier temporaire, et ne remplace l'ancienne que si la nouvelle est un vrai PNG.
+/// Les images d'une archive ont été rangées juste avant : absentes ici, elles n'existent pas.
 fn telecharger(agent: &ureq::Agent, it: &ATelecharger) -> Result<(), String> {
-    let reponse = match agent.get(&it.url).call() {
-        Ok(r) => r,
-        Err(ureq::Error::Status(code, _)) => return Err(format!("HTTP {code}")),
-        Err(e) => return Err(e.to_string()),
+    let Some(adresse) = paquets::adresse_directe(&it.url) else {
+        return if image_valide(&it.cible) { Ok(()) } else { Err("HTTP 404".into()) };
     };
+    let reponse = demander(agent, &adresse)?;
     let mut octets = Vec::new();
     if let Err(e) = reponse.into_reader().take(20_000_000).read_to_end(&mut octets) {
         return Err(e.to_string());
     }
     if !octets.starts_with(&[0x89, b'P', b'N', b'G']) {
-        return Err("image absente du site DofusDB (ou format inattendu)".into());
+        return Err("image au format inattendu".into());
     }
     if let Some(dossier) = it.cible.parent() {
         let _ = fs::create_dir_all(dossier);
@@ -92,7 +114,7 @@ pub fn lire_image_locale(assets: &Path, rel: &str) -> Option<Vec<u8>> {
     fs::read(fichier_image(assets, rel)).ok()
 }
 
-/// Télécharge une seule image DofusDB vers assets\images (adresse et chemin validés comme pour « images: »).
+/// Télécharge une seule icône d'objet vers assets\images (adresse et chemin validés comme pour « images: »).
 pub fn telecharger_une(agent: &ureq::Agent, assets: &Path, rel: &str, url: &str) -> bool {
     let ligne = format!("{rel}={url}");
     let Some((rel, url)) = lire_ligne(&ligne) else { return false };
@@ -100,14 +122,27 @@ pub fn telecharger_une(agent: &ureq::Agent, assets: &Path, rel: &str, url: &str)
     telecharger(agent, &it).is_ok()
 }
 
-/// « images: » : toutes les images de la liste, 8 à la fois. `envoyer` reçoit la progression.
-pub fn telecharger_images(agent: &ureq::Agent, assets: &Path, param: &str, envoyer: &(dyn Fn(String) + Sync), journaliser: &(dyn Fn(&str) + Sync)) {
+/// « images: » : toutes les images de la liste, 4 à la fois. `envoyer` reçoit la progression.
+pub fn telecharger_images(agent: &ureq::Agent, assets: &Path, version: &str, param: &str, envoyer: &(dyn Fn(String) + Sync), journaliser: &(dyn Fn(&str) + Sync)) {
     let lot: Vec<ATelecharger> = param
         .split('|')
         .filter_map(lire_ligne)
         .map(|(rel, url)| ATelecharger { url: url.to_string(), cible: fichier_image(assets, rel) })
-        .filter(|it| !image_valide(&it.cible))
+        .filter(|it| !presente(&it.cible))
         .collect();
+    // archives nécessaires d'abord ; si l'une ne vient pas (pas de connexion), ses images sont comptées comme non reçues
+    let genres: std::collections::BTreeSet<&str> = lot.iter().filter(|it| paquets::adresse_directe(&it.url).is_none()).filter_map(|it| Some(paquets::lire_adresse(&it.url)?.0)).collect();
+    let mut en_panne: Vec<&str> = Vec::new();
+    for g in genres {
+        match paquets::installer(agent, assets, g, version) {
+            Ok(0) => {}
+            Ok(n) => journaliser(&format!("Images du jeu installées ({g}) : {n}")),
+            Err(e) => {
+                journaliser(&format!("Images du jeu non reçues ({g}) : {e}"));
+                en_panne.push(g);
+            }
+        }
+    }
     let total = lot.len();
     if total == 0 {
         envoyer(json!({ "type": "images-monstres", "fin": true, "echecs": 0, "nouveaux": 0, "message": "0 image à télécharger : tout est déjà présent." }).to_string());
@@ -119,11 +154,12 @@ pub fn telecharger_images(agent: &ureq::Agent, assets: &Path, param: &str, envoy
     let echecs: Mutex<Vec<String>> = Mutex::new(Vec::new());
     let introuvables: Mutex<Vec<String>> = Mutex::new(Vec::new()); // le site répond « n'existe pas » (404, 410) : ce n'est pas une panne
     std::thread::scope(|s| {
-        for _ in 0..8.min(total) {
+        for _ in 0..4.min(total) {
             s.spawn(|| loop {
                 let i = suivant.fetch_add(1, Ordering::SeqCst);
                 let Some(it) = lot.get(i) else { break };
-                match telecharger(agent, it) {
+                let panne = paquets::lire_adresse(&it.url).is_some_and(|(g, _)| en_panne.contains(&g));
+                match if panne { Err("archive non reçue".to_string()) } else { telecharger(agent, it) } {
                     Ok(()) => {
                         nouveaux.fetch_add(1, Ordering::SeqCst);
                     }
@@ -163,11 +199,11 @@ pub fn etat_images(assets: &Path, param: &str) -> Option<String> {
     let (mut total, mut manquantes) = (0, Vec::new());
     for ligne in liste.split('|') {
         let Some((rel, url)) = ligne.split_once('=') else { continue };
-        if !chemin_relatif_valide(rel) || !url.starts_with("https://") {
+        if !chemin_relatif_valide(rel) {
             continue;
         }
         total += 1;
-        if !image_valide(&fichier_image(assets, rel)) {
+        if !presente(&fichier_image(assets, rel)) {
             manquantes.push(url);
         }
     }

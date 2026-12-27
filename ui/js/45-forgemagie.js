@@ -1,7 +1,7 @@
 /* ═══ Guide de forgemagie (page ouverte depuis les outils) : leçon, forge suivie à la main, table des runes ═══
    Rien n'est lu dans le jeu : l'utilisateur saisit ses jets et ce que chaque rune a donné.
    Données : bibliothequeEquip (28-equipement.js, version 2) : objets (jets min/max), effets (w = poids d'un point, effectPowerRate du jeu), runes (ce qu'elles ajoutent).
-   Aucun pourcentage de réussite : ni le jeu ni DofusDB ne les donnent. Le « poids parti » est une estimation (le jeu affiche le vrai reliquat dans son journal).
+   Aucun pourcentage de réussite : les données du jeu ne les donnent pas. Le « poids parti » est une estimation (le jeu affiche le vrai reliquat dans son journal).
    État : etat.forge = { objet, jets: { effet: valeur }, exos: [effet], journal: [{ t, rune, prise, avant, apres }], base } (liste blanche dans 02-etat.js). */
 let fmOnglet = "tuto", fmRecherche = "", fmFiltreRunes = "", fmRune = "", fmPrise = true;
 
@@ -37,14 +37,16 @@ function fmLignes(o) {
 const fmValeur = (l) => { const v = fmEtat().jets[l.id]; return v === undefined || v === "" ? l.max : Number(v) || 0; };
 const fmPoidsObjet = lignes => lignes.reduce((s, l) => s + fmSigne(l.id) * fmValeur(l) * fmPoidsPoint(l.id), 0);
 
-/* ── Couleurs et icônes : une teinte par caractéristique (éléments du jeu), l'icône de la plus petite rune comme icône de caractéristique ── */
+/* ── Couleurs et icônes : une teinte par caractéristique (éléments du jeu), l'icône du jeu (28b-equipement-affichage.js) ── */
 const FM_TEINTES = { 118: "#b07a3c", 126: "#e0583f", 123: "#3f8fe0", 119: "#4caf50", 125: "#e8b730", 124: "#9b6ee0", 111: "#f0c419", 128: "#2fb5a5", 117: "#5c9be6", 115: "#e05c8a", 138: "#d9822b", 174: "#c9a227", 158: "#8d8d8d", 176: "#d4af37", 178: "#e05ccf", 182: "#a37bd6" };
 function fmTeinte(id) {
   if (FM_TEINTES[id]) return FM_TEINTES[id];
   const n = norm(fmNom(id));
   return /terre/.test(n) ? "#b07a3c" : /feu/.test(n) ? "#e0583f" : /eau/.test(n) ? "#3f8fe0" : /air/.test(n) ? "#4caf50" : /neutre/.test(n) ? "#9a9a9a" : /critique/.test(n) ? "#e05c8a" : /dommage|pousse/.test(n) ? "#e07a3c" : /resistance|reduc/.test(n) ? "#5c8fb0" : /soin/.test(n) ? "#e05ccf" : "#8f7fd1";
 }
-function fmIconeCarac(id) {
+function fmIconeCarac(id) {                                   // icône du jeu, sinon la plus petite rune qui la donne
+  const e = fmEffet(id);
+  if (e && imageCarac(e.c)) { const s = icoCarac(e.c); s.classList.add("fm-ico"); return s; }
   const r = bibliothequeEquip && bibliothequeEquip.runes ? fmRunesDe(id)[0] : null;
   const i = r ? iconeObjet(r.img) : el("span", "fm-ico-vide", "•");
   i.classList.add("fm-ico");
@@ -87,7 +89,7 @@ function afficherForgemagie() {
   if (!fmPret()) {
     const c = el("article", "carte fm-attente");
     const enCours = !!equipImport;
-    c.append(el("p", "", enCours ? "Téléchargement des objets, des poids et des runes depuis DofusDB…" : bibliothequeEquip === null && equipLu
+    c.append(el("p", "", enCours ? "Téléchargement des objets, des poids et des runes…" : bibliothequeEquip === null && equipLu
       ? "Il faut d'abord télécharger les objets, les poids des caractéristiques et les runes (une seule fois, environ une minute)."
       : "Lecture des données d'équipement…"));
     if (!enCours && equipLu) { const b = el("button", "bouton", "Télécharger"); b.type = "button"; b.addEventListener("click", () => { equipLancerImport(); afficherForgemagie(); }); c.append(b); }
@@ -255,6 +257,6 @@ function fmTable() {
   };
   champ.addEventListener("input", remplir);
   remplir();
-  c.append(el("p", "note", "Poids d'une rune = valeur ajoutée × poids d'un point de la caractéristique (donné par le jeu, via DofusDB). Le nombre de runes obtenues en brisant un objet n'est pas affiché : la règle n'est pas dans les données."), champ, table);
+  c.append(el("p", "note", "Poids d'une rune = valeur ajoutée × poids d'un point de la caractéristique (donné par le jeu). Le nombre de runes obtenues en brisant un objet n'est pas affiché : la règle n'est pas dans les données."), champ, table);
   return [c];
 }

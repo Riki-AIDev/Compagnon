@@ -56,10 +56,13 @@ function clChamp(nom, min, max, cle) {
   l.append(el("span", "", nom), i); return l;
 }
 
-/* icônes des éléments, dessinées pour Compagnon ; au survol des filtres, la caractéristique qui les renforce */
+/* icônes des éléments : celles du jeu, ou un dessin de Compagnon en attendant ; au survol des filtres, la caractéristique qui les renforce */
 const CL_CARACS = ["", "Terre : Force", "Feu : Intelligence", "Eau : Chance", "Air : Agilité"];
 const CL_TRACES = ["M12 4a8 8 0 1 0 0 16 8 8 0 0 0 0-16zm0 4a4 4 0 1 1 0 8 4 4 0 0 1 0-8z", "M2 20 9 6l4 7 2.500-4L22 20z", "M12.500 2c1 4 6 6 6 12a6.500 6.500 0 0 1-13 0c0-3 1.500-4.500 2.500-6 .5 1.500 1 2 2 2.500C10 7 11 4.500 12.500 2z", "M12 2.500c3.500 5 6.500 8 6.500 12a6.500 6.500 0 0 1-13 0c0-4 3-7 6.500-12z", "M20.500 3.500C11 3.500 5 7.500 5 14c0 1 .2 1.900.5 2.700L3 20l1.600 1.200 2.500-3.200c1 .6 2.300 1 3.900 1 7 0 9.500-7 9.500-15.500zM8 15.500c2-3.500 5-6 8.500-7.500-3 2.500-5 5-6.500 8.500z", "M12 2.500l2.800 6 6.700.8-5 4.500 1.300 6.600L12 17.100l-5.800 3.300 1.300-6.600-5-4.500 6.700-.8z"];
-function clIconeElement(e) { const i = el("i", "cl-ico"), [nom, c] = clElement(e); i.style.color = c; i.title = nom; i.innerHTML = '<svg viewBox="0 0 24 24" fill="currentColor" focusable="false" aria-hidden="true"><path d="' + CL_TRACES[e === "m" ? 5 : e] + '"/></svg>'; return i; }
+function clIconeElement(e) { const i = el("i", "cl-ico"), [nom, c] = clElement(e); i.style.color = c; i.title = nom; i.innerHTML = '<svg viewBox="0 0 24 24" fill="currentColor" focusable="false" aria-hidden="true"><path d="' + CL_TRACES[e === "m" ? 5 : e] + '"/></svg>';
+  const u = e === "m" ? "dofus:stats/12" : imageCarac(CARAC_ELEMENTS[e]), img = document.createElement("img"); img.alt = "";
+  img.addEventListener("load", () => i.replaceChildren(img)); chargerImage(img, u, () => {});
+  return i; }
 
 /* ── Sorts ── */
 function clRappel(g) {                                       // « 4 PA · portée 1 à 8 · … »
@@ -177,15 +180,15 @@ function clLignees() {
 
 /* ── Page ── */
 function clPresentation() {
-  const b = classesDonnees, c = b.classes[CL.classe], k = CLASSES.find(x => x.breed === CL.classe), a = el("article", "carte cl-presentation"), m = el("div", "cl-medaillon"), t = el("div", "cl-textes"), roles = el("div", "cl-roles");
-  if (k) { remplirMedaillon(m, k.id); a.style.setProperty("--teinte", k.couleur); }
+  const b = classesDonnees, c = b.classes[CL.classe], k = CLASSES.find(x => x.breed === CL.classe), a = el("article", "carte cl-presentation"), t = el("div", "cl-textes"), roles = el("div", "cl-roles");
+  if (k) a.style.setProperty("--teinte", k.couleur);
   const max = Math.max(1, ...c.r.map(r => r[1]));
   c.r.forEach(([id, v, d]) => { const r = el("div", "cl-role"), j = el("span", "cl-jauge"), p = el("i", ""); p.style.width = 100 * v / max + "%"; j.append(p); r.append(el("span", "", b.roles[id] || "Rôle"), j); r.title = Classes.propre(d); roles.append(r); });
   t.append(el("h2", "", c.n), el("p", "", Classes.propre(c.j || c.d)));
   if (c.c) t.append(el("small", "note", "Difficulté de prise en main : " + "★".repeat(Math.min(5, c.c)) + "☆".repeat(Math.max(0, Math.max(...Object.values(b.classes).map(x => x.c || 0)) - c.c))));
-  const fond = document.createElement("img"); fond.alt = ""; fond.className = "cl-fond"; a.append(fond);
-  chargerImage(fond, "https://api.dofusdb.fr/img/breeds/logo_transparent_" + CL.classe + ".png", () => fond.remove());
-  a.append(m, t, roles); return a;
+  a.append(t, roles);
+  if (k) { const i = poserIllustration(a, k); i.title = "Voir l'illustration en grand"; i.addEventListener("click", () => agrandirIllustration(k)); }
+  return a;
 }
 function afficherClasses() {
   const z = document.getElementById("cl-contenu"); if (!z || !clVisible()) return;
@@ -193,13 +196,13 @@ function afficherClasses() {
   const garde = document.activeElement && document.activeElement.dataset ? document.activeElement.dataset.sort : "";
   if (!classesDonnees) {
     const c = el("article", "carte"), s = el("p", "cl-statut", classesStatutTexte || (classesLu ? "" : "Lecture…"));
-    c.append(el("h2", "", "Classes et sorts"), el("p", "", "Les sorts de toutes les classes sont téléchargés une seule fois sur DofusDB (quelques secondes)."), s);
+    c.append(el("h2", "", "Classes et sorts"), el("p", "", "Les sorts de toutes les classes sont téléchargés une seule fois (quelques secondes)."), s);
     if (classesLu && !classesImport) c.append(clBouton("Télécharger les classes", classesLancerImport, "bouton"));
     z.replaceChildren(c); return;
   }
   if (!classesDonnees.classes[CL.classe]) { const p = persoReference(), k = p && classeDe(p.classe); CL.classe = k && classesDonnees.classes[k.breed] ? k.breed : 8; }
   const choix = el("nav", "cl-choix"); choix.setAttribute("aria-label", "Classes");
-  CLASSES.filter(k => classesDonnees.classes[k.breed]).forEach(k => { const x = clBouton("", () => { CL.classe = k.breed; clGarder(); afficherClasses(); }, "cl-classe", CL.classe === k.breed), m = el("span", "cl-mini"); remplirMedaillon(m, k.id); x.title = k.nom; x.append(m, el("small", "", k.nom)); choix.append(x); });
+  CLASSES.filter(k => classesDonnees.classes[k.breed]).forEach(k => { const x = clBouton("", () => { CL.classe = k.breed; clGarder(); afficherClasses(); }, "cl-classe", CL.classe === k.breed); x.textContent = k.nom; choix.append(x); });
   z.replaceChildren(choix, clPresentation(), ...(CL.classe === CL_BELLAPHONE ? [clLignees()] : []), ...clSorts());
   if (garde) { const x = z.querySelector('[data-sort="' + garde + '"]'); if (x) x.focus(); }
 }

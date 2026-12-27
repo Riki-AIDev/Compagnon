@@ -2,7 +2,7 @@
    Demande de l'utilisateur (2026-12-22) : pour les ressources choisies dans la carte, proposer des boucles qui reviennent
    à leur départ (les premières ressources ont repoussé au retour), le plus longues possible dans la limite réglée,
    à pied : le seul zaap utilisé est celui du départ. On ne marche que sur des cartes connues (jamais la mer ni les trous) ;
-   DofusDB ne donne pas les passages bloqués : seuls ceux signalés sur la carte (49-passages.js) sont évités. Ressources : /recoltable de DofusDB (ency.recoltes).
+   les passages bloqués (données du jeu et corrections du joueur, 49-passages.js) sont évités. Ressources : ency.recoltes.
    Ici le calcul seul ; l'affichage est dans 48-circuits-recolte.js. */
 export const CircuitsRecolte = (() => {
   const cle = (x, y) => x + "," + y;

@@ -1,5 +1,5 @@
 /* Monstres de chaque donjon qui déplacent les joueurs (depl), retirent des PM (pm), soignent leur camp (soin) ou invoquent (inv) : [monstre, sort], deux exemples au plus, le boss d'abord.
-   Relevé dans l'API DofusDB le 2026-12-27 (sorts au premier niveau, sorts déclenchés compris). Tous ces monstres ne sont pas forcément dans la salle du boss. */
+   Données du jeu, recoupées avec dofusdude le 2026-12-27 (sorts au premier niveau, sorts déclenchés compris). Tous ces monstres ne sont pas forcément dans la salle du boss. */
 export const SORTS_DONJONS = {
   1: {"soin":[["Bouftou Royal","Guérison Bouftou"]],"pm":[["Boufton Noir","Crachouille"]],"depl":[["Bouftou Noir","Haleine du Bouftou"]]},
   3: {"inv":[["Maître Corbac","Invocation de Corbac"]],"depl":[["Horace le Corbac Apprivoisé","Bousculade plumeuse"],["Kapotie le Buveur","Parchotage"]],"pm":[["Kapotie le Buveur","Daudoh"],["Capsaaloocke","Lancenglanté"]],"soin":[["Kapotie le Buveur","Daudoh"],["Buveur de Sang","Daudoh"]]},

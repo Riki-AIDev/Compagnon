@@ -149,7 +149,7 @@ function assemblerReferentiel() {
         defi: ref ? (defisParId.get(Number(ref[1])) || null) : null,
         points: s.points, img: s.img || "",
         niveau: Number(s.level) || 0,
-        requis: niveauRequisApi(s) || undefined,        // niveau exigé par le jeu (PL>N), si DofusDB le donne
+        requis: niveauRequisApi(s) || undefined,        // niveau exigé par le jeu (PL>N), si les données le donnent
         recompenses: recompensesSucces(s),
         facultatif: ESTBONUS.test(nom)
       };
@@ -157,7 +157,7 @@ function assemblerReferentiel() {
   })).sort((a, b) => (estAventure(a) - estAventure(b)) || (a.niveauMin - b.niveauMin) || a.nom.localeCompare(b.nom, "fr"));   // les donjons « (Aventure) » (tous niveaux) en fin de liste
   const expeditions = donjons.filter(estExpedition).map(d => ({ nom: d.nom, raison: "expédition" }));
   const sansSuccesListe = donjons.filter(d => !estExpedition(d) && !d.succes.length).map(d => ({ nom: d.nom, raison: "aucun succès trouvé" }));
-  const vus = new Set();                                   // DofusDB répète certains donjons à l'identique (ex. Pinacle du Temple (Aventure) ×5) : un seul exemplaire
+  const vus = new Set();                                   // les données répètent certains donjons à l'identique (ex. Pinacle du Temple (Aventure) ×5) : un seul exemplaire
   const garde = donjons.filter(d => !estExpedition(d) && d.succes.length).filter(d => { const cle = d.nom + "|" + d.succes.map(s => s.id).join(","); if (vus.has(cle)) return false; vus.add(cle); return true; });
   referentiel = { version: 1, versionApp: VERSION, date: new Date().toISOString(), donjons: garde, exclus: [...exclusImport, ...expeditions, ...sansSuccesListe] };
   envoyer("referentiel:" + JSON.stringify(referentiel));

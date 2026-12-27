@@ -1,5 +1,6 @@
 /* ═══ Passages bloqués de la carte du monde ═══
-   DofusDB ne donne pas les passages entre cartes : l'utilisateur les saisit lui-même (mode « Modifier les passages »).
+   Fond : passages tirés des données du jeu (ency.passages, posés par fonder()) et passages livrés (donnees-passages.js) ; le joueur corrige
+   lui-même ce qui ne colle pas (mode « Modifier les passages »).
    Moteur seul (Passages), utilisable dans node et par le relais ; le mode d'édition est dans 49-passages.js.
    En interne, un blocage est un « atome » : "x,y>X,Y" (on ne va pas de la première carte à la seconde) ou "x,y" (carte
    infranchissable). Les modifications locales sont gardées à part des passages livrés (donnees-passages.js) : true = bloqué
@@ -82,6 +83,14 @@ export const Passages = (() => {
       return n;
     };
     if (sauve) lireDans(sauve);
+    /* { monde: [entrées] } venu des données du jeu : devient le fond, sous les corrections du joueur ; une correction identique au fond disparaît */
+    const fonder = donnees => {
+      base.clear(); cache.clear(); version++;
+      const poserFond = (k, a) => dans(base, k, () => new Set()).add(a);
+      parcourir(livres, poserFond);
+      parcourir(Object.fromEntries(Object.entries(donnees || {}).map(([m, l]) => [m, { surface: l }])), poserFond);
+      local.forEach((L, k) => L.forEach((v, a) => { if (v === livre(k, a)) L.delete(a); }));
+    };
 
     const murs = (m, e) => {                // blocages en vigueur : livrés + modifications
       const k = m + "|" + e;
@@ -127,7 +136,7 @@ export const Passages = (() => {
       return { bloque: ranger(plus), ouvre: ranger(moins) };
     };
     return {
-      murs, poser, debut, fin, annuler, retablir, garder,
+      fonder, murs, poser, debut, fin, annuler, retablir, garder,
       version: () => version,
       peutAnnuler: () => passe.length > 0, peutRetablir: () => futur.length > 0,
       entrees: (m, e) => ecrireEntrees(murs(m, e)),

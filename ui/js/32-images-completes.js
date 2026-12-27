@@ -1,5 +1,5 @@
 /* ═══ Toutes les images sur le PC (au choix de l'utilisateur) ═══
-   etat.imagesMode : "ligne" (lues sur DofusDB, rien n'est gardé), "fil" (gardées au premier affichage, par défaut), "tout" (toutes demandées d'avance).
+   etat.imagesMode : "ligne" (objets lus en ligne, rien n'est gardé), "fil" (gardées au premier affichage, par défaut), "tout" (toutes demandées d'avance).
    « Tout » : ce que Compagnon sait afficher, sauf les cartes des solutions de quêtes, par petits lots, en fond ; une image à l'écran passe devant, et la suite reprend au prochain lancement.
    etat.imagesTout : "" (autres modes), "encours", ou la version pour laquelle tout a été téléchargé. */
 const IMG_LOT = 200;
@@ -15,7 +15,7 @@ function adressesToutesImages() {
   }
   if (bibliothequeEquip) Object.values(bibliothequeEquip.objets).forEach(o => l.push(o.img));
   if (referentiel) referentiel.donjons.forEach(d => l.push(imageDonjon(d)));
-  idsIconesChallenges().forEach(i => l.push("https://api.dofusdb.fr/img/challenges/" + i + ".png"));
+  idsIconesChallenges().forEach(i => l.push("dofus:challenges/" + i));
   Object.values(bibliothequeRecettes.bestiaire).forEach(x => l.push(x.imgs && x.imgs[0]));
   [bibliothequeRecettes.objets, bibliothequeRecettes.recettes].forEach(o => Object.values(o).forEach(x => l.push(x.img)));
   l.push(...imagesDans([referentiel, referentielQuetes, etat.almanax, etat.outils]));
@@ -38,6 +38,21 @@ function imgToutLancer() {
   if (!urls.length) return;
   imgTout = { urls, i: 0, nouveaux: 0, echecs: 0 };
   imgToutTexte = "";
+  envoyer("images-etat:objets:" + urls.filter(u => imageDirecte(u)).map(u => cheminImage(u) + "=" + u).join("|"));      // la réponse décide : archive ou une par une
+}
+/* beaucoup d'icônes d'objets manquent : l'archive entière (un seul fichier) plutôt que des milliers de demandes au site */
+function imgToutObjets(manquantes) {
+  if (!imgTout || imgTout.i) return;
+  if (manquantes < 400) { imgToutSuite(); return; }
+  imgToutTexte = "Icônes d'objets : un fichier de 170 Mo est en cours de téléchargement. Cela peut prendre quelques minutes.";
+  notifImages("Toutes les images · icônes d'objets (170 Mo)", 5);
+  rafraichirCarteImages();
+  envoyer("images-paquets:items");
+}
+function imgToutObjetsRecus(ok) {
+  if (!imgTout) return;
+  if (!ok) { imgToutPause("Les icônes d'objets n'ont pas pu être téléchargées : nouvel essai au prochain lancement."); return; }
+  versionImagesMonstres++;
   imgToutSuite();
 }
 /* lot suivant ; les images attendues à l'écran passent devant (elles rappellent cette fonction en finissant) */
@@ -74,7 +89,7 @@ function imgToutArreter() { choisirModeImages("fil"); notifImages("Téléchargem
 function imgToutFin() {
   const t = imgTout; imgTout = null;
   etat.imagesTout = VERSION; sauver();
-  imgToutTexte = (t.nouveaux ? nbEncy(t.nouveaux) + " images téléchargées." : "Tout était déjà sur ton ordinateur.") + (t.echecs ? " " + t.echecs + " introuvable" + (t.echecs > 1 ? "s" : "") + " sur DofusDB." : "");
+  imgToutTexte = (t.nouveaux ? nbEncy(t.nouveaux) + " images téléchargées." : "Tout était déjà sur ton ordinateur.") + (t.echecs ? " " + t.echecs + " introuvable" + (t.echecs > 1 ? "s" : "") + "." : "");
   if (t.nouveaux) notifImages("Toutes les images sont enregistrées", 100, 4000);
   journaliser("Images : téléchargement complet terminé, " + t.nouveaux + " reçues, " + t.echecs + " introuvables, " + t.urls.length + " vérifiées");
   imgToutDemander(); rafraichirCarteImages();
@@ -94,9 +109,9 @@ function imgToutReprendre(essais) {
 
 /* ── Réglage : d'où viennent les images ── */
 const MODES_IMAGES = [
-  ["ligne", "En ligne", "Lues sur DofusDB à chaque affichage, rien de nouveau n'est gardé. Pas d'images sans connexion."],
-  ["fil", "Au fil de l'eau", "Chaque image est gardée la première fois qu'elle s'affiche. Conseillé."],
-  ["tout", "Tout sur le PC", "Toutes les images sont téléchargées en arrière-plan, environ 250 Mo. Fonctionne sans connexion."]
+  ["ligne", "En ligne", "Les icônes d'objets sont lues en ligne à chaque affichage, sans être gardées. Les autres images (monstres, sorts…) s'installent une fois, environ 80 Mo."],
+  ["fil", "Au fil de l'eau", "Chaque icône d'objet est gardée la première fois qu'elle s'affiche ; les autres images s'installent une fois, environ 80 Mo. Conseillé."],
+  ["tout", "Tout sur le PC", "Toutes les images sont téléchargées en arrière-plan, environ 270 Mo. Fonctionne sans connexion."]
 ];
 function choisirModeImages(mode) {
   if (mode === etat.imagesMode) return;
@@ -143,11 +158,12 @@ function rafraichirCarteImages() {
 }
 function remplirCarteImages(c) {
   c.replaceChildren(...[el("h3", "sous-titre", "Images"),
-    el("p", "note", "Les images viennent de DofusDB. Les cartes des solutions de quêtes restent toujours en ligne. Les images déjà sur ton ordinateur y restent, quel que soit ton choix."),
+    el("p", "note", "Les images viennent du jeu, publiées par dofusdude. Les images déjà sur ton ordinateur y restent, quel que soit ton choix."),
     carteModesImages(), carteImagesCompletes()].filter(Boolean));
 }
 const etatImagesCats = {};                                    // « tout » → { total, manquantes, absentes }, compté sur les fichiers réels
 function recevoirEtatImages(msg) {
+  if (msg.cle === "objets") { imgToutObjets(msg.manquantes); return; }
   const absentes = (Array.isArray(msg.liste) ? msg.liste : []).filter(u => etat.imagesAbsentes[u]).length;
   etatImagesCats[msg.cle] = { total: msg.total, manquantes: Math.max(0, msg.manquantes - absentes), absentes };
   rafraichirCarteImages();

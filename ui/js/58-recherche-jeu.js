@@ -12,11 +12,13 @@ function rechImage(page, id) {
   if (page === "panoplies") { const p = (encyRenvois().pieces[id] || [])[0]; return rechImgs(p && bibliothequeEquip.objets[p].img); }
   if (page === "donjons") { const d = referentiel.donjons.find(x => x.id === id); return rechImgs(d && imageDonjon(d)); }
   if (page === "succes") { const s = encyRenvois().succes.get(id); return rechImgs(s && s.img); }
-  if (page === "classe") { const c = CLASSES.find(x => x.breed === id); return rechImgs(c && iconeClasse(c)); }
+  if (page === "titres") return rechImgs(ency.titres[id].i);
+  if (page === "defis") return rechImgs(ency.defis[id].i && "dofus:challenges/" + ency.defis[id].i);
+  if (page === "classe") { const c = CLASSES.find(x => x.breed === id); return c ? portraitsClasse(c) : []; }
   if (page === "sort") return rechImgs(classesDonnees.sorts[id].i);
   return [];
 }
-const RECH_ICO = { bestiaire: "👹", donjons: "🏰", equipements: "🗡️", panoplies: "👗", objets: "▫️", succes: "🏆", quetes: "📜", zone: "🧭", zaap: "🌀", sort: "✦", classe: "👤" };
+const RECH_ICO = { bestiaire: "👹", donjons: "🏰", equipements: "🗡️", panoplies: "👗", objets: "▫️", succes: "🏆", titres: "🏷️", defis: "🎯", quetes: "📜", zone: "🧭", zaap: "🌀", sort: "✦", classe: "👤" };
 const rechLigne = (page, id, nom, info) => ({ k: page + ":" + id, nom, info: info || "", img: rechImage(page, id), ico: RECH_ICO[page] });
 function rechGroupes(texte) {
   const t = norm(texte).trim(), mots = t.split(/\s+/).filter(Boolean), va = n => mots.every(m => norm(n).includes(m));
@@ -51,8 +53,8 @@ const RECH_FICHES = {
     m.z.forEach(z => { const x = ency.zones[z]; if (x && x[0] && !zones.has(x[0])) zones.set(x[0], z); });
     if (g) {
       const res = ENCY_ELEMENTS.map((n, i) => [n, g[4 + i]]), min = Math.min(...res.map(r => r[1])), max = Math.max(...res.map(r => r[1]));
-      blocs.push({ t: "Niveau " + g[0] + (m.g.length > 1 && niveauxMonstre(m)[0] !== niveauxMonstre(m)[1] ? " (de " + texteNiveaux(niveauxMonstre(m)).slice(5) + ")" : ""), p: [["Vie", nbEncy(g[1])], ["PA", g[2]], ["PM", g[3]]].map(([n, v]) => ({ n, v })) });
-      blocs.push({ t: "Résistances", p: res.map(([n, v]) => ({ n, v: v + " %", ton: min < max ? (v === min ? "bon" : v === max ? "mauvais" : "") : "" })) });
+      blocs.push({ t: "Niveau " + g[0] + (m.g.length > 1 && niveauxMonstre(m)[0] !== niveauxMonstre(m)[1] ? " (de " + texteNiveaux(niveauxMonstre(m)).slice(5) + ")" : ""), p: [["Vie", nbEncy(g[1]), 0], ["PA", g[2], 1], ["PM", g[3], 23]].map(([n, v, c]) => ({ n, v, i: sourcesImage(imageCarac(c)) })) });
+      blocs.push({ t: "Résistances", p: res.map(([n, v], x) => ({ n, v: v + " %", i: sourcesImage(imageCarac(CARAC_ELEMENTS[x])), ton: min < max ? (v === min ? "bon" : v === max ? "mauvais" : "") : "" })) });
     }
     if (zones.size) blocs.push({ t: "Où le trouver", l: [...zones].slice(0, 6).map(([n, z]) => rechLigne("zone", z, n, "")) });
     if (m.d.length) blocs.push({ t: "Butin", l: m.d.slice().sort((a, b) => !!a[3] - !!b[3] || b[2] - a[2]).slice(0, 8).map(([o, , b, c]) => { const x = encyObjet(o); return x && { ...rechLigne(estEquipement(o) ? "equipements" : "objets", o, x.nom, ""), v: texteTaux(b, b, c) }; }).filter(Boolean) });
@@ -94,7 +96,7 @@ const RECH_FICHES = {
   quetes(id) {
     const x = rechQuete(id), q = x.q, d = q.depart, blocs = [], fait = !!quetesFaites()[id];
     if (x.s) blocs.push({ t: "Succès", l: [rechLigne("succes", x.s.id, x.s.nom, "")] });
-    return { nom: q.nom, sous: ["Quête", q.niveau ? "niveau " + q.niveau : "", d && d.pnj ? "départ : " + d.pnj : "", fait ? "faite ✓" : ""].filter(Boolean).join(" · "), coord: d && Number.isFinite(d.x) ? [d.x, d.y] : null, blocs, solution: { id, ...sqAvecImages(solutionDetaillee(q)), guide: GUIDES_QUETES[id] || "" }, actions: rechActions(["solution", "Ouvrir à part"], ["quete", fait ? "Annuler la quête" : "Quête faite"]) };
+    return { nom: q.nom, sous: ["Quête", q.niveau ? "niveau " + q.niveau : "", d && d.pnj ? "départ : " + d.pnj : "", fait ? "faite ✓" : ""].filter(Boolean).join(" · "), coord: d && Number.isFinite(d.x) ? [d.x, d.y] : null, blocs, solution: { id, ...sqAvecImages(solutionDetaillee(q)), fait, guide: GUIDES_QUETES[id] || "" }, actions: rechActions(["solution", "Ouvrir à part"], ["quete", fait ? "Annuler la quête" : "Quête faite"]) };
   },
   zone(id) {
     const z = ency.zones[id], l = Object.entries(ency.monstres).filter(([, m]) => m.z.some(i => (ency.zones[i] || [])[0] === z[0]) && !encyAPart(m)), dj = z[1] && referentiel.donjons.find(d => d.id === z[1]), nz = (ency.zaaps || []).find(x => x[3] === Number(id) && !x[6]), blocs = [];
@@ -103,6 +105,13 @@ const RECH_FICHES = {
     if (m.length) blocs.push({ t: "Monstres (" + m.length + ")", l: m.sort((a, b) => niveauxMonstre(a[1])[0] - niveauxMonstre(b[1])[0]).slice(0, 14).map(([i, x]) => rechLigne("bestiaire", i, x.n, texteNiveaux(niveauxMonstre(x)))) });
     return { nom: z[0], sous: ["Zone", ency.aires[z[2]] !== z[0] ? ency.aires[z[2]] : ""].filter(Boolean).join(" · "), coord: nz ? [nz[1], nz[2]] : null, coordNom: "Zaap", blocs };
   },
+  titres(id) {
+    const t = ency.titres[id], r = encyRenvois(), s = (t.s || []).filter(i => r.succes.has(i)), blocs = [];
+    if (s.length) blocs.push({ t: "Donné par le succès", l: s.map(i => rechLigne("succes", i, r.succes.get(i).nom, "")) });
+    if (t.o) blocs.push({ t: "Donné par un objet", l: t.o.filter(i => encyObjet(i)).slice(0, 14).map(i => rechLigne(estEquipement(i) ? "equipements" : "objets", i, encyObjet(i).nom, "")) });
+    return { nom: t.n, sous: (t.g === "titre" ? "Titre" : "Ornement") + (titreObtenu(t) ? " · obtenu" : ""), blocs };
+  },
+  defis(id) { const d = ency.defis[id]; return { nom: d.n, sous: "Challenge de combat", blocs: [{ t: "", x: [d.d] }, { t: "Jamais en même temps que", x: [d.x.filter(i => ency.defis[i]).map(i => ency.defis[i].n).join(", ") || "Aucune incompatibilité notée."] }] }; },
   zaap(i) { const x = ency.zaaps[i], f = RECH_FICHES.zone(x[3]); return { ...f, nom: "Zaap " + f.nom, coord: [x[1], x[2]] }; },
   sort(id) {
     const b = classesDonnees, s = b.sorts[id], g = Classes.grade(s, CL.niveau) || s.g[0];
@@ -142,6 +151,9 @@ function rechAgir(a) {
   const [page, brut] = k.split(":"), id = Number(brut);
   if (a === "atelier") { metiersAjouter(id, 1); return; }
   if (page === "quetes" && /^atelier-\d+$/.test(a)) return solutionAtelier(Number(a.slice(8)), [rechQuete(id).q]);
+  if (page === "quetes" && /^pas-\d+$/.test(a)) return sqPoserPas(id, Number(a.slice(4)));
+  if (page === "quetes" && /^reprendre-\d+$/.test(a)) { basculerQuete(id, false, null); sqPoserPas(id, Number(a.slice(10))); return rechMontrerFiche(); }
+  if (page === "quetes" && /^trajet-\d+$/.test(a)) return sqVoirTrajet(rechQuete(id).q, Number(a.slice(7)));
   if (a === "quete" || a === "solution") {
     const x = rechQuete(id), l = x.s ? quetesDuSucces(x.s) : [x.q];
     if (a === "solution") return ouvrirSolution(x.q, x.s, l);

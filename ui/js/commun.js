@@ -10,7 +10,7 @@ export function el(balise, classe, texte) {
 export const norm = s => String(s || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
 const THEMES_PAGE = ["ardoise", "emeraude", "turquoise", "pourpre", "ivoire", "ebene"];
 export const appliquerThemePage = id => { document.body.dataset.theme = THEMES_PAGE.includes(id) ? id : "ardoise"; };
-/* Essaie chaque adresse dans l'ordre (copie locale, puis DofusDB) ; echec() si aucune ne répond */
+/* Essaie chaque adresse dans l'ordre (copie locale, puis en ligne) ; echec() si aucune ne répond */
 export function chargerSources(img, sources, echec) {
   const l = [].concat(sources || []).filter(Boolean);
   let k = 0;
@@ -57,16 +57,15 @@ export function texteGras(parent, texte) {
   });
 }
 
-/* Deux liens vers la page d'une quête, dans le navigateur : Dofus pour les Noobs (guide complet, si on connaît sa page) et DofusDB.
-   Les icônes viennent de chaque site ; sans réseau, leurs initiales les remplacent. */
+/* Lien vers le guide complet d'une quête, dans le navigateur : Dofus pour les Noobs, si on connaît sa page.
+   L'icône vient du site ; sans réseau, ses initiales la remplacent. */
 const SITES_QUETES = {
-  dpln: { nom: "Dofus pour les Noobs", court: "DN", titre: "Guide complet sur Dofus pour les Noobs", icone: "https://www.dofuspourlesnoobs.com/favicon.ico" },
-  dofusdb: { nom: "DofusDB", court: "DB", titre: "Fiche de la quête sur DofusDB", icone: "https://dofusdb.fr/icons/favicon-32x32.png" }
+  dpln: { nom: "Dofus pour les Noobs", court: "DN", titre: "Guide complet sur Dofus pour les Noobs", icone: "https://www.dofuspourlesnoobs.com/favicon.ico" }
 };
-export function liensQuete(id, page, envoi, avecNom) {
+export function liensQuete(page, envoi, avecNom) {
   const g = document.createElement("span");
   g.className = "liens-quete";
-  [["dpln", page], ["dofusdb", id]].forEach(([s, v]) => {
+  [["dpln", page]].forEach(([s, v]) => {
     if (!v) return;
     const x = SITES_QUETES[s], b = document.createElement("button"), i = document.createElement("img");
     b.type = "button"; b.className = "lien-quete"; b.title = x.titre + " (dans ton navigateur)"; b.setAttribute("aria-label", x.titre);

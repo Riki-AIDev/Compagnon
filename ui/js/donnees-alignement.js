@@ -1,6 +1,6 @@
-/* Objets à apporter et donjons des quêtes d'alignement, là où DofusDB est incomplet : il ne connaît ni les objets demandés dans les dialogues, ni ceux à réunir
-   pour fabriquer un objet de quête, et compte parfois deux fois une même remise. Recoupé le 2026-12-16 avec le guide Dofus pour les Noobs.
-   Niveau d'alignement atteint : [[objet, quantité, précision], …]. La liste remplace celle de DofusDB ; objet 0 = n'importe lequel, nommé par la précision. */
+/* Objets à apporter et donjons des quêtes d'alignement, là où les données du jeu sont incomplètes : elles ne connaissent ni les objets demandés dans les dialogues, ni ceux à réunir
+   pour fabriquer un objet de quête, et comptent parfois deux fois une même remise. Recoupé le 2026-12-16 avec le guide Dofus pour les Noobs.
+   Niveau d'alignement atteint : [[objet, quantité, précision], …]. La liste remplace celle des données ; objet 0 = n'importe lequel, nommé par la précision. */
 export const ALIGN_OBJETS = {
   bontarien: {
     1: [[44, 10]],      // Épée de Boisaille

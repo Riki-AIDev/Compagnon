@@ -1,6 +1,6 @@
 /* ═══ Effacer les données de l'utilisateur (avancement, groupe, objectifs…) ═══ */
 function effacerDonneesUtilisateur() {
-  const gardees = { theme: etat.theme, imagesMode: etat.imagesMode, imagesTout: etat.imagesTout, imagesAbsentes: etat.imagesAbsentes, donneesQuetes: etat.donneesQuetes, rapportImport: etat.rapportImport, presentationFaite: etat.presentationFaite };
+  const gardees = { theme: etat.theme, imagesMode: etat.imagesMode, carteJeu: etat.carteJeu, imagesTout: etat.imagesTout, imagesAbsentes: etat.imagesAbsentes, donneesQuetes: etat.donneesQuetes, rapportImport: etat.rapportImport, presentationFaite: etat.presentationFaite };
   etat = Object.assign(etatParDefaut(), {
     progression: {},
     groupeSuivi: { signature: "", date: "", rappel: "" }

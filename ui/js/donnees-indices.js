@@ -1,4 +1,4 @@
-/* Noms des 179 indices de chasse au trésor (API DofusDB, point-of-interest, 2026-12-26). Les Phorreurs n'y sont pas. */
+/* Noms des 179 indices de chasse au trésor (textes du jeu, recoupés avec dofusdude le 2026-12-27). Les Phorreurs n'y sont pas. */
 export const NOMS_INDICES = [
   "Affiche de carte au trésor",
   "Aiguille à coudre",

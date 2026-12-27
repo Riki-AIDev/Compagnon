@@ -100,7 +100,7 @@ function ouvrirSolution(q, succes, liste) {
     quetes: listeSolution.map(x => ({ id: x.id, nom: x.nom, niveau: x.niveau || 0, ...solutionDetaillee(x), guide: GUIDES_QUETES[x.id] || "", outil: (OUTILS_QUETES[x.id] || [])[1] || "" })),
     faits: Object.fromEntries(listeSolution.filter(x => faits[x.id]).map(x => [x.id, true]))
   };
-  derniereSynchro = JSON.stringify(charge.faits);
+  derniereSynchro = "";
   envoyer("solution-ouvrir:" + JSON.stringify(sqAvecImages(charge)));
 }
 /* quêtes faites, celles d'alignement comprises : elles découlent du niveau d'alignement */
@@ -112,13 +112,14 @@ function faitsSolution() {
 function synchroSolution() {
   if (!solutionOuverte || !pont) return;
   const faits = faitsSolution();
-  const f = JSON.stringify(Object.fromEntries(listeSolution.filter(x => faits[x.id]).map(x => [x.id, true])));
+  const f = JSON.stringify({ faits: Object.fromEntries(listeSolution.filter(x => faits[x.id]).map(x => [x.id, true])), pas: Object.fromEntries(listeSolution.map(x => [x.id, sqPas(x.id)]).filter(x => x[1])) });
   if (f === derniereSynchro) return;
   derniereSynchro = f;
-  envoyer("solution-sync:" + JSON.stringify({ type: "faits", faits: JSON.parse(f) }));
+  envoyer("solution-sync:" + JSON.stringify({ type: "faits", ...JSON.parse(f) }));
 }
 // En cochant une quête, celles qui la précèdent dans la liste affichée sont cochées aussi (décocher n'en change qu'une)
 function basculerQuete(id, fait, liste) {
+  if (sqPas(id)) { const p = guidePas(); delete p[id]; delete p["s" + id]; }      // finie ou à refaire : plus d'objectif en cours
   if (alignBasculer(id, fait)) return;                      // quête d'alignement : c'est le niveau d'alignement qui change
   const f = quetesFaites();
   if (fait) {
@@ -190,7 +191,6 @@ function vignettesRecompensesSucces(r) {
   titres.forEach(t => { const c = el("span", "puce-titre", "Titre : " + t.nom); c.title = "Titre : " + t.nom; bloc.appendChild(c); });
   return bloc;
 }
-function urlCarte(id) { return id ? "https://api.dofusdb.fr/img/maps/0.5/" + id + ".jpg" : ""; }
 // texte avec **mots en gras** (noms de PNJ, monstres, objets)
 function vignetteObjet(o) {
   const v = el("span", "vignette-objet");

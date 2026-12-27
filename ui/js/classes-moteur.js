@@ -1,7 +1,7 @@
-/* Classes : lecture des sorts de DofusDB, sans page ni réseau (utilisable dans node).
+/* Classes : lecture des sorts des données du jeu, sans page ni réseau (utilisable dans node).
    Forme d'un effet rangé : [effet, a, b, valeur, durée, délai, hasard, cibles, déclencheur, zone, taille, visible, critique a, critique b]. */
 export const Classes = (() => {
-  const VERSION = 1, COMMUNS = 19;
+  const VERSION = 2, COMMUNS = 19;
   const ELEMENTS = [["Neutre", "#9aa0a6"], ["Terre", "#b0793c"], ["Feu", "#e0563b"], ["Eau", "#3f8fe0"], ["Air", "#4caf6a"]];
   /* effet → élément ; « m » = meilleur élément du lanceur ; les 101x dépendent des PM restants (comptés sans déplacement) */
   const DEGATS = { 91: 3, 92: 1, 93: 4, 94: 2, 95: 0, 96: 3, 97: 1, 98: 4, 99: 2, 100: 0, 1012: 0, 1013: 4, 1014: 3, 1015: 2, 1016: 1, 2822: "m", 2828: "m" };

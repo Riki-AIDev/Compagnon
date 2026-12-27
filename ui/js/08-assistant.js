@@ -82,7 +82,7 @@ function idsIconesChallenges() {
   if (referentiel) referentiel.donjons.forEach(d => d.succes.forEach(s => { if (s.defi && s.defi.icone) connus.add(s.defi.icone); }));
   return [...(connus.size ? connus : new Set(CHALLENGES.values()))];
 }
-const urlChallenge = n => "https://api.dofusdb.fr/img/challenges/" + n + ".png";
+const urlChallenge = n => "dofus:challenges/" + n;
 function imageSucces(s) {
   if (s.defi && s.defi.icone) return urlChallenge(s.defi.icone);
   const entre = (s.nom || "").match(/\(([^()]*)\)\s*$/);   // « Kardorim (Zombie) » : le challenge est entre parenthèses

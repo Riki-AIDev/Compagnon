@@ -110,7 +110,7 @@ const CARTE_DENSES = { 69: 5, 9: 3, 59: 3, 61: 3, 6: 3, 601: 3, 603: 2, 608: 3, 
 const CARTE_ILES = [6];                        // sous-zones séparées de la terre par un bras de mer (Cimetière d'Amakna)
 const carteDecorDe = {};
 Object.entries(CARTE_DECORS).forEach(([d, l]) => l.forEach(a => { carteDecorDe[a] = d; }));
-/* ambiance relevée sur les captures DofusDB de l'utilisateur (nord et sud du continent, îles de l'est et de l'ouest) : couleurs et décors choisis à la main */
+/* ambiance relevée sur les captures fournies par l'utilisateur (nord et sud du continent, îles de l'est et de l'ouest) : couleurs et décors choisis à la main */
 Object.assign(CARTE_TERRAINS, { 0: "#b4c23c", 8: "#bcc33f", 12: "#7b5a3b", 11: "#4b4452", 61: "#dba65a", 79: "#5d6a33", 86: "#4a3328", 93: "#3f4a3c", 57: "#d8c08e", 62: "#f0b7a8", 46: "#bcc23e", 6: "#4f6b2c", 104: "#e8d6a8" });
 Object.assign(CARTE_TERRAINS_SZ, {
   519: "#b2ab86", 334: "#c9c25a", 33: "#3f5a28", 168: "#3a4f25", 169: "#5d7a30", 22: "#4f5a3a", 9: "#36303f", 1019: "#4b4a3a", 1017: "#7a6a3a",

@@ -1,6 +1,6 @@
 /* Combat tactique de la quête « Barnabé dans l'espace » (657) : le joueur, transformé en Entraîneur (invulnérable, immobile), invoque trois gladiateurs
    et joue Barnabé, qui doit survivre, contre quatre démons. Aucune dépendance, utilisable dans node.
-   Règles : DofusDB, monstres 3981 à 3989 (PV, PA, PM, résistances, sorts), relevés le 2026-12-24. Dommages = moyenne du sort × (1 + caractéristique / 100),
+   Règles : données du jeu, monstres 3981 à 3989 (PV, PA, PM, résistances, sorts), relevés le 2026-12-24. Dommages = moyenne du sort × (1 + caractéristique / 100),
    sans coup critique : une estimation, le joueur recopie les vrais PV.
    Plan : relevé sur le guide de Dofus pour les Noobs (Dofus 2), puis corrigé case par case sur une capture de l'utilisateur (Dofus Unity 3.8, 2026-12-24).
    # = sol, X = bloc (coupe la vue), espace = vide ou fossé. Ligne = i, colonne = j − JMIN ; à l'écran, x = j − i et y = i + j. */

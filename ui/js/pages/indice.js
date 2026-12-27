@@ -82,7 +82,7 @@ async function recevoirPanneau(m) {
     const p = ChasseMoteur.lire(await pixels(m.img), m.lectures);
     if (!p) return erreur("Le départ de l'étape n'a pas pu être lu. Réessaie, ou utilise la recherche de la fenêtre de chasse.");
     panneau = p; await calculer();
-  } catch (e) { erreur(/HTTP|Connexion/.test(e.message) ? "DofusDB ne répond pas : vérifie ta connexion, puis réessaie." : "Lecture impossible : " + e.message); }
+  } catch (e) { erreur(/HTTP|Connexion/.test(e.message) ? "Les données du jeu ne sont pas encore sur ton PC : vérifie ta connexion, puis réessaie." : "Lecture impossible : " + e.message); }
 }
 const cleRang = i => panneau.depart + "|" + panneau.indices.slice(0, i + 1).map(nomIndice).join("|");
 
@@ -110,14 +110,14 @@ async function calculer() {
     demander(r.rang, "Où était le " + indices[r.rang].nom + " ?", r.options.map(o => o.phorreur), tete(i));
   } else {
     const rate = indices[r.rang], pied = el("div", "ind-pied"); if (r.rang > 0) pied.append(petit("Corriger ma position", () => demander(n - 1, "Où es-tu ?")));
-    montrer("alerte", tete(i), el("p", "", "« " + nomIndice(rate) + " » est introuvable" + (r.depuis ? " depuis " + pos(r.depuis) : "") + ". Il manque peut-être dans les données de DofusDB."), pied.childElementCount ? pied : null);
+    montrer("alerte", tete(i), el("p", "", "« " + nomIndice(rate) + " » est introuvable" + (r.depuis ? " depuis " + pos(r.depuis) : "") + ". Il manque peut-être dans les données de Compagnon."), pied.childElementCount ? pied : null);
     envoyer("indice-jeu");
   }
 }
 /* Position donnée par le joueur : la carte où l'indice « rang » a été trouvé. Le trajet repart de là. */
 function demander(rang, question, choix = [], titre = null) {
   if (!panneau || rang < 0) return;
-  const cle = cleRang(rang), donner = c => { corrections[cle] = c; occupe = true; bouton.disabled = true; calculer().catch(() => erreur("DofusDB ne répond pas : vérifie ta connexion, puis réessaie.")); };
+  const cle = cleRang(rang), donner = c => { corrections[cle] = c; occupe = true; bouton.disabled = true; calculer().catch(() => erreur("Les données du jeu ne sont pas encore sur ton PC : vérifie ta connexion, puis réessaie.")); };
   const f = el("form", "ind-position"), champ = el("input", "saisie"), ok = el("button", "bouton-petit", "OK");
   champ.placeholder = "-4,-32"; champ.setAttribute("aria-label", "Position x,y"); champ.autocomplete = "off"; ok.type = "submit";
   f.append(champ, ok);

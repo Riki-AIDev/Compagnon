@@ -36,11 +36,9 @@ function carte(a, t) {
     if (reste) champs.push({ name: vide, value: "*… et " + reste + (reste > 1 ? " autres*" : " autre*"), inline: false });
     return champs;
   };
-  const image = ECHANGE.LISTE.find(x => x[0] === a.propose[0]);
   return {
     color: 0xd4a84b, title: a.pseudo + " échange ses archimonstres", url: SITE,
     description: "🌍 Serveur **" + a.serveur + "**\n💬 En jeu : `/w " + a.pseudo + "`" + (a.cherche.length ? "\n📖 Il lui en manque **" + a.cherche.length + "** sur " + total : ""),
-    thumbnail: { url: "https://api.dofusdb.fr/img/monsters/" + image[2] + ".png" },
     fields: [...liste("🎁 Propose (" + a.propose.length + ")", a.propose, 24), ...liste("🔎 Cherche (" + a.cherche.length + ")", a.cherche, 12),
       { name: "📋 À coller dans Compagnon", value: "```" + ECHANGE.coder(a) + "```", inline: false }],
     footer: { text: "Compagnon · Échanges d'archimonstres" }, timestamp: new Date(t).toISOString()

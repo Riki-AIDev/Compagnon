@@ -191,6 +191,7 @@ function demarrer(msg) {
     imagesRangees: String(charge.imagesRangees || ""),                                                       // anciennes images déjà déplacées dans assets\images
     imagesMode: ["ligne", "fil", "tout"].includes(charge.imagesMode) ? charge.imagesMode : charge.imagesTout ? "tout" : "fil",   // d'où viennent les images (32-images-completes.js)
     imagesTout: String(charge.imagesTout || "").slice(0, 20),   // mode « tout » : "encours" ou version pour laquelle tout est téléchargé
+    carteJeu: charge.carteJeu === true,                   // le joueur accepte les images de carte de son jeu (47f-carte-jeu.js)
     presentationFaite: !!charge.presentationFaite,        // présentation de l'Assistant d'Otomaï déjà vue
     notifications: (() => { const n = charge.notifications && typeof charge.notifications === "object" ? charge.notifications : {};
       return { actif: n.actif !== false, recapHebdo: Object.assign({ actif: false, jour: 1, heure: "18:00" }, n.recapHebdo || {}), envoyes: n.envoyes && typeof n.envoyes === "object" ? n.envoyes : {} }; })(),
@@ -246,7 +247,6 @@ function demarrer(msg) {
   if (referentielQuetes && typeof ordonnerQuetesSucces === "function") referentielQuetes.regions.forEach(r => (r.succes || []).forEach(s => ordonnerQuetesSucces(s.quetes)));   // données importées avant la 2.7.0.1 : ordre par niveau seul
   if (typeof chargerBibliothequeRecettes === "function") chargerBibliothequeRecettes(msg.recettes);   // recettes de l'Atelier (data\recettes.json)
   if (!etat.almanax.cache) etat.almanax.cache = {};
-  if (!etat.almanax.icones) etat.almanax.icones = {};
   appliquerTheme();
   afficherGroupe();
   afficherReglagesRappels();

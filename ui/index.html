@@ -61,6 +61,7 @@
         <button type="button" data-page="donjons"><i data-ico="dungeon"></i> Donjons</button>
         <button type="button" data-page="succes"><i data-ico="trophy"></i> Succès</button>
         <button type="button" data-page="avis"><i data-ico="magnifying-glass"></i> Avis de recherche</button>
+        <button type="button" data-page="almanax-annee" title="Bonus et offrandes de chaque jour, un an à l'avance"><i data-ico="almanax"></i> Almanax</button>
       </div>
     </div>
     <div class="mn-groupe" data-groupe="encyclopedie">
@@ -72,6 +73,7 @@
         <button type="button" data-page="equipements"><i data-ico="shield"></i> Équipements</button>
         <button type="button" data-page="panoplies"><i data-ico="layer-group"></i> Panoplies</button>
         <button type="button" data-page="classes" title="Les sorts de chaque classe et leurs effets"><i data-ico="classes"></i> Classes</button>
+        <button type="button" data-page="defis" title="Les challenges de combat et ceux qui ne vont pas ensemble"><i data-ico="bullseye"></i> Challenges</button>
       </div>
     </div>
     <div class="mn-groupe" data-groupe="personnage">
@@ -80,6 +82,7 @@
         <button type="button" data-page="equipement" title="Compose tes stuffs et compare leurs statistiques"><i data-ico="shield"></i> Mes équipements</button>
         <button type="button" data-page="niveaux" title="XP nécessaire et suivi de tes gains : personnage, Oméga, métier, monture, familier, guilde…"><i data-ico="niveaux"></i> Niveaux</button>
         <button type="button" data-page="identite" title="Une image de ton personnage à montrer aux autres"><i data-ico="id-card"></i> Carte d'identité</button>
+        <button type="button" data-page="titres" title="Titres et ornements : comment les obtenir"><i data-ico="gem"></i> Titres</button>
       </div>
     </div>
     <div class="mn-groupe" data-groupe="metiers">
@@ -106,12 +109,15 @@
 
   <main class="parchemin">
 
+    <!-- ALMANAX DE L'ANNÉE (63-almanax-annee.js) -->
+    <section id="almanax-annee" class="page"></section>
+
     <!-- ACCUEIL -->
     <section id="accueil" class="page visible">
       <p class="acc-salut" id="acc-salut" hidden></p>
       <div class="acc-blocs">
         <div class="acc-col-groupe"><article class="carte acc-carte-groupe" id="acc-groupe-carte"><div class="entete"><h2>Mon groupe</h2><button class="lien" data-aller="parametres" type="button">Modifier</button></div><div id="acc-groupe" class="acc-groupe-liste"></div></article></div>
-        <div class="acc-col-faire"><article class="carte" id="acc-almanax-carte"><div class="entete"><h2>Almanax du jour</h2><button class="lien" data-aller="agenda" type="button">Almanax</button></div><div id="acc-almanax" class="acc-corps"></div></article>
+        <div class="acc-col-faire"><article class="carte" id="acc-almanax-carte"><div class="entete"><h2>Almanax du jour</h2><button class="lien" data-aller="almanax-annee" type="button">Calendrier</button></div><div id="acc-almanax" class="acc-corps"></div></article>
         <article class="carte" id="acc-objectif-carte"><div class="entete"><h2>À faire</h2><button class="lien" data-aller="conseiller" type="button">Assistant</button></div><div id="acc-objectif" class="acc-corps"></div><div id="acc-faire-presque" class="acc-faire-presque"></div></article></div>
         <article class="carte" id="acc-journal-carte"><div class="entete"><h2>Session en cours</h2></div><div id="acc-journal" class="acc-journal" tabindex="0" aria-label="Ce qui s'est passé depuis l'ouverture de Compagnon (session en cours)"></div></article>
         <article class="carte" id="acc-jour-carte"><div class="entete"><h2>Mes objectifs du jour</h2><button class="lien" data-aller="agenda" type="button">Objectifs</button></div><div id="acc-jour" class="acc-corps"></div></article>
@@ -190,43 +196,33 @@
 
     <!-- PARAMÈTRES -->
     <section id="parametres" class="page">
-      <article class="carte large">
-        <div class="entete"><h2>Paramètres</h2><button class="bouton-petit" data-aller="accueil">Retour à l'accueil</button></div>
-        <nav class="sommaire-param" aria-label="Sections des paramètres">
-          <a href="#param-groupe">Mon groupe</a>
-          <a href="#param-donnees">Données du jeu</a>
-          <a href="#param-fenetre">Fenêtre</a>
-          <a href="#param-assistant">Assistant</a>
-          <a href="#param-apparence">Apparence</a>
-        </nav>
-        <p class="note">Les données du jeu se synchronisent automatiquement au premier lancement et après chaque mise à jour de Compagnon. Tu peux aussi les relancer d'ici quand tu veux.</p>
-      </article>
-
       <article class="carte large" id="param-groupe">
         <h2>Mon groupe</h2>
-        <p class="note">Les personnages affichés sur l'accueil. Un grade d'alignement est gagné tous les 20 niveaux d'alignement.</p>
-        <div id="grille-groupe" class="liste-groupe"></div>
+                <div id="grille-groupe" class="liste-groupe"></div>
         <div class="barre-groupe">
           <button id="ajout-perso" class="bouton">Ajouter un personnage</button>
         </div>
-        <div class="reference">
-          <label for="select-reference">Personnage de référence</label>
+        <div class="reference pg-bloc">
+          <h3><label for="select-reference">Personnage avec lequel tu joues</label></h3>
           <select id="select-reference"></select>
-          <p class="note">C'est le personnage avec lequel tu joues (tu peux aussi cliquer sur sa carte à l'accueil) : l'Assistant et l'Encyclopédie affichent sa progression et se basent sur son niveau. Ce qu'il valide est aussi validé pour les autres personnages qui ne l'avaient pas encore fait : les quêtes pour tout le groupe, le reste pour les personnages de niveau égal ou supérieur. Les objectifs restent communs au groupe.</p>
+          <p class="note">L'Assistant et l'Encyclopédie suivent sa progression et son niveau.</p>
+          <details class="pg-plus"><summary>En savoir plus</summary><p class="note">C'est le personnage avec lequel tu joues (tu peux aussi cliquer sur sa carte à l'accueil) : l'Assistant et l'Encyclopédie affichent sa progression et se basent sur son niveau. Ce qu'il valide est aussi validé pour les autres personnages qui ne l'avaient pas encore fait : les quêtes pour tout le groupe, le reste pour les personnages de niveau égal ou supérieur. Les objectifs restent communs au groupe.</p></details>
         </div>
-        <h3 class="sous-titre">Niveaux des personnages</h3>
-        <p class="note">Lis une capture d'écran « Combat terminé » que tu as choisie (noms et niveaux des gagnants), ou saisis les niveaux à la main. Tu vérifies avant d'enregistrer.</p>
+        <div class="pg-bloc">
+        <h3>Mettre à jour les niveaux</h3>
+        <p class="note">Depuis une capture d'écran « Combat terminé », ou à la main. Tu vérifies avant d'enregistrer.</p>
         <div class="barre-groupe">
-          <button id="btn-capture" class="bouton">Mettre à jour depuis un résultat de combat</button>
+          <button id="btn-capture" class="bouton">Lire une capture de combat</button>
           <button id="btn-manuel" class="bouton">Saisir à la main</button>
         </div>
         <p class="note" id="synchro-statut"></p>
         <div id="capture-resultat" class="capture-resultat" hidden></div>
+        </div>
       </article>
 
       <article class="carte large" id="param-donnees">
         <h2>Données du jeu</h2>
-        <p class="note">Listes importées depuis la base communautaire DofusDB. Elles se mettent à jour toutes seules à chaque nouvelle version de Compagnon.</p>
+        <p class="note">Listes tirées des données du jeu. Elles se mettent à jour toutes seules à chaque nouvelle version de Compagnon.</p>
         <div id="donnees-contenu"></div>
         <div hidden>
           <button id="btn-import" class="bouton">Importer ou mettre à jour les donjons</button>
@@ -238,83 +234,119 @@
 
       <article class="carte large" id="param-fenetre">
         <h2>Fenêtre et démarrage</h2>
-        <h3 class="sous-titre">Affichage</h3>
-        <div id="choix-mode-fenetre" class="choix-taille" role="group" aria-label="Affichage de la fenêtre"></div>
-        <p class="note">Plein écran : la barre des tâches est cachée (F11 pour entrer ou sortir à tout moment). Plein écran fenêtré : la fenêtre occupe tout l'écran, barre des tâches visible.</p>
-        <h3 class="sous-titre">Taille en mode fenêtré</h3>
-        <p class="note">Sur un petit écran, la fenêtre ne dépasse jamais la place disponible. Choisir une taille repasse en mode fenêtré.</p>
-        <div id="choix-fenetre" class="choix-taille" role="group" aria-label="Taille de la fenêtre"></div>
-        <label class="case"><input type="checkbox" id="opt-demarrage"> Lancer Compagnon au démarrage de Windows</label>
-        <label class="case"><input type="checkbox" id="opt-zone"> Réduire dans la zone de notification quand je ferme la fenêtre</label>
-        <p class="note">Le bouton de fermeture met Compagnon en veille près de l'horloge de Windows au lieu de quitter. Un clic sur son icône le rouvre ; « Quitter » dans son menu l'arrête vraiment.</p>
+        <div class="pg-bloc">
+          <h3>Affichage</h3>
+          <div id="choix-mode-fenetre" class="choix-taille" role="group" aria-label="Affichage de la fenêtre"></div>
+          <p class="note">F11 passe en plein écran ou en sort, à tout moment. « Plein écran fenêtré » garde la barre des tâches.</p>
+        </div>
+        <div class="pg-bloc">
+          <h3>Taille en mode fenêtré</h3>
+          <div id="choix-fenetre" class="choix-taille" role="group" aria-label="Taille de la fenêtre"></div>
+          <p class="note">Choisir une taille repasse en mode fenêtré. La fenêtre ne dépasse jamais ton écran.</p>
+        </div>
+        <div class="pg-bloc">
+          <h3>Démarrage et fermeture</h3>
+          <label class="case"><input type="checkbox" id="opt-demarrage"> Lancer Compagnon au démarrage de Windows</label>
+          <label class="case"><input type="checkbox" id="opt-zone"> Garder Compagnon en veille quand je ferme la fenêtre</label>
+          <p class="note">En veille, son icône reste près de l'horloge : un clic le rouvre, « Quitter » l'arrête vraiment.</p>
+        </div>
       </article>
 
       <article class="carte large" id="param-jeu">
-        <h2>Recherche sur le jeu</h2>
-        <p class="note">Une petite barre à poser au-dessus de Dofus : cherche un monstre, un objet, un donjon, une quête, une zone, un sort ou un outil. Le raccourci l'ouvre prête à écrire, Échap rend le clavier au jeu.</p>
-        <label class="case"><input type="checkbox" id="opt-barre"> Afficher la barre de recherche</label>
-        <div class="raccourci-ligne"><label for="opt-raccourci">Raccourci pour l'afficher ou la masquer</label> <input id="opt-raccourci" class="saisie" type="text" readonly> <button type="button" id="raccourci-modifier" class="bouton-petit">Modifier</button> <button type="button" id="raccourci-aucun" class="bouton-petit">Aucun</button>
-          <p class="note" id="raccourci-statut" role="status"></p></div>
-        <h3 class="sous-titre">Minuteurs d'enclos</h3>
-        <label class="case"><input type="checkbox" id="opt-enclos"> Afficher les minuteurs d'enclos avec la touche</label> <select id="opt-enclos-touche" class="saisie" aria-label="Touche des minuteurs d'enclos"></select>
-        <p class="note">Choisis la touche qui ouvre ton enclos dans Dofus (D par défaut) : les minuteurs s'affichent en même temps, seulement quand Dofus est au premier plan. Le jeu reçoit la touche normalement. Compagnon ne regarde que cette touche (avec Ctrl, Alt, Maj et Échap), jamais ce que tu écris ; une lettre tapée au milieu d'un mot est ignorée.</p>
-        <p class="note">Le panneau est transparent (réglable dessus). Il montre aussi la monture que tu vises dans « Mon élevage », le croisement à faire et les captures qui manquent ; tu peux y noter les naissances.</p>
-        <h3 class="sous-titre">Prix en hôtel de vente</h3>
-        <label class="case"><input type="checkbox" id="opt-hdv"> Lire les prix avec la touche</label> <select id="opt-hdv-touche" class="saisie" aria-label="Touche des prix en hôtel de vente"></select>
-        <p class="note">Quand un objet est affiché dans un hôtel de vente, chaque appui lit l'écran une seule fois et pose, à côté de chaque lot, un bouton qui copie le prix moins 1 kama. Tu colles toi-même le prix dans le jeu.</p>
-        <h3 class="sous-titre">Pastille de capture</h3>
-        <label class="case"><input type="checkbox" id="opt-pastille"> Afficher la pastille de capture au-dessus du jeu</label>
-        <p class="note">Une petite fenêtre déplaçable reste au premier plan, à côté du jeu. Un clic de ta part capture la fenêtre du jeu et l'envoie à Compagnon pour mettre à jour les niveaux de ton groupe. Elle ne fait jamais rien toute seule et ne touche pas au jeu.</p>
+        <h2>Sur le jeu</h2>
+        <div class="pg-bloc">
+          <label class="case"><input type="checkbox" id="opt-barre"> Barre de recherche</label>
+          <p class="note">Cherche un monstre, un objet, un donjon, une quête, une zone, un sort ou un outil sans quitter Dofus.</p>
+          <div class="raccourci-ligne pg-sous"><label for="opt-raccourci">Raccourci</label> <input id="opt-raccourci" class="saisie" type="text" readonly> <button type="button" id="raccourci-modifier" class="bouton-petit">Modifier</button> <button type="button" id="raccourci-aucun" class="bouton-petit">Aucun</button>
+            <p class="note" id="raccourci-statut" role="status"></p></div>
+          <details class="pg-plus"><summary>En savoir plus</summary><p class="note">Le raccourci ouvre la barre prête à écrire, ou la masque. Échap rend le clavier au jeu.</p></details>
+        </div>
+        <div class="pg-bloc">
+          <label class="case"><input type="checkbox" id="opt-enclos"> Minuteurs d'enclos</label>
+          <p class="note">S'affichent quand tu ouvres ton enclos dans Dofus.</p>
+          <div class="pg-sous"><label for="opt-enclos-touche">Touche de l'enclos dans Dofus</label> <select id="opt-enclos-touche" class="saisie" aria-label="Touche des minuteurs d'enclos"></select></div>
+          <details class="pg-plus"><summary>En savoir plus</summary><p class="note">Le jeu reçoit la touche normalement, et rien ne s'affiche si Dofus n'est pas au premier plan. Compagnon ne regarde que cette touche (avec Ctrl, Alt, Maj et Échap), jamais ce que tu écris ; une lettre tapée au milieu d'un mot est ignorée. Le panneau est transparent (réglable dessus). Il montre aussi la monture que tu vises dans « Mon élevage », le croisement à faire et les captures qui manquent ; tu peux y noter les naissances.</p></details>
+        </div>
+        <div class="pg-bloc">
+          <label class="case"><input type="checkbox" id="opt-hdv"> Prix en hôtel de vente</label>
+          <p class="note">Pose, à côté de chaque lot, un bouton qui copie le prix moins 1 kama. Tu le colles toi-même dans le jeu.</p>
+          <div class="pg-sous"><label for="opt-hdv-touche">Touche pour lire les prix</label> <select id="opt-hdv-touche" class="saisie" aria-label="Touche des prix en hôtel de vente"></select></div>
+          <details class="pg-plus"><summary>En savoir plus</summary><p class="note">Affiche d'abord un objet dans un hôtel de vente. Chaque appui lit l'écran une seule fois.</p></details>
+        </div>
+        <div class="pg-bloc">
+          <label class="case"><input type="checkbox" id="opt-pastille"> Pastille de capture</label>
+          <p class="note">Un clic dessus lit la fenêtre du jeu pour mettre à jour les niveaux de ton groupe.</p>
+          <details class="pg-plus"><summary>En savoir plus</summary><p class="note">Une petite fenêtre déplaçable, qui reste au premier plan à côté du jeu. Elle ne fait jamais rien toute seule et ne touche pas au jeu.</p></details>
+        </div>
       </article>
 
       <article class="carte large" id="param-notifs">
         <h2>Notifications</h2>
-        <label class="case"><input type="checkbox" id="notif-actif"> Activer les notifications (elles s'affichent aussi quand Compagnon est réduit)</label>
-        <div class="barre-groupe rappel-recap">
-          <label class="case"><input type="checkbox" id="recap-actif"> Rappel hebdomadaire des objectifs restants, le</label>
-          <select id="recap-jour" class="saisie" aria-label="Jour du rappel hebdomadaire"></select>
-          <span class="note">à</span>
-          <input type="time" id="recap-heure" class="saisie" aria-label="Heure du rappel hebdomadaire">
-          <button type="button" id="notif-test" class="bouton-petit">Tester</button>
+        <div class="pg-bloc">
+          <label class="case"><input type="checkbox" id="notif-actif"> Activer les notifications</label>
+          <p class="note">Elles s'affichent aussi quand Compagnon est réduit.</p>
+          <div class="pg-sous"><span>Vérifier qu'elles s'affichent</span> <button type="button" id="notif-test" class="bouton-petit">Tester</button></div>
         </div>
-        <p class="note">Pour chaque objectif, « Modifier la liste » permet de choisir l'heure d'un rappel (et le jour pour un objectif hebdomadaire) et d'ajouter une commande /travel, qui se copie d'un clic. Un objectif déjà coché n'est pas rappelé. Les notifications Windows dépendent de tes réglages (mode Ne pas déranger / assistant de concentration).</p>
+        <div class="pg-bloc">
+          <label class="case"><input type="checkbox" id="recap-actif"> Rappel hebdomadaire des objectifs restants</label>
+          <div class="pg-sous"><span>Chaque</span>
+            <select id="recap-jour" class="saisie" aria-label="Jour du rappel hebdomadaire"></select>
+            <span>à</span>
+            <input type="time" id="recap-heure" class="saisie" aria-label="Heure du rappel hebdomadaire"></div>
+          <details class="pg-plus"><summary>En savoir plus</summary><p class="note">Chaque objectif peut aussi avoir son propre rappel, réglé sur la page Objectifs, avec une commande /travel à copier d'un clic. Un objectif déjà coché n'est pas rappelé. Windows peut masquer les notifications en mode Ne pas déranger.</p></details>
+        </div>
       </article>
 
       <article class="carte large" id="param-editeur"></article>
 
       <article class="carte large" id="param-credits">
         <h2>Remerciements</h2>
-        <p class="note"><strong>Dofus pour les Noobs</strong>, pour ses guides complets : chaque quête a un bouton qui ouvre leur page dans ton navigateur. Leurs listes ont aussi servi à recouper les objets à apporter des quêtes d'alignement.</p>
-        <p class="note"><strong>DofusDB</strong>, pour les données et les images du jeu.</p>
-        <p class="note"><strong>Dofus-Batteries-Included</strong>, dont le plan des déplacements a servi à calculer le chemin vers les cartes cachées des quêtes.</p>
+        <p class="note"><strong>Dofus pour les Noobs (DPLN)</strong>, pour ses guides complets : chaque quête a un bouton qui ouvre leur page dans ton navigateur. Leurs listes ont aussi servi à recouper les objets à apporter des quêtes d'alignement.</p>
+        <p class="note"><strong>dofusdude</strong>, pour les données et les images du jeu, publiées sous licence libre (GPL-3.0), et pour l'Almanax.</p>
+        <p class="note"><strong>Dofus-Batteries-Included</strong>, dont le plan des déplacements a servi à calculer le chemin vers les cartes cachées des quêtes, et sert à la chasse au trésor.</p>
         <p class="note">Dofus est une marque d'Ankama. Compagnon est un projet de fan indépendant, sans lien avec Ankama ni avec ces sites.</p>
         <div class="barre-groupe"><button id="btn-credits-guides" class="bouton-petit" type="button">Visiter Dofus pour les Noobs ↗</button></div>
       </article>
 
       <article class="carte large" id="param-assistant">
         <h2>Effacer mes données</h2>
-        <p class="note">Efface ton avancement et tes personnages pour repartir de zéro. Les données du jeu, les images, le thème et les réglages de la fenêtre sont conservés.</p>
-        <div class="barre-groupe">
-          <button id="btn-effacer-donnees" class="bouton bouton-danger">Effacer mes données</button>
-        </div>
-        <div id="effacer-confirm" class="effacer-confirm" hidden>
-          <p><strong>Tout effacer ?</strong> Cette action est définitive : ton groupe, tes objectifs, ton avancement (donjons, quêtes, avis de recherche, exploration, almanax) repartent de zéro. Les données du jeu, les images téléchargées, le thème et les réglages de la fenêtre sont conservés.</p>
+        <div class="pg-bloc pg-danger">
+          <p class="note">Repart de zéro : personnages, objectifs et avancement. Les données du jeu, les images, le thème et les réglages de la fenêtre sont gardés.</p>
           <div class="barre-groupe">
-            <button id="btn-effacer-oui" class="bouton bouton-danger">Oui, tout effacer</button>
-            <button id="btn-effacer-non" class="bouton-petit">Annuler</button>
+            <button id="btn-effacer-donnees" class="bouton bouton-danger">Effacer mes données</button>
           </div>
+          <div id="effacer-confirm" class="effacer-confirm" hidden>
+            <p><strong>Tout effacer ?</strong> Cette action est définitive : ton groupe, tes objectifs, ton avancement (donjons, quêtes, avis de recherche, exploration, almanax) repartent de zéro. Les données du jeu, les images téléchargées, le thème et les réglages de la fenêtre sont conservés.</p>
+            <div class="barre-groupe">
+              <button id="btn-effacer-oui" class="bouton bouton-danger">Oui, tout effacer</button>
+              <button id="btn-effacer-non" class="bouton-petit">Annuler</button>
+            </div>
+          </div>
+          <p class="note" id="effacer-statut"></p>
         </div>
-        <p class="note" id="effacer-statut"></p>
       </article>
 
       <article class="carte large" id="param-apparence">
         <h2>Apparence</h2>
-        <p class="note">Choisis l'ambiance de l'application. Le choix est retenu.</p>
-        <div id="choix-theme" class="choix-theme"></div>
-        <label class="case"><input type="checkbox" id="opt-musique"> Lecteur de musique sur l'accueil : le morceau en cours sur ton PC (Spotify, Deezer, YouTube…), avec lecture, volume, aléatoire et répétition</label>
-        <h3 class="sous-titre">Taille du texte</h3>
-        <p class="note">Agrandit toutes les fenêtres de Compagnon, sauf le chemin posé sur le jeu.</p>
-        <div id="choix-taille" class="choix-taille" role="group" aria-label="Taille du texte"></div>
+        <div class="pg-bloc">
+          <h3>Thème</h3>
+          <div id="choix-theme" class="choix-theme"></div>
+        </div>
+        <div class="pg-bloc">
+          <h3>Taille du texte</h3>
+          <div id="choix-taille" class="choix-taille" role="group" aria-label="Taille du texte"></div>
+          <p class="note">Agrandit toutes les fenêtres de Compagnon, sauf le chemin posé sur le jeu.</p>
+        </div>
+        <div class="pg-bloc">
+          <label class="case"><input type="checkbox" id="opt-musique"> Lecteur de musique sur l'accueil</label>
+          <p class="note">Le morceau en cours sur ton PC (Spotify, Deezer, YouTube…), avec lecture, volume, aléatoire et répétition.</p>
+        </div>
+        <div class="pg-bloc">
+          <label class="case"><input type="checkbox" id="opt-carte-jeu"> Carte du monde réaliste</label>
+          <p class="note">En l'activant, tu acceptes que Compagnon copie les images de carte et les icônes de ton jeu dans son dossier. Désactive pour les effacer.</p>
+          <p class="note" id="carte-jeu-statut" role="status"></p>
+          <details class="pg-plus"><summary>En savoir plus</summary><p class="note">Dofus doit être installé sur ce PC. Compagnon lit ses fichiers sans jamais les modifier, et copie seulement les parties de carte que tu regardes (environ 200 Ko chacune). Ces images appartiennent à Ankama : elles restent sur ton PC.</p></details>
+        </div>
       </article>
     </section>
 
@@ -342,8 +374,8 @@
         </div>
         <p class="note">Ajoute les objets à fabriquer : Compagnon calcule les ressources à rassembler. <span class="aide-survol" title="Les suggestions apparaissent au fil de la frappe et un clic ajoute l'objet à ta liste. Clique sur une ressource pour indiquer ce que tu as déjà. Tout se saisit à la main : rien n'est lu dans le jeu. Dans « À fabriquer » et « Étapes de fabrication », un clic droit (ou le bouton ⧉) copie le nom d'un objet, à coller dans la recherche du jeu.">Comment ça marche ?</span></p>
         <div class="mt-recherche">
-          <input id="metiers-recherche" type="search" autocomplete="off" placeholder="Objet ou panoplie (ex. Parure de Ninma, Souvenirs de Ninma) ou identifiant DofusDB" aria-label="Objet à fabriquer">
-          <button id="metiers-chercher" class="bouton" type="button" title="Télécharge les objets et panoplies correspondants depuis DofusDB (une seule fois : elles restent ensuite sur ton ordinateur)">Chercher en ligne</button>
+          <input id="metiers-recherche" type="search" autocomplete="off" placeholder="Objet ou panoplie (ex. Parure de Ninma, Souvenirs de Ninma) ou identifiant" aria-label="Objet à fabriquer">
+          <button id="metiers-chercher" class="bouton" type="button" title="Cherche les objets et panoplies correspondants dans les données du jeu (une seule fois : elles restent ensuite sur ton ordinateur)">Chercher en ligne</button>
         </div>
         <p class="note" id="metiers-compte"></p>
         <p class="pres-etat" id="metiers-statut" hidden></p>
@@ -425,6 +457,8 @@
       <section id="panoplies" class="sous-page"></section>
       <section id="objets" class="sous-page"></section>
       <section id="succes" class="sous-page"></section>
+      <section id="titres" class="sous-page"></section>
+      <section id="defis" class="sous-page"></section>
       <section id="avis" class="sous-page">
         <article class="carte large"><h2>Avis de recherche</h2><div class="jauge"><span id="avis-barre" style="width:0%"></span></div><p class="valeur" id="avis-valeur"></p></article>
         <div class="deux-colonnes">
@@ -467,7 +501,7 @@
     <section id="niveaux" class="page"><div id="nv-contenu"></div></section>
     <!-- CLASSES : sorts et lignées (57-classes.js, calculs dans classes-moteur.js) -->
     <section id="classes" class="page"><div id="cl-contenu"></div></section>
-    <!-- CARTE DU MONDE : dessinée sans image, positions de DofusDB (47-carte-monde.js) -->
+    <!-- CARTE DU MONDE : dessinée sans image, positions du jeu (47-carte-monde.js) -->
     <section id="carte" class="page"><div id="carte-contenu"></div></section>
 
     <!-- ÉCHANGES : page du menu (39-echanges.js) -->
@@ -562,12 +596,15 @@
 <script defer src="js/27-montee-metiers.js"></script>
 <script defer src="js/28-equipement.js"></script>
 <script defer src="js/28b-equipement-affichage.js"></script>
+<script defer src="js/28d-dracorunes.js"></script>
 <script defer src="js/28c-equipement-partage.js"></script>
 <script defer src="js/29-encyclopedie.js"></script>
 <script defer src="js/30-encyclopedie-recherche.js"></script>
 <script defer src="js/31-accueil.js"></script>
 <script defer src="js/32-images-completes.js"></script>
+<script defer src="js/donnees-dofus.js"></script>
 <script defer src="js/33-feuille-route.js"></script>
+<script defer src="js/64-guide-dofus.js"></script>
 <script defer src="js/34-groupe-present.js"></script>
 <script defer src="js/35-barre-taille.js"></script>
 <script defer src="js/36-succes-lies.js"></script>
@@ -591,12 +628,14 @@
 <script defer src="js/60-solution-quete.js"></script>
 <script defer src="js/61-elevage-absence.js"></script>
 <script defer src="js/62-equipe-duo.js"></script>
+<script defer src="js/63-almanax-annee.js"></script>
 <script defer src="js/44-atelier-partage.js"></script>
 <script defer src="js/47-carte-monde.js"></script>
 <script defer src="js/47b-carte-terres.js"></script>
 <script defer src="js/47c-carte-dessin.js"></script>
 <script defer src="js/47d-carte-panneau.js"></script>
 <script defer src="js/47e-carte-ressources.js"></script>
+<script defer src="js/47f-carte-jeu.js"></script>
 <script defer src="js/48-circuits-recolte.js"></script>
 <script defer src="js/49-passages.js"></script>
 <script defer src="js/50-editeurs.js"></script>

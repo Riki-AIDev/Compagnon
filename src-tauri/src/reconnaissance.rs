@@ -3,7 +3,7 @@
 // 1. Repérage des cases : deux colonnes (gauche : 2 cases en haut + 4 en bas ; droite : 5 en haut + 1 en bas)
 //    et la rangée des 6 Dofus, cherchées comme des carrés aux bords continus, avec les proportions de l'interface.
 // 2. Pour chaque case pleine, comparaison de son contenu avec les icônes des objets de la même catégorie
-//    (icônes DofusDB gardées dans assets\images, téléchargées si besoin).
+//    (icônes du jeu gardées dans assets\images, téléchargées si besoin).
 
 use std::collections::HashMap;
 use std::path::Path;

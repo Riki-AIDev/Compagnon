@@ -37,7 +37,7 @@ function statutQuetes(texte, occupe) {
 function reduireQuete(x) {
   const fr = o => (o && (o.fr || o.en)) || "";
   return {
-      // point de départ : carte et PNJ qui donne la quête (« startPosition » de DofusDB)
+      // point de départ : carte et PNJ qui donne la quête (« startPosition » des données du jeu)
       depart: (x.startPosition || []).filter(s => s && Number(s.mapId) > 0).map(s => ({ carteId: Number(s.mapId), pnj: Number(s.npcId) || 0 }))[0] || null,
       id: x.id, cat: x.categoryId || 0, name: x.name, critere: String(x.startCriterion || ""), levelMin: x.levelMin, repeatType: x.repeatType, repeatLimit: x.repeatLimit, isEvent: x.isEvent,
       besoin: x.need && Array.isArray(x.need.items) ? x.need.items.map((id, i) => ({ id, qte: (x.need.quantities || [])[i] || 1 })) : [],
@@ -58,19 +58,14 @@ function reduireQuete(x) {
             // position : « coords » pour les combats, sinon la carte de l'objectif (PNJ, objets à rapporter…)
             const p = o.coords && o.coords.x !== undefined ? { x: o.coords.x, y: o.coords.y } : (o.map && o.map.posX !== undefined ? { x: o.map.posX, y: o.map.posY } : null);
             if (o.map && o.map.posX !== undefined && importQuetes && importQuetes.cartes) importQuetes.cartes.set(o.map.id, { x: o.map.posX, y: o.map.posY, carte: fr(o.map.name) });
-            return { texte: fr(o.text), x: p ? p.x : null, y: p ? p.y : null, carte: o.map && o.map.name ? fr(o.map.name) : "", carteId: o.map ? o.map.id : 0 };
+            return { texte: fr(o.text), x: p ? p.x : null, y: p ? p.y : null, carte: o.map && o.map.name ? fr(o.map.name) : "", carteId: o.map ? o.map.id : 0, ...(o.deduit ? { deduit: o.deduit } : {}), ...(o.ramasser ? { ramasser: o.ramasser } : {}) };
           })
         };
       })
     };
 }
-// image d'un monstre : champ « img » s'il existe, sinon rendu de son « look » (comme sur dofusdb.fr : le texte du look, écrit en hexadécimal), sinon son numéro d'image
-const imageMonstreApi = x => {
-  if (x.img) return x.img;
-  if (x.look) { const hex = [...new TextEncoder().encode(String(x.look))].map(b => b.toString(16).padStart(2, "0")).join(""); return "https://renderer.dofusdb.fr/look/" + hex + "/full/1/300_300.png"; }
-  return x.gfxId ? "https://api.dofusdb.fr/img/monsters/" + x.gfxId + ".png" : "";
-};
-// « slug » DofusDB : nom en minuscules sans accents, mots séparés par des espaces (ex. « frakacia leukocytine »)
+const imageMonstreApi = x => x.img || (x.gfxId ? "dofus:monsters/" + x.gfxId : "");
+// nom cherché : en minuscules sans accents, mots séparés par des espaces (ex. « frakacia leukocytine »)
 const slugMonstre = nom => encodeURIComponent(norm(nom).replace(/\s+/g, " ").trim()).replace(/'/g, "%27");
 // « Le Gadoo » dans un titre de quête, « Gadoo » dans la base : on essaie aussi le nom sans article
 const sansArticle = nom => String(nom || "").replace(/^(?:(?:le|la|les|un|une)\s+|l['’]\s*)/i, "").trim();
@@ -95,7 +90,7 @@ function avisZones() {
   if (!zones.size) { debutMonstresSucces(); return; }
   envoyer("importer:avisss:" + [...zones].join(","));
 }
-/* Succès de monstres (catégorie « Monstres » de DofusDB) : succès, niveau requis, monstres à battre et leurs zones */
+/* Succès de monstres (catégorie « Monstres ») : succès, niveau requis, monstres à battre et leurs zones */
 const CATEGORIE_MONSTRES = 25;
 function debutMonstresSucces() {
   const cats = importQuetes.cats;
@@ -110,7 +105,7 @@ function debutMonstresSucces() {
   envoyer("importer:msucces:" + [...ids].join(","));
 }
 /* quêtes demandées par un succès : le champ need.quests, et les objectifs « QF>832,0 » (quête 832 finie au moins une fois),
-   seule forme employée par DofusDB pour les succès de quêtes journalières (« Wabbit en feu ») */
+   seule forme employée par les données du jeu pour les succès de quêtes journalières (« Wabbit en feu ») */
 function quetesDuSuccesApi(s) {
   const ids = ((s.need && s.need.quests) || []).map(Number).filter(Number.isFinite);
   (s.objectives || []).filter(Boolean).sort((a, b) => (a.order || 0) - (b.order || 0)).forEach(o => {
@@ -180,7 +175,7 @@ function recevoirImportQuetes(msg) {
     return;
   }
   if (["qmonstres", "qpnj", "qobjets"].includes(msg.genre)) {
-    lignes.forEach(x => importQuetes.noms[msg.genre].set(x.id, msg.genre === "qobjets" ? { nom: fr(x.name), img: x.img || (x.iconId ? "https://api.dofusdb.fr/img/items/" + x.iconId + ".png" : "") } : { nom: fr(x.name) }));
+    lignes.forEach(x => importQuetes.noms[msg.genre].set(x.id, msg.genre === "qobjets" ? { nom: fr(x.name), img: x.img || (x.iconId ? "dofus:items/" + x.iconId : "") } : { nom: fr(x.name) }));
     statutQuetes("Téléchargement des noms…", true);
     return;
   }
@@ -254,7 +249,7 @@ function finImportQuetes(genre) {
   }
   if (genre === "avisss") { debutMonstresSucces(); return; }
   if (genre === "msucces") {
-    /* DofusDB renvoie parfois des lots incomplets sans erreur (le 2026-12-19, l'île de la Cawotte et une partie de Général et Dopeuls manquaient) : on redemande ce qui manque, deux fois au plus */
+    /* une source renvoie parfois des lots incomplets sans erreur (le 2026-12-19, l'île de la Cawotte et une partie de Général et Dopeuls manquaient) : on redemande ce qui manque, deux fois au plus */
     const recus = new Set(importQuetes.mon.succes.map(x => x.id)), absents = [...(importQuetes.mon.voulus || [])].filter(id => !recus.has(id));
     if (absents.length && importQuetes.mon.essais < 2) {
       importQuetes.mon.essais++;
@@ -358,7 +353,7 @@ function recompensesSucces(s) {
   });
   return res;
 }
-/* Point de départ d'une quête : { x, y, carte, pnj } ; null si DofusDB ne le donne pas ou si la carte n'a pas de coordonnées */
+/* Point de départ d'une quête : { x, y, carte, pnj } ; null si les données ne le donnent pas ou si la carte n'a pas de coordonnées */
 function departQuete(q) {
   if (!q.depart) return null;
   const c = importQuetes.cartes.get(q.depart.carteId), n = q.depart.pnj && importQuetes.noms.qpnj.get(q.depart.pnj);
@@ -370,7 +365,7 @@ function assemblerQuetes() {
   const texte = t => String(t || "").replace(/\{(\w+),(\d+)[^}]*\}/g, (_, type, id) => { const n = motifs[type] && importQuetes.noms[motifs[type]].get(Number(id)); return n && n.nom ? "**" + n.nom + "**" : "…"; }).trim();
   const trouveAvis = (av, nom) => av.liste.find(b => b.cle === norm(sansArticle(nom))) || av.liste.find(b => memeMonstre(b.cle, nom));
   const imageAvis = (av, nom) => av.bounty.get(norm(nom)) || av.bounty.get(norm(sansArticle(nom))) || ((trouveAvis(av, nom) || {}).img) || "";
-  // nom affiché : celui de DofusDB quand le monstre est retrouvé, sinon le titre de la quête sans article
+  // nom affiché : celui des données quand le monstre est retrouvé, sinon le titre de la quête sans article
   // une image, ou une mosaïque (jusqu'à 4) si le nom désigne tout un groupe de monstres
   const groupeDe = (av, nom) => groupeMonstres(av.liste, nom);
   const estGroupe = (av, nom) => new Set(groupeDe(av, nom).map(b => b.cle)).size >= 2 && !av.liste.some(b => b.cle === norm(sansArticle(nom)));
@@ -396,7 +391,7 @@ function assemblerQuetes() {
             etapes: (q.etapes || []).map(e => ({
               nom: texte(e.nom).replace(/\*\*/g, ""), description: texte(e.description).replace(/\*\*/g, ""), niveau: e.niveau || 0,
               recompenses: e.recompenses || { xp: 0, kamas: 0, objets: [] },
-              objectifs: e.objectifs.map(o => ({ texte: texte(o.texte), x: o.x, y: o.y, carte: o.carte || "", carteId: o.carteId || 0 })).filter(o => o.texte)
+              objectifs: e.objectifs.map(o => ({ texte: texte(o.texte), x: o.x, y: o.y, carte: o.carte || "", carteId: o.carteId || 0, ...(o.deduit ? { deduit: o.deduit } : {}), ...(o.ramasser ? { ramasser: o.ramasser } : {}) })).filter(o => o.texte)
             }))
           };
   };
@@ -504,7 +499,7 @@ function assemblerQuetes() {
   const monstresSucces = new Set(importQuetes.mon.succes.flatMap(x => x.monstres.map(m => m.id)));
   const sousZones = importQuetes.zones.map(z => ({ id: z.id, n: nomFr(z.name), a: z.areaId, l: z.level || 0, d: Number(z.dungeonId) >= 0 ? Number(z.dungeonId) : -1, v: z.displayOnWorldMap ? 1 : 0, c: z.mapIds || [], m: (z.monsters || []).filter(m => monstresSucces.has(m)) }));
   const aires = Object.fromEntries(importQuetes.aires.map(a => [a.id, nomFr(a.name)]));
-  referentielQuetes = { version: 24, autres, sousZones, aires, versionApp: VERSION, date: new Date().toISOString(), regions, avis: avisNoeuds, repetables: listeRepetables, monstres: assemblerMonstresSucces() };
+  referentielQuetes = { version: 25, autres, sousZones, aires, versionApp: VERSION, date: new Date().toISOString(), regions, avis: avisNoeuds, repetables: listeRepetables, monstres: assemblerMonstresSucces() };
   envoyer("quetes-ref:" + JSON.stringify(referentielQuetes));
   etat.donneesQuetes = referentielQuetes;        // copie de secours dans la sauvegarde principale, retirée dès que quetes.json est bien écrit (« quetes-ecrit »)
   sauverMaintenant();

@@ -9,7 +9,7 @@ function menuMarquer(page) {
   document.querySelectorAll("#menu button[data-page]").forEach(b => { const a = b.dataset.page === page; b.classList.toggle("actif", a); if (a) b.setAttribute("aria-current", "page"); else b.removeAttribute("aria-current"); });
   document.querySelectorAll(".mn-groupe").forEach(g => { const ici = !!g.querySelector('[data-page="' + page + '"]'); g.classList.toggle("ici", ici); if (ici && !g.classList.contains("ouvert")) menuOuvrir(g.dataset.groupe); });
 }
-const SOUS_PAGES = ["bestiaire", "donjons", "equipements", "panoplies", "objets", "succes", "quetes", "avis"];
+const SOUS_PAGES = ["bestiaire", "donjons", "equipements", "panoplies", "objets", "succes", "quetes", "avis", "titres", "defis"];
 let derniereSousPage = "donjons";
 function aller(page) {
   if (page === "parametres") { ouvrirParametres(); return; }       // les paramètres s'ouvrent dans la fenêtre guidée
@@ -38,6 +38,7 @@ function aller(page) {
   if (page === "elevage" && typeof ouvrirElevage === "function") ouvrirElevage();
   if (page === "niveaux" && typeof ouvrirNiveaux === "function") ouvrirNiveaux();
   if (page === "classes" && typeof ouvrirClasses === "function") ouvrirClasses();
+  if (page === "almanax-annee" && typeof ouvrirAlmanax === "function") ouvrirAlmanax();
   if (page === "carte" && typeof ouvrirCarte === "function") ouvrirCarte();
   if (page === "metiers" && typeof ouvrirAtelierPartage === "function") ouvrirAtelierPartage();
   document.querySelector(".parchemin").scrollTop = 0;

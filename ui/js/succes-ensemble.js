@@ -1,5 +1,5 @@
 /* Succès d'un donjon : lesquels se font dans le même combat ? Sans page ni réseau (utilisable dans node).
-   D'après DofusDB, tous les challenges d'un boss s'activent dès qu'il est dans le combat (critère « GM>0,<boss>,1&Gm=d ») : ce qui sépare deux succès,
+   D'après les données du jeu, tous les challenges d'un boss s'activent dès qu'il est dans le combat (critère « GM>0,<boss>,1&Gm=d ») : ce qui sépare deux succès,
    c'est donc leur règle. « non » = les deux règles se contredisent ; « dur » = possible, mais une seule action doit satisfaire les deux
    (pour les placements : couples que le jeu déclare incompatibles quand il tire lui-même les challenges). Rien n'a été essayé en jeu. */
 import { SORTS_DONJONS } from "./donnees-sorts-donjons.js";

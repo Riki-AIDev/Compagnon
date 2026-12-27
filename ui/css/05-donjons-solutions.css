@@ -44,7 +44,7 @@ body[data-theme] .liste-succes .icone-succes, body[data-theme] .liste-succes .ic
 .coord:hover { background: var(--accent, #c9972b); color: var(--on, #1a1a1a); }
 .coord.copie { background: var(--good, #4cae3a); border-color: var(--good, #4cae3a); color: #fff; }
 
-/* Solution d'une quête : mise en page proche de DofusDB */
+/* Solution d'une quête : mise en page */
 .solution-corps { margin-top: 8px; }
 .solution-besoin { margin: 6px 0 10px; padding: 8px 10px; border-left: 3px solid var(--accent, #c9972b); background: rgba(127,127,127,.08); border-radius: 0 8px 8px 0; }
 .solution-besoin h4 { margin: 0 0 6px; font-size: 14px; font-weight: 600; color: var(--accent, #c9972b); }
@@ -56,11 +56,6 @@ body[data-theme] .liste-succes .icone-succes, body[data-theme] .liste-succes .ic
 .etape-titre { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
 .etape-titre strong { color: var(--accent, #c9972b); }
 .objectif-ligne strong { color: var(--ink, inherit); }
-.carte-objectif { position: relative; margin: 6px 0 10px; max-width: 600px; }
-.carte-objectif[hidden] { display: none; }
-.carte-objectif img { display: block; width: 100%; height: auto; border-radius: 6px; border: 1px solid var(--line2, #555); }
-.coord.sur-image { position: absolute; top: 8px; right: 8px; margin: 0; background: rgba(20,20,20,.8); padding: 3px 10px; }
-.nom-carte { position: absolute; left: 8px; bottom: 8px; padding: 2px 8px; border-radius: 6px; background: rgba(20,20,20,.75); color: #fff; font-size: 13px; }
 
 /* Récompenses d'un succès (objets, titres, ornements) */
 .recompenses-succes { margin: 10px 0 14px; padding: 8px 12px; border-left: 3px solid var(--accent, #c9972b); background: rgba(127,127,127,.08); border-radius: 0 8px 8px 0; }

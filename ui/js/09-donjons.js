@@ -13,7 +13,7 @@ let importDonjons = [], importSucces = [], importDefis = [], importMonstres = []
 
 /* Comme les succès de monstres : un succès de donjon peut être coché à tout niveau, mais il n'est validé
    (compté, terminé, points) que si le personnage a le niveau du succès. coches = ce qui est coché ; faits = validés. */
-/* Niveau réellement exigé par le jeu : l'objectif « PL>N » de DofusDB (Niveau N+1), souvent différent du « level » affiché
+/* Niveau réellement exigé par le jeu : l'objectif « PL>N » des données du jeu (Niveau N+1), souvent différent du « level » affiché
    (Koalaks sauvages : level 90, PL>99 ⇒ niveau 100 ; beaucoup de succès de donjons : level 100, PL>89 ⇒ 90). Lu à l'import (champ requis). */
 function niveauRequisApi(s) {
   const pl = ((s && s.objectives) || []).filter(Boolean).map(o => String(o.criterion || "").match(/PL>(\d+)/)).filter(Boolean).map(m => Number(m[1]) + 1);

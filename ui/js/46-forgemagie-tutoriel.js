@@ -1,6 +1,6 @@
 /* ═══ Tutoriel de forgemagie (onglet « Tutoriel » de la page Forgemagie, 45-forgemagie.js) ═══
-   Chapitres pas à pas, chacun avec un exemple ou un petit outil calculé sur les données du jeu (poids et runes de DofusDB), puis un mini-quiz.
-   Règles : recoupées le 2026-12-19 dans plusieurs guides publics (crédités en bas de page) ; quand ils ne sont pas d'accord, le texte le dit.
+   Chapitres pas à pas, chacun avec un exemple ou un petit outil calculé sur les données du jeu (poids et runes), puis un mini-quiz.
+   Règles : l'aide du jeu d'abord (densités, limites de 101, malus, transcendance, runes draconiques, focus ; lue le 2026-12-27), sinon recoupées le 2026-12-19 dans plusieurs guides publics (crédités en bas de page) ; quand ils ne sont pas d'accord, le texte le dit.
    Aucun pourcentage de réussite inventé : « environ 1 % » pour les exos PA / PM (cité par tous les guides lus), et les estimations de DoFocus (vidéo lue par sa
    transcription le 2026-12-24 : 225 896 clics relevés chez des streamers, non officiel), toujours affichées comme telles (fmEstime). Pas de calculateur de chances (choix de l'utilisateur).
    Progression : etat.forge.lus (chapitres lus), etat.forge.chap (chapitre ouvert). */
@@ -20,7 +20,7 @@ const fmDesaccord = t => fmBloc("fm-encart desaccord", el("strong", "", "🔎 Le
 const fmEstime = (...l) => { const u = el("ul", ""); l.forEach(t => u.append(el("li", "", t))); return fmBloc("fm-encart estime", el("strong", "", "📊 Estimation de DoFocus"), el("small", "note", "Tirée de 225 896 runes passées en vidéo par des streamers. Ce n'est pas une règle officielle."), u); };
 const fmRetenir = (...l) => { const u = el("ul", ""); l.forEach(t => u.append(el("li", "", t))); return fmBloc("fm-encart retenir", el("strong", "", "📌 À retenir"), u); };
 function fmBesoinDonnees() {
-  const b = fmBloc("fm-encart donnees", el("p", "", equipImport ? "Téléchargement des poids et des runes depuis DofusDB…" : "Cet exemple utilise les vrais poids du jeu : il faut télécharger les données d'équipement (une fois, environ une minute)."));
+  const b = fmBloc("fm-encart donnees", el("p", "", equipImport ? "Téléchargement des poids et des runes…" : "Cet exemple utilise les vrais poids du jeu : il faut télécharger les données d'équipement (une seule fois)."));
   if (!equipImport && equipLu) { const x = el("button", "bouton-petit", "Télécharger"); x.type = "button"; x.addEventListener("click", () => { equipLancerImport(); afficherForgemagie(); }); b.append(x); }
   return b;
 }
@@ -66,6 +66,15 @@ function fmChancesEstimees() {
   return t;
 }
 
+/* ce que fait chaque Dracorune (aide du jeu) */
+function fmDracorunes() {
+  const t = el("table", "fm-mini large fm-dracorunes");
+  [["ocre", "Un élément au choix devient Terre : caractéristique et Dommages"], ["pourpre", "Un élément au choix devient Feu"], ["turquoise", "Un élément au choix devient Eau"], ["emeraude", "Un élément au choix devient Air"],
+    ["ivoire", "Les résistances (% et fixes) d'un élément passent dans un autre"], ["ebene", "Tous les éléments deviennent Puissance et Dommages : la plus haute valeur, moins 30 %. 100 Force et 100 Chance donnent 70 Puissance"]]
+    .forEach(([r, quoi]) => { const tr = document.createElement("tr"), td = el("td", "fm-mini-nom"); td.append(dracIcone(r), document.createTextNode(" " + DRACORUNES[r].n)); tr.append(td, el("td", "", quoi)); t.append(tr); });
+  return t;
+}
+
 /* ── Les chapitres : { id, titre, sous, corps: () => [nœuds], quiz: [{ q, r: [réponses], bonne, pourquoi }] } ── */
 const FM_CHAPITRES = [
   { id: "bases", titre: "C'est quoi la forgemagie ?", sous: "Le principe et où ça se passe",
@@ -96,6 +105,7 @@ const FM_CHAPITRES = [
         maj(); out.push(outil);
       }
       out.push(el("p", "", "Le poids d'un objet est la somme du poids de toutes ses lignes. Plus il est proche du poids qu'il aurait avec tous ses jets au maximum, plus les runes ont du mal à passer."),
+        el("p", "", "Un malus compte pour moitié : un point de Force en moins pèse 0,5 au lieu de 1 (aide du jeu, qui parle de « densité » plutôt que de poids)."),
         fmEstime("Tant que l'objet est moyen, la qualité de ses autres lignes ne change presque rien. C'est quand il devient presque parfait que tout se durcit : les derniers points coûtent le plus cher.", "Sur une ligne négative, le poids d'une rune compte pour moitié : une rune de poids 6 n'en retire que 3 ailleurs. Remonter un malus coûte donc deux fois moins.", "Un objet sous le niveau 170 est plus facile à améliorer."),
         fmAstuce("Retiens quelques repères : un point de Force, d'Intelligence, de Chance ou d'Agilité pèse 1. Un PA pèse 100. C'est pour ça qu'un PA en plus est si difficile à obtenir."),
         fmRetenir("Poids d'une ligne = valeur × poids d'un point.", "Le poids de l'objet est la somme de ses lignes.", "Plus l'objet est proche de son maximum, plus c'est dur."));
@@ -169,8 +179,9 @@ const FM_CHAPITRES = [
   { id: "over", titre: "Over et exo", sous: "Dépasser le maximum, ajouter une ligne",
     corps: () => {
       const out = [el("p", "fm-intro", "Un « over », c'est dépasser le jet maximal d'une ligne. Un « exo » (exotique), c'est ajouter une caractéristique que l'objet n'a pas du tout. Les deux se font avec les mêmes runes, mais c'est beaucoup plus difficile."),
-        el("h4", "", "La limite de 101"),
-        el("p", "", "Une ligne en over ne peut pas dépasser 101 de poids. Si son jet maximal pèse déjà plus de 101, aucun over n'est possible sur elle (Gamosaurus, Tofus, Huzounet, Helleria)."),
+        el("h4", "", "Les deux limites de 101"),
+        el("p", "", "Une ligne en over ne peut pas dépasser 101 de poids. Si son jet maximal pèse déjà plus de 101, aucun over n'est possible sur elle."),
+        el("p", "", "Une deuxième limite vaut pour tout l'objet : ses exos et tout ce qui dépasse des jets maximaux ne peuvent pas dépasser 101 de poids à eux tous (aide du jeu)."),
         fmBloc("fm-formule", el("span", "", "Valeur maximale d'une ligne en over"), el("b", "", "≈"), el("span", "", "101"), el("b", "", "÷"), el("span", "", "poids d'un point"))];
       if (!fmPret()) out.push(fmBesoinDonnees());
       else {
@@ -185,7 +196,7 @@ const FM_CHAPITRES = [
         });
         out.push(t, el("p", "note", "Calculé avec les poids du jeu : par exemple 101 ÷ 0,2 = 505 Vitalité, comme dans l'exemple de Gamosaurus. Pour le PA (poids 100), la ligne ne peut donc pas dépasser 1 PA : un objet qui a déjà 1 PA ne peut pas en avoir un 2e, et un objet sans PA peut en recevoir un seul en exo."));
       }
-      out.push(fmDesaccord("Tofus (et une partie des guides) ajoute que l'over et l'exo d'un même objet ne peuvent pas dépasser 101 à eux tous ; Huzounet parle d'une limite par caractéristique. Dans le doute, vise un seul over ou exo par objet."),
+      out.push(fmAttention("Un exo PA pèse déjà 100 : sur le même objet, il ne reste qu'1 de poids, par exemple 1 Force ou 5 Vitalité au-dessus du maximum. Un exo PO (51) laisse 50 de poids. Un exo PA et un exo PM ne tiennent jamais sur le même objet."),
         fmEstime("Dès le premier point au-dessus du maximum, la difficulté fait un bond, puis elle monte encore à chaque point de poids. À 15 de poids au-dessus, il ne reste que 2 % de succès critique et deux runes sur trois échouent."),
         el("h4", "", "Les exos PA, PM, PO"),
         el("p", "", "Un exo PA ou PM réussit en succès critique environ une fois sur cent : c'est le seul chiffre que tous les guides donnent. Il faut prévoir beaucoup de runes (et de reliquat)."),
@@ -193,11 +204,17 @@ const FM_CHAPITRES = [
         el("p", "", "Un personnage ne profite que d'un exo PA, d'un exo PM et d'un exo PO à la fois, même s'il en porte plusieurs (Gamosaurus, guide officiel de DOFUS Touch)."),
         fmAttention("En cas de succès neutre ou d'échec, une ligne en over ou en exo est retirée avant les autres. Passe donc toujours la rune d'over ou d'exo en DERNIER, quand tout le reste est comme tu le veux."),
         el("h4", "", "Rune de transcendance"),
-        el("p", "", "Elle ajoute une dernière caractéristique à coup sûr, mais bloque ensuite toute forgemagie sur l'objet, et ne se pose pas sur un objet déjà en over ou en exo (Gamosaurus)."),
-        fmRetenir("Over : dépasser le max. Exo : ajouter une ligne absente.", "Une ligne en over ne dépasse pas 101 de poids.", "Exo PA / PM : environ 1 %.", "La rune d'over ou d'exo se passe en dernier."));
+        el("p", "", "Elle ajoute une dernière caractéristique à coup sûr, mais bloque ensuite toute forgemagie sur l'objet. Elle ne se pose pas sur un objet déjà en over ou en exo (sauf une arme de chasse), et la ligne ne peut pas dépasser 101 (aide du jeu)."),
+        el("h4", "", "Runes draconiques (Dracorunes)"),
+        el("p", "", "Elles changent l'élément des caractéristiques d'un objet, à coup sûr. Ensuite, plus aucune rune ne passe : c'est la toute dernière étape."),
+        fmDracorunes(),
+        el("p", "", "Une Dracorune est refusée si l'objet a déjà la caractéristique d'arrivée. Exemple : pas de Force changée en Agilité sur un objet qui a déjà de l'Agilité."),
+        fmAstuce("Dans Équipement, clique sur un objet équipé pour essayer une Dracorune : Compagnon montre ce que l'objet gagne et perd, et recalcule tes totaux."),
+        fmRetenir("Over : dépasser le max. Exo : ajouter une ligne absente.", "101 de poids au plus par ligne, et pour tous les exos et overs de l'objet réunis.", "Exo PA / PM : environ 1 %.", "La rune d'over ou d'exo se passe en dernier."));
       return out;
     },
-    quiz: [{ q: "Le poids d'un point de Force est 1. Jusqu'où une ligne de Force peut-elle monter en over ?", r: ["Environ 50", "Environ 101", "Sans limite"], bonne: 1, pourquoi: "101 ÷ 1 = 101." },
+    quiz: [{ q: "Un objet a un exo PA (poids 100). Combien de Force peux-tu mettre au-dessus du maximum ?", r: ["1", "10", "101"], bonne: 0, pourquoi: "Exos et overs ne dépassent pas 101 à eux tous : 101 − 100 = 1." },
+      { q: "Le poids d'un point de Force est 1. Jusqu'où une ligne de Force peut-elle monter en over ?", r: ["Environ 50", "Environ 101", "Sans limite"], bonne: 1, pourquoi: "101 ÷ 1 = 101." },
       { q: "Quand passer la rune qui fait l'over ou l'exo ?", r: ["En premier", "En dernier", "Au milieu"], bonne: 1, pourquoi: "C'est la première ligne retirée en cas de succès neutre ou d'échec : on la place quand tout le reste est fini." }] },
 
   { id: "methode", titre: "La méthode pas à pas", sous: "Ce qu'il faut faire, dans l'ordre",
@@ -281,7 +298,7 @@ const FM_CHAPITRES = [
       el("h4", "", "Ce qui compte"),
       el("p", "", "Le nombre de runes dépend des caractéristiques de l'objet brisé, de son niveau et d'un taux propre à l'objet. Ce taux baisse quand beaucoup de joueurs brisent le même objet et remonte quand il est délaissé (Gamosaurus, Huzounet). Il n'y a pas de formule publique fiable du nombre exact."),
       el("h4", "", "Le focus"),
-      el("p", "", "Sans focus, tu obtiens des runes de toutes les caractéristiques de l'objet. Avec un focus sur une caractéristique, tu n'obtiens que les siennes, mais davantage (Gamosaurus, Huzounet)."),
+      el("p", "", "Sans focus, tu obtiens des runes de toutes les caractéristiques de l'objet. Avec un focus sur une caractéristique, tu n'obtiens que les siennes, en plus grande quantité, mais avec un malus de 50 % sur les runes générées (aide du jeu)."),
       fmAstuce("Huzounet conseille le focus quand une caractéristique vaut nettement plus cher que les autres (au moins deux fois plus cher par point de poids)."),
       fmRetenir("Brisage = objets transformés en runes.", "La quantité varie selon l'objet et son taux du moment.", "Focus = une seule caractéristique, en plus grande quantité.")
     ],
@@ -308,7 +325,7 @@ const FM_CHAPITRES = [
 /* ── Affichage du tutoriel ── */
 const fmTutoriel = () => tutoAfficher({ chapitres: FM_CHAPITRES, etat: fmEtat(), rafraichir: afficherForgemagie, page: "forgemagie", sources: FM_SOURCES,
   fin: { titre: "À toi de jouer", sous: "Suis ta forge rune par rune", aller: () => { fmOnglet = "forge"; } },
-  note: "Poids et runes : données du jeu via DofusDB. Règles : recoupées dans ces guides publics (reformulées, merci à leurs auteurs). Elles datent pour la plupart de Dofus 2 : vérifie en jeu si quelque chose a changé. Les blocs « Estimation de DoFocus » viennent d'une seule source, non recoupée." });
+  note: "Poids et runes : données du jeu. Règles : recoupées dans ces guides publics (reformulées, merci à leurs auteurs). Elles datent pour la plupart de Dofus 2 : vérifie en jeu si quelque chose a changé. Les blocs « Estimation de DoFocus » viennent d'une seule source, non recoupée." });
 /* Tutoriel à chapitres (aussi pour l'élevage, 51-elevage.js) : t = { chapitres, etat: { lus, chap }, rafraichir, page, sources, note, fin (facultatif) } */
 function tutoAfficher(t) {
   const enHaut = () => { const z = document.querySelector(".parchemin"); if (z) z.scrollTop = 0; };

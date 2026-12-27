@@ -1,6 +1,6 @@
 /* Succès de monstres : fiche avec liste de contrôle des monstres (Encyclopédie › Succès et Assistant) */
 const etatMonstres = () => progActive().monstresSucces;   // succès de monstres du personnage sélectionné
-/* Monstre uniquement en donjon : toutes ses zones sont des zones de donjon (champ « dungeonId » de DofusDB) */
+/* Monstre uniquement en donjon : toutes ses zones sont des zones de donjon (champ « dungeonId » des données du jeu) */
 function monstresSeulementEnDonjon(s) {
   const res = [];
   s.monstres.forEach(m => {
@@ -121,8 +121,3 @@ function construireFicheMonstreSucces(s) {
 
 afficherQuetes();
 
-document.querySelectorAll(".sommaire-param a").forEach(a => a.addEventListener("click", ev => {
-  ev.preventDefault();
-  const cible = document.getElementById(a.getAttribute("href").slice(1));
-  if (cible) cible.scrollIntoView({ behavior: "smooth", block: "start" });
-}));

@@ -1,5 +1,5 @@
 /* ═══ Élevage : règles et calculs (page Élevage, 51-elevage.js ) ═══
-   Règles de Dofus 3.5 à 3.8, recoupées le 2026-12-23 : descriptions des objets du jeu (DofusDB : plafonds des carburants, +20 % de l'Optimakina,
+   Règles de Dofus 3.5 à 3.8, recoupées le 2026-12-23 : descriptions des objets du jeu (plafonds des carburants, +20 % de l'Optimakina,
    niveaux des filets) et guides publics (sérénité, vitesse des jauges, chances, génétons), crédités dans la page.
    Si une mise à jour du jeu change un chiffre, c'est ici qu'il faut le corriger. */
 export const Elevage = (() => {

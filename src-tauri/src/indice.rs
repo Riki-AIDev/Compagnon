@@ -1,7 +1,6 @@
 //! Bouton de chasse au trésor posé sur le jeu : à chaque clic (ou appui sur sa touche), une seule copie de l'écran sert à lire le panneau
 //! de la chasse. Rien n'est surveillé entre deux clics et rien n'est envoyé au jeu : le joueur colle lui-même la commande /travel.
 
-use std::collections::HashMap;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Mutex;
 use std::time::Duration;
@@ -299,60 +298,17 @@ pub fn lire(app: &AppHandle) {
     appli.envoyer("indice", reponse.to_string());
 }
 
-// ── Indices gardés sur le PC ─────────────────────────────
+// ── Cartes à indices ─────────────────────────────────────
 
-/// Réponses de DofusDB déjà reçues (« x,y,direction » → { t: jour, c: cartes }), dans chasses.json : une recherche déjà faite est immédiate,
-/// même sans connexion. Au-delà de 30 jours, la réponse est redemandée, et l'ancienne sert encore si DofusDB ne répond pas.
-static GARDES: Mutex<Option<HashMap<String, Value>>> = Mutex::new(None);
-const JOURS: i64 = 30;
-
-fn aujourdhui() -> i64 {
-    chrono::Utc::now().timestamp() / 86_400
-}
-
-fn avec_gardes<T>(appli: &Appli, f: impl FnOnce(&mut HashMap<String, Value>) -> T) -> T {
-    let mut g = GARDES.lock().unwrap();
-    f(g.get_or_insert_with(|| {
-        std::fs::read_to_string(appli.chemins.data.join("chasses.json")).ok().and_then(|t| serde_json::from_str(&t).ok()).unwrap_or_default()
-    }))
-}
-
-/// Réponse « chasse » (ou « chasse-erreur ») à « x,y,direction », depuis le PC si possible.
+/// Réponse « chasse » (ou « chasse-erreur ») à « x,y,direction », calculée sur le PC (données lues dans les cartes du jeu).
 pub fn chercher(appli: &Appli, param: &str) -> String {
     let Some((x, y, dir)) = reseau::lire_chasse(param) else {
         return json!({ "type": "chasse-erreur", "message": "Paramètres invalides" }).to_string();
     };
-    let cle = format!("{x},{y},{dir}");
-    let message = |cartes: &Value| json!({ "type": "chasse", "x": x, "y": y, "dir": dir, "page": { "data": cartes } }).to_string();
-    let garde = avec_gardes(appli, |g| g.get(&cle).cloned());
-    if let Some(v) = garde.as_ref().filter(|v| v["t"].as_i64().is_some_and(|t| aujourdhui() - t <= JOURS)) {
-        return message(&v["c"]);
+    match appli.base.chasse(x, y, dir) {
+        Ok(cartes) => json!({ "type": "chasse", "x": x, "y": y, "dir": dir, "page": { "data": cartes } }).to_string(),
+        Err(e) => json!({ "type": "chasse-erreur", "x": x, "y": y, "dir": dir, "message": e }).to_string(),
     }
-    match reseau::chasse(&appli.http, x, y, dir) {
-        Ok(cartes) => {
-            avec_gardes(appli, |g| {
-                g.insert(cle, json!({ "t": aujourdhui(), "c": cartes }));
-                // l'écriture se fait sous le verrou : deux réponses en même temps ne s'écrasent pas
-                if let Err(e) = donnees::ecrire_atomique(&appli.chemins.data.join("chasses.json"), &serde_json::to_string(g).unwrap_or_default()) {
-                    appli.journaliser(&format!("Indices de chasse non gardés : {e}"));
-                }
-            });
-            message(&cartes)
-        }
-        Err(e) => match garde {
-            Some(v) => message(&v["c"]),
-            None => json!({ "type": "chasse-erreur", "x": x, "y": y, "dir": dir, "message": e }).to_string(),
-        },
-    }
-}
-
-/// Oublie les indices gardés (si le jeu a changé) ; ils se retéléchargent au fur et à mesure.
-pub fn vider(appli: &Appli) -> String {
-    let n = avec_gardes(appli, |g| std::mem::take(g).len());
-    let fichier = appli.chemins.data.join("chasses.json");
-    let _ = std::fs::remove_file(fichier.with_extension("json.bak"));
-    let ok = !fichier.exists() || std::fs::remove_file(fichier).is_ok();
-    json!({ "type": "chasse-vide", "ok": ok, "n": n }).to_string()
 }
 
 #[cfg(test)]

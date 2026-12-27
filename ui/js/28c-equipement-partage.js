@@ -101,7 +101,7 @@ function importerImageJeu(source) {
   img.onerror = () => statutImportJeu("Image illisible.", true);
   img.src = typeof source === "string" ? "data:image/png;base64," + source : URL.createObjectURL(source);
 }
-// icônes à comparer pour chaque catégorie d'emplacement : [chemin local de l'icône, adresse DofusDB, objets qui l'utilisent]
+// icônes à comparer pour chaque catégorie d'emplacement : [chemin local de l'icône, adresse, objets qui l'utilisent]
 function candidatsReconnaissance() {
   const parCat = {};
   Object.entries(bibliothequeEquip.objets).forEach(([id, o]) => {
