@@ -68,12 +68,13 @@ fn limite(lot: &Mot, prix: &Mot) -> f64 {
     if est_quantite(&lot.t) { fin + 0.4 * (prix.x - fin) } else { fin + prix.h.max(6.0) }
 }
 
-/// Titres de colonnes « Lot » (ou « Qté. ») et « Prix » sur une même ligne.
+/// Titres de colonnes « Lot » (ou « Qté. ») et « Prix » sur une même ligne. Le tableau des ventes du joueur, qui commence par « Nom », est ignoré.
 fn entetes(mots: &[Mot]) -> Option<(&Mot, &Mot)> {
     mots.iter().filter(|m| m.t.eq_ignore_ascii_case("prix")).find_map(|p| {
         mots.iter()
             .filter(|l| (matches!(l.t.to_ascii_lowercase().as_str(), "lot" | "l0t" | "lots") || est_quantite(&l.t)) && (milieu(l) - milieu(p)).abs() < p.h && l.x < p.x && p.x - l.x < 40.0 * p.h)
             .max_by(|a, b| a.x.total_cmp(&b.x))
+            .filter(|l| !mots.iter().any(|n| n.t.eq_ignore_ascii_case("nom") && (milieu(n) - milieu(p)).abs() < p.h && n.x < l.x))
             .map(|l| (l, p))
     })
 }
@@ -81,11 +82,14 @@ fn entetes(mots: &[Mot]) -> Option<(&Mot, &Mot)> {
 /// Une ligne lue : lot (ou 0), prix, milieu, bord droit du prix.
 type Lue = (u32, u64, f64, f64);
 
-/// Objets vendus un par un (équipements, familiers, montures…) : aucun lot de 10, 100 ou 1 000 dans la colonne, alors qu'une ressource les montre
-/// toujours, même sans offre. Leur prix dépend de leurs caractéristiques : il est copié tel quel, sans le « − 1 ».
-fn a_l_unite(lectures: &[Vec<Mot>], limite: f64, haut: f64, h: f64) -> bool {
+/// Objets vendus un par un (équipements, familiers, montures…) : leur prix dépend de leurs caractéristiques, il est copié tel quel, sans le « − 1 ».
+/// Onglet « Vente » : leur colonne s'appelle « Qté. », celle des ressources « Lot ». Onglet « Achat » (colonnes bien plus écartées) : une ressource montre
+/// toujours ses lots de 10, 100 et 1 000, même sans offre.
+fn a_l_unite(lectures: &[Vec<Mot>], lot: &Mot, prix: &Mot) -> bool {
+    let (h, haut, limite) = (prix.h.max(6.0), prix.y + prix.h, limite(lot, prix));
+    let achat = prix.x - (lot.x + lot.w) > 12.0 * h;
     let gros = |m: &Mot| m.y > haut && m.y < haut + 20.0 * h && m.x + m.w / 2.0 < limite && chiffres(&m.t).is_some_and(|c| matches!(c.as_str(), "10" | "100" | "1000" | "000"));
-    !lectures.iter().flatten().any(gros)
+    est_quantite(&lot.t) || achat && !lectures.iter().flatten().any(gros)
 }
 
 /// Pierre d'âme pleine, d'après son nom (« Âme capturée : … ») ou sa colonne « Butin ».
@@ -221,7 +225,7 @@ fn lire_cadre(im: &Image, c: Cadre) -> Option<Liste> {
     let dessus = if est_quantite(&lot.t) { 38.0 * h } else { 16.0 * h };
     let nom = (lot.x - h, lot.y - dessus, prix.x + 8.0 * h - lot.x, dessus);
     let titres = lectures.iter().flatten().filter(|m| m.y < haut);
-    (!l.is_empty()).then(|| Liste { lignes: l, bord, h, cadre: cadre_de(lot, prix, im), unite: a_l_unite(&lectures, limite, haut, h), ame: est_ame(titres), nom })
+    (!l.is_empty()).then(|| Liste { lignes: l, bord, h, cadre: cadre_de(lot, prix, im), unite: a_l_unite(&lectures, lot, prix), ame: est_ame(titres), nom })
 }
 
 // ── Liste des prix moyens ────────────────────────────────
@@ -616,10 +620,6 @@ mod tests {
         let r = accorder(vec![l.clone(), fausse, l], 10.0);
         assert_eq!(r.iter().map(|x| (x.prix, x.sur)).collect::<Vec<_>>(), vec![(499, true), (749, true), (7468, true), (79990, true)]);
         assert_eq!(chiffres("kamas"), None);
-        // ressource : ses lots de 10 et plus sont là ; équipement : que des lots de 1
-        let equipement = mots.iter().filter(|m| m.x > 100.0 || m.t == "1").map(|m| mot(&m.t, m.x, m.y, m.w)).collect();
-        assert!(a_l_unite(&[equipement], 111.0, 46.0, 10.0));
-        assert!(!a_l_unite(&[mots], 111.0, 46.0, 10.0));
     }
 
     /// Onglet « Vente » : titres « Qté. » et « Prix », et barre de raccourcis juste sous la fenêtre.
@@ -638,6 +638,32 @@ mod tests {
         assert_eq!(lot.t, "Qté.");
         let l = accorder(vec![lignes(&mots, limite(lot, prix), prix.y + prix.h); 3], 10.0);
         assert_eq!(l.iter().map(|x| (x.lot, x.prix, x.sur)).collect::<Vec<_>>(), vec![(1, 1999, true), (1, 23_278_359, true), (1, 3288, true), (1, 3289, true)]);
+    }
+
+    #[test]
+    fn vendu_a_l_unite() {
+        let titres = |x: f64| vec![mot("Lot", 912.0, 371.0, 21.0), mot("Prix", x, 371.0, 24.0), mot("1", 935.0, 404.0, 4.0), mot("499", 1090.0, 404.0, 25.0)];
+        let voir = |m: Vec<Mot>| {
+            let (lot, prix) = entetes(&m).map(|(l, p)| (mot(&l.t, l.x, l.y, l.w), mot(&p.t, p.x, p.y, p.w))).unwrap();
+            a_l_unite(&[m], &lot, &prix)
+        };
+        assert!(voir(titres(1112.0))); // équipement, onglet Achat
+        let mut ressource = titres(1112.0);
+        ressource.push(mot("10", 932.0, 442.0, 13.0));
+        assert!(!voir(ressource));
+        assert!(!voir(titres(1013.0))); // ressource à un seul lot, onglet Vente
+        assert!(voir(vec![mot("Qté.", 608.0, 606.0, 25.0), mot("Prix", 770.0, 606.0, 24.0)]));
+    }
+
+    /// Onglet « Vente » d'une ressource : le tableau de gauche, pas celui des ventes du joueur.
+    #[test]
+    fn mes_ventes_ignorees() {
+        let mots = vec![
+            mot("Nom", 629.0, 229.0, 30.0), mot("Lot", 851.0, 229.0, 21.0), mot("Prix", 967.0, 229.0, 24.0), mot("100", 850.0, 267.0, 22.0), mot("39", 949.0, 267.0, 15.0), mot("991", 969.0, 267.0, 25.0),
+            mot("Lot", 405.0, 545.0, 21.0), mot("Prix", 505.0, 545.0, 24.0), mot("1", 387.0, 584.0, 4.0), mot("529", 471.0, 584.0, 24.0), mot("998", 500.0, 584.0, 25.0),
+        ];
+        let (lot, prix) = entetes(&mots).unwrap();
+        assert_eq!((lot.x, prix.x), (405.0, 505.0));
     }
 
     /// Pierres d'âme : colonne « Butin » entre le lot et le prix.
