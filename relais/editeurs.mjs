@@ -4,9 +4,11 @@
      POST /editeur/entrer  {code}                          mon rang, mes passages, ceux des autres, les refus
      POST /editeur/envoyer {code, base, passages, refus?}  remplace mes passages ; 409 s'ils ont changé depuis « base » (autre PC)
      POST /editeur/ajouter {code, nom} ou {code, id}       responsable : nouvel éditeur, ou nouveau code pour un éditeur connu
-     POST /editeur/retirer {code, id, effacer?}            responsable : le code ne marche plus ; effacer : ses passages aussi
+     POST /editeur/retirer {code, id, effacer?}            responsable : le code ne marche plus ; effacer : ses passages et ses prix aussi
+     POST /editeur/prix    {code, serveur, prix}           publier des prix d'hôtel de vente (prix.mjs)
    Premier responsable : node relais/premier-admin.mjs <nom> */
 import { Passages as PASSAGES } from "../ui/js/passages-moteur.js";
+import { enregistrerPrix, effacerPrix } from "./prix.mjs";
 export const TABLE = "CREATE TABLE IF NOT EXISTS editeurs (id TEXT PRIMARY KEY, jeton TEXT NOT NULL UNIQUE, nom TEXT NOT NULL, rang TEXT NOT NULL, actif INTEGER NOT NULL, passages TEXT NOT NULL, refus TEXT NOT NULL, maj INTEGER NOT NULL, vu INTEGER NOT NULL)";
 export const VIDE = '{"bloque":{},"ouvre":{}}', MAX_CORPS = 600000;
 const MAX_ENTREES = 15000, MAX_EDITEURS = 30, LETTRES = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789", CODE = /^EDIT(-[A-HJ-NP-Z2-9]{5}){4}$/, NOM = /^[\p{L}\p{N}][\p{L}\p{N} _-]{0,19}$/u;
@@ -48,6 +50,7 @@ export async function editeur(env, chemin, corps, json) {
     const x = await b.prepare("SELECT passages, refus, maj FROM editeurs WHERE id = ?").bind(moi.id).first();
     return json(409, { ok: false, message: "Passages modifiés depuis un autre PC.", passages: JSON.parse(x.passages), refus: JSON.parse(x.refus), maj: x.maj });
   }
+  if (chemin === "/editeur/prix") return enregistrerPrix(env, moi.id, d, json);
   if (!["/editeur/ajouter", "/editeur/retirer"].includes(chemin)) return non(404, "Adresse inconnue.");
   if (!admin) return non(403, "Réservé au responsable de la carte.");
   if (chemin === "/editeur/ajouter") {
@@ -68,5 +71,6 @@ export async function editeur(env, chemin, corps, json) {
   const id = String(d.id || "");
   const r = d.effacer ? await b.prepare("DELETE FROM editeurs WHERE id = ? AND rang = 'editeur'").bind(id).run()
     : await b.prepare("UPDATE editeurs SET actif = 0, jeton = ? WHERE id = ? AND rang = 'editeur'").bind("retire-" + id, id).run();
+  if (d.effacer && r.meta.changes) await effacerPrix(env, id);
   return r.meta.changes ? etat() : non(404, "Éditeur inconnu.");
 }

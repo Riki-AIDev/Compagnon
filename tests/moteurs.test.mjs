@@ -615,3 +615,34 @@ test("prix moyens : un objet n'est noté que si tout colle", () => {
   assert.deepEqual(HdvPrix.nettoyer({ salar: { 11: [[-1, 5], ["x", 1]], a: [[1, 1]] }, "../x": {}, b: null }), { salar: {}, b: {} });
   assert.equal(HdvPrix.age(t, t + 7200000), "il y a 2 h");
 });
+
+test("prix en continu : le prix le plus souvent lu, aucun à égalité", () => {
+  const vus = new Map();
+  [[[1, 500], [2, 90]], [[1, 500], [2, 80]], [[1, 5000], [3, 7]]].forEach(l => HdvPrix.ajouter(vus, l));
+  assert.deepEqual(HdvPrix.conclure(vus), [[1, 500], [3, 7]]);
+});
+
+test("relais : prix publiés par les éditeurs, lus par tous", async () => {
+  const { DatabaseSync } = await import("node:sqlite"), relais = (await import("../relais/relais.mjs")).default, ed = await import("../relais/editeurs.mjs");
+  const db = new DatabaseSync(":memory:"), oui = { limit: async () => ({ success: true }) };
+  const prepare = (sql, v = []) => ({ bind: (...x) => prepare(sql, x), run: async () => ({ meta: { changes: Number(db.prepare(sql).run(...v).changes) } }), all: async () => ({ results: db.prepare(sql).all(...v) }), first: async () => db.prepare(sql).get(...v) || null });
+  const env = { BASE: { prepare }, ATELIER: oui, LECTURE: oui };
+  const demander = async (action, d) => { const r = await relais.fetch(new Request("https://r/editeur/" + action, { method: "POST", body: JSON.stringify(d) }), env); return { statut: r.status, ...(await r.json()) }; };
+  const lire = async q => { const r = await relais.fetch(new Request("https://r/prix?" + q), env); return { statut: r.status, ...(await r.json()) }; };
+  const chef = ed.codeNeuf(); db.exec(ed.TABLE); db.prepare("INSERT INTO editeurs VALUES ('CHEF', ?, 'Chef', 'admin', 1, ?, ?, 0, 0)").run(await ed.empreinte(chef), ed.VIDE, ed.VIDE);
+  const max = (await demander("ajouter", { code: chef, nom: "Max" })).nouveau, idMax = db.prepare("SELECT id FROM editeurs WHERE nom = 'Max'").get().id;
+  assert.equal((await demander("prix", { code: ed.codeNeuf(), serveur: "salar", prix: [[1, 5, 0]] })).statut, 403, "réservé aux éditeurs");
+  for (const d of [{ serveur: "Sa lar", prix: [[1, 5, 0]] }, { serveur: "salar", prix: [] }, { serveur: "salar", prix: [[1, -5, 0]] }, { serveur: "salar", prix: [["1", 5, 0]] }, { serveur: "salar", prix: [[1, 5, 9e9]] }, { serveur: "salar", prix: Array(501).fill([1, 5, 0]) }]) assert.equal((await demander("prix", { code: max, ...d })).statut, 400);
+  assert.equal((await demander("prix", { code: max, serveur: "salar", prix: [[1, 500, 60000], [2, 90, 0]] })).ok, true);
+  await demander("prix", { code: chef, serveur: "salar", prix: [[1, 400, 3600000], [3, 7, 0]] });           // relevé plus ancien que celui de Max
+  await demander("prix", { code: chef, serveur: "rafal", prix: [[1, 9999, 0]] });
+  const l = await lire("serveur=salar");
+  assert.deepEqual(l.prix.map(x => x.slice(0, 2)).sort((a, b) => a[0] - b[0]), [[1, 500], [2, 90], [3, 7]]);
+  assert.ok(!JSON.stringify(l).includes(idMax), "l'éditeur n'est pas montré");
+  assert.equal((await lire("serveur=salar&depuis=" + (Date.now() + 1000))).prix.length, 0);
+  assert.equal((await lire("serveur=x;")).statut, 400); assert.equal((await lire("serveur=salar&depuis=x")).statut, 400);
+  await demander("retirer", { code: chef, id: idMax });
+  assert.equal((await demander("prix", { code: max, serveur: "salar", prix: [[1, 5, 0]] })).statut, 403, "rang retiré");
+  await demander("retirer", { code: chef, id: idMax, effacer: true });
+  assert.deepEqual((await lire("serveur=salar")).prix.map(x => x[0]), [3]);
+});

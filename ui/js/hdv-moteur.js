@@ -2,7 +2,7 @@
    Au moindre doute (prix, nom, type ou niveau qui ne collent pas), la ligne est écartée : mieux vaut un prix absent qu'un prix faux.
    Rangement : { serveur: { objet: [[prix, date], …] } }, le plus récent en dernier. Les serveurs ne sont jamais mélangés. */
 export const HdvPrix = (() => {
-  const GARDES = 12;                       // relevés gardés par objet, un par jour au plus
+  const GARDES = 4;                        // relevés gardés par objet, un par jour au plus
   /* lettres que la lecture confond ramenées à une seule : « l », « I », « 1 » et « | », « O » et « 0 » */
   const cle = t => String(t || "").toLowerCase().replace(/œ/g, "oe").replace(/æ/g, "ae").normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[l1|]/g, "i").replace(/0/g, "o").replace(/[^a-z0-9]/g, "");
 
@@ -42,16 +42,27 @@ export const HdvPrix = (() => {
     l.push([valeur, t]);
     if (l.length > GARDES) l.splice(0, l.length - GARDES);
   }
-  /* rend le nombre d'objets notés */
-  function releve(prix, serveur, lignes, index, t) {
+  /* objets reconnus et leur prix : [[objet, prix], …] */
+  function reconnus(lignes, index) {
     const vus = new Map();
     for (const l of lignes) {
       const id = l.sur ? reconnaitre(index, l.lus) : 0;
       if (id) vus.set(id, vus.has(id) && vus.get(id) !== l.prix ? 0 : l.prix);       // deux lignes pour un même objet : seulement si elles sont d'accord
     }
-    let n = 0;
-    vus.forEach((p, id) => { if (p) { noter(prix, serveur, id, p, t); n++; } });
-    return n;
+    return [...vus].filter(x => x[1]);
+  }
+  /* rend le nombre d'objets notés */
+  function releve(prix, serveur, lignes, index, t) {
+    const l = reconnus(lignes, index);
+    l.forEach(([id, p]) => noter(prix, serveur, id, p, t));
+    return l.length;
+  }
+  /* lecture en continu : un même objet est vu sur plusieurs images. Son prix est celui lu le plus souvent ; à égalité entre deux prix, il est écarté. */
+  function ajouter(vus, paires) {
+    paires.forEach(([id, p]) => { if (!vus.has(id)) vus.set(id, new Map()); const m = vus.get(id); m.set(p, (m.get(p) || 0) + 1); });
+  }
+  function conclure(vus) {
+    return [...vus].flatMap(([id, m]) => { const l = [...m].sort((a, b) => b[1] - a[1]); return l.length > 1 && l[0][1] === l[1][1] ? [] : [[id, l[0][0]]]; });
   }
   function nettoyer(d) {
     const out = {}, objet = x => (x && typeof x === "object" && !Array.isArray(x) ? x : {});
@@ -70,5 +81,5 @@ export const HdvPrix = (() => {
     const m = Math.max(0, Math.floor((maintenant - t) / 60000)), h = Math.floor(m / 60), j = Math.floor(h / 24);
     return m < 1 ? "à l'instant" : m < 60 ? "il y a " + m + " min" : h < 24 ? "il y a " + h + " h" : "il y a " + j + (j > 1 ? " jours" : " jour");
   }
-  return { indexer, reconnaitre, releve, nettoyer, age };
+  return { indexer, reconnaitre, reconnus, noter, releve, ajouter, conclure, nettoyer, age };
 })();

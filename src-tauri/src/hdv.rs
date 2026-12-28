@@ -26,6 +26,11 @@ static DERNIER: Mutex<String> = Mutex::new(String::new());
 /// Taille du jeu et rectangle de la dernière liste trouvée.
 static PLACE: Mutex<Option<((usize, usize), Cadre)>> = Mutex::new(None);
 static TOUR: AtomicU64 = AtomicU64::new(0);
+/// Éditeurs seulement (code vérifié par le relais) : la touche, sur la liste, lit en continu jusqu'à un nouvel appui.
+static EDITEUR: AtomicBool = AtomicBool::new(false);
+static CONTINU: AtomicBool = AtomicBool::new(false);
+const CONTINU_MAX: Duration = Duration::from_secs(120);
+const CONTINU_ABSENT: Duration = Duration::from_secs(3);
 
 // ── Lecture ──────────────────────────────────────────────
 
@@ -291,14 +296,20 @@ fn moyens(lectures: &[Vec<Mot>], c: &Colonnes) -> Vec<Moyen> {
         .collect()
 }
 
-fn lire_moyens(im: &Image, c: &Colonnes) -> Vec<Moyen> {
+fn cadre_moyens(c: &Colonnes, im: &Image) -> Cadre {
     let (x, y) = ((c.nom - c.h).max(0.0) as usize, (c.bas - 2.5 * c.h).max(0.0) as usize);
-    let cadre = (x, y, ((c.fin + 2.0 * c.h) as usize).min(im.w) - x, ((c.bas + 62.0 * c.h) as usize).min(im.h) - y);
-    let lectures = std::thread::scope(|s| {
+    (x, y, ((c.fin + 2.0 * c.h) as usize).min(im.w) - x, ((c.bas + 62.0 * c.h) as usize).min(im.h) - y)
+}
+
+fn trois_lectures(im: &Image, cadre: Cadre) -> [Vec<Mot>; 3] {
+    std::thread::scope(|s| {
         let fils = [2.0, 3.0, 4.0].map(|e| s.spawn(move || mots_de(im, cadre, e, true)));
         fils.map(|f| f.join().unwrap_or_default())
-    });
-    moyens(&lectures, c)
+    })
+}
+
+fn lire_moyens(im: &Image, c: &Colonnes) -> Vec<Moyen> {
+    moyens(&trois_lectures(im, cadre_moyens(c, im)), c)
 }
 
 enum Trouve {
@@ -388,6 +399,7 @@ pub fn ouvrir(app: &AppHandle) {
 }
 
 pub fn fermer(app: &AppHandle) {
+    arreter();
     TOUR.fetch_add(1, Ordering::SeqCst);
     rendre_la_main(app);
     if let Some(f) = app.get_webview_window("hdv") {
@@ -424,6 +436,9 @@ fn effacer_plus_tard(app: &AppHandle) {
 
 /// Une lecture à la fois : copie de l'écran, puis boutons en face des prix.
 pub fn lire(app: &AppHandle) {
+    if CONTINU.swap(false, Ordering::SeqCst) {
+        return; // un appui pendant la lecture en continu l'arrête
+    }
     if LECTURE.swap(true, Ordering::SeqCst) {
         return;
     }
@@ -472,6 +487,10 @@ fn lire_et_poser(app: &AppHandle) -> Result<(), String> {
                     *PLACE.lock().unwrap() = Some((taille, l.cadre));
                     l
                 }
+                Trouve::Moyens(c) if EDITEUR.load(Ordering::SeqCst) => {
+                    suivre(app, z, &perso, cadre_moyens(&c, &im), &affichees);
+                    return Ok(());
+                }
                 Trouve::Moyens(c) => return noter_moyens(app, &perso, lire_moyens(&im, &c)),
             }
         }
@@ -512,14 +531,84 @@ fn noter_moyens(app: &AppHandle, perso: &str, l: Vec<Moyen>) -> Result<(), Strin
         return Err("Liste trouvée, mais aucun prix moyen lisible : réessaie.".into());
     }
     dire(app, "Prix moyens lus…");
-    let lignes: Vec<Value> = l.iter().map(|m| json!({ "prix": m.prix, "sur": m.sur, "lus": m.lus })).collect();
-    app.state::<Appli>().envoyer("main", json!({ "type": "hdv-moyens", "perso": perso, "lignes": lignes }).to_string());
+    envoyer_moyens(app, perso, &l, false);
     effacer_plus_tard(app);
     Ok(())
 }
 
+fn envoyer_moyens(app: &AppHandle, perso: &str, l: &[Moyen], continu: bool) {
+    let lignes: Vec<Value> = l.iter().map(|m| json!({ "prix": m.prix, "sur": m.sur, "lus": m.lus })).collect();
+    app.state::<Appli>().envoyer("main", json!({ "type": "hdv-moyens", "perso": perso, "continu": continu, "lignes": lignes }).to_string());
+}
+
+pub fn editeur(oui: bool) {
+    EDITEUR.store(oui, Ordering::SeqCst);
+    if !oui {
+        arreter();
+    }
+}
+
+pub fn arreter() {
+    CONTINU.store(false, Ordering::SeqCst);
+}
+
+/// Lecture en continu : l'éditeur fait défiler la liste lui-même, seul le rectangle de la liste est copié et une image identique à la précédente n'est pas relue.
+/// Elle s'arrête sur un appui, à la fermeture de la petite fenêtre, au bout de deux minutes, ou si la liste ou le jeu n'est plus visible.
+fn suivre(app: &AppHandle, z: (f64, f64, f64, f64), perso: &str, cadre: Cadre, affichees: &[tauri::WebviewWindow]) {
+    CONTINU.store(true, Ordering::SeqCst);
+    TOUR.fetch_add(1, Ordering::SeqCst); // un ancien délai ne doit pas cacher le voyant
+    let (gauche, haut) = (z.0 as i32 + cadre.0 as i32, z.1 as i32 + cadre.1 as i32);
+    let dessus: Vec<_> = affichees.iter().filter(|f| f.label() != "hdv" && matches!((f.outer_position(), f.outer_size()), (Ok(p), Ok(t))
+        if p.x < gauche + cadre.2 as i32 && p.x + t.width as i32 > gauche && p.y < haut + cadre.3 as i32 && p.y + t.height as i32 > haut)).collect();
+    dessus.iter().for_each(|f| fenetres::cacher(f));
+    dire(app, "● Lecture en continu : fais défiler la liste. Appuie de nouveau pour arrêter.");
+    // le voyant se pose à côté de la liste, jamais dessus : il serait lu avec elle
+    if let Some((f, t)) = app.get_webview_window("hdv").and_then(|f| f.outer_size().ok().map(|t| (f, t))) {
+        let (l, h) = (t.width as i32 + 8, t.height as i32 + 8);
+        let droite = gauche + cadre.2 as i32 + 8;
+        let place = if cadre.0 as i32 >= l { (gauche - l, haut) } else if droite + l <= (z.0 + z.2) as i32 { (droite, haut) } else { (gauche, (haut - h).max(0)) };
+        let _ = f.set_position(PhysicalPosition::new(place.0, place.1));
+    }
+    std::thread::sleep(Duration::from_millis(80));
+    let debut = std::time::Instant::now();
+    let (mut avant, mut absent): (Vec<u8>, Option<std::time::Instant>) = (Vec::new(), None);
+    while CONTINU.load(Ordering::SeqCst) && debut.elapsed() < CONTINU_MAX && absent.is_none_or(|t| t.elapsed() < CONTINU_ABSENT) {
+        std::thread::sleep(Duration::from_millis(120));
+        let present = capture::zone_du_jeu() == Some((z, true)) && capture::personnage_du_jeu() == perso;
+        let px = if present { capture::copier_pixels(gauche, haut, cadre.2 as i32, cadre.3 as i32).unwrap_or_default() } else { Vec::new() };
+        if px.is_empty() {
+            absent.get_or_insert_with(std::time::Instant::now);
+            avant.clear();
+            continue;
+        }
+        if px == avant {
+            continue;
+        }
+        let im = Image { w: cadre.2, h: cadre.3, px };
+        let lectures = trois_lectures(&im, (0, 0, cadre.2, cadre.3));
+        match lectures.iter().find_map(|m| colonnes(m.iter())).filter(|_| !objet_ouvert(lectures.iter().flatten())) {
+            Some(c) => {
+                absent = None;
+                envoyer_moyens(app, perso, &moyens(&lectures, &c), true);
+            }
+            None => {
+                absent.get_or_insert_with(std::time::Instant::now);
+            }
+        }
+        avant = im.px;
+    }
+    arreter();
+    dessus.iter().for_each(|f| fenetres::montrer_sans_focus(f));
+    app.state::<Appli>().envoyer("main", json!({ "type": "hdv-moyens-fin" }).to_string());
+}
+
 pub fn resultat(app: &AppHandle, message: &str) {
-    dire(app, &message.chars().take(200).collect::<String>());
+    let message = message.chars().take(200).collect::<String>();
+    if CONTINU.load(Ordering::SeqCst) {
+        envoyer(app, json!({ "type": "hdv", "theme": fenetres::theme_courant(app), "message": message })); // le voyant reste où il est
+        return;
+    }
+    dire(app, &message);
     effacer_plus_tard(app);
 }
 

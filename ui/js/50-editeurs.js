@@ -61,6 +61,7 @@ function edRefuserAtomes(atomes) {
 }
 
 function recevoirEditeur(msg) {
+  if (msg.action === "prix") { prixEnvoye(msg); return; }     // 65-prix-hdv.js
   if (carteEdition.trait) { setTimeout(() => recevoirEditeur(msg), 400); return; }       // pas au milieu d'un tracé
   EDV.enCours = "";
   const essai = EDV.essai; EDV.essai = "";
@@ -115,7 +116,8 @@ function edCarteParametres() {
   const c = document.getElementById("param-editeur"); if (!c) return;
   const l = [el("h2", "", "Rang éditeur")];
   if (edActif()) {
-    l.push(el("p", "note", "Tu es " + (edAdmin() ? "responsable" : "éditeur") + " de la carte (" + EDS.nom + "). Carte → « Modifier les passages » : tes passages partent à l'équipe tout seuls."));
+    l.push(el("p", "note", "Tu es " + (edAdmin() ? "responsable" : "éditeur") + " de la carte (" + EDS.nom + "). Carte → « Modifier les passages » : tes passages partent à l'équipe tout seuls."),
+      el("p", "note", "Prix en hôtel de vente : affiche la liste (sans objet ouvert), appuie sur la touche des prix, fais défiler, puis appuie de nouveau. Pendant ce temps, Compagnon relit en continu la partie de l'écran où se trouve la liste, deux minutes au plus. Les prix sont ensuite publiés pour tous les joueurs de ton serveur, sans ton nom."));
     const g = el("div", "barre-groupe");
     g.append(carteBouton("Ouvrir la carte", () => aller("carte")), carteBouton("Retirer le code de ce PC", () => demanderConfirmation("Retirer ton code d'éditeur de ce PC ? Tes passages restent ici et chez l'équipe. Il faudra le code pour revenir.", "Retirer").then(ok => {
       if (!ok) return;
@@ -125,7 +127,7 @@ function edCarteParametres() {
     })));
     l.push(g);
   } else {
-    l.push(el("p", "note", "Pour aider à indiquer les passages bloqués sur la carte du monde. Le code est donné par le responsable de Compagnon ; sans lui, tu n'as rien à faire ici. Les autres éditeurs voient ton nom d'éditeur et les passages que tu saisis."));
+    l.push(el("p", "note", "Pour aider à indiquer les passages bloqués sur la carte du monde et à relever les prix en hôtel de vente. Le code est donné par le responsable de Compagnon ; sans lui, tu n'as rien à faire ici. Les autres éditeurs voient ton nom d'éditeur et les passages que tu saisis."));
     const g = el("div", "barre-groupe"), i = document.createElement("input");
     i.type = "text"; i.className = "saisie ed-code"; i.placeholder = "EDIT-…"; i.maxLength = 40; i.autocomplete = "off"; i.spellcheck = false; i.setAttribute("aria-label", "Code d'éditeur"); i.value = EDV.saisi || "";
     const f = () => { const v = i.value.trim().toUpperCase(); if (!v) return; if (EDV.enCours) return; EDV.essai = EDV.saisi = v; edDire("Vérification du code…"); edEntrer(); };
@@ -154,7 +156,7 @@ function edPanneau() {
       if (a.rang !== "admin") {
         r.append(carteBouton("Nouveau code", () => demanderConfirmation("Donner un nouveau code à " + a.nom + " ? L'ancien ne marchera plus.", "Nouveau code").then(ok => { if (ok) edGestion("ajouter", { id: a.id }); }), "bouton-petit"));
         r.append(a.actif === false
-          ? carteBouton("Effacer", () => demanderConfirmation("Effacer " + a.nom + " et ses passages du relais ? Ceux que tu as acceptés restent.", "Effacer").then(ok => { if (ok) edGestion("retirer", { id: a.id, effacer: true }); }), "bouton-petit")
+          ? carteBouton("Effacer", () => demanderConfirmation("Effacer " + a.nom + " avec ses passages et ses prix du relais ? Les passages que tu as acceptés restent.", "Effacer").then(ok => { if (ok) edGestion("retirer", { id: a.id, effacer: true }); }), "bouton-petit")
           : carteBouton("Retirer le rang", () => demanderConfirmation("Retirer le rang d'éditeur de " + a.nom + " ? Ses passages déjà envoyés restent à valider.", "Retirer").then(ok => { if (ok) edGestion("retirer", { id: a.id }); }), "bouton-petit"));
       }
     }
@@ -185,5 +187,5 @@ function edVoir(p) {
     carteCentrer(...l[0].split(/[|>]/)[0].split(",").map(Number), 30); return;
   }
 }
-function edAfficher() { edCarteParametres(); edPanneau(); if (carteEdition.dom) carteMajEdition(); }
-edCarteParametres();
+function edAfficher() { prixRangChange(); edCarteParametres(); edPanneau(); if (carteEdition.dom) carteMajEdition(); }
+edCarteParametres(); prixRangChange();

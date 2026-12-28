@@ -102,6 +102,16 @@ pub fn liste_annonces(agent: &ureq::Agent, serveur: &str) -> String {
     json!({ "type": "echange-liste", "serveur": serveur, "ok": codes.is_some(), "codes": codes.unwrap_or_else(|| json!([])) }).to_string()
 }
 
+/// Prix publiés par les éditeurs pour un serveur de jeu, depuis une date (« salar 1766900000000 ») → message « prix-liste ». Rien d'autre n'est transmis.
+pub fn liste_prix(agent: &ureq::Agent, param: &str) -> String {
+    let adresse = relais();
+    let (serveur, depuis) = param.split_once(' ').unwrap_or((param, "0"));
+    let valide = !adresse.is_empty() && (2..=40).contains(&serveur.len()) && serveur.chars().all(|c| c.is_ascii_lowercase() || c.is_ascii_digit());
+    let page = depuis.parse::<u64>().ok().filter(|_| valide).and_then(|d| http_get(agent, &format!("{adresse}/prix?serveur={serveur}&depuis={d}")).ok());
+    let v = page.and_then(|p| serde_json::from_str::<Value>(&p).ok()).filter(|v| v["prix"].is_array() && v["maj"].is_u64());
+    json!({ "type": "prix-liste", "serveur": serveur, "ok": v.is_some(), "maj": v.as_ref().map(|v| v["maj"].clone()), "prix": v.map(|v| v["prix"].clone()) }).to_string()
+}
+
 /// Atelier partagé : « action donnée » relayée telle quelle, seulement vers les adresses /atelier du relais → message « atelier-partage ».
 /// « lire CODE » (GET /atelier?code=), sinon POST /atelier/<action> avec un JSON (vérifié par le relais).
 pub fn atelier_partage(agent: &ureq::Agent, param: &str) -> String {
@@ -132,7 +142,7 @@ pub fn editeur(agent: &ureq::Agent, param: &str) -> String {
     if adresse.is_empty() {
         return echec("Le travail à plusieurs n'est pas disponible dans cette version.");
     }
-    if !matches!(action, "entrer" | "envoyer" | "ajouter" | "retirer") || !donnee.starts_with('{') {
+    if !matches!(action, "entrer" | "envoyer" | "ajouter" | "retirer" | "prix") || !donnee.starts_with('{') {
         return echec("Demande non reconnue.");
     }
     if donnee.len() > 600_000 {

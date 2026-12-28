@@ -111,6 +111,27 @@ test("interface", { skip: navigateur ? false : "aucun navigateur trouvé", timeo
       assert.deepEqual(r, { inconnu: true, sans: true, vide: 0, serveur: "Tal Kasha", dit: "Tal Kasha : 1 prix moyen noté.", ailleurs: true, fiche: true });
       await erreurs();
     });
+    await t.test("Prix en continu : réservé aux éditeurs, publiés puis lus par tous", async () => {
+      const r = await p.lire(`(()=>{
+        const avant = ency, lu = encyLu, groupe = JSON.stringify(etat.groupe), ref = etat.referenceId, prix = etat.prixHdv, eds = { ...EDS }, relais = reglages.relais, o = {}, dits = () => ENV.filter(x => String(x).startsWith("hdv-resultat:")).map(x => x.slice(13)), partis = () => ENV.filter(x => String(x).startsWith("editeur-relais:prix ")).map(x => JSON.parse(x.slice(20)));
+        ency = { version: ENCY_VERSION, types: { 1: ["Aile"] }, objets: { 7: ["Aile de Kérigoule", 1, 200, 5, ""], 8: ["Aile de Larve", 1, 50, 5, ""] }, monstres: {}, races: {}, zones: {}, aires: {}, cats: {}, succes: {}, conditions: true, entrees: {}, alignement: {}, pnj: {} }; encyLu = true; encyIndex = null; prixIndex = null;
+        reglages.relais = true; etat.prixHdv = {}; etat.groupe = [{ id: "a", nom: "Moi", niveau: 200, serveur: "Salar" }]; etat.referenceId = "a"; prixEnvoi.file = []; prixEnvoi.parti = 0;
+        const L = (nom, niv, prix) => ({ prix, sur: true, lus: [[[nom, "Aile"], niv]] }), image = (...l) => recevoir({ type: "hdv-moyens", perso: "Moi", continu: true, lignes: l });
+        ENV.splice(0); recevoir({ type: "hdv-moyens", perso: "Moi", lignes: [L("Aile de Larve", 50, 12)] }); o.joueur = [partis().length, etat.prixHdv.salar[8][0][0]];      // joueur : gardé chez lui, rien ne part
+        Object.assign(EDS, { code: "EDIT-X", rang: "editeur", nom: "Max", retire: false }); ENV.splice(0); edAfficher(); o.rang = ENV.includes("hdv-editeur:1");
+        ENV.splice(0); image(L("Aile de Kérigoule", 200, 3066)); image(L("Aile de Kérigoule", 200, 3066), L("Aile de Larve", 50, 20)); image(L("Aile de Kérigoule", 200, 306)); o.compte = dits().pop().includes("Salar : 2 objets"); o.pendant = partis().length;
+        recevoir({ type: "hdv-moyens-fin" }); const e = partis()[0]; o.envoi = [partis().length, e.code, e.serveur, e.prix.map(x => x.slice(0, 2))];
+        recevoir({ type: "editeur", action: "prix", ok: false, hors_ligne: true, message: "Relais injoignable" }); o.garde = [prixEnvoi.file.length, dits().pop().includes("pas encore publiés")];
+        prixEnvoyer(); recevoir({ type: "editeur", action: "prix", ok: true, nombre: 2 }); o.fini = [prixEnvoi.file.length, dits().pop()];
+        image(L("Aile de Larve", 50, 21)); etat.groupe[0].serveur = ""; ENV.splice(0); image(L("Aile de Larve", 50, 21)); o.arret = ENV.includes("hdv-arreter"); prixSession = null; etat.groupe[0].serveur = "Salar";
+        Object.assign(EDS, eds); ENV.splice(0); edAfficher(); o.fin = ENV.includes("hdv-editeur:0");
+        etat.prixHdv = {}; prixCommuns = null; prixDemande = { serveur: "", t: 0 }; localStorage.removeItem("compagnon-prix-communs"); ENV.splice(0); o.rien = prixLigne(7) === null; o.demande = ENV.includes("prix-liste:salar 0");
+        recevoir({ type: "prix-liste", serveur: "salar", ok: true, maj: 5, prix: [[7, 4000, Date.now() - 7200000]] }); o.commun = prixLigne(7).textContent.replace(/\\s/g, " ");
+        ["compagnon-prix-communs", "compagnon-prix-file"].forEach(x => localStorage.removeItem(x)); prixCommuns = null; reglages.relais = relais;
+        ency = avant; encyLu = lu; encyIndex = null; prixIndex = null; etat.groupe = JSON.parse(groupe); etat.referenceId = ref; etat.prixHdv = prix; afficherGroupe(); return o; })()`);
+      assert.deepEqual(r, { joueur: [0, 12], rang: true, compte: true, pendant: 0, envoi: [1, "EDIT-X", "salar", [[7, 3066], [8, 20]]], garde: [2, true], fini: [0, "2 prix publiés pour tous les joueurs."], arret: true, fin: true, rien: true, demande: true, commun: "Prix moyen sur Salar : 4 000 kamas · relevé il y a 2 h par l'équipe" });
+      await erreurs();
+    });
     await t.test("Almanax de l'année, titres et challenges", async () => {
       assert.deepEqual(await p.lire(`(()=>{
         const avant = ency, lu = encyLu, alm = JSON.stringify(etat.almanax), jour = dateAlmanax(0), demain = dateAlmanax(1), o = {};

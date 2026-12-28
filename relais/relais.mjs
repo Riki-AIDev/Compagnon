@@ -9,6 +9,7 @@
      POST /atelier/creer {cle, pseudo, liste}   GET /atelier?code=…   POST /atelier/rejoindre {code, pseudo}
      POST /atelier/cocher {code, pseudo, id, fait}   POST /atelier/liste {code, cle, liste}   POST /atelier/supprimer {code, cle} */
 import { ECHANGE } from "../ui/js/echange-moteur.js";
+import { listerPrix, SERVEUR } from "./prix.mjs";          // prix des hôtels de vente : GET /prix?serveur=…&depuis=…
 import { editeur, MAX_CORPS } from "./editeurs.mjs";      // éditeurs de la carte du monde : adresses /editeur/…
 const DUREE = 14 * 864e5, PAUSE_DISCORD = 30 * 60000, CLE = /^[0-9a-f]{32}$/;
 const json = (status, corps) => new Response(JSON.stringify(corps), { status, headers: { "content-type": "application/json; charset=utf-8" } });
@@ -154,6 +155,11 @@ export default {
         const s = u.searchParams.get("serveur") || "";
         if (!/^[a-z0-9]{2,40}$/.test(s)) return reponse(400, "Serveur non reconnu.");
         return await permis(env.LECTURE, ip) ? await lister(env, s) : trop();
+      }
+      if (requete.method === "GET" && u.pathname === "/prix") {
+        const s = u.searchParams.get("serveur") || "", depuis = Number(u.searchParams.get("depuis") || 0);
+        if (!SERVEUR.test(s) || !Number.isSafeInteger(depuis) || depuis < 0) return reponse(400, "Serveur non reconnu.");
+        return await permis(env.LECTURE, ip) ? await listerPrix(env, s, depuis, json) : trop();
       }
       if (u.pathname === "/atelier" || u.pathname.startsWith("/atelier/")) {
         if (requete.method !== (u.pathname === "/atelier" ? "GET" : "POST")) return reponse(404, "Adresse inconnue.");

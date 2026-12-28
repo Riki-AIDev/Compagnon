@@ -289,6 +289,9 @@ impl Appli {
         } else if let Some(param) = msg.strip_prefix("editeur-relais:") {
             let param = param.to_string();
             en_fond(app, fenetre, move |a, f| a.envoyer(f, reseau::editeur(&a.http, &param)));
+        } else if let Some(param) = msg.strip_prefix("prix-liste:") {
+            let param = param.to_string();
+            en_fond(app, fenetre, move |a, f| a.envoyer(f, reseau::liste_prix(&a.http, &param)));
         } else if let Some(serveur) = msg.strip_prefix("echange-liste:") {
             let serveur = serveur.to_string();
             en_fond(app, fenetre, move |a, f| a.envoyer(f, reseau::liste_annonces(&a.http, &serveur)));
@@ -420,6 +423,10 @@ impl Appli {
             hdv::ouvrir(app);
         } else if let Some(p) = msg.strip_prefix("hdv-regler:") {
             hdv::regler(app, p);
+        } else if let Some(v) = msg.strip_prefix("hdv-editeur:") {
+            hdv::editeur(v == "1");
+        } else if msg == "hdv-arreter" {
+            hdv::arreter();
         } else if let Some(m) = msg.strip_prefix("hdv-resultat:") {
             hdv::resultat(app, m);
         } else if let Some(p) = msg.strip_prefix("enclos-regler:") {
