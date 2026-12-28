@@ -29,7 +29,7 @@ function recevoirEncyclopedie(msg) {
   const d = msg.data;
   encyLu = true;
   ency = d && d.version === ENCY_VERSION && d.objets && d.monstres && d.succes ? d : null;
-  encyIndex = null;
+  encyIndex = null; prixReprendre();
   afficherEncyVisible(); afficherConseiller(); majAccueil(); afficherRoute();
   if (typeof carteRafraichir === "function") carteRafraichir();
   if (document.getElementById("donjons").classList.contains("visible")) afficherFiche();
@@ -447,6 +447,8 @@ function ficheObjetEncy(id) {
   if (e) actions.push(boutonAction("+ Stuff", "Équipé ✓", "Équiper dans « " + stuffActif().nom + " » (page Mes équipements)", () => equiper(stuffActif(), Number(id))));
   const out = [enteteEncy(iconeOb(o.img, "grande"), o.nom, [o.type, o.niv ? "niveau " + o.niv : ""].filter(Boolean).join(" · "), actions)];
   if (o.desc) out.push(el("p", "ency-desc", o.desc));
+  const prix = prixLigne(id);
+  if (prix) out.push(prix);
   const loterie = blocLoterie(id);
   if (loterie) out.push(loterie);
   if (e) {

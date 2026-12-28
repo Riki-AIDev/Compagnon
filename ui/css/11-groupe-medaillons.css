@@ -7,7 +7,8 @@
 .rang-ligne { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
 .perso-rang input[type=text], .perso-rang input[type=number], .perso-rang select { font: inherit; font-size: 14px; padding: 4px 8px; margin: 0; border-radius: 6px; min-width: 0; }
 .perso-rang .nom-perso { flex: 1; font-weight: 600; text-align: left; }
-.perso-rang .classe-perso, .perso-rang .align-perso { flex: 1; }
+.perso-rang .serveur-autre[hidden] { display: none; }
+.perso-rang .classe-perso, .perso-rang .align-perso, .perso-rang .serveur-perso, .perso-rang .serveur-autre { flex: 1; }
 .perso-rang .mini { display: inline-flex; align-items: center; gap: 4px; font-size: 12.5px; opacity: .85; white-space: nowrap; }
 .perso-rang .mini input { width: 58px; }
 .perso-rang .perso-ref { display: none; font-size: 11px; padding: 1px 6px; }

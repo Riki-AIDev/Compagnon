@@ -20,6 +20,7 @@ import { LIGNEES } from "../ui/js/donnees-lignees.js";
 import { CONSEILS_DONJONS } from "../ui/js/donnees-conseils-donjons.js";
 import { CHEMINS_QUETES } from "../ui/js/donnees-chemins-quetes.js";
 import { Niveaux } from "../ui/js/niveaux-moteur.js";
+import { HdvPrix } from "../ui/js/hdv-moteur.js";
 import { Elevage } from "../ui/js/elevage-moteur.js";
 import { MONTURES, MONTURES_EFFETS, MONTURES_SUCCES } from "../ui/js/donnees-montures.js";
 import { Passages } from "../ui/js/passages-moteur.js";
@@ -586,4 +587,27 @@ test("guide des Dofus : 30 Dofus et la Réunification, étapes et renvois valide
     assert.ok(g.min <= g.max && g.etapes.length, g.nom);
     [...g.avant, ...g.etapes].forEach(([genre, id, nom]) => assert.ok([1, 2, 3, 4].includes(genre) && id > 0 && (genre === 4 ? ids.has(id) : genre === 1 || nom), g.nom + " : " + id));
   });
+});
+
+test("prix moyens : un objet n'est noté que si tout colle", () => {
+  const types = { 1: ["Aile"], 2: ["Potion"] };
+  const objets = { 10: ["Aile Atrophiée de Tofu Dodu", 1, 118], 11: ["Aile de Kérigoule", 1, 200], 12: ["Potion de Rappel", 2, 1], 13: ["Double", 1, 5], 14: ["Double", 1, 5] };
+  const x = HdvPrix.indexer(objets, types), lu = (...l) => l;
+  assert.equal(HdvPrix.reconnaitre(x, [lu(["Aile Atrophiée de Tofu", "Dodu", "Aile"], 118)]), 10);
+  assert.equal(HdvPrix.reconnaitre(x, [lu(["Ai1e de Kérigou|e", "AiIe"], 0), lu(["Aile de K", "Aile"], 200)]), 11);      // lettres confondues, une lecture abîmée
+  assert.equal(HdvPrix.reconnaitre(x, [lu(["Aile de Kérigoule"], 200)]), 11);                 // type non lu, mais niveau exact
+  assert.equal(HdvPrix.reconnaitre(x, [lu(["Aile de Kérigoule"], 0)]), 0);
+  assert.equal(HdvPrix.reconnaitre(x, [lu(["Aile de Kérigoule", "Aile"], 20)]), 0);           // niveau différent
+  assert.equal(HdvPrix.reconnaitre(x, [lu(["Potion de Rappel", "Aile"], 1)]), 0);             // type différent
+  assert.equal(HdvPrix.reconnaitre(x, [lu(["Double", "Aile"], 5)]), 0);                       // deux objets possibles
+  const p = {}, t = new Date(2026, 11, 28, 12).getTime(), ligne = (prix, sur) => ({ prix, sur, lus: [[["Aile de Kérigoule", "Aile"], 200]] });
+  assert.equal(HdvPrix.releve(p, "salar", [ligne(3066, true), { prix: 5, sur: false, lus: [[["Potion de Rappel", "Potion"], 1]] }], x, t), 1);
+  HdvPrix.releve(p, "salar", [ligne(3100, true)], x, t + 3600000);                            // même jour : remplacé
+  HdvPrix.releve(p, "salar", [ligne(3200, true)], x, t + 864e5);
+  HdvPrix.releve(p, "rafal", [ligne(9000, true)], x, t);
+  assert.equal(HdvPrix.releve(p, "salar", [ligne(1, true), ligne(2, true)], x, t), 0);        // deux prix pour un même objet
+  assert.deepEqual(p, { salar: { 11: [[3100, t + 3600000], [3200, t + 864e5]] }, rafal: { 11: [[9000, t]] } });
+  assert.deepEqual(HdvPrix.nettoyer(JSON.parse(JSON.stringify(p))), p);
+  assert.deepEqual(HdvPrix.nettoyer({ salar: { 11: [[-1, 5], ["x", 1]], a: [[1, 1]] }, "../x": {}, b: null }), { salar: {}, b: {} });
+  assert.equal(HdvPrix.age(t, t + 7200000), "il y a 2 h");
 });

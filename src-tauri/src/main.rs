@@ -420,6 +420,8 @@ impl Appli {
             hdv::ouvrir(app);
         } else if let Some(p) = msg.strip_prefix("hdv-regler:") {
             hdv::regler(app, p);
+        } else if let Some(m) = msg.strip_prefix("hdv-resultat:") {
+            hdv::resultat(app, m);
         } else if let Some(p) = msg.strip_prefix("enclos-regler:") {
             enclos::regler(app, p);
         } else if msg == "barre-basculer" {

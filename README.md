@@ -19,7 +19,7 @@ Compagnon ne touche pas au jeu : il ne lit pas sa mémoire, n'intercepte pas ses
 - Classes : sorts, variantes et effets
 - Équipement (exos, forgemagie par objet, panoplies), forgemagie, niveaux et XP
 - Élevage : tutoriel, calculateurs, minuteurs d'enclos avec sonnerie, monture visée, affichage sur le jeu
-- Prix en hôtel de vente : lecture à la demande de la liste affichée, prix moins 1 kama à copier
+- Prix en hôtel de vente : lecture à la demande de la liste affichée, prix moins 1 kama à copier ; prix moyens de la liste notés dans l'Encyclopédie
 - Carte du monde dessinée, ressources et circuits de récolte
 - Encyclopédie : monstres, donjons, équipements, panoplies, objets, succès, toutes les quêtes (aussi celles hors succès), feuille de route des Dofus
 - Quêtes d'alignement : étapes de Bonta et de Brâkmar, objets à apporter

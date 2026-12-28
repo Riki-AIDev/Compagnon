@@ -1,5 +1,6 @@
 //! Prix en hôtel de vente : à chaque appui sur sa touche (ou clic), une seule copie de l'écran sert à lire la liste « Lot / Prix » affichée par
 //! Dofus, puis un bouton « prix − 1 » se pose en face de chaque lot. Un clic copie ce prix ; rien n'est envoyé au jeu et rien n'est surveillé.
+//! Si aucun objet n'est ouvert, la même copie sert à lire la liste « Nom / Niveau / Prix moyen » : l'interface reconnaît les objets et note leurs prix (65-prix-hdv.js).
 
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::Mutex;
@@ -96,7 +97,7 @@ fn lignes(mots: &[Mot], limite: f64, haut: f64) -> Vec<(u32, u64, f64)> {
 }
 
 /// Plusieurs lectures de la même liste : pour chaque ligne, le prix le plus souvent lu ; il est sûr si deux lectures au moins l'ont donné.
-fn accorder(lectures: Vec<Vec<(u32, u64, f64)>>, h: f64) -> Vec<Ligne> {
+fn voter(lectures: Vec<Vec<(u32, u64, f64)>>, h: f64) -> Vec<Ligne> {
     let mut rangs: Vec<(f64, Vec<(u32, u64)>)> = Vec::new();
     for (lot, prix, y) in lectures.into_iter().flatten() {
         match rangs.iter_mut().find(|r| (r.0 - y).abs() < h) {
@@ -105,14 +106,18 @@ fn accorder(lectures: Vec<Vec<(u32, u64, f64)>>, h: f64) -> Vec<Ligne> {
         }
     }
     rangs.sort_by(|a, b| a.0.total_cmp(&b.0));
-    let mut out: Vec<Ligne> = rangs
+    rangs
         .into_iter()
         .map(|(y, l)| {
             let voix = |p: u64| l.iter().filter(|x| x.1 == p).count();
             let prix = l.iter().map(|x| x.1).max_by_key(|p| voix(*p)).unwrap_or(0);
             Ligne { lot: l.iter().map(|x| x.0).find(|x| *x > 0).unwrap_or(0), prix, y, sur: voix(prix) >= 2 && voix(prix) * 2 > l.len() }
         })
-        .collect();
+        .collect()
+}
+
+fn accorder(lectures: Vec<Vec<(u32, u64, f64)>>, h: f64) -> Vec<Ligne> {
+    let mut out = voter(lectures, h);
     // la liste s'arrête au premier grand vide : plus bas, ce sont d'autres nombres de l'écran
     if out.len() > 2 {
         let pas = out[1].y - out[0].y;
@@ -163,8 +168,86 @@ fn lire_cadre(im: &Image, c: Cadre) -> Option<Liste> {
     (!l.is_empty()).then(|| Liste { lignes: l, bord, h, cadre: cadre_de(lot, prix, im) })
 }
 
-/// Cherche la liste dans toute l'image, découpée en bandes lues en même temps.
-fn chercher(im: &Image) -> Option<Liste> {
+// ── Liste des prix moyens ────────────────────────────────
+
+/// Colonnes de la liste « Nom / Niveau / Prix moyen » : début des noms, bords du titre « Niveau », fin de « moyen », bas des titres, hauteur du texte.
+#[derive(Debug, Clone, Copy)]
+struct Colonnes {
+    nom: f64,
+    niveau: (f64, f64),
+    fin: f64,
+    bas: f64,
+    h: f64,
+}
+
+/// Un objet de la liste : son prix moyen, et ce que chaque lecture a donné pour son nom (une ou deux lignes, puis le type) et son niveau.
+struct Moyen {
+    prix: u64,
+    sur: bool,
+    lus: Vec<(Vec<String>, u32)>,
+}
+
+fn colonnes<'a>(mots: impl Iterator<Item = &'a Mot> + Clone) -> Option<Colonnes> {
+    let titre = |t: &'static str, p: &'a Mot| mots.clone().filter(move |m| m.t.eq_ignore_ascii_case(t) && (milieu(m) - milieu(p)).abs() < p.h && m.x < p.x).max_by(|a, b| a.x.total_cmp(&b.x));
+    mots.clone().filter(|m| m.t.eq_ignore_ascii_case("prix")).find_map(|p| {
+        let moyen = mots.clone().find(|m| m.t.eq_ignore_ascii_case("moyen") && (milieu(m) - milieu(p)).abs() < p.h && m.x > p.x && m.x - p.x < 6.0 * p.h)?;
+        let (niveau, nom) = (titre("niveau", p)?, titre("nom", p)?);
+        (nom.x < niveau.x).then(|| Colonnes { nom: nom.x, niveau: (niveau.x, niveau.x + niveau.w), fin: moyen.x + moyen.w, bas: p.y + p.h, h: p.h.max(6.0) })
+    })
+}
+
+/// La fenêtre d'un objet est ouverte par-dessus la liste : ce sont ses lots qu'il faut lire.
+fn objet_ouvert<'a>(mut mots: impl Iterator<Item = &'a Mot>) -> bool {
+    mots.any(|m| matches!(m.t.to_lowercase().as_str(), "lot" | "l0t" | "lots" | "acheter"))
+}
+
+/// Lignes de texte (de haut en bas) et niveau de l'objet dont le prix est à la hauteur `y`.
+fn nom_et_niveau(mots: &[Mot], c: &Colonnes, y: f64) -> (Vec<String>, u32) {
+    let mut noms: Vec<&Mot> = mots.iter().filter(|m| m.y > c.bas && (milieu(m) - y).abs() < 2.6 * c.h && m.x > c.nom - c.h && m.x + m.w / 2.0 < c.niveau.0 - c.h).collect();
+    noms.sort_by(|a, b| milieu(a).total_cmp(&milieu(b)));
+    let mut rangs: Vec<Vec<&Mot>> = Vec::new();
+    for m in noms {
+        match rangs.last_mut() {
+            Some(r) if (milieu(r[0]) - milieu(m)).abs() < c.h * 0.7 => r.push(m),
+            _ => rangs.push(vec![m]),
+        }
+    }
+    let textes = rangs
+        .into_iter()
+        .map(|mut r| {
+            r.sort_by(|a, b| a.x.total_cmp(&b.x));
+            r.iter().map(|m| m.t.as_str()).collect::<Vec<_>>().join(" ")
+        })
+        .collect();
+    let dans = |m: &&Mot| (milieu(m) - y).abs() < c.h && (c.niveau.0 - c.h..=c.niveau.1 + c.h).contains(&(m.x + m.w / 2.0));
+    (textes, mots.iter().filter(dans).find_map(|m| chiffres(&m.t)).and_then(|n| n.parse().ok()).unwrap_or(0))
+}
+
+fn moyens(lectures: &[Vec<Mot>], c: &Colonnes) -> Vec<Moyen> {
+    voter(lectures.iter().map(|m| lignes(m, c.niveau.1 + c.h, c.bas)).collect(), c.h)
+        .into_iter()
+        .map(|l| Moyen { prix: l.prix, sur: l.sur, lus: lectures.iter().map(|m| nom_et_niveau(m, c, l.y)).filter(|x| !x.0.is_empty()).collect() })
+        .filter(|m| !m.lus.is_empty())
+        .collect()
+}
+
+fn lire_moyens(im: &Image, c: &Colonnes) -> Vec<Moyen> {
+    let (x, y) = ((c.nom - c.h).max(0.0) as usize, (c.bas - 2.5 * c.h).max(0.0) as usize);
+    let cadre = (x, y, ((c.fin + 2.0 * c.h) as usize).min(im.w) - x, ((c.bas + 62.0 * c.h) as usize).min(im.h) - y);
+    let lectures = std::thread::scope(|s| {
+        let fils = [2.0, 3.0, 4.0].map(|e| s.spawn(move || mots_de(im, cadre, e, true)));
+        fils.map(|f| f.join().unwrap_or_default())
+    });
+    moyens(&lectures, c)
+}
+
+enum Trouve {
+    Lots(Liste),
+    Moyens(Colonnes),
+}
+
+/// Cherche les lots d'un objet dans toute l'image, découpée en bandes lues en même temps ; à défaut, la liste des prix moyens.
+fn chercher(im: &Image) -> Option<Trouve> {
     const BANDES: usize = 4;
     let recouvre = 340.min(im.w);
     let pas = (im.w - recouvre).div_ceil(BANDES).max(1);
@@ -175,7 +258,13 @@ fn chercher(im: &Image) -> Option<Liste> {
         });
         for (lot, prix) in bandes.iter().filter_map(|m| entetes(m)) {
             if let Some(l) = lire_cadre(im, cadre_de(lot, prix, im)) {
-                return Some(l);
+                return Some(Trouve::Lots(l));
+            }
+        }
+        let tous = || bandes.iter().flatten();
+        if let Some(c) = colonnes(tous()) {
+            if !objet_ouvert(tous()) {
+                return Some(Trouve::Moyens(c));
             }
         }
     }
@@ -235,7 +324,7 @@ pub fn ouvrir(app: &AppHandle) {
     regler(app, "oui");
     let t = touche(app);
     let suite = if PRISE.lock().unwrap().is_some() { format!("appuie sur {t} ou clique sur « Lire »") } else { "clique sur « Lire »".into() };
-    dire(app, &format!("Affiche un objet dans un hôtel de vente, puis {suite}."));
+    dire(app, &format!("Affiche un objet (prix à copier) ou la liste (prix moyens à noter) dans un hôtel de vente, puis {suite}."));
 }
 
 pub fn fermer(app: &AppHandle) {
@@ -315,9 +404,15 @@ fn lire_et_poser(app: &AppHandle) -> Result<(), String> {
     let liste = match rapide {
         Some(l) => l,
         None => {
-            let l = chercher(&copier((0, 0, taille.0, taille.1))?).ok_or("Aucune liste « Lot / Prix » trouvée : affiche un objet dans l'hôtel de vente, sans rien devant.")?;
-            *PLACE.lock().unwrap() = Some((taille, l.cadre));
-            l
+            let im = copier((0, 0, taille.0, taille.1))?;
+            let perso = capture::personnage_du_jeu(); // relevé avec l'image : ses prix sont ceux de son serveur
+            match chercher(&im).ok_or("Aucun prix trouvé : affiche un objet ou la liste d'un hôtel de vente, sans rien devant.")? {
+                Trouve::Lots(l) => {
+                    *PLACE.lock().unwrap() = Some((taille, l.cadre));
+                    l
+                }
+                Trouve::Moyens(c) => return noter_moyens(app, &perso, lire_moyens(&im, &c)),
+            }
         }
     };
     let (l, bord, h) = (liste.lignes, liste.bord, liste.h);
@@ -337,6 +432,23 @@ fn lire_et_poser(app: &AppHandle) -> Result<(), String> {
     fenetres::montrer_sans_focus(&f);
     effacer_plus_tard(app);
     Ok(())
+}
+
+/// Prix moyens lus : l'interface reconnaît les objets, les note, puis répond par `resultat`.
+fn noter_moyens(app: &AppHandle, perso: &str, l: Vec<Moyen>) -> Result<(), String> {
+    if l.is_empty() {
+        return Err("Liste trouvée, mais aucun prix moyen lisible : réessaie.".into());
+    }
+    dire(app, "Prix moyens lus…");
+    let lignes: Vec<Value> = l.iter().map(|m| json!({ "prix": m.prix, "sur": m.sur, "lus": m.lus })).collect();
+    app.state::<Appli>().envoyer("main", json!({ "type": "hdv-moyens", "perso": perso, "lignes": lignes }).to_string());
+    effacer_plus_tard(app);
+    Ok(())
+}
+
+pub fn resultat(app: &AppHandle, message: &str) {
+    dire(app, &message.chars().take(200).collect::<String>());
+    effacer_plus_tard(app);
 }
 
 // ── Réglages et touche ───────────────────────────────────
@@ -438,6 +550,43 @@ mod tests {
         assert_eq!(chiffres("kamas"), None);
     }
 
+    /// Positions relevées sur une vraie capture (3.8.4.9), fenêtre de l'objet fermée.
+    #[test]
+    fn liste_des_prix_moyens() {
+        let page = || {
+            vec![
+                mot("NIVEAUX", 608.0, 296.0, 56.0), mot("Nom", 904.0, 269.0, 30.0), mot("Niveau", 1102.0, 269.0, 45.0), mot("Prix", 1210.0, 269.0, 24.0), mot("moyen", 1238.0, 269.0, 43.0),
+                mot("Aile", 905.0, 301.0, 24.0), mot("Atrophiée", 933.0, 301.0, 62.0), mot("de", 999.0, 301.0, 14.0), mot("Tofu", 1019.0, 301.0, 30.0), mot("Dodu", 905.0, 317.0, 34.0), mot("Aile", 905.0, 336.0, 22.0),
+                mot("118", 1113.0, 319.0, 20.0), mot("7", 1249.0, 319.0, 7.0), mot("626", 1260.0, 319.0, 22.0),
+                mot("Aile", 905.0, 733.0, 24.0), mot("de", 933.0, 733.0, 14.0), mot("Kérigoule", 952.0, 733.0, 64.0), mot("Aile", 905.0, 752.0, 22.0),
+                mot("2OO", 1112.0, 743.0, 23.0), mot("3", 1248.0, 743.0, 7.0), mot("066", 1259.0, 743.0, 23.0),
+                mot("120", 1158.0, 965.0, 20.0), // barre de raccourcis, sous la liste : sans nom en face
+            ]
+        };
+        let c = colonnes(page().iter()).unwrap();
+        let l = moyens(&[page(), page(), page()], &c);
+        assert_eq!(l.iter().map(|m| (m.prix, m.sur, m.lus.len())).collect::<Vec<_>>(), vec![(7626, true, 3), (3066, true, 3)]);
+        assert_eq!(l[0].lus[0], (vec!["Aile Atrophiée de Tofu".to_string(), "Dodu".into(), "Aile".into()], 118));
+        assert_eq!(l[1].lus[0], (vec!["Aile de Kérigoule".to_string(), "Aile".into()], 200));
+        // objet ouvert par-dessus la liste : ses lots passent d'abord
+        assert!(!objet_ouvert(page().iter()));
+        assert!(objet_ouvert([mot("ACHETER", 1183.0, 573.0, 64.0)].iter()));
+        assert!(!objet_ouvert([mot("ACHAT", 899.0, 216.0, 48.0)].iter()));
+    }
+
+    /// Essai à la main sur une capture entière de la liste : MOYENS_IMAGE = fichier, puis « cargo test moyens_reel -- --ignored --nocapture ».
+    #[test]
+    #[ignore]
+    fn moyens_reel() {
+        let im = capture::decoder_image(&std::fs::read(std::env::var("MOYENS_IMAGE").unwrap()).unwrap()).unwrap();
+        let t = std::time::Instant::now();
+        let Some(Trouve::Moyens(c)) = chercher(&im) else { panic!("liste des prix moyens non trouvée") };
+        for m in lire_moyens(&im, &c) {
+            println!("{} {} {:?}", m.prix, if m.sur { "sûr" } else { "douteux" }, m.lus);
+        }
+        println!("{} ms", t.elapsed().as_millis());
+    }
+
     /// Essai à la main : HDV_IMAGE = captures séparées par « ; », puis « cargo test hdv_reel -- --ignored --nocapture ».
     #[test]
     #[ignore]
@@ -451,7 +600,7 @@ mod tests {
             }
             for _ in 0..3 {
                 let t = std::time::Instant::now();
-                let l = chercher(&im).unwrap();
+                let Some(Trouve::Lots(l)) = chercher(&im) else { panic!("lots non trouvés") };
                 let (tout, t) = (t.elapsed().as_millis(), std::time::Instant::now());
                 let r = lire_cadre(&im, l.cadre).unwrap();
                 println!("écran entier {tout} ms, rectangle connu {} ms", t.elapsed().as_millis());

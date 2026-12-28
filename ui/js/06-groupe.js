@@ -150,6 +150,10 @@ function afficherGroupe() {
           <label class="mini align-niv">Niv. align. <input type="number" class="niveau-align" min="0" max="100" aria-label="Niveau d'alignement du personnage ${i + 1}"></label>
           <span class="grade-align"></span>
         </div>
+        <div class="rang-ligne">
+          <select class="serveur-perso" aria-label="Serveur du personnage ${i + 1}" title="Les prix lus en hôtel de vente sont rangés par serveur"></select>
+          <input type="text" class="serveur-autre" maxlength="25" placeholder="Nom du serveur" aria-label="Autre serveur du personnage ${i + 1}">
+        </div>
       </div>`;
     const medaillon = rang.querySelector(".medaillon");
     const nom = rang.querySelector(".nom-perso");
@@ -179,6 +183,8 @@ function afficherGroupe() {
       rang.dataset.align = perso.alignement || "";
     };
     majAlign();
+
+    if (typeof prixChoixServeur === "function") prixChoixServeur(perso, rang.querySelector(".serveur-perso"), rang.querySelector(".serveur-autre"));      // 65-prix-hdv.js
 
     nom.addEventListener("input", () => { perso.nom = nom.value; sauver(); majSelectReference(); afficherConseiller(); afficherGroupeAccueil(); });
     omega.addEventListener("input", () => { perso.omega = Math.min(999, Math.max(0, Math.floor(Number(omega.value) || 0))); sauver(); afficherGroupeAccueil(); });

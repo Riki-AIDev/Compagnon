@@ -97,6 +97,20 @@ test("interface", { skip: navigateur ? false : "aucun navigateur trouvé", timeo
       [false, [], ["carte-jeu:ouvrir"], true, ["carte-jeu:1/1/4", "carte-jeu:1/1/3", "carte-jeu:1/1/2"], ["carte-jeu:1/1/1"], true, .7, ["carte-jeu:effacer"], false, 1]);
       await erreurs();
     });
+    await t.test("Prix moyens de l'hôtel de vente, rangés par serveur", async () => {
+      const r = await p.lire(`(()=>{
+        const avant = ency, lu = encyLu, groupe = JSON.stringify(etat.groupe), ref = etat.referenceId, prix = etat.prixHdv, o = {}, dire = () => ENV.filter(x => String(x).startsWith("hdv-resultat:")).map(x => x.slice(13));
+        ency = { version: ENCY_VERSION, types: { 1: ["Aile"] }, objets: { 7: ["Aile de Kérigoule", 1, 200, 5, ""] }, monstres: {}, races: {}, zones: {}, aires: {}, cats: {}, succes: {}, conditions: true, entrees: {}, alignement: {}, pnj: {} }; encyLu = true; encyIndex = null; prixIndex = null;
+        etat.prixHdv = {}; etat.groupe = [{ id: "a", nom: "Virgin-Mojito", niveau: 200 }, { id: "b", nom: "Autre", niveau: 10, serveur: "Rafal" }]; etat.referenceId = "b"; afficherGroupe();
+        const lire = (perso, prix) => { ENV.splice(0); recevoir({ type: "hdv-moyens", perso, lignes: [{ prix, sur: true, lus: [[["Aile de Kérigoule", "Aile"], 200]] }] }); return dire()[0]; };
+        o.inconnu = lire("Personne", 1).includes("pas dans « Mon groupe »"); o.sans = lire("Virgin-Mojito", 1).includes("Indique le serveur de Virgin-Mojito"); o.vide = Object.keys(etat.prixHdv).length;
+        const s = document.querySelector('.perso-rang[data-id="a"] .serveur-perso'); s.value = "Tal Kasha"; s.dispatchEvent(new Event("change")); o.serveur = etat.groupe[0].serveur;
+        o.dit = lire("Virgin-Mojito", 3066); o.ailleurs = prixLigne(7) === null;
+        etat.referenceId = "a"; o.fiche = ficheObjetEncy(7).some(x => x.classList.contains("ency-prix") && /Tal Kasha : 3.066 kamas · relevé à l'instant/.test(x.textContent));
+        ency = avant; encyLu = lu; encyIndex = null; prixIndex = null; etat.groupe = JSON.parse(groupe); etat.referenceId = ref; etat.prixHdv = prix; afficherGroupe(); return o; })()`);
+      assert.deepEqual(r, { inconnu: true, sans: true, vide: 0, serveur: "Tal Kasha", dit: "Tal Kasha : 1 prix moyen noté.", ailleurs: true, fiche: true });
+      await erreurs();
+    });
     await t.test("Almanax de l'année, titres et challenges", async () => {
       assert.deepEqual(await p.lire(`(()=>{
         const avant = ency, lu = encyLu, alm = JSON.stringify(etat.almanax), jour = dateAlmanax(0), demain = dateAlmanax(1), o = {};
