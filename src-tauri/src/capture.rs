@@ -102,18 +102,6 @@ fn fenetre_du_jeu() -> Option<HWND> {
     }
 }
 
-/// Personnage connecté, d'après le titre de la fenêtre (« Virgin-Mojito - Cra - 3.8.4.9 - Release ») ; vide si le titre n'en donne pas.
-fn personnage_du_titre(titre: &str) -> &str {
-    match titre.split_once(" - ") {
-        Some((nom, reste)) if reste.contains(" - ") && titre_de_jeu(titre) && !nom.to_ascii_lowercase().starts_with("dofus") => nom.trim(),
-        _ => "",
-    }
-}
-
-pub fn personnage_du_jeu() -> String {
-    fenetre_du_jeu().map(|h| personnage_du_titre(&texte_fenetre(h)).to_string()).unwrap_or_default()
-}
-
 /// Fenêtre au premier plan (0 s'il n'y en a pas).
 pub fn premier_plan() -> isize {
     unsafe { GetForegroundWindow().0 as isize }
@@ -459,14 +447,7 @@ pub fn mime_de(nom: &str) -> &'static str {
 
 #[cfg(test)]
 mod tests {
-    use super::{personnage_du_titre, titre_de_jeu};
-
-    #[test]
-    fn personnage() {
-        assert_eq!(personnage_du_titre("Virgin-Mojito - Cra - 3.8.4.9 - Release"), "Virgin-Mojito");
-        assert_eq!(personnage_du_titre("Dofus 3.8.4.9 - Release"), "");
-        assert_eq!(personnage_du_titre("Discord - Salon - Cra"), "");
-    }
+    use super::titre_de_jeu;
 
     #[test]
     fn titres() {

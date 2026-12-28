@@ -205,7 +205,6 @@ function demarrer(msg) {
         journal: (Array.isArray(f.journal) ? f.journal : []).filter(j => j && typeof j === "object").slice(0, 200).map(j => ({ t: nb(j.t), rune: nb(j.rune), prise: !!j.prise, avant: nb(j.avant), apres: nb(j.apres) })),
         base: f.base === null || f.base === undefined ? null : nb(f.base),
         lus: (Array.isArray(f.lus) ? f.lus : []).map(String).filter(x => /^[a-z]{2,20}$/.test(x)).slice(0, 20), chap: Math.max(0, Math.min(30, Math.round(nb(f.chap)))), exemple: nb(f.exemple) }; })(),
-    prixHdv: HdvPrix.nettoyer(charge.prixHdv),             // prix moyens lus dans les hôtels de vente (65-prix-hdv.js)
     elevage: (() => { const e = objetSimple(charge.elevage);       // tutoriel d'élevage (51-elevage.js)
       return { lus: (Array.isArray(e.lus) ? e.lus : []).map(String).filter(x => /^[a-z]{2,20}$/.test(x)).slice(0, 20), chap: Math.max(0, Math.min(30, Math.round(Number(e.chap) || 0))),
         famille: ["dragodinde", "muldo", "volkorne"].includes(e.famille) ? e.famille : "dragodinde",       // Mon élevage (53-mon-elevage.js)

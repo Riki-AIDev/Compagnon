@@ -55,9 +55,6 @@ if (pont) {
     else if (msg.type === "classes") recevoirClasses(msg);
     else if (msg.type === "recherche") rechRecevoir(msg);                                  // barre de recherche sur le jeu (58-recherche-jeu.js)
     else if (msg.type === "enclos-reglage" || msg.type === "hdv-reglage") jeuReglage(msg);   // 59-sur-le-jeu.js
-    else if (msg.type === "hdv-moyens-fin") prixFin();
-    else if (msg.type === "prix-liste") prixRecevoirCommuns(msg);
-    else if (msg.type === "hdv-moyens") prixRecevoir(msg);                                   // 65-prix-hdv.js
     else if (msg.type === "enclos-action") enclosAction(msg.a || {});
     else if (msg.type === "equip-image") recevoirImageStuff(msg);
     else if (msg.type === "equip-reco-etape") recevoirEtapeReco(msg);

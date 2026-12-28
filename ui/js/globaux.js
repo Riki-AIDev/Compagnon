@@ -20,10 +20,9 @@ import { PASSAGES_LIVRES } from "./donnees-passages.js";
 import { CHEMINS_QUETES } from "./donnees-chemins-quetes.js";
 import { Loterie } from "./loterie-moteur.js";
 import { LOTERIE } from "./donnees-loterie.js";
-import { HdvPrix } from "./hdv-moteur.js";
 
 Object.assign(window, {
   RACINE_ASSETS, el, norm, boutonCoord, copierTexte, texteGras, liensQuete, ICONES, icone,
   OUTILS_DONNEES, GUIDES_QUETES, ALIGN_OBJETS, ALIGN_DONJONS, ECHANGE, CircuitsRecolte,
-  Elevage, MONTURES, MONTURES_EFFETS, MONTURES_SUCCES, Passages, PASSAGES_LIVRES, Loterie, LOTERIE, Niveaux, Classes, LIGNEES, CONSEILS_DONJONS, SuccesEnsemble, CHEMINS_QUETES, HdvPrix
+  Elevage, MONTURES, MONTURES_EFFETS, MONTURES_SUCCES, Passages, PASSAGES_LIVRES, Loterie, LOTERIE, Niveaux, Classes, LIGNEES, CONSEILS_DONJONS, SuccesEnsemble, CHEMINS_QUETES
 });
