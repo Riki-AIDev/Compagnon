@@ -789,7 +789,7 @@ test("interface", { skip: navigateur ? false : "aucun navigateur trouvé", timeo
     });
     await t.test("prix en HDV : un bouton par lot, prix moins 1", async () => {
       await p.aller("hdv.html");
-      assert.deepEqual(await p.lire(`(()=>{ENV.splice(0);recevoir({type:"hdv",theme:"ivoire",lignes:[{lot:1,prix:499,sur:true,y:30,h:30},{lot:1000,prix:79990,sur:false,y:70,h:30}]});const b=[...document.querySelectorAll(".hv-prix")];b.forEach(x=>x.click());return [ENV,b.map(x=>x.classList.contains("doute")),b.map(x=>x.classList.contains("copie"))]})()`), [["hdv-copier:498", "hdv-copier:79989"], [false, true], [false, true]]); await erreurs();
+      assert.deepEqual(await p.lire(`(()=>{ENV.splice(0);recevoir({type:"hdv",theme:"ivoire",lignes:[{lot:1,prix:499,sur:true,monstres:7,y:30,h:30},{lot:1000,prix:79990,sur:false,y:70,h:30}]});const b=[...document.querySelectorAll(".hv-prix")];b.forEach(x=>x.click());return [ENV,b.map(x=>x.classList.contains("doute")),b.map(x=>x.classList.contains("copie")),b.map(x=>x.querySelector(".hv-monstres")?.textContent||"")]})()`), [["hdv-copier:498", "hdv-copier:79989"], [false, true], [false, true], ["×7", ""]]); await erreurs();
     });
     await t.test("minuteurs d'enclos sur le jeu : boutons", async () => {
       await p.aller("enclos.html");

@@ -17,11 +17,18 @@ export const HdvPrix = (() => {
     }
     return m;
   }
+  /* un texte trop long est coupé par le jeu (« Âme de gardien de donj… ») : son début suffit s'il est assez long */
+  const coupe = t => /(…|\.\.+)\s*$/.test(String(t || ""));
+  const colle = (lu, vrai) => (coupe(lu) ? cle(lu).length >= 8 && vrai.startsWith(cle(lu)) : cle(lu) === vrai);
+  function chercher(index, nom) {
+    if (!coupe(nom)) return index.get(cle(nom)) || [];
+    return cle(nom).length < 8 ? [] : [...index].filter(([c]) => c.startsWith(cle(nom))).flatMap(x => x[1]);
+  }
   /* une lecture : [lignes de texte, niveau] ; la dernière ligne est le type, sauf s'il n'a pas été lu */
   function candidats(index, [lignes, niv]) {
-    const bonNiveau = x => !niv || !x.niv || x.niv === niv, type = cle(lignes[lignes.length - 1]);
-    const avec = lignes.length > 1 ? (index.get(cle(lignes.slice(0, -1).join(" "))) || []).filter(x => bonNiveau(x) && x.type === type) : [];
-    return avec.length ? avec : (index.get(cle(lignes.join(" "))) || []).filter(x => niv && x.niv === niv);
+    const bonNiveau = x => !niv || !x.niv || x.niv === niv, type = lignes[lignes.length - 1];
+    const avec = lignes.length > 1 ? chercher(index, lignes.slice(0, -1).join(" ")).filter(x => bonNiveau(x) && colle(type, x.type)) : [];
+    return avec.length ? avec : chercher(index, lignes.join(" ")).filter(x => niv && x.niv === niv);
   }
   /* l'objet, si toutes les lectures qui en reconnaissent un donnent le même ; sinon 0 */
   function reconnaitre(index, lus) {

@@ -11,7 +11,8 @@ document.getElementById("hv-poignee").addEventListener("mousedown", e => { if (e
 function bouton(l) {
   const b = el("button", "hv-prix" + (l.sur ? "" : " doute")), but = Math.max(1, l.prix - 1); b.type = "button";
   b.style.top = l.y + "px"; b.style.height = l.h + "px";
-  b.append(el("strong", "", nb(but)), el("small", "", l.sur ? "copier" : "vérifie")); b.title = (l.lot ? "Lot de " + l.lot + " : " : "") + "prix lu " + nb(l.prix) + (l.sur ? "" : ", lecture incertaine : vérifie-le") + ". Clic : copier " + but;
+  b.append(el("strong", "", nb(but))); if (l.monstres) b.append(el("span", "hv-monstres", "×" + l.monstres));
+  b.append(el("small", "", l.sur ? "copier" : "vérifie")); b.title = (l.lot ? "Lot de " + l.lot + " : " : "") + (l.monstres ? l.monstres + " monstres, " : "") + "prix lu " + nb(l.prix) + (l.sur ? "" : ", lecture incertaine : vérifie-le") + ". Clic : copier " + but;
   b.addEventListener("click", () => { envoyer("hdv-copier:" + but); corps.querySelectorAll(".copie").forEach(x => { x.classList.remove("copie"); x.lastChild.textContent = x.classList.contains("doute") ? "vérifie" : "copier"; }); b.classList.add("copie"); b.lastChild.textContent = "copié ✓"; });
   return b;
 }

@@ -34,6 +34,8 @@ struct Ligne {
     lot: u32,
     prix: u64,
     y: f64,
+    bord: f64,
+    monstres: u32,
     sur: bool,
 }
 
@@ -44,6 +46,7 @@ fn milieu(m: &Mot) -> f64 {
 /// Chiffres d'un mot (« O » et « l » sont des erreurs de lecture courantes) ; rien si c'est un autre mot.
 fn chiffres(t: &str) -> Option<String> {
     let s: String = t
+        .trim_matches(|c: char| !c.is_alphanumeric() && c != '|') // l'icône des kamas, mal lue, colle parfois un signe au prix
         .chars()
         .filter(|c| !matches!(c, ' ' | '.' | ',' | '\'' | '\u{a0}' | '\u{202f}'))
         .map(|c| match c {
@@ -55,20 +58,38 @@ fn chiffres(t: &str) -> Option<String> {
     (!s.is_empty() && s.len() <= 12 && s.chars().all(|c| c.is_ascii_digit())).then_some(s)
 }
 
-/// Titres de colonnes « Lot » et « Prix » sur une même ligne.
+/// Onglet « Vente » : la colonne des lots s'appelle « Qté. ».
+fn est_quantite(t: &str) -> bool {
+    matches!(t.to_lowercase().trim_end_matches(['.', ',', ':']), "qté" | "qtè" | "qte" | "oté" | "ote" | "0té")
+}
+
+/// Séparation entre les lots et les prix. Sous « Qté. », les nombres sont décalés vers la droite.
+fn limite(lot: &Mot, prix: &Mot) -> f64 {
+    let fin = lot.x + lot.w;
+    if est_quantite(&lot.t) { fin + 0.4 * (prix.x - fin) } else { fin + prix.h.max(6.0) }
+}
+
+/// Titres de colonnes « Lot » (ou « Qté. ») et « Prix » sur une même ligne.
 fn entetes(mots: &[Mot]) -> Option<(&Mot, &Mot)> {
     mots.iter().filter(|m| m.t.eq_ignore_ascii_case("prix")).find_map(|p| {
         mots.iter()
-            .filter(|l| matches!(l.t.to_ascii_lowercase().as_str(), "lot" | "l0t" | "lots") && (milieu(l) - milieu(p)).abs() < p.h && l.x < p.x && p.x - l.x < 40.0 * p.h)
+            .filter(|l| (matches!(l.t.to_ascii_lowercase().as_str(), "lot" | "l0t" | "lots") || est_quantite(&l.t)) && (milieu(l) - milieu(p)).abs() < p.h && l.x < p.x && p.x - l.x < 40.0 * p.h)
             .max_by(|a, b| a.x.total_cmp(&b.x))
             .map(|l| (l, p))
     })
 }
 
-/// Lignes sous les titres : (lot lu ou 0, prix, milieu). `limite` sépare les deux colonnes.
-fn lignes(mots: &[Mot], limite: f64, haut: f64) -> Vec<(u32, u64, f64)> {
+/// Une ligne lue : lot (ou 0), prix, milieu, bord droit du prix, nombre de monstres (pierre d'âme de donjon) ou 0.
+type Lue = (u32, u64, f64, f64, u32);
+
+/// Lignes sous les titres. `limite` sépare les deux colonnes.
+fn lignes(mots: &[Mot], limite: f64, haut: f64) -> Vec<Lue> {
     let mut nombres: Vec<(&Mot, String)> = mots.iter().filter(|m| m.y > haut).filter_map(|m| chiffres(&m.t).map(|c| (m, c))).collect();
     nombres.sort_by(|a, b| milieu(a.0).total_cmp(&milieu(b.0)));
+    let butin = mots.iter().any(|m| m.t.eq_ignore_ascii_case("butin") && m.y < haut);
+    let mut hauteurs: Vec<f64> = nombres.iter().map(|n| n.0.h).collect();
+    hauteurs.sort_by(f64::total_cmp);
+    let ecart = 1.5 * hauteurs.get(hauteurs.len() / 2).map_or(10.0, |h| h.max(6.0));
     let mut rangs: Vec<Vec<(&Mot, String)>> = Vec::new();
     for n in nombres {
         match rangs.last_mut() {
@@ -82,27 +103,32 @@ fn lignes(mots: &[Mot], limite: f64, haut: f64) -> Vec<(u32, u64, f64)> {
             r.sort_by(|a, b| a.0.x.total_cmp(&b.0.x));
             let y = milieu(r.last()?.0);
             let (lot, prix): (Vec<_>, Vec<_>) = r.into_iter().partition(|(m, _)| m.x + m.w / 2.0 < limite);
+            // une autre colonne avant le prix (« Butin » des pierres d'âme) en est séparée par un grand vide
+            let debut = prix.windows(2).rposition(|w| w[1].0.x - (w[0].0.x + w[0].0.w) > ecart).map_or(0, |i| i + 1);
+            let monstres = if butin && debut > 0 { prix[debut - 1].1.parse().ok().filter(|n| (4..=8).contains(n)).unwrap_or(0) } else { 0 };
+            let prix = &prix[debut..];
             // après le premier groupe, les milliers vont par trois : le reste n'est pas du prix
-            let mut texte = String::new();
-            for (i, (_, c)) in prix.iter().enumerate() {
+            let (mut texte, mut bord) = (String::new(), 0.0);
+            for (i, (m, c)) in prix.iter().enumerate() {
                 if i > 0 && c.len() % 3 != 0 {
                     break;
                 }
                 texte += c;
+                bord = m.x + m.w;
             }
             let lot = lot.iter().map(|(_, c)| c.as_str()).collect::<String>().parse().ok().filter(|l| matches!(l, 1 | 10 | 100 | 1000)).unwrap_or(0);
-            texte.parse::<u64>().ok().filter(|p| *p > 0).map(|p| (lot, p, y))
+            texte.parse::<u64>().ok().filter(|p| *p > 0).map(|p| (lot, p, y, bord, monstres))
         })
         .collect()
 }
 
 /// Plusieurs lectures de la même liste : pour chaque ligne, le prix le plus souvent lu ; il est sûr si deux lectures au moins l'ont donné.
-fn voter(lectures: Vec<Vec<(u32, u64, f64)>>, h: f64) -> Vec<Ligne> {
-    let mut rangs: Vec<(f64, Vec<(u32, u64)>)> = Vec::new();
-    for (lot, prix, y) in lectures.into_iter().flatten() {
+fn voter(lectures: Vec<Vec<Lue>>, h: f64) -> Vec<Ligne> {
+    let mut rangs: Vec<(f64, Vec<(u32, u64, f64, u32)>)> = Vec::new();
+    for (lot, prix, y, bord, monstres) in lectures.into_iter().flatten() {
         match rangs.iter_mut().find(|r| (r.0 - y).abs() < h) {
-            Some(r) => r.1.push((lot, prix)),
-            None => rangs.push((y, vec![(lot, prix)])),
+            Some(r) => r.1.push((lot, prix, bord, monstres)),
+            None => rangs.push((y, vec![(lot, prix, bord, monstres)])),
         }
     }
     rangs.sort_by(|a, b| a.0.total_cmp(&b.0));
@@ -111,19 +137,30 @@ fn voter(lectures: Vec<Vec<(u32, u64, f64)>>, h: f64) -> Vec<Ligne> {
         .map(|(y, l)| {
             let voix = |p: u64| l.iter().filter(|x| x.1 == p).count();
             let prix = l.iter().map(|x| x.1).max_by_key(|p| voix(*p)).unwrap_or(0);
-            Ligne { lot: l.iter().map(|x| x.0).find(|x| *x > 0).unwrap_or(0), prix, y, sur: voix(prix) >= 2 && voix(prix) * 2 > l.len() }
+            Ligne { lot: l.iter().map(|x| x.0).find(|x| *x > 0).unwrap_or(0), prix, y, bord: l.iter().find(|x| x.1 == prix).map_or(0.0, |x| x.2), monstres: l.iter().map(|x| x.3).find(|n| *n > 0).unwrap_or(0), sur: voix(prix) >= 2 && voix(prix) * 2 > l.len() }
         })
         .collect()
 }
 
-fn accorder(lectures: Vec<Vec<(u32, u64, f64)>>, h: f64) -> Vec<Ligne> {
+fn accorder(lectures: Vec<Vec<Lue>>, h: f64) -> Vec<Ligne> {
     let mut out = voter(lectures, h);
-    // la liste s'arrête au premier grand vide : plus bas, ce sont d'autres nombres de l'écran
-    if out.len() > 2 {
-        let pas = out[1].y - out[0].y;
-        let fin = out.windows(2).position(|w| w[1].y - w[0].y > pas * 1.6).map_or(out.len(), |i| i + 1);
-        out.truncate(fin);
+    // la liste s'arrête au premier grand vide : plus bas, ce sont d'autres nombres de l'écran (liste derrière la fenêtre, barre de raccourcis)
+    let pas = if out.len() > 2 { (1.6 * (out[1].y - out[0].y)).min(5.0 * h) } else { 5.0 * h };
+    let couper = |l: &mut Vec<Ligne>| {
+        let fin = l.windows(2).position(|w| w[1].y - w[0].y > pas).map_or(l.len(), |i| i + 1);
+        l.truncate(fin);
+    };
+    couper(&mut out);
+    // les prix sont alignés à droite, un nombre étranger ne l'est pas (l'icône des kamas, parfois collée au prix, décale son bord de deux hauteurs)
+    let voisins = |b: f64| out.iter().filter(|x| (x.bord - b).abs() < 2.5 * h).count();
+    let mut colonne = out.first().map_or(0.0, |x| x.bord);
+    for x in &out {
+        if voisins(x.bord) > voisins(colonne) {
+            colonne = x.bord;
+        }
     }
+    out.retain(|x| (x.bord - colonne).abs() < 2.5 * h);
+    couper(&mut out);
     out
 }
 
@@ -163,7 +200,7 @@ fn lire_cadre(im: &Image, c: Cadre) -> Option<Liste> {
         fils.map(|f| f.join().unwrap_or_default())
     });
     let (lot, prix) = lectures.iter().find_map(|l| entetes(l))?;
-    let (h, limite, haut, bord) = (prix.h.max(6.0), lot.x + lot.w + prix.h.max(6.0), prix.y + prix.h, prix.x + prix.w);
+    let (h, limite, haut, bord) = (prix.h.max(6.0), limite(lot, prix), prix.y + prix.h, prix.x + prix.w);
     let l = accorder(lectures.iter().map(|m| lignes(m, limite, haut)).collect(), h);
     (!l.is_empty()).then(|| Liste { lignes: l, bord, h, cadre: cadre_de(lot, prix, im) })
 }
@@ -422,7 +459,7 @@ fn lire_et_poser(app: &AppHandle) -> Result<(), String> {
     let (rang, tete) = ((pas * 0.86 / echelle).clamp(18.0, 40.0), 30.0);
     let haut = l[0].y - (tete + rang / 2.0) * echelle;
     let bas = l[l.len() - 1].y + (rang / 2.0 + 5.0) * echelle;
-    let lignes: Vec<Value> = l.iter().map(|x| json!({ "lot": x.lot, "prix": x.prix, "sur": x.sur, "y": ((x.y - haut) / echelle - rang / 2.0).round(), "h": rang.round() })).collect();
+    let lignes: Vec<Value> = l.iter().map(|x| json!({ "lot": x.lot, "prix": x.prix, "sur": x.sur, "monstres": x.monstres, "y": ((x.y - haut) / echelle - rang / 2.0).round(), "h": rang.round() })).collect();
     let largeur = 150.0 * echelle;
     let droite = bord + 4.0 * h; // après l'icône des kamas et le bord du panneau
     let x = if droite + largeur > z.2 { (z.2 - largeur).max(0.0) } else { droite };
@@ -544,10 +581,41 @@ mod tests {
         // deux lectures sur trois d'accord : le prix est sûr ; une ligne loin dessous n'est pas de la liste
         let mut fausse = l.clone();
         fausse[0].1 = 4990;
-        fausse.push((0, 12, 400.0));
+        fausse.push((0, 12, 400.0, 203.0, 0));
         let r = accorder(vec![l.clone(), fausse, l], 10.0);
         assert_eq!(r.iter().map(|x| (x.prix, x.sur)).collect::<Vec<_>>(), vec![(499, true), (749, true), (7468, true), (79990, true)]);
         assert_eq!(chiffres("kamas"), None);
+    }
+
+    /// Onglet « Vente » : titres « Qté. » et « Prix », et barre de raccourcis juste sous la fenêtre.
+    #[test]
+    fn onglet_vente() {
+        let mots = vec![
+            mot("Prix", 608.0, 300.0, 24.0), mot("du", 636.0, 300.0, 14.0), mot("lot", 654.0, 300.0, 18.0),
+            mot("Qté.", 608.0, 601.0, 25.0), mot("1", 654.0, 601.0, 5.0), mot("Prix", 770.0, 601.0, 24.0),
+            mot("1", 652.0, 644.0, 5.0), mot("1", 753.0, 644.0, 5.0), mot("999", 767.0, 644.0, 24.0),
+            mot("1", 652.0, 681.0, 5.0), mot("23", 722.0, 681.0, 14.0), mot("278", 741.0, 681.0, 22.0), mot("359", 767.0, 681.0, 24.0),
+            mot("1", 652.0, 718.0, 5.0), mot("3", 750.0, 718.0, 8.0), mot("288", 767.0, 718.0, 24.0),
+            mot("1", 652.0, 755.0, 5.0), mot("3", 750.0, 755.0, 8.0), mot("289", 767.0, 755.0, 24.0),
+            mot("153", 722.0, 787.0, 25.0), mot("1624", 765.0, 830.0, 32.0), // la deuxième est par hasard sous les prix
+        ];
+        let (lot, prix) = entetes(&mots).unwrap();
+        assert_eq!(lot.t, "Qté.");
+        let l = accorder(vec![lignes(&mots, limite(lot, prix), prix.y + prix.h); 3], 10.0);
+        assert_eq!(l.iter().map(|x| (x.lot, x.prix, x.sur)).collect::<Vec<_>>(), vec![(1, 1999, true), (1, 23_278_359, true), (1, 3288, true), (1, 3289, true)]);
+    }
+
+    /// Pierres d'âme : colonne « Butin » entre le lot et le prix.
+    #[test]
+    fn pierres_d_ame() {
+        let mots = vec![
+            mot("Lot", 912.0, 451.0, 21.0), mot("Butin", 973.0, 451.0, 33.0), mot("Prix", 1112.0, 451.0, 24.0),
+            mot("1", 935.0, 483.0, 4.0), mot("7", 986.0, 483.0, 7.0), mot("245", 1066.0, 483.0, 24.0), mot("000", 1094.0, 483.0, 25.0),
+            mot("200", 1112.0, 553.0, 23.0), mot("48", 1116.0, 624.0, 15.0), // niveaux de la liste, sous la fenêtre de l'objet
+        ];
+        let (lot, prix) = entetes(&mots).unwrap();
+        let l = accorder(vec![lignes(&mots, limite(lot, prix), prix.y + prix.h); 3], 10.0);
+        assert_eq!(l.iter().map(|x| (x.lot, x.prix, x.monstres, x.sur)).collect::<Vec<_>>(), vec![(1, 245_000, 7, true)]);
     }
 
     /// Positions relevées sur une vraie capture (3.8.4.9), fenêtre de l'objet fermée.

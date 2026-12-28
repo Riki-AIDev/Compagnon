@@ -600,6 +600,10 @@ test("prix moyens : un objet n'est noté que si tout colle", () => {
   assert.equal(HdvPrix.reconnaitre(x, [lu(["Aile de Kérigoule", "Aile"], 20)]), 0);           // niveau différent
   assert.equal(HdvPrix.reconnaitre(x, [lu(["Potion de Rappel", "Aile"], 1)]), 0);             // type différent
   assert.equal(HdvPrix.reconnaitre(x, [lu(["Double", "Aile"], 5)]), 0);                       // deux objets possibles
+  const ames = HdvPrix.indexer({ 20: ["Âme capturée : Arachitik la Souffreteuse", 1, 15], 21: ["Âme capturée : Arabord la Cruche", 1, 48], 22: ["Âme capturée : Anerice la Shushess", 2, 200] }, { 1: ["Âme d'archimonstre"], 2: ["Âme de gardien de donjon"] });
+  assert.equal(HdvPrix.reconnaitre(ames, [lu(["Âme capturée :", "Arachitik la Souffrete…", "Âme d'archimonstre"], 15)]), 20);      // textes coupés par le jeu
+  assert.equal(HdvPrix.reconnaitre(ames, [lu(["Âme capturée : Anerice", "la Shushess", "Âme de gardien de donj..."], 200)]), 22);
+  assert.equal(HdvPrix.reconnaitre(ames, [lu(["Âme capturée : Ara…", "Âme d'archimonstre"], 0)]), 0);
   const p = {}, t = new Date(2026, 11, 28, 12).getTime(), ligne = (prix, sur) => ({ prix, sur, lus: [[["Aile de Kérigoule", "Aile"], 200]] });
   assert.equal(HdvPrix.releve(p, "salar", [ligne(3066, true), { prix: 5, sur: false, lus: [[["Potion de Rappel", "Potion"], 1]] }], x, t), 1);
   HdvPrix.releve(p, "salar", [ligne(3100, true)], x, t + 3600000);                            // même jour : remplacé
