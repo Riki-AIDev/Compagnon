@@ -1,5 +1,5 @@
 //! Prix en hôtel de vente : à chaque appui sur sa touche (ou clic), une seule copie de l'écran sert à lire la liste « Lot / Prix » affichée par
-//! Dofus, puis un bouton « prix − 1 » se pose en face de chaque lot. Un clic copie ce prix ; rien n'est envoyé au jeu et rien n'est surveillé.
+//! Dofus, puis un bouton « prix − 1 » se pose en face de chaque lot (le prix tel quel pour un objet vendu à l'unité, rien pour une pierre d'âme). Un clic copie ce prix ; rien n'est envoyé au jeu et rien n'est surveillé.
 //! Si aucun objet n'est ouvert, la même copie sert à lire la liste « Nom / Niveau / Prix moyen » : l'interface reconnaît les objets et note leurs prix (65-prix-hdv.js).
 
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
@@ -35,7 +35,6 @@ struct Ligne {
     prix: u64,
     y: f64,
     bord: f64,
-    monstres: u32,
     sur: bool,
 }
 
@@ -79,14 +78,28 @@ fn entetes(mots: &[Mot]) -> Option<(&Mot, &Mot)> {
     })
 }
 
-/// Une ligne lue : lot (ou 0), prix, milieu, bord droit du prix, nombre de monstres (pierre d'âme de donjon) ou 0.
-type Lue = (u32, u64, f64, f64, u32);
+/// Une ligne lue : lot (ou 0), prix, milieu, bord droit du prix.
+type Lue = (u32, u64, f64, f64);
+
+/// Objets vendus un par un (équipements, familiers, montures…) : aucun lot de 10, 100 ou 1 000 dans la colonne, alors qu'une ressource les montre
+/// toujours, même sans offre. Leur prix dépend de leurs caractéristiques : il est copié tel quel, sans le « − 1 ».
+fn a_l_unite(lectures: &[Vec<Mot>], limite: f64, haut: f64, h: f64) -> bool {
+    let gros = |m: &Mot| m.y > haut && m.y < haut + 20.0 * h && m.x + m.w / 2.0 < limite && chiffres(&m.t).is_some_and(|c| matches!(c.as_str(), "10" | "100" | "1000" | "000"));
+    !lectures.iter().flatten().any(gros)
+}
+
+/// Pierre d'âme pleine, d'après son nom (« Âme capturée : … ») ou sa colonne « Butin ».
+fn est_ame<'a>(mut mots: impl Iterator<Item = &'a Mot>) -> bool {
+    mots.any(|m| {
+        let t = m.t.to_lowercase();
+        t == "butin" || (t.starts_with("captur") && t.chars().count() >= 8)
+    })
+}
 
 /// Lignes sous les titres. `limite` sépare les deux colonnes.
 fn lignes(mots: &[Mot], limite: f64, haut: f64) -> Vec<Lue> {
     let mut nombres: Vec<(&Mot, String)> = mots.iter().filter(|m| m.y > haut).filter_map(|m| chiffres(&m.t).map(|c| (m, c))).collect();
     nombres.sort_by(|a, b| milieu(a.0).total_cmp(&milieu(b.0)));
-    let butin = mots.iter().any(|m| m.t.eq_ignore_ascii_case("butin") && m.y < haut);
     let mut hauteurs: Vec<f64> = nombres.iter().map(|n| n.0.h).collect();
     hauteurs.sort_by(f64::total_cmp);
     let ecart = 1.5 * hauteurs.get(hauteurs.len() / 2).map_or(10.0, |h| h.max(6.0));
@@ -105,7 +118,6 @@ fn lignes(mots: &[Mot], limite: f64, haut: f64) -> Vec<Lue> {
             let (lot, prix): (Vec<_>, Vec<_>) = r.into_iter().partition(|(m, _)| m.x + m.w / 2.0 < limite);
             // une autre colonne avant le prix (« Butin » des pierres d'âme) en est séparée par un grand vide
             let debut = prix.windows(2).rposition(|w| w[1].0.x - (w[0].0.x + w[0].0.w) > ecart).map_or(0, |i| i + 1);
-            let monstres = if butin && debut > 0 { prix[debut - 1].1.parse().ok().filter(|n| (4..=8).contains(n)).unwrap_or(0) } else { 0 };
             let prix = &prix[debut..];
             // après le premier groupe, les milliers vont par trois : le reste n'est pas du prix
             let (mut texte, mut bord) = (String::new(), 0.0);
@@ -117,18 +129,18 @@ fn lignes(mots: &[Mot], limite: f64, haut: f64) -> Vec<Lue> {
                 bord = m.x + m.w;
             }
             let lot = lot.iter().map(|(_, c)| c.as_str()).collect::<String>().parse().ok().filter(|l| matches!(l, 1 | 10 | 100 | 1000)).unwrap_or(0);
-            texte.parse::<u64>().ok().filter(|p| *p > 0).map(|p| (lot, p, y, bord, monstres))
+            texte.parse::<u64>().ok().filter(|p| *p > 0).map(|p| (lot, p, y, bord))
         })
         .collect()
 }
 
 /// Plusieurs lectures de la même liste : pour chaque ligne, le prix le plus souvent lu ; il est sûr si deux lectures au moins l'ont donné.
 fn voter(lectures: Vec<Vec<Lue>>, h: f64) -> Vec<Ligne> {
-    let mut rangs: Vec<(f64, Vec<(u32, u64, f64, u32)>)> = Vec::new();
-    for (lot, prix, y, bord, monstres) in lectures.into_iter().flatten() {
+    let mut rangs: Vec<(f64, Vec<(u32, u64, f64)>)> = Vec::new();
+    for (lot, prix, y, bord) in lectures.into_iter().flatten() {
         match rangs.iter_mut().find(|r| (r.0 - y).abs() < h) {
-            Some(r) => r.1.push((lot, prix, bord, monstres)),
-            None => rangs.push((y, vec![(lot, prix, bord, monstres)])),
+            Some(r) => r.1.push((lot, prix, bord)),
+            None => rangs.push((y, vec![(lot, prix, bord)])),
         }
     }
     rangs.sort_by(|a, b| a.0.total_cmp(&b.0));
@@ -137,7 +149,7 @@ fn voter(lectures: Vec<Vec<Lue>>, h: f64) -> Vec<Ligne> {
         .map(|(y, l)| {
             let voix = |p: u64| l.iter().filter(|x| x.1 == p).count();
             let prix = l.iter().map(|x| x.1).max_by_key(|p| voix(*p)).unwrap_or(0);
-            Ligne { lot: l.iter().map(|x| x.0).find(|x| *x > 0).unwrap_or(0), prix, y, bord: l.iter().find(|x| x.1 == prix).map_or(0.0, |x| x.2), monstres: l.iter().map(|x| x.3).find(|n| *n > 0).unwrap_or(0), sur: voix(prix) >= 2 && voix(prix) * 2 > l.len() }
+            Ligne { lot: l.iter().map(|x| x.0).find(|x| *x > 0).unwrap_or(0), prix, y, bord: l.iter().find(|x| x.1 == prix).map_or(0.0, |x| x.2), sur: voix(prix) >= 2 && voix(prix) * 2 > l.len() }
         })
         .collect()
 }
@@ -176,6 +188,10 @@ struct Liste {
     bord: f64,
     h: f64,
     cadre: Cadre,
+    unite: bool,
+    ame: bool,
+    /// Où se trouve le nom de l'objet, au-dessus des titres : gauche, haut, largeur, hauteur.
+    nom: (f64, f64, f64, f64),
 }
 type Cadre = (usize, usize, usize, usize);
 
@@ -202,7 +218,10 @@ fn lire_cadre(im: &Image, c: Cadre) -> Option<Liste> {
     let (lot, prix) = lectures.iter().find_map(|l| entetes(l))?;
     let (h, limite, haut, bord) = (prix.h.max(6.0), limite(lot, prix), prix.y + prix.h, prix.x + prix.w);
     let l = accorder(lectures.iter().map(|m| lignes(m, limite, haut)).collect(), h);
-    (!l.is_empty()).then(|| Liste { lignes: l, bord, h, cadre: cadre_de(lot, prix, im) })
+    let dessus = if est_quantite(&lot.t) { 38.0 * h } else { 16.0 * h };
+    let nom = (lot.x - h, lot.y - dessus, prix.x + 8.0 * h - lot.x, dessus);
+    let titres = lectures.iter().flatten().filter(|m| m.y < haut);
+    (!l.is_empty()).then(|| Liste { lignes: l, bord, h, cadre: cadre_de(lot, prix, im), unite: a_l_unite(&lectures, limite, haut, h), ame: est_ame(titres), nom })
 }
 
 // ── Liste des prix moyens ────────────────────────────────
@@ -436,6 +455,7 @@ fn lire_et_poser(app: &AppHandle) -> Result<(), String> {
         let mut l = lire_cadre(&copier(c).ok()?, (0, 0, c.2, c.3))?;
         l.lignes.iter_mut().for_each(|x| x.y += c.1 as f64);
         l.bord += c.0 as f64;
+        (l.nom.0, l.nom.1) = (l.nom.0 + c.0 as f64, l.nom.1 + c.1 as f64);
         Some(l)
     });
     let liste = match rapide {
@@ -452,20 +472,31 @@ fn lire_et_poser(app: &AppHandle) -> Result<(), String> {
             }
         }
     };
-    let (l, bord, h) = (liste.lignes, liste.bord, liste.h);
+    // le nom n'est lu que pour un objet vendu à l'unité : rien ne ralentit les ressources
+    let ame = liste.ame || liste.unite && {
+        let (x, y) = (liste.nom.0.max(0.0) as usize, liste.nom.1.max(0.0) as usize);
+        let c = (x, y, (liste.nom.2 as usize).min(taille.0.saturating_sub(x)), ((liste.nom.1 + liste.nom.3) as usize).saturating_sub(y));
+        c.2 > 0 && c.3 > 0 && est_ame(mots_de(&copier(c)?, (0, 0, c.2, c.3), 2.0, true).iter())
+    };
+    if ame {
+        dire(app, "Pierre d'âme : pas de prix à copier. Ferme sa fenêtre et relis la liste pour noter les prix moyens.");
+        effacer_plus_tard(app);
+        return Ok(());
+    }
+    let (l, bord, h, moins) = (liste.lignes, liste.bord, liste.h, if liste.unite { 0 } else { 1 });
     let f = ouvrir_fenetre(app).ok_or("Fenêtre impossible à ouvrir.")?;
     let echelle = f.scale_factor().unwrap_or(1.0) * fenetres::taille_texte(app); // pixels de l'écran par point de la page
     let pas = if l.len() > 1 { (l[l.len() - 1].y - l[0].y) / (l.len() - 1) as f64 } else { 3.6 * h };
     let (rang, tete) = ((pas * 0.86 / echelle).clamp(18.0, 40.0), 30.0);
     let haut = l[0].y - (tete + rang / 2.0) * echelle;
     let bas = l[l.len() - 1].y + (rang / 2.0 + 5.0) * echelle;
-    let lignes: Vec<Value> = l.iter().map(|x| json!({ "lot": x.lot, "prix": x.prix, "sur": x.sur, "monstres": x.monstres, "y": ((x.y - haut) / echelle - rang / 2.0).round(), "h": rang.round() })).collect();
+    let lignes: Vec<Value> = l.iter().map(|x| json!({ "lot": x.lot, "prix": x.prix, "sur": x.sur, "y": ((x.y - haut) / echelle - rang / 2.0).round(), "h": rang.round() })).collect();
     let largeur = 150.0 * echelle;
     let droite = bord + 4.0 * h; // après l'icône des kamas et le bord du panneau
     let x = if droite + largeur > z.2 { (z.2 - largeur).max(0.0) } else { droite };
     let _ = f.set_size(PhysicalSize::new(largeur.round() as u32, (bas - haut).round() as u32));
     let _ = f.set_position(PhysicalPosition::new((z.0 + x).round() as i32, (z.1 + haut).round() as i32));
-    envoyer(app, json!({ "type": "hdv", "theme": fenetres::theme_courant(app), "lignes": lignes }));
+    envoyer(app, json!({ "type": "hdv", "theme": fenetres::theme_courant(app), "moins": moins, "lignes": lignes }));
     fenetres::montrer_sans_focus(&f);
     effacer_plus_tard(app);
     Ok(())
@@ -581,10 +612,14 @@ mod tests {
         // deux lectures sur trois d'accord : le prix est sûr ; une ligne loin dessous n'est pas de la liste
         let mut fausse = l.clone();
         fausse[0].1 = 4990;
-        fausse.push((0, 12, 400.0, 203.0, 0));
+        fausse.push((0, 12, 400.0, 203.0));
         let r = accorder(vec![l.clone(), fausse, l], 10.0);
         assert_eq!(r.iter().map(|x| (x.prix, x.sur)).collect::<Vec<_>>(), vec![(499, true), (749, true), (7468, true), (79990, true)]);
         assert_eq!(chiffres("kamas"), None);
+        // ressource : ses lots de 10 et plus sont là ; équipement : que des lots de 1
+        let equipement = mots.iter().filter(|m| m.x > 100.0 || m.t == "1").map(|m| mot(&m.t, m.x, m.y, m.w)).collect();
+        assert!(a_l_unite(&[equipement], 111.0, 46.0, 10.0));
+        assert!(!a_l_unite(&[mots], 111.0, 46.0, 10.0));
     }
 
     /// Onglet « Vente » : titres « Qté. » et « Prix », et barre de raccourcis juste sous la fenêtre.
@@ -614,8 +649,10 @@ mod tests {
             mot("200", 1112.0, 553.0, 23.0), mot("48", 1116.0, 624.0, 15.0), // niveaux de la liste, sous la fenêtre de l'objet
         ];
         let (lot, prix) = entetes(&mots).unwrap();
+        assert!(est_ame(mots.iter()));
+        assert!(est_ame([mot("capturée", 960.0, 324.0, 60.0)].iter()) && !est_ame([mot("Filet", 1.0, 1.0, 9.0), mot("capture", 1.0, 1.0, 9.0)].iter()));
         let l = accorder(vec![lignes(&mots, limite(lot, prix), prix.y + prix.h); 3], 10.0);
-        assert_eq!(l.iter().map(|x| (x.lot, x.prix, x.monstres, x.sur)).collect::<Vec<_>>(), vec![(1, 245_000, 7, true)]);
+        assert_eq!(l.iter().map(|x| (x.lot, x.prix, x.sur)).collect::<Vec<_>>(), vec![(1, 245_000, true)]);
     }
 
     /// Positions relevées sur une vraie capture (3.8.4.9), fenêtre de l'objet fermée.
