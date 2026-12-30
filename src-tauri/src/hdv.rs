@@ -1,5 +1,6 @@
 //! Prix en hôtel de vente : à chaque appui sur sa touche (ou clic), une seule copie de l'écran sert à lire la liste « Lot / Prix » affichée par
 //! Dofus, puis un bouton « prix − 1 » se pose en face de chaque lot. Un clic copie ce prix ; rien n'est envoyé au jeu et rien n'est surveillé.
+//! Avec l'option « relevés », la même copie sert aussi à reconnaître l'objet (releves.rs) et à noter ses prix dans prix-hdv.json.
 
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::Mutex;
@@ -12,7 +13,7 @@ use tauri_plugin_global_shortcut::{GlobalShortcutExt, Shortcut};
 
 use crate::capture::Mot;
 use crate::reconnaissance::Image;
-use crate::{barre, capture, donnees, fenetres, Appli};
+use crate::{barre, capture, donnees, fenetres, releves, Appli};
 
 const TOUCHE: &str = "F7";
 const LARGEUR: f64 = 250.0;
@@ -24,6 +25,10 @@ static LECTURE: AtomicBool = AtomicBool::new(false);
 static DERNIER: Mutex<String> = Mutex::new(String::new());
 /// Taille du jeu et rectangle de la dernière liste trouvée.
 static PLACE: Mutex<Option<((usize, usize), Cadre)>> = Mutex::new(None);
+/// Dernier relevé noté (retirable d'un clic) ; le verrou protège aussi le fichier.
+static RELEVE: Mutex<Option<Value>> = Mutex::new(None);
+/// Hauteur ajoutée sous les boutons pour dire ce qui a été noté.
+const PIED: f64 = 52.0;
 static TOUR: AtomicU64 = AtomicU64::new(0);
 
 // ── Lecture ──────────────────────────────────────────────
@@ -182,6 +187,85 @@ fn chercher(im: &Image) -> Option<Liste> {
     None
 }
 
+/// Place des colonnes, d'après le cadre à relire (voir cadre_de).
+fn place(l: &Liste) -> releves::Place {
+    releves::Place { gauche: l.cadre.0 as f64 + 6.0 * l.h, droite: l.bord, haut: l.cadre.1 as f64 + 1.5 * l.h, h: l.h }
+}
+
+/// Objet ouvert et son prix moyen, lus sur la copie d'écran qui a donné les prix : d'abord au-dessus de la liste, puis (prix moyen dans une bulle) partout.
+fn lire_objet(im: &Image, p: &releves::Place, noms: &releves::Noms) -> Option<(Vec<releves::Objet>, Option<u64>)> {
+    let (x, marge) = ((p.gauche - 25.0 * p.h).max(0.0) as usize, 25.0 * p.h);
+    let c = (x, 0, ((p.droite + marge) as usize).min(im.w) - x, ((p.haut + p.h) as usize).clamp(1, im.h));
+    let lire = |zones: Vec<Cadre>| -> Vec<Vec<Mot>> {
+        std::thread::scope(|s| {
+            let fils: Vec<_> = zones.iter().flat_map(|z| [2.0, 3.0].map(|e| s.spawn(move || mots_de(im, *z, e, false)))).collect();
+            fils.into_iter().map(|f| f.join().unwrap_or_default()).collect()
+        })
+    };
+    let lectures = lire(vec![c]);
+    let o = releves::objet_ouvert(&lectures, p, noms)?;
+    let mut moyen = releves::prix_moyen(&lectures, p, noms, &o[0].nom);
+    if moyen.is_none() {
+        // bandes qui se recouvrent, comme pour la liste ; un avis par bande
+        let (recouvre, bandes) = (400.min(im.w), 3);
+        let pas = (im.w - recouvre).div_ceil(bandes).max(1);
+        let zones: Vec<Cadre> = (0..bandes).map(|i| i * pas).filter(|x| *x < im.w).map(|x| (x, 0, (pas + recouvre).min(im.w - x), im.h)).collect();
+        let lus: Vec<u64> = lire(zones).chunks(2).filter_map(|l| releves::prix_moyen(l, p, noms, &o[0].nom)).collect();
+        moyen = lus.first().copied().filter(|v| lus.iter().all(|x| x == v));
+    }
+    Some((o, moyen))
+}
+
+// ── Relevés ──────────────────────────────────────────────
+
+fn releves_actifs(app: &AppHandle) -> bool {
+    reglage(app, "releves", "0") == "1"
+}
+
+/// Change le fichier des relevés. Un fichier illisible n'est jamais écrasé.
+fn changer_releves(app: &AppHandle, changer: impl FnOnce(&mut Vec<Value>)) -> Result<(), String> {
+    let f = &app.state::<Appli>().chemins.prix_hdv;
+    let texte = if f.exists() { Some(donnees::lire_texte(f).ok_or("prix-hdv.json ne peut pas être lu.")?) } else { None };
+    let mut l = releves::lire_fichier(texte.as_deref()).map_err(|e| format!("prix-hdv.json est illisible ({e}) : déplace-le pour repartir de zéro."))?;
+    changer(&mut l);
+    donnees::ecrire_atomique(f, &releves::ecrire_fichier(&l)).map_err(|e| format!("Prix non enregistré : {e}"))
+}
+
+/// Note les prix de l'objet ouvert ; rend le relevé, ou dit pourquoi rien n'est noté.
+fn noter(app: &AppHandle, im: &Image, l: &[Ligne], p: &releves::Place) -> Result<Value, String> {
+    let serveur = releves::serveur_valide(&reglage(app, "serveur", "")).ok_or("Non noté : choisis ton serveur dans les paramètres.")?;
+    let noms = app.state::<Appli>().base.noms_objets()?;
+    let (o, moyen) = lire_objet(im, p, &noms).ok_or("Non noté : objet non reconnu.")?;
+    let lots: Vec<(u32, u64)> = l.iter().filter(|x| x.sur && x.lot > 0).map(|x| (x.lot, x.prix)).collect();
+    let date = chrono::Utc::now().to_rfc3339_opts(chrono::SecondsFormat::Secs, true);
+    let v = releves::releve(&o, &serveur, moyen, &lots, &date).ok_or("Non noté : prix trop incertains.")?;
+    let mut dernier = RELEVE.lock().unwrap();
+    changer_releves(app, |l| releves::ajouter(l, v.clone()))?;
+    *dernier = Some(v.clone());
+    Ok(v)
+}
+
+/// Annonce le résultat sous les boutons ; retenu aussi pour une page qui n'est pas encore prête.
+fn annoncer(app: &AppHandle, releve: Value) {
+    let mut dernier = DERNIER.lock().unwrap();
+    if let Ok(mut v) = serde_json::from_str::<Value>(&dernier) {
+        v["releve"] = releve.clone();
+        *dernier = v.to_string();
+    }
+    drop(dernier);
+    app.state::<Appli>().envoyer("hdv", json!({ "type": "hdv-releve", "releve": releve }).to_string());
+}
+
+/// Retire le dernier relevé (objet mal reconnu).
+pub fn retirer(app: &AppHandle) {
+    let mut dernier = RELEVE.lock().unwrap();
+    let Some(v) = dernier.take() else { return };
+    let r = changer_releves(app, |l| l.retain(|x| *x != v));
+    drop(dernier);
+    annoncer(app, json!({ "erreur": r.err().unwrap_or_else(|| "Relevé retiré.".into()) }));
+    rendre_la_main(app);
+}
+
 // ── Fenêtre ──────────────────────────────────────────────
 
 fn ouvrir_fenetre(app: &AppHandle) -> Option<tauri::WebviewWindow> {
@@ -306,36 +390,57 @@ fn lire_et_poser(app: &AppHandle) -> Result<(), String> {
     let taille = (z.2 as usize, z.3 as usize);
     // la liste est presque toujours au même endroit : on ne relit d'abord que ce rectangle
     let connu = PLACE.lock().unwrap().filter(|p| p.0 == taille).map(|p| p.1);
+    // pour un relevé, l'objet et ses prix viennent de la même image, prise en entier
+    let suivi = releves_actifs(app);
+    let entiere = if suivi { Some(copier((0, 0, taille.0, taille.1))?) } else { None };
     let rapide = connu.and_then(|c| {
+        if let Some(im) = &entiere {
+            return lire_cadre(im, c);
+        }
         let mut l = lire_cadre(&copier(c).ok()?, (0, 0, c.2, c.3))?;
         l.lignes.iter_mut().for_each(|x| x.y += c.1 as f64);
         l.bord += c.0 as f64;
+        l.cadre = c;
         Some(l)
     });
     let liste = match rapide {
         Some(l) => l,
         None => {
-            let l = chercher(&copier((0, 0, taille.0, taille.1))?).ok_or("Aucune liste « Lot / Prix » trouvée : affiche un objet dans l'hôtel de vente, sans rien devant.")?;
+            let nouvelle;
+            let im = match &entiere {
+                Some(im) => im,
+                None => {
+                    nouvelle = copier((0, 0, taille.0, taille.1))?;
+                    &nouvelle
+                }
+            };
+            let l = chercher(im).ok_or("Aucune liste « Lot / Prix » trouvée : affiche un objet dans l'hôtel de vente, sans rien devant.")?;
             *PLACE.lock().unwrap() = Some((taille, l.cadre));
             l
         }
     };
+    let p = place(&liste);
     let (l, bord, h) = (liste.lignes, liste.bord, liste.h);
     let f = ouvrir_fenetre(app).ok_or("Fenêtre impossible à ouvrir.")?;
     let echelle = f.scale_factor().unwrap_or(1.0) * fenetres::taille_texte(app); // pixels de l'écran par point de la page
     let pas = if l.len() > 1 { (l[l.len() - 1].y - l[0].y) / (l.len() - 1) as f64 } else { 3.6 * h };
     let (rang, tete) = ((pas * 0.86 / echelle).clamp(18.0, 40.0), 30.0);
     let haut = l[0].y - (tete + rang / 2.0) * echelle;
-    let bas = l[l.len() - 1].y + (rang / 2.0 + 5.0) * echelle;
+    let bas = l[l.len() - 1].y + (rang / 2.0 + 5.0 + if suivi { PIED } else { 0.0 }) * echelle;
     let lignes: Vec<Value> = l.iter().map(|x| json!({ "lot": x.lot, "prix": x.prix, "sur": x.sur, "y": ((x.y - haut) / echelle - rang / 2.0).round(), "h": rang.round() })).collect();
     let largeur = 150.0 * echelle;
     let droite = bord + 4.0 * h; // après l'icône des kamas et le bord du panneau
     let x = if droite + largeur > z.2 { (z.2 - largeur).max(0.0) } else { droite };
     let _ = f.set_size(PhysicalSize::new(largeur.round() as u32, (bas - haut).round() as u32));
     let _ = f.set_position(PhysicalPosition::new((z.0 + x).round() as i32, (z.1 + haut).round() as i32));
-    envoyer(app, json!({ "type": "hdv", "theme": fenetres::theme_courant(app), "lignes": lignes }));
+    let attente = if suivi { json!({ "attente": true }) } else { Value::Null };
+    envoyer(app, json!({ "type": "hdv", "theme": fenetres::theme_courant(app), "lignes": lignes, "releve": attente }));
     fenetres::montrer_sans_focus(&f);
     effacer_plus_tard(app);
+    if let Some(im) = &entiere {
+        *RELEVE.lock().unwrap() = None;
+        annoncer(app, noter(app, im, &l, &p).unwrap_or_else(|e| json!({ "erreur": e })));
+    }
     Ok(())
 }
 
@@ -391,14 +496,18 @@ pub fn envoyer_etat(app: &AppHandle) {
     let actif = reglage(app, "actif", "0") == "1";
     let prise = PRISE.lock().unwrap().is_some();
     let erreur = if actif && !prise { format!("La touche {} est déjà utilisée : choisis-en une autre pour les prix en HDV.", touche(app)) } else { String::new() };
-    app.state::<Appli>().envoyer("main", json!({ "type": "hdv-reglage", "actif": actif, "touche": touche(app), "erreur": erreur }).to_string());
+    app.state::<Appli>().envoyer("main", json!({ "type": "hdv-reglage", "actif": actif, "touche": touche(app), "erreur": erreur,
+        "releves": releves_actifs(app), "serveur": reglage(app, "serveur", ""), "fichier": app.state::<Appli>().chemins.prix_hdv.display().to_string() }).to_string());
 }
 
-/// `param` : « oui », « non » ou « touche:F1 » à « touche:F12 ».
+/// `param` : « oui », « non », « touche:F1 » à « touche:F12 », « releves:oui », « releves:non » ou « serveur:<nom> ».
 pub fn regler(app: &AppHandle, param: &str) {
+    let serveur = param.strip_prefix("serveur:").map(|s| releves::serveur_valide(s).unwrap_or_default());
     let (cle, v) = match param.strip_prefix("touche:") {
         Some(t) if t.strip_prefix('F').and_then(|n| n.parse::<u8>().ok()).is_some_and(|n| (1..=12).contains(&n)) => ("touche", t),
         Some(_) => return,
+        None if serveur.is_some() => ("serveur", serveur.as_deref().unwrap_or_default()),
+        None if param.starts_with("releves:") => ("releves", if param == "releves:oui" { "1" } else { "0" }),
         None => ("actif", if param == "oui" { "1" } else { "0" }),
     };
     let appli = app.state::<Appli>();
@@ -459,5 +568,16 @@ mod tests {
                 println!("{:?}", r.lignes);
             }
         }
+    }
+
+    /// Essai à la main sur une capture entière du jeu : HDV_ECRAN = image, HDV_OBJETS = table objets.jsonl décompressée,
+    /// puis « cargo test releve_reel -- --ignored --nocapture ».
+    #[test]
+    #[ignore]
+    fn releve_reel() {
+        let im = capture::decoder_image(&std::fs::read(std::env::var("HDV_ECRAN").unwrap()).unwrap()).unwrap();
+        let noms = releves::Noms::lire(&std::fs::read_to_string(std::env::var("HDV_OBJETS").unwrap()).unwrap());
+        let l = chercher(&im).expect("liste « Lot / Prix » introuvable");
+        println!("{:?}\n{:?}\n{:?}", l.lignes, place(&l), lire_objet(&im, &place(&l), &noms));
     }
 }

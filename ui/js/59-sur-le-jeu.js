@@ -10,6 +10,7 @@ function jeuReglage(msg) {
   document.getElementById("opt-" + quoi).checked = r.actif;
   document.getElementById("opt-" + quoi + "-touche").value = r.touche;
   if (msg.erreur) etatLiaison(msg.erreur);
+  if (quoi === "hdv") hdvReleves(msg);
   if (quoi === "enclos") { enclosDernier = ""; enclosSync(); }
 }
 Object.keys(JEU_TOUCHES).forEach(quoi => {
@@ -19,6 +20,19 @@ Object.keys(JEU_TOUCHES).forEach(quoi => {
   s.addEventListener("change", () => envoyer(quoi + "-regler:touche:" + s.value));
 });
 document.getElementById("btn-hdv").addEventListener("click", () => { if (!pont) { etatLiaison("Cette fenêtre ne s'ouvre que depuis Compagnon lancé normalement"); return; } envoyer("hdv-ouvrir"); });
+
+/* ── Relevés de prix (releves.rs) : le programme les garde, la page ne fait que les régler ── */
+const hdvCase = document.getElementById("opt-hdv-releves"), hdvServeur = document.getElementById("opt-hdv-serveur");
+function hdvStatut(texte, erreur) { const p = document.getElementById("hdv-releves-statut"); p.textContent = texte; p.classList.toggle("erreur", !!erreur); }
+function hdvReleves(msg) {
+  const manque = msg.releves && !msg.serveur;
+  hdvCase.checked = !!msg.releves; hdvServeur.value = msg.serveur || ""; document.getElementById("hdv-fichier").textContent = msg.fichier || "";
+  hdvStatut(manque ? "Indique ton serveur : sans lui, aucun prix n'est gardé." : "", manque);
+}
+ECHANGE_SERVEURS.forEach(([, noms]) => noms.forEach(s => document.getElementById("hdv-serveurs").append(new Option(s, s))));
+hdvCase.addEventListener("change", () => envoyer("hdv-regler:releves:" + (hdvCase.checked ? "oui" : "non")));
+hdvServeur.addEventListener("change", () => envoyer("hdv-regler:serveur:" + hdvServeur.value.trim()));
+document.getElementById("hdv-exporter").addEventListener("click", () => envoyer("hdv-exporter"));
 
 /* ── Minuteurs d'enclos ── */
 const enclosAvant = new Map();                            // enclos → minuteur d'avant « Fait », pour revenir en arrière (jusqu'au lancement suivant)

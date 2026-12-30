@@ -20,6 +20,7 @@ Compagnon ne touche pas au jeu : il ne lit pas sa mémoire, n'intercepte pas ses
 - Équipement (exos, forgemagie par objet, panoplies), forgemagie, niveaux et XP
 - Élevage : tutoriel, calculateurs, minuteurs d'enclos avec sonnerie, monture visée, affichage sur le jeu
 - Prix en hôtel de vente : lecture à la demande de la liste affichée, prix moins 1 kama à copier
+- Relevés de prix en hôtel de vente (à activer) : chaque lecture garde l'objet, son numéro, son prix moyen, ses lots et le serveur dans un fichier JSON ([format](#relevés-de-prix))
 - Carte du monde dessinée, ressources et circuits de récolte
 - Encyclopédie : monstres, donjons, équipements, panoplies, objets, succès, toutes les quêtes (aussi celles hors succès), feuille de route des Dofus
 - Quêtes d'alignement : étapes de Bonta et de Brâkmar, objets à apporter
@@ -44,6 +45,25 @@ Au premier lancement, Compagnon télécharge les données du jeu (environ une mi
 Ta progression, tes réglages et les images téléchargées sont rangés dans `%APPDATA%\Compagnon`.
 
 Les visuels du jeu ne sont pas fournis : l'Assistant et les classes s'affichent avec un médaillon neutre. Pour les personnaliser, dépose tes propres images de classe dans `%APPDATA%\Compagnon\assets\classes\` (noms attendus : `feca.png`, `iop.png`, `cra.png`…, voir `assets/classes/LISEZ-MOI.txt`), et le portrait de l’Assistant dans `%APPDATA%\Compagnon\assets\assistant.png`.
+
+## Relevés de prix
+
+Paramètres → Sur le jeu → **Garder les prix lus dans un fichier**, puis indique ton serveur. Chaque appui sur la touche (F7 par défaut, option « Prix en hôtel de vente ») dans un hôtel de vente ajoute un relevé à `%APPDATA%\Compagnon\prix-hdv.json` ; **Exporter en JSON** en fait une copie. Rien n'est envoyé sur internet.
+
+```json
+{
+  "version": 1,
+  "releves": [
+    { "id": 289, "nom": "Blé", "serveur": "Draconiros", "prixMoyen": 11, "prixUnitaireMoyen": 11, "lots": { "1": 12, "10": 100 }, "date": "2026-12-30T10:00:00Z" }
+  ]
+}
+```
+
+- `id`, `nom` : numéro et nom français de l'objet dans les fichiers du jeu. Si plusieurs objets portent ce nom et que le niveau affiché ne les départage pas, `idsPossibles` les donne tous et `id` est le premier.
+- `prixMoyen` : celui que le jeu affiche, ou `null` s'il n'était pas visible à l'écran.
+- `prixUnitaireMoyen` : calculé, moyenne des prix à l'unité des lots lus (`null` si aucun).
+- `lots` : prix le plus bas de chaque taille de lot, seulement ceux dont la lecture est sûre.
+- `date` : heure UTC. Relire un objet dans les 10 minutes remplace son relevé ; sinon un nouveau s'ajoute. Les 20 000 derniers sont gardés.
 
 ## Mise à jour
 

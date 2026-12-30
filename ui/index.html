@@ -274,6 +274,13 @@
           <details class="pg-plus"><summary>En savoir plus</summary><p class="note">Affiche d'abord un objet dans un hôtel de vente. Chaque appui lit l'écran une seule fois.</p></details>
         </div>
         <div class="pg-bloc">
+          <label class="case"><input type="checkbox" id="opt-hdv-releves"> Garder les prix lus dans un fichier</label>
+          <p class="note">À chaque lecture, note l'objet, son numéro dans le jeu, son prix moyen, le prix des lots et le serveur. Rien n'est envoyé sur internet.</p>
+          <div class="pg-sous"><label for="opt-hdv-serveur">Serveur</label> <input type="text" id="opt-hdv-serveur" class="saisie" list="hdv-serveurs" maxlength="25" placeholder="Choisir ou écrire…" autocomplete="off"><datalist id="hdv-serveurs"></datalist> <button type="button" id="hdv-exporter" class="bouton-petit">Exporter en JSON</button></div>
+          <p class="note" id="hdv-releves-statut" role="status"></p>
+          <details class="pg-plus"><summary>En savoir plus</summary><p class="note">Le nom de l'objet et le prix moyen doivent être visibles quand tu appuies sur la touche ; si le prix moyen ne s'affiche qu'au survol, laisse la souris sur l'objet. Une lecture douteuse n'est pas gardée. Pense à changer de serveur ici quand tu en changes dans le jeu. Fichier : <span id="hdv-fichier"></span></p></details>
+        </div>
+        <div class="pg-bloc">
           <label class="case"><input type="checkbox" id="opt-pastille"> Pastille de capture</label>
           <p class="note">Un clic dessus lit la fenêtre du jeu pour mettre à jour les niveaux de ton groupe.</p>
           <details class="pg-plus"><summary>En savoir plus</summary><p class="note">Une petite fenêtre déplaçable, qui reste au premier plan à côté du jeu. Elle ne fait jamais rien toute seule et ne touche pas au jeu.</p></details>

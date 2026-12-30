@@ -10,6 +10,8 @@ use std::time::{Duration, Instant};
 use serde_json::{json, Value};
 use sha2::{Digest, Sha256};
 
+use crate::releves::Noms;
+
 const ADRESSE: &str = "https://github.com/Riki-AIDev/Compagnon/releases/download/donnees";
 /// Le sommaire (versions des tables) n'est redemandé qu'après ce délai.
 const FRAICHEUR: Duration = Duration::from_secs(600);
@@ -20,6 +22,7 @@ pub struct Base {
     http: ureq::Agent,
     sommaire: Mutex<Option<(Instant, Value)>>,
     chasse: Mutex<Option<Arc<Chasse>>>,
+    noms: Mutex<Option<Arc<Noms>>>,
 }
 
 /// Indices et passages particuliers de chaque position du Monde des Douze.
@@ -52,7 +55,7 @@ pub fn poser(chemin: &std::path::Path, octets: &[u8]) -> std::io::Result<()> {
 
 impl Base {
     pub fn nouvelle(dossier: PathBuf, http: ureq::Agent) -> Self {
-        Self { dossier, http, sommaire: Mutex::new(None), chasse: Mutex::new(None) }
+        Self { dossier, http, sommaire: Mutex::new(None), chasse: Mutex::new(None), noms: Mutex::new(None) }
     }
 
     fn telecharger(&self, nom: &str) -> Result<Vec<u8>, String> {
@@ -162,6 +165,17 @@ impl Base {
         Ok(cartes_chasse(&table, x, y, dir))
     }
 
+    /// Noms et numéros de tous les objets, pour les relevés de prix.
+    pub fn noms_objets(&self) -> Result<Arc<Noms>, String> {
+        let mut garde = self.noms.lock().unwrap();
+        if let Some(n) = garde.as_ref() {
+            return Ok(n.clone());
+        }
+        let n = Arc::new(Noms::lire(&self.table("objets")?));
+        *garde = Some(n.clone());
+        Ok(n)
+    }
+
     /// Version du jeu dont viennent les données (vide si aucune).
     pub fn version(&self) -> String {
         self.sommaire().ok().and_then(|s| s["version"].as_str().map(String::from)).unwrap_or_default()
@@ -230,7 +244,7 @@ impl Filtre {
 }
 
 /// Texte comparable : minuscules, sans accents, apostrophes droites, espaces simples.
-fn simple(s: &str) -> String {
+pub fn simple(s: &str) -> String {
     let t: String = s
         .to_lowercase()
         .chars()

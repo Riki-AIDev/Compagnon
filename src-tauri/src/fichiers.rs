@@ -75,6 +75,24 @@ pub fn exporter_donnees(app: &AppHandle, a: &Appli, f: &str) {
     }
 }
 
+/// Copie des relevés de prix de l'hôtel de vente, là où l'utilisateur le choisit.
+pub fn exporter_prix(app: &AppHandle, a: &Appli, f: &str) {
+    let reponse = |ok: bool, texte: &str| a.envoyer(f, json!({ "type": "hdv-export", "ok": ok, "texte": texte }).to_string());
+    if !a.chemins.prix_hdv.exists() {
+        reponse(false, "Aucun prix relevé pour l'instant.");
+        return;
+    }
+    let nom = format!("prix-hdv-{}.json", Local::now().format("%Y-%m-%d"));
+    let Some(dest) = choisir_destination(app, "Exporter les prix relevés", "Prix en hôtel de vente", nom) else { return };
+    match std::fs::copy(&a.chemins.prix_hdv, &dest) {
+        Ok(_) => reponse(true, &format!("Prix exportés : {}", dest.display())),
+        Err(e) => {
+            a.journaliser(&format!("Export des prix impossible : {e}"));
+            reponse(false, &format!("Export impossible : {e}"));
+        }
+    }
+}
+
 pub fn importer_donnees(app: &AppHandle, a: &Appli, f: &str) {
     let Some(fichier) = choisir_fichier(app, "Choisis une sauvegarde Compagnon", "Sauvegarde Compagnon") else {
         a.envoyer(f, r#"{"type":"restauration","annule":true}"#);

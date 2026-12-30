@@ -86,6 +86,11 @@ test("interface", { skip: navigateur ? false : "aucun navigateur trouvé", timeo
         await new Promise(r => setTimeout(r, 0)); const o = [demandes, sans.children.length, avec.querySelectorAll(".ill-classe").length]; imagesJeu.clear(); return o; })()`), [2, 0, 2]);
       await erreurs();
     });
+    await t.test("relevés de prix : réglages et export", async () => {
+      assert.deepEqual(await p.lire(`(()=>{ENV.splice(0);const c=document.getElementById("opt-hdv-releves"),s=document.getElementById("opt-hdv-serveur"),t=()=>document.getElementById("hdv-releves-statut").textContent;c.click();recevoir({type:"hdv-reglage",actif:true,touche:"F7",releves:true,serveur:"",fichier:"x.json"});const o=[c.checked,/serveur/.test(t())];
+        s.value="Tal Kasha";s.dispatchEvent(new Event("change"));recevoir({type:"hdv-reglage",actif:true,touche:"F7",releves:true,serveur:"Tal Kasha",fichier:"x.json"});o.push(t());document.getElementById("hdv-exporter").click();recevoir({type:"hdv-export",ok:true,texte:"fait"});o.push(t());return [o,ENV.filter(m=>m.startsWith("hdv-"))]})()`),
+        [[true, true, "", "fait"], ["hdv-regler:releves:oui", "hdv-regler:serveur:Tal Kasha", "hdv-exporter"]]); await erreurs();
+    });
     await t.test("carte réaliste : seulement si acceptée, effacée sinon", async () => {
       assert.deepEqual(await p.lire(`(()=>{
         ENV.splice(0); const c = document.getElementById("opt-carte-jeu"), dits = () => ENV.splice(0).filter(m => m.startsWith("carte-jeu:")), o = [];
@@ -136,7 +141,7 @@ test("interface", { skip: navigateur ? false : "aucun navigateur trouvé", timeo
       assert.deepEqual(await p.lire(`(()=>{ouvrirParametres("groupe");const c=document.getElementById("pg-cherche"),dire=v=>{c.value=v;c.dispatchEvent(new Event("input"));return[...document.querySelectorAll(".pg-resultat")].map(x=>x.innerText.replace(/\\s+/g," "))},o=[dire("plein ecran").length>0,dire("exporter"),dire("zzz").length];
         dire("pastille");document.querySelector(".pg-resultat").click();o.push(presentation.etape===indexSection("jeu"),!!document.querySelector(".pg-contenu .pg-vu #opt-pastille"));
         document.getElementById("pg-cherche").value="";fermerPresentation();ouvrirParametres();o.push(presentation.etape===indexSection("jeu"));fermerPresentation();
-        o.push(document.querySelectorAll("#parametres > .carte").length);return o})()`), [true, ["Sauvegardes Rubrique"], 0, true, true, true, 9]); await erreurs();
+        o.push(document.querySelectorAll("#parametres > .carte").length);return o})()`), [true, ["Garder les prix lus dans un fichier Sur le jeu", "Sauvegardes Rubrique"], 0, true, true, true, 9]); await erreurs();
     });
     const OBJECTIFS_CHANTIER_TEST = await p.lire("OBJECTIFS_CHANTIER");   // page Objectifs en chantier : son étape de visite est retirée
     for (const vide of [false, true]) await t.test("visite guidée " + (vide ? "sans personnage" : "avec un groupe"), async () => {
@@ -776,6 +781,12 @@ test("interface", { skip: navigateur ? false : "aucun navigateur trouvé", timeo
     await t.test("prix en HDV : un bouton par lot, prix moins 1", async () => {
       await p.aller("hdv.html");
       assert.deepEqual(await p.lire(`(()=>{ENV.splice(0);recevoir({type:"hdv",theme:"ivoire",lignes:[{lot:1,prix:499,sur:true,y:30,h:30},{lot:1000,prix:79990,sur:false,y:70,h:30}]});const b=[...document.querySelectorAll(".hv-prix")];b.forEach(x=>x.click());return [ENV,b.map(x=>x.classList.contains("doute")),b.map(x=>x.classList.contains("copie"))]})()`), [["hdv-copier:498", "hdv-copier:79989"], [false, true], [false, true]]); await erreurs();
+    });
+    await t.test("relevé d'un prix : objet annoncé, retirable d'un clic", async () => {
+      await p.aller("hdv.html");
+      assert.deepEqual(await p.lire(`(()=>{ENV.splice(0);const z=document.getElementById("hv-pied"),o=[],l=[{lot:1,prix:12,sur:true,y:30,h:30}];recevoir({type:"hdv",theme:"ivoire",lignes:l});o.push(z.hidden);recevoir({type:"hdv",theme:"ivoire",lignes:l,releve:{attente:true}});o.push(z.hidden,z.disabled);
+        recevoir({type:"hdv-releve",releve:{id:289,nom:"Blé",serveur:"Draconiros",prixMoyen:11}});o.push(z.textContent);z.click();recevoir({type:"hdv-releve",releve:{erreur:"Relevé retiré."}});o.push(z.textContent,z.disabled);return [o,ENV]})()`),
+        [[true, false, true, "✓ Blémoyen 11Draconiros", "Relevé retiré.", true], ["hdv-retirer"]]); await erreurs();
     });
     await t.test("minuteurs d'enclos sur le jeu : boutons", async () => {
       await p.aller("enclos.html");

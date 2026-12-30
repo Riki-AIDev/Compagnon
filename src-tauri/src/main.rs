@@ -22,6 +22,7 @@ mod mise_a_jour;
 mod musique;
 mod paquets;
 mod reconnaissance;
+mod releves;
 mod reseau;
 
 use std::collections::HashMap;
@@ -418,6 +419,8 @@ impl Appli {
             enclos::synchroniser(app, json);
         } else if msg == "hdv-ouvrir" {
             hdv::ouvrir(app);
+        } else if msg == "hdv-exporter" {
+            en_fond(app, fenetre, |a, f| fichiers::exporter_prix(&a.app(), a, f));
         } else if let Some(p) = msg.strip_prefix("hdv-regler:") {
             hdv::regler(app, p);
         } else if let Some(p) = msg.strip_prefix("enclos-regler:") {
@@ -546,6 +549,7 @@ impl Appli {
                         std::thread::spawn(move || hdv::lire(&app));
                     }
                     "hdv-fermer" => hdv::fermer(app),
+                    "hdv-retirer" => hdv::retirer(app),
                     "hdv-deplacer" => {
                         if let Some(f) = fenetres::fenetre(app, "hdv") {
                             let _ = f.start_dragging();

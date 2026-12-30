@@ -21,6 +21,7 @@ pub struct Chemins {
     pub classes: PathBuf,
     pub sauvegardes: PathBuf,
     pub journal_erreurs: PathBuf,
+    pub prix_hdv: PathBuf,
 }
 
 impl Chemins {
@@ -36,6 +37,7 @@ impl Chemins {
             classes: data.join("classes.json"),
             sauvegardes: data.join("sauvegardes"),
             journal_erreurs: data.join("journal-erreurs.log"),
+            prix_hdv: data.join("prix-hdv.json"),
             data,
         }
     }

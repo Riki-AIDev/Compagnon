@@ -55,6 +55,7 @@ if (pont) {
     else if (msg.type === "classes") recevoirClasses(msg);
     else if (msg.type === "recherche") rechRecevoir(msg);                                  // barre de recherche sur le jeu (58-recherche-jeu.js)
     else if (msg.type === "enclos-reglage" || msg.type === "hdv-reglage") jeuReglage(msg);   // 59-sur-le-jeu.js
+    else if (msg.type === "hdv-export") hdvStatut(msg.texte, !msg.ok);
     else if (msg.type === "enclos-action") enclosAction(msg.a || {});
     else if (msg.type === "equip-image") recevoirImageStuff(msg);
     else if (msg.type === "equip-reco-etape") recevoirEtapeReco(msg);
