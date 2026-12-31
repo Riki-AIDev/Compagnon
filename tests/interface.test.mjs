@@ -75,7 +75,7 @@ test("interface", { skip: navigateur ? false : "aucun navigateur trouvé", timeo
   try {
     await p.aller("index.html");
     await t.test("démarre avec une progression", async () => { assert.equal(await p.lire(DEPART), true); await erreurs(); });
-    for (const page of ["accueil", "conseiller", "agenda", "bestiaire", "donjons", "equipements", "panoplies", "objets", "succes", "quetes", "avis", "metiers", "equipement", "carte", "niveaux", "classes", "forgemagie", "elevage", "titres", "defis", "almanax-annee"])
+    for (const page of ["accueil", "conseiller", "agenda", "bestiaire", "donjons", "equipements", "panoplies", "objets", "succes", "quetes", "avis", "metiers", "equipement", "carte", "niveaux", "classes", "forgemagie", "elevage", "titres", "defis", "almanax-annee", "historique"])
       await t.test("page " + page, async () => { await p.lire(`(async()=>{aller("${page}");await new Promise(r=>setTimeout(r,250))})()`); await p.attendre(`document.getElementById("${page}").offsetHeight>0`, "page " + page); await erreurs(); });
     await t.test("illustration de classe : posée si le jeu est là, rien sinon", async () => {
       assert.deepEqual(await p.lire(`(async()=>{
@@ -106,13 +106,13 @@ test("interface", { skip: navigateur ? false : "aucun navigateur trouvé", timeo
         almRanger(ency, "gtitres", { id: 2, genre: "titre", name: { fr: "Caché" }, visible: 0 });
         almRanger(ency, "gdefis", { id: 1, name: { fr: "Zombie" }, description: { fr: "Un PM par tour" }, iconId: 1, incompatibleChallenges: [2] });
         almRanger(ency, "gdefis", { id: 2, name: { fr: "Nomade" }, description: { fr: "Tous ses PM" }, iconId: 2, incompatibleChallenges: [1] });
-        etat.almanax.cache = {}; afficherAlmanax(); o.horsLigne = document.getElementById("almanax-jour").textContent;
+        etat.almanax.cache = {}; afficherAlmanax(); o.horsLigne = document.getElementById("almanax-jour").textContent; o.icones = ["dofus:items/63420", "https://exemple.fr/img/item/63420-128.png", "https://exemple.fr/img/items/63420.png", ""].map(image => iconeAlmanax({ image }).tagName).join();
         aller("almanax-annee"); const prep = () => [...document.querySelectorAll(".alm-prep-ligne span")].map(x => x.textContent).filter(Boolean).join();
         o.avant = prep(); almPreparer([jour], true); o.apres = prep(); ALM.type = "Butin"; almRemplir(); o.filtre = document.querySelectorAll(".alm-jour").length; ALM.type = "";
         ouvrirFicheEncy("titres", 1); o.titre = document.querySelector("#titres .ency-fiche h2").textContent; o.titres = Object.keys(ency.titres).length;
         ouvrirFicheEncy("defis", 1); o.non = document.querySelector("#defis .ency-defis").textContent;
         etat.almanax = JSON.parse(alm); ency = avant; encyLu = lu; ALM.dom = null; aller("accueil"); return o; })()`),
-      { horsLigne: "PainQuantité : 2Bonus Butin", avant: "5 × Pain", apres: "3 × Pain", filtre: 1, titre: "Vampyre", titres: 1, non: "Nomade" });
+      { horsLigne: "PainQuantité : 2Bonus Butin", icones: "IMG,IMG,IMG,DIV", avant: "5 × Pain", apres: "3 × Pain", filtre: 1, titre: "Vampyre", titres: 1, non: "Nomade" });
       await erreurs();
     });
     await t.test("menu latéral : chaque groupe déplié tient à toutes les tailles", async () => {
@@ -136,7 +136,7 @@ test("interface", { skip: navigateur ? false : "aucun navigateur trouvé", timeo
       assert.deepEqual(await p.lire(`(()=>{ouvrirParametres("groupe");const c=document.getElementById("pg-cherche"),dire=v=>{c.value=v;c.dispatchEvent(new Event("input"));return[...document.querySelectorAll(".pg-resultat")].map(x=>x.innerText.replace(/\\s+/g," "))},o=[dire("plein ecran").length>0,dire("exporter"),dire("zzz").length];
         dire("pastille");document.querySelector(".pg-resultat").click();o.push(presentation.etape===indexSection("jeu"),!!document.querySelector(".pg-contenu .pg-vu #opt-pastille"));
         document.getElementById("pg-cherche").value="";fermerPresentation();ouvrirParametres();o.push(presentation.etape===indexSection("jeu"));fermerPresentation();
-        o.push(document.querySelectorAll("#parametres > .carte").length);return o})()`), [true, ["Sauvegardes Rubrique"], 0, true, true, true, 9]); await erreurs();
+        o.push(document.querySelectorAll("#parametres > .carte").length);return o})()`), [true, ["Sauvegardes Rubrique"], 0, true, true, true, 10]); await erreurs();
     });
     const OBJECTIFS_CHANTIER_TEST = await p.lire("OBJECTIFS_CHANTIER");   // page Objectifs en chantier : son étape de visite est retirée
     for (const vide of [false, true]) await t.test("visite guidée " + (vide ? "sans personnage" : "avec un groupe"), async () => {
@@ -148,7 +148,7 @@ test("interface", { skip: navigateur ? false : "aucun navigateur trouvé", timeo
           visiteAller(1);await new Promise(r=>setTimeout(r,60))}
         const o=[vus.length,vus.includes("perso"),soucis,etat.presentationFaite,document.querySelector(".cadre").inert,presentation.ouverte,document.querySelectorAll("#parametres > #param-groupe, #parametres > #param-apparence").length];
         fermerPresentation();etat.groupe=g;delete etat.progression[ID_SANS_GROUPE];noterInstantaneProgression();majSelectReference();return o})()`);
-      assert.deepEqual(r, [(vide ? 23 : 24) - (OBJECTIFS_CHANTIER_TEST ? 1 : 0), !vide, [], true, false, vide, vide ? 1 : 2]); await erreurs();
+      assert.deepEqual(r, [(vide ? 24 : 25) - (OBJECTIFS_CHANTIER_TEST ? 1 : 0), !vide, [], true, false, vide, vide ? 1 : 2]); await erreurs();
     });
     await t.test("notes de mise à jour ligne par ligne", async () => {
       const r = await p.lire(`(()=>{const o=[lignesNotes("Assistant : ordre revu. Les régions suivent. Historique : tout s'annule.")];
@@ -184,6 +184,77 @@ test("interface", { skip: navigateur ? false : "aucun navigateur trouvé", timeo
         objEditeur(null);o.push(!!document.querySelector(".obj-modale input.saisie"));objFermerModale();
         const g=JSON.parse(garde);etat.objectifs=g.obj;etat.objJours=g.j;etat.almanax.fait=g.a;aller("accueil");return o})()`);
       assert.deepEqual(r, ["compte", "semaine", true, "a,b,c", "a,c", false, true, true, false, 2, false, 3, true, 5, false, false, "2/5", "5/5", 1, true, 3, 3, 6, 2, true]); await erreurs();
+    });
+    await t.test("missions de guilde : ajout, code, semaine finie, suivi sur le jeu", async () => {
+      const r = await p.lire(`(async()=>{const o=[],garde=JSON.stringify(etat.objectifs),d=t=>new Promise(r=>setTimeout(r,t)),suivi=()=>JSON.parse(ENV.filter(m=>/^suivi-(ouvrir|sync):/.test(m)).at(-1).replace(/^[^:]*:/,""));
+        etat.objectifs=[];aller("agenda");const cent=MISSIONS.find(m=>m[7]===50)[0],un=MISSIONS.find(m=>m[2]===1)[0];
+        gmFenetre();const f=document.querySelector(".gm-modale"),c=f.querySelector("input[type=search]");o.push(f.querySelectorAll(".gm-liste .gm-ligne").length);
+        // rangs et catégories comme dans le jeu, retenus à la réouverture
+        const coche=t=>[...document.querySelectorAll(".gm-choix label")].find(x=>x.textContent===t).firstChild;["Rang 1 : Niv. 30 à 80","Rang 4 : Niv. 181 à 200","Rang 5 : Niv. 200+","Anomalie","Événements"].forEach(t=>coche(t).click());
+        const vus=()=>document.querySelectorAll(".gm-modale > .gm-liste .gm-ligne").length;o.push(vus()===MISSIONS.filter(m=>[2,3].includes(m[9])&&![3,6].includes(m[2])).length);etat.missionsSans=objetSimple(JSON.parse(JSON.stringify(etat.missionsSans)));o.push(!coche("Anomalie").checked&&coche("Donjon").checked);etat.missionsSans={};[...document.querySelectorAll(".gm-choix input:not(:checked)")].forEach(x=>x.click());
+        c.value="tofus";c.dispatchEvent(new Event("input"));o.push([...f.querySelectorAll(".gm-ligne strong")].every(x=>/tofu/i.test(x.closest("li").textContent)));
+        f.querySelector(".gm-ligne button").click();o.push(gmListe().length,f.querySelector(".gm-ligne button").textContent);
+        // code reçu : seulement ce qui manque, au choix
+        const champ=f.querySelector(".gm-recu input");champ.value=CodeMissions.coder(gmSemaine(),[gmListe()[0].guilde.m,cent,un]);champ.dispatchEvent(new Event("input"));
+        o.push([...f.querySelectorAll(".gm-recu input[type=checkbox]")].map(x=>x.checked+"/"+x.disabled).join());[...f.querySelectorAll(".gm-recu button")][0].click();o.push(gmListe().length);
+        const vieux=f.querySelector(".gm-recu input");vieux.value=CodeMissions.coder("2026-01-06",[un]);vieux.dispatchEvent(new Event("input"));o.push(/semaine passée/.test(f.querySelector(".gm-statut").textContent));objFermerModale();
+        // relue après enregistrement, suivie sur le jeu, comptée
+        etat.objectifs=etat.objectifs.map(x=>objNormaliser(JSON.parse(JSON.stringify(x))));const m=gmListe().find(x=>x.guilde.m===cent);ENV.splice(0);etat.suivi=[];suiviObjectif(m);const k="obj:"+m.id;o.push(suivi().blocs[0].lignes[0].max,suivi().choix.length);
+        suiviAction({a:"plus",k,s:"compte",n:8});suiviAction({a:"plus",k,s:"compte",n:-1});await d(120);o.push(suivi().blocs[0].lignes[0].v);
+        suiviAction({a:"plus",k,s:"compte",n:99});await d(120);o.push(suivi().blocs[0].fini,ENV.some(x=>x.startsWith("historique-ajouter:")&&JSON.parse(x.slice(19)).g==="guilde"));
+        // un deuxième objectif s'ajoute, chacun avance de son côté, puis le premier est retiré
+        const m2=gmListe().find(x=>x.id!==m.id),k2="obj:"+m2.id;suiviAction({a:"choisir",k:k2});suiviAction({a:"plus",k:k2,s:"compte",n:1});await d(120);o.push(suivi().blocs.map(b=>b.faits).join()==="50,1");
+        suiviAction({a:"choisir",k});await d(120);o.push(suivi().blocs.map(b=>b.k).join()===k2,suiviNormaliser({g:"obj",id:"x"}).length,suiviNormaliser([{g:"quete",id:3},{g:"quete",id:3},{g:"?"}]).length);suiviObjectif(m);suiviObjectif(m);o.push(etat.suivi.length);
+        // semaine suivante : tout disparaît, le suivi se ferme
+        etat.objectifs.forEach(x=>{x.guilde.s="2026-01-06"});gmNettoyer();await d(500);o.push(etat.objectifs.length,ENV.includes("suivi-fermer"),etat.suivi.length);
+        etat.objectifs=JSON.parse(garde);aller("accueil");return o})()`);
+      assert.deepEqual(r, [474, true, true, true, 1, "✓ Suivie", "false/true,true/false,true/false", 3, true, 50, 3, 7, true, true, true, true, 1, 1, 1, 0, true, 0]); await erreurs();
+    });
+    await t.test("missions de guilde lues en deux captures", async () => {
+      const R = fs.readFileSync(new URL("./missions-releves.json", import.meta.url), "utf8");
+      const r = await p.lire(`(async()=>{const o=[],R=${R},d=t=>new Promise(r=>setTimeout(r,t)),m=k=>R[k].map(([t,x,y,w,h])=>({t,x,y,w,h})),vu=()=>JSON.parse(ENV.filter(x=>/^suivi-(ouvrir|sync):/.test(x)).at(-1).replace(/^[^:]*:/,"")),garde=JSON.stringify(etat.objectifs);etat.objectifs=[];ENV.splice(0);
+        gmLireDebut();o.push(ENV[0],vu().lecture.bouton);suiviAction({a:"lire"});suiviAction({a:"lire"});await d(120);o.push(vu().lecture.occupe,ENV.filter(x=>x==="missions-lire").length);
+        const recu=k=>recevoir({type:"missions-lues",source:"jeu",ok:true,mots:k?m(k):[]});recu();await d(100);o.push(/Aucune/.test(vu().lecture.texte));
+        recu("haut");await d(100);o.push(vu().faits,vu().lecture.bouton);recu("haut");await d(100);o.push(/mêmes/.test(vu().lecture.texte));
+        recu("bas");await d(100);o.push(gmLec,ENV.includes("suivi-fermer"),ENV.includes("missions-fin"));const f=document.querySelector(".gm-modale"),ok=()=>f.querySelector(".gm-recu .bouton");o.push(f.querySelectorAll(".gm-recu input:checked").length,ok().textContent);ok().click();o.push(gmListe().length);
+        // relecture par capture collée : seulement l'avancement qui a changé
+        recevoir({type:"missions-lues",source:"image",ok:true,mots:m("haut").map(x=>x.t==="0/50"?{...x,t:"37/50"}:x)});o.push(f.querySelectorAll(".gm-recu input:checked").length,ok().textContent);ok().click();o.push(gmListe().map(x=>objValeur(x,"compte")).filter(Boolean).join(),gmListe().length);
+        objFermerModale();etat.objectifs=JSON.parse(garde);aller("accueil");return o})()`);
+      assert.deepEqual(r, ["missions-debut", "📷 Lire (1 / 2)", true, 1, true, 6, "📷 Lire (2 / 2)", true, null, true, true, 12, "Ajouter 12 missions", 12, 1, "Mettre à jour 1 mission", "37", 12]); await erreurs();
+    });
+    await t.test("suivi d'une quête : objectif par objectif, dernier, retour", async () => {
+      const r = await p.lire(`(async()=>{const o=[],d=t=>new Promise(r=>setTimeout(r,t)),vu=()=>{const x=JSON.parse(ENV.filter(m=>/^suivi-(ouvrir|sync):/.test(m)).at(-1).replace(/^[^:]*:/,"")).blocs[0];return [x.faits,x.total,x.fini,x.quete.texte].join("|")},garde=referentielQuetes.autres;
+        referentielQuetes.autres=[{id:9901,nom:"Quête d'essai",niveau:1,etapes:[{objectifs:[{texte:"Un",x:1,y:2,carteId:0},{texte:"Deux",x:null,y:null,carteId:0}]}]}];
+        etat.suivi=[];suiviQuete(9901);o.push(vu());for(const a of ["fait","fait","retour","retour"]){suiviAction({a,k:"quete:9901"});await d(150);o.push(vu())}
+        o.push(!!quetesFaites()[9901]);etat.suivi=[];suiviOuvert=false;referentielQuetes.autres=garde;return o})()`);
+      assert.deepEqual(r, ["0|2|false|Un", "1|2|false|Deux", "2|2|true|", "1|2|false|Deux", "0|2|false|Un", false]); await erreurs();
+    });
+    await t.test("Assistant : condition à vérifier, « C'est bon » et « Pas encore »", async () => {
+      const r = await p.lire(`(()=>{const q={id:9902,nom:"Essai",critere:"PJ>41,169",niveau:1,besoin:[],etapes:[]},moi=persoReference(),c=()=>{const x=conditionsPerso(q,moi,{});return x.ok+"|"+x.verifier.length+"|"+x.manque.length},o=[c()];
+        guideRepondreVerif(9902,true);o.push(c());guideRepondreVerif(9902,false);o.push(c());guideVerifs(moi.id)[9902].t-=8*864e5;o.push(c());o.push(etapesQuetes([q],"",()=>{})[0].verifier.length);delete guideVerifs(moi.id)[9902];return o})()`);
+      assert.deepEqual(r, ["true|1|0", "true|0|0", "false|0|1", "true|1|0", 1]); await erreurs();
+    });
+    await t.test("historique complet : niveaux, almanax, annulation, filtres, reprise du fichier", async () => {
+      const r = await p.lire(`(async()=>{const o=[],d=t=>new Promise(r=>setTimeout(r,t)),lus=()=>ENV.filter(m=>m.startsWith("historique-ajouter:")).map(m=>JSON.parse(m.slice(19)));sauverMaintenant();ENV.splice(0);
+        const alm=etat.almanax.fait,niv=etat.groupe[1].niveau;etat.almanax.fait="2026-01-02";sauverMaintenant();etat.almanax.fait="";sauverMaintenant();o.push(lus().map(l=>l.g||"x"+l.x).join());
+        etat.groupe[1].niveau=2;sauverMaintenant();etat.groupe[1].niveau=25;sauverMaintenant();[...hcAttente.keys()].forEach(hcPoserNiveau);o.push(lus().at(-1).n+" / "+lus().at(-1).d+" / "+lus().at(-1).q);
+        ENV.splice(0);etat.groupe[1].niveau=niv;sauverMaintenant();[...hcAttente.keys()].forEach(hcPoserNiveau);o.push(lus().length);
+        const t=Date.now(),L=[{t:t-9e8,g:"quete",n:"Vieille quête",i:"a",q:"Ana",k:"v:1"},{t:t-3000,g:"donjon",n:"Donjon",i:"a",q:"Ana",r:[["b","Bob"]],k:"v:2"},{t:t-2000,g:"quete",n:"Erreur",i:"a",q:"Ana",k:"v:3"},{t:t-1000,k:"v:3",x:1},{t:t-900,g:"craft",n:"Anneau"}];
+        aller("historique");recevoir({type:"historique-complet",texte:L.map(x=>JSON.stringify(x)).join("\\n")+"\\n{abîmée"});const noms=()=>[...document.querySelectorAll(".hc-liste strong")].map(x=>x.textContent).join();o.push(noms());
+        hc.perso="b";afficherHistoriqueComplet();o.push(noms());hc.perso="compte";afficherHistoriqueComplet();o.push(noms());hc.perso="";hc.jours=7;hc.genre="quete";afficherHistoriqueComplet();o.push(noms());hc.jours=0;hc.genre="";
+        hcNoter("chasse","Chasse finie");await d(300);o.push(noms());etat.almanax.fait=alm;aller("accueil");return o})()`);
+      assert.deepEqual(r, ["almanax,x1", "Niveau 25 / avant : 20 / Bob", 0, "Anneau,Donjon,Vieille quête", "Donjon", "Anneau", "", "Chasse finie,Anneau,Donjon,Vieille quête"]); await erreurs();
+    });
+    await t.test("signaler une erreur : aperçu exact, texte exigé, réponse", async () => {
+      const r = await p.lire(`(()=>{const o=[];ENV.splice(0);sgOuvrir("donjon",1);const f=document.querySelector(".obj-modale"),t=f.querySelector("textarea"),b=[...f.querySelectorAll("button")].find(x=>x.textContent==="Envoyer");b.click();o.push(ENV.some(m=>m.startsWith("signaler:")));
+        t.value="Le boss a changé de salle";t.dispatchEvent(new Event("input"));o.push(f.querySelector("pre").textContent.split("\\n")[0]);b.click();const m=JSON.parse(ENV.find(m=>m.startsWith("signaler:")).slice(9));o.push(Object.keys(m).join(),m.texte);
+        recevoir({type:"signalement",ok:true,message:"Merci, c'est envoyé !"});o.push(f.querySelector(".obj-erreur").textContent,b.disabled);objFermerModale();return o})()`);
+      assert.deepEqual(r, [false, "Donjon : Donjon d'essai (n° 1)", "page,sujet,version,texte", "Le boss a changé de salle", "Merci, c'est envoyé !", true]); await erreurs();
+    });
+    await t.test("Atelier : « Fabriqué » retire l'objet, déduit les ressources et le note", async () => {
+      const r = await p.lire(`(()=>{const b=bibliothequeRecettes,g=[b.recettes,b.objets,JSON.stringify(etat.metiers)];b.recettes={1:{nom:"Anneau",niv:5,job:"Bijoutier",ing:[[2,3]]},4:{nom:"Coiffe",niv:5,ing:[[2,2]]}};b.objets={2:{nom:"Bois"}};const m=metiersEtat();m.liste=[{id:1,qte:2},{id:4,qte:1}];m.stock={2:7};
+        ENV.splice(0);metiersBoutonFait(m.liste[0]).click();const l=JSON.parse(ENV.find(x=>x.startsWith("historique-ajouter:")).slice(19)),o=[m.liste.length,m.stock[2],l.g,l.n];b.recettes=g[0];b.objets=g[1];etat.metiers=JSON.parse(g[2]);return o})()`);
+      assert.deepEqual(r, [1, 1, "craft", "Anneau × 2"]); await erreurs();
     });
     await t.test("échanges d'archimonstres", async () => {
       const r = await p.lire(`(()=>{const [x,y,z]=ECHANGE.LISTE.map(v=>v[0]),o=[],vrai=window.confirm;window.confirm=()=>true;etat.echanges=lireEchanges({serveur:"Tylezia",pseudo:"Ana",perso:"a"});outilsEtat().moisson.a={[z]:true};ouvrirEchanges();
@@ -636,9 +707,19 @@ test("interface", { skip: navigateur ? false : "aucun navigateur trouvé", timeo
         return o})()`);
       assert.deepEqual(r, ["101", "110", false, "111", "110", "10", "000", "100", "110", "100", "111", false]); await erreurs();
     });
-    await t.test("ordre de l'Assistant : facile d'abord, tout sur place à la suite", async () => {
-      const r = await p.lire(`(()=>{const o=(nom,niveau,r,plus)=>({nom,niveau,regions:r?[r]:[],genre:"quete",fait:0,total:4,...plus}),l=[o("dur",150,"A"),o("b15",15,"B"),o("a18",18,"A"),o("a5",5,"A",{genre:"monstre"}),o("a5 entamé",5,"A",{fait:1}),o("sans lieu",1,""),o("bloqué",2,"A",{avant:[1]}),o("b30",30,"B"),o("a25",25,"A"),o("a26",26,"A")],n=d=>guideOrdonner(l,d).map(x=>x.nom).join();return [n(""),n("B")]})()`);
-      assert.deepEqual(r, ["a5 entamé,a5,a18,b15,sans lieu,bloqué,b30,a25,a26,dur", "b15,b30,a5 entamé,a5,a18,sans lieu,bloqué,a25,a26,dur"]);
+    await t.test("Assistant : but, refus retenus, taille, aucune durée", async () => {
+      const r = await p.lire(`(async()=>{const o=[],c=()=>guideEtat(),id=guidePerso(),att=()=>new Promise(r=>setTimeout(r,60)),avant=JSON.stringify(etat.conseiller),don=referentiel.donjons,puce=t=>[...document.querySelectorAll("#reco .as-puces button")].find(b=>b.textContent===t);
+        referentiel.donjons=[1,2,3].map(i=>({id:900+i,nom:"Donjon "+i,niveau:40,niveauMin:40,niveaux:[40],boss:[],succes:[{id:9000+i,nom:"S"+i,niveau:40,points:10*i,description:""}]}));
+        encyLu=true;aller("conseiller");afficherConseiller();await att();
+        const nom=()=>(document.querySelector("#reco .as-titre h2")||{}).textContent;
+        puce("Points de succès").click();await att();o.push(c().buts[id].but,nom(),!!document.querySelector(".as-pourquoi li"));
+        [...document.querySelectorAll("#reco .as-actions button")].find(b=>b.textContent==="Autre chose").click();await att();o.push(nom(),!!document.querySelector(".as-question"));
+        puce("Pas ce type de contenu").click();await att();o.push(c().refus[id][0].r,document.querySelectorAll(".as-memoire button").length,!!document.querySelector(".as-question"));
+        document.querySelector(".as-memoire button").click();await att();o.push(c().refus[id][0].r,nom());
+        const g=donneesGuide(guideChoisir());o.push(!!g.pourquoi,/\\d (min|h)\\b/.test(document.getElementById("conseiller").innerText));
+        puce("Solo").click();await att();o.push(noteTaille(),guideChoisir().conseil.choix.equipe.amis);puce("Auto (3)").click();await att();o.push(noteTaille());
+        etat.conseiller=JSON.parse(avant);referentiel.donjons=don;afficherConseiller();return o})()`);
+      assert.deepEqual(r, ["succes", "Donjon 3", true, "Donjon 2", true, "genre", 1, false, "", "Donjon 2", true, false, 1, 0, 3]); await erreurs();
     });
     await t.test("quêtes : niveau réel, quêtes adaptatives et lots", async () => {
       const r = await p.lire(`(()=>{const q=(id,niveau,conseil,critere)=>({id,nom:"q"+id,niveau,critere:critere||"",etapes:[{niveau:conseil,objectifs:[]}]}),lot=(l,n,f)=>{const x=lotDeQuetes(l,{niveau:n},f||{},false);return x&&[x.quetes.map(y=>y.id).join(),x.niveau,x.adaptatif,x.suite,x.suiteNiveau]};
@@ -688,7 +769,7 @@ test("interface", { skip: navigateur ? false : "aucun navigateur trouvé", timeo
         recevoir({type:"enclos-action",a:{a:"lancer",e:3,s:60,t:"Autre"}});o.push(dernier("enclos-sync:").enclos[3].m.titre);
         recevoir({type:"enclos-action",a:{a:"arreter",e:3}});o.push(dernier("enclos-sync:").enclos[3].m);
         recevoir({type:"enclos-action",a:{a:"lot",e:2}});o.push(!!dernier("enclos-sync:").enclos[2].m.suite);recevoir({type:"enclos-action",a:{a:"arreter",e:2}});recevoir({type:"enclos-reglage",actif:false,touche:"D"});return o})()`);
-      assert.deepEqual(r, [9, "recherche-fermer,recherche-lancer:barre-outil:chasse", "Donjon d'essai", 6, "Essai", "Essai", null, true]); await erreurs();
+      assert.deepEqual(r, [11, "recherche-fermer,recherche-lancer:barre-outil:chasse", "Donjon d'essai", 6, "Essai", "Essai", null, true]); await erreurs();
     });
     await t.test("la fenêtre Solution propose l'outil de la quête", async () => {
       const r = await p.lire(`(()=>{const q={id:1471,nom:"Ultime réminiscence",etapes:[]};ouvrirSolution(q,null,[q]);const c=JSON.parse(ENV.filter(m=>m.startsWith("solution-ouvrir:")).at(-1).slice(16));recevoir({type:"outil-action",a:{outil:"quete",id:1471}});return [c.quetes[0].outil,ENV.at(-1).split(":")[0],!!OUTILS_QUETES[657]]})()`);
@@ -698,7 +779,7 @@ test("interface", { skip: navigateur ? false : "aucun navigateur trouvé", timeo
       const r = await p.lire(`(()=>{etat.presents=["a","b"];sauverMaintenant();const s=JSON.parse(ENV.filter(m=>m.startsWith("sauver:")).at(-1).slice(7));return [s.presents,s.groupe.length,Object.keys(s.progression).length]})()`);
       assert.deepEqual(r, [["a", "b"], 3, 3]);
     });
-    for (const f of ["chasse.html", "solution.html", "outil.html?outil=dopeuls", "outil.html?outil=moisson", "ame.html", "emeraude.html", "barnabe.html", "trous.html", "guide.html", "hud.html", "barre.html", "enclos.html", "hdv.html", "pastille.html", "jour.html", "indice.html?theme=ivoire", "confirm.html?theme=ivoire&c=a|b", "notif.html?t=Essai&m=Texte", "notif.html?t=Essai&m=Texte&c=vu&b=" + encodeURIComponent('[["a","Suite"],["b","Plus tard"]]')])
+    for (const f of ["chasse.html", "solution.html", "outil.html?outil=dopeuls", "outil.html?outil=moisson", "ame.html", "emeraude.html", "barnabe.html", "trous.html", "guide.html", "hud.html", "barre.html", "enclos.html", "suivi.html", "hdv.html", "pastille.html", "jour.html", "indice.html?theme=ivoire", "confirm.html?theme=ivoire&c=a|b", "notif.html?t=Essai&m=Texte", "notif.html?t=Essai&m=Texte&c=vu&b=" + encodeURIComponent('[["a","Suite"],["b","Plus tard"]]')])
       await t.test("fenêtre " + f, async () => { await p.aller(f); await erreurs(); });
     await t.test("solution : résumé, lieux déduits, objectifs à cocher et trajet", async () => {
       await p.aller("index.html"); await p.lire(DEPART);
@@ -757,7 +838,7 @@ test("interface", { skip: navigateur ? false : "aucun navigateur trouvé", timeo
       await erreurs();
     });
     await t.test("aucune bande vide à droite des petites fenêtres", async () => {
-      for (const f of ["barre.html", "enclos.html", "hdv.html", "guide.html", "chasse.html", "outil.html?outil=dopeuls", "jour.html", "pastille.html"]) {
+      for (const f of ["barre.html", "enclos.html", "suivi.html", "hdv.html", "guide.html", "chasse.html", "outil.html?outil=dopeuls", "jour.html", "pastille.html"]) {
         await p.aller(f); assert.equal(await p.lire('getComputedStyle(document.documentElement).scrollbarGutter'), "auto", f);
       }
       await erreurs();
@@ -782,6 +863,15 @@ test("interface", { skip: navigateur ? false : "aucun navigateur trouvé", timeo
       assert.deepEqual(await p.lire(`(()=>{localStorage.removeItem("compagnon-enclos");ENV.splice(0);const t=Date.now(),v=["A","B","C"].map(nom=>({nom,m:null}));v[1].m={debut:t-1000,fin:t-10,titre:"Endurance",etape:"1 / 2",suite:"Maturité (1 h)",consigne:"",sonne:true};
         recevoir({type:"enclos",theme:"ivoire",touche:"D",enclos:v,lot:{ok:true,info:"-100 à 100",duree:"3 h",etapes:2,premiere:"Endurance"},jauges:[[10000,3600]]});const b=t=>[...document.querySelectorAll(".en button")].find(x=>x.textContent.startsWith(t)).click();
         b("+");b("Lancer l'alarme");b("Programme du lot");b("B");b("✓ Fait");b("🔕");return ENV.filter(m=>m.startsWith("enclos-action:")).map(m=>{const a=JSON.parse(m.slice(14));return a.a+a.e+(a.s||"")})})()`), ["lancer05400", "lot0", "fait1", "taire1"]); await erreurs();
+    });
+    await t.test("suivi sur le jeu : compteur, quête, version réduite", async () => {
+      await p.aller("suivi.html");
+      assert.deepEqual(await p.lire(`(()=>{localStorage.removeItem("compagnon-suivi-mini");ENV.splice(0);const b=t=>[...document.querySelectorAll("button")].find(x=>x.textContent===t).click(),base={sous:"",coord:null},choix=[{k:"obj:1",nom:"Tofus",groupe:"G",actif:true},{k:"obj:2",nom:"Autre",groupe:"G",actif:false}],env=(...blocs)=>recevoir({type:"suivi",theme:"ivoire",max:12,choix,blocs}),tofus={...base,k:"obj:1",titre:"Tofus",lignes:[{s:"compte",nom:"",v:3,max:50,fait:false,reste:""}],faits:3,total:50,fini:false};localStorage.removeItem("compagnon-suivi-plis");
+        env(tofus);b("+8");b("−1");document.getElementById("sv-choisir").click();document.querySelectorAll(".sv-choix input")[1].click();b("Terminé");
+        document.getElementById("sv-mini").click();const court=document.querySelector(".sv-l-mini strong").textContent;document.getElementById("sv-mini").click();
+        env(tofus,{...base,k:"quete:5",titre:"Q",faits:1,total:2,fini:false,quete:{texte:"Aller voir **Bob**",lieu:{nom:"Port",x:1,y:2,doute:true},suite:""}});const n=document.querySelectorAll(".sv-bloc").length;document.querySelector(".sv-b-titre").click();const plie=!document.querySelector(".sv-bloc .sv-ligne");document.querySelector(".sv-b-retirer").click();const gras=document.querySelector(".sv-etape").textContent;b("✓ Fait, quête finie");b("Solution");
+        return [ENV.filter(m=>m.startsWith("suivi-action:")).map(m=>{const a=JSON.parse(m.slice(13));return a.a+(a.n||"")+"@"+a.k}).join(),court,gras,n,plie]})()`), ["plus8@obj:1,plus-1@obj:1,choisir@obj:2,choisir@obj:1,fait@quete:5,solution@quete:5", "3 / 50", "Aller voir Bob", 2, true]);
+      await erreurs();
     });
     await t.test("monture visée dans le panneau d'enclos : croisement, naissance, famille", async () => {
       await p.aller("enclos.html");

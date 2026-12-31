@@ -10,8 +10,10 @@ Compagnon ne touche pas au jeu : il ne lit pas sa mémoire, n'intercepte pas ses
 
 ## Fonctions
 
-- Assistant : te place dans une zone ou une sous-zone et t’aide à la vider (quêtes, donjons, succès de monstres), puis propose la suivante ; petite fenêtre à garder sur le jeu
-- Journal et objectifs, Almanax du jour
+- Assistant : conseille quoi faire selon ton but, ton niveau et la taille du groupe, en disant pourquoi, ou t’aide à vider une zone ; petite fenêtre à garder sur le jeu
+- Journal et objectifs, Almanax du jour, historique des activités
+- Missions de guilde : liste de la semaine lue sur capture, partagée par un code
+- Suivi transparent sur le jeu : objectifs, missions et quêtes choisis
 - Groupe et suivi par personnage
 - Donjons : succès à cocher (Duo et Trio compris), conseils tirés des sorts des monstres, succès réalisables dans un même combat
 - Quêtes : solutions détaillées, avec objets à préparer, chemins et dialogues

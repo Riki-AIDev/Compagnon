@@ -385,7 +385,7 @@ dependencies = [
 
 [[package]]
 name = "compagnon"
-version = "2.8.2000"
+version = "2.9.0"
 dependencies = [
  "base64 0.22.1",
  "bcdec_rs",

@@ -503,6 +503,19 @@ function afficherRechercheMetiers() {
   }
   zone.replaceChildren(...sorties);
 }
+/* « Fabriqué » : noté dans l'historique, retiré de la liste, et les ressources qu'il utilisait sont déduites de « J'en ai » */
+function metiersBoutonFait(c) {
+  const b = el("button", "bouton-petit", "✓ Fabriqué"); b.type = "button"; b.title = "C'est fait : retire l'objet de la liste et les ressources utilisées de ce que tu as";
+  b.addEventListener("click", () => {
+    const m = metiersEtat(), r = bibliothequeRecettes.recettes[c.id], avant = metiersPlan();
+    m.liste = m.liste.filter(x => x !== c); metiersSelCible = null;
+    const apres = new Map(metiersPlan().feuilles.map(f => [f.id, f.total]));
+    avant.feuilles.forEach(f => { const n = (Number(m.stock[f.id]) || 0) - (f.total - (apres.get(f.id) || 0)); if (n > 0) m.stock[f.id] = n; else delete m.stock[f.id]; });
+    hcNoter("craft", (r ? r.nom : "Objet " + c.id) + (c.qte > 1 ? " × " + c.qte : ""), { d: r && r.job ? r.job + (r.niv ? " · niv. " + r.niv : "") : "" });
+    sauver(); afficherMetiers();
+  });
+  return b;
+}
 function afficherMetiers() {
   const racine = document.getElementById("metiers");
   if (!racine) return;
@@ -528,7 +541,7 @@ function afficherMetiers() {
       const nom = el("div", "mt-nom");
       nom.append(el("strong", "", r ? r.nom : "Objet " + sel.id), el("div", "mt-sous", r ? "niv. " + r.niv + (r.job ? " · " + r.job : "") : "recette non chargée"));
       const retirer = bouton("Retirer", () => { m.liste = m.liste.filter(x => x !== sel); metiersSelCible = null; sauver(); afficherMetiers(); });
-      pan.append(nom, boutonCopie(r ? r.nom : "Objet " + sel.id, "bouton-petit"), el("span", "mt-etiquette", "À fabriquer"), stepper(sel.qte, 1, v => { sel.qte = v; sauver(); afficherMetiers(); }, "Quantité à fabriquer"), retirer);
+      pan.append(nom, boutonCopie(r ? r.nom : "Objet " + sel.id, "bouton-petit"), el("span", "mt-etiquette", "À fabriquer"), stepper(sel.qte, 1, v => { sel.qte = v; sauver(); afficherMetiers(); }, "Quantité à fabriquer"), metiersBoutonFait(sel), retirer);
       sorties.push(pan);
     }
     const barre = el("div", "barre-groupe");

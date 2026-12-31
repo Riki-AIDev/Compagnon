@@ -1,0 +1,29 @@
+{
+ "maj": "2026-12-30",
+ "dates": [
+  {
+   "id": "pwak",
+   "du": "2026-03-31T09:00",
+   "au": "2026-04-28T09:00",
+   "source": "DPLN"
+  },
+  {
+   "id": "vulkania",
+   "du": "2026-07-01T09:00",
+   "au": "2026-09-01T09:00",
+   "source": "DPLN"
+  },
+  {
+   "id": "halouine",
+   "du": "2026-10-28T09:00",
+   "au": "2026-11-12T09:00",
+   "source": "annonce DOFUS du 28 octobre 2026"
+  },
+  {
+   "id": "nowel",
+   "du": "2026-12-01T09:00",
+   "au": "2027-01-06T09:00",
+   "source": "guides de la communauté"
+  }
+ ]
+}

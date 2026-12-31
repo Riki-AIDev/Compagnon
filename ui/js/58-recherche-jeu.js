@@ -2,7 +2,7 @@
    Les petites fenêtres n'affichent que ce qu'elles reçoivent : liste { groupes: [{ t, l: [{ k, nom, info, img, ico }] }], i } ou fiche { fiche: {…} }.
    Une clé « k » (« bestiaire:123 », « outil:chasse », « action:voir »…) revient ici au clic ou avec Entrée. */
 const RECH = { texte: "", liste: [], i: 0, pile: [], epingle: false, ouverte: false };
-const RECH_OUTILS = [["guide", "💡", "Assistant", "l'étape en cours", "guide"], ["chasse", "🗺️", "Chasse au trésor", "indices et trajet", "tresor indice"], ["dopeuls", "🐉", "Dopeuls", "trajet entre les temples", ""], ["moisson", "🔄", "Éternelle moisson", "archimonstres à capturer", "archimonstre ocre"], ["trous", "🕳️", "Salles à trous", "le bon chemin sur le jeu", ""], ["jour", "🎯", "Ma journée", "les objectifs du jour", "objectif almanax"], ["hdv", "🏷️", "Prix en HDV", "copier le prix moins 1 kama", "vente undercut"], ["capturer", "📷", "Lire les niveaux", "écran « Combat terminé »", "capture"], ["compagnon", "🏠", "Ouvrir Compagnon", "la fenêtre principale", ""]];
+const RECH_OUTILS = [["guide", "💡", "Assistant", "l'étape en cours", "guide"], ["chasse", "🗺️", "Chasse au trésor", "indices et trajet", "tresor indice"], ["dopeuls", "🐉", "Dopeuls", "trajet entre les temples", ""], ["moisson", "🔄", "Éternelle moisson", "archimonstres à capturer", "archimonstre ocre"], ["trous", "🕳️", "Salles à trous", "le bon chemin sur le jeu", ""], ["jour", "🎯", "Ma journée", "les objectifs du jour", "objectif almanax"], ["suivi", "📌", "Suivi d'objectif", "l'avancement en transparence", "mission guilde quete hud"], ["missions", "🛡️", "Lire les missions de guilde", "deux captures, haut et bas", "guilde mission capture"], ["hdv", "🏷️", "Prix en HDV", "copier le prix moins 1 kama", "vente undercut"], ["capturer", "📷", "Lire les niveaux", "écran « Combat terminé »", "capture"], ["compagnon", "🏠", "Ouvrir Compagnon", "la fenêtre principale", ""]];
 const rechImgs = u => [].concat(u || []).filter(Boolean).flatMap(x => sourcesImage(x));
 
 /* ── Ce qui se cherche ── */
@@ -137,7 +137,7 @@ function rechMontrerFiche() {
 }
 function rechOuvrir(k) {
   const [page, id] = k.split(":");
-  if (page === "outil") { rechFermer(); if (id === "hdv") envoyer("hdv-ouvrir"); else envoyer("recherche-lancer:" + (id === "capturer" || id === "compagnon" ? "barre-" + id : "barre-outil:" + id)); return; }
+  if (page === "outil") { rechFermer(); if (id === "hdv") envoyer("hdv-ouvrir"); else if (id === "suivi") suiviOuvrir(); else if (id === "missions") gmLireDebut(); else envoyer("recherche-lancer:" + (id === "capturer" || id === "compagnon" ? "barre-" + id : "barre-outil:" + id)); return; }
   if (!RECH_FICHES[page] || !/^\d+$/.test(id)) return;
   RECH.pile.push(k); rechMontrerFiche();
 }

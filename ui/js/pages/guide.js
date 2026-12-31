@@ -93,7 +93,9 @@ function afficher(d) {
   if (d.sous) titre.append(" ", el("small", "", d.sous));
   texte.append(titre);
   if (d.texte) { const p = el("p", "gd-texte"); texteGras(p, d.texte); p.title = d.texte.split("**").join(""); texte.append(p); }
+  if (d.pourquoi) texte.append(el("p", "gd-pourquoi", "Pourquoi : " + d.pourquoi));
   if (d.conseil) texte.append(el("p", "gd-conseil", d.conseil));
+  if (d.verifier) { const p = el("p", "gd-besoin", "À vérifier : " + d.verifier); p.title = d.verifier; texte.append(p); }
   if (d.besoin) { const p = el("p", "gd-besoin", "À prévoir : " + d.besoin); p.title = d.besoin; texte.append(p); }
   if (d.lieu || d.coords) { const p = el("p", "gd-lieu", d.lieu ? d.lieu + " " : ""); if (d.coords) p.append(boutonCoord(d.coords[0], d.coords[1])); texte.append(p); }
   if (d.quete) {                                         // solution dans l'appli, guides de la quête dans le navigateur

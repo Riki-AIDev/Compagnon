@@ -124,6 +124,16 @@ pub fn atelier_partage(agent: &ureq::Agent, param: &str) -> String {
     reponse_relais(resultat, "atelier-partage", action)
 }
 
+/// Signalement d'une erreur : { page, sujet, version, texte } → salon privé de l'auteur, par le relais.
+pub fn signaler(agent: &ureq::Agent, donnee: &str) -> String {
+    let adresse = relais();
+    if adresse.is_empty() || donnee.len() > 6000 || !donnee.starts_with('{') {
+        return json!({ "type": "signalement", "ok": false, "message": "Ce message ne peut pas être envoyé." }).to_string();
+    }
+    let resultat = agent.post(&format!("{adresse}/signaler")).set("Content-Type", "application/json; charset=utf-8").send_string(donnee);
+    reponse_relais(resultat, "signalement", "signaler")
+}
+
 /// Éditeurs de la carte : « <action> <json> », seulement les adresses /editeur du relais.
 pub fn editeur(agent: &ureq::Agent, param: &str) -> String {
     let adresse = relais();

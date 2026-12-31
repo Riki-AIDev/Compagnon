@@ -92,9 +92,9 @@ body.principale[data-theme] .onglets .ici .mn-titre { color: var(--ink); font-we
 .mn-liste { display: grid; gap: 1px; margin: 1px 0 5px 20px; padding-left: 6px; border-left: 1px solid var(--line2); } .mn-liste[hidden] { display: none; }
 body.principale[data-theme] .onglets .mn-liste button { min-height: 34px; gap: 9px; padding: 0 8px; font-size: 13.5px; text-align: left; } body.principale[data-theme] .onglets .mn-liste button svg { width: 14px; }
 @media (max-width: 1250px) { .mn-liste { margin-left: 12px; } body.principale[data-theme] .onglets .mn-liste button { gap: 7px; padding: 0 6px; font-size: 13px; } }
-@media (max-height: 800px) { body.principale[data-theme] .onglets .mn-liste button { min-height: 30px; } }
-@media (max-height: 770px) { body.principale[data-theme] .onglets > button, body.principale[data-theme] .onglets .mn-titre { min-height: 31px; } body.principale[data-theme] .onglets .mn-liste button { min-height: 25px; } }
-@media (max-height: 640px) { body.principale[data-theme] .titre-logo { padding: 4px 10px 2px; } body.principale[data-theme] .onglets { gap: 0; padding-top: 0; padding-bottom: 0; } body.principale[data-theme] .onglets > button, body.principale[data-theme] .onglets .mn-titre { min-height: 25px; } .mn-liste { gap: 0; margin: 0 0 1px 12px; } body.principale[data-theme] .onglets .mn-liste button { min-height: 20px; }
+@media (max-height: 830px) { body.principale[data-theme] .onglets .mn-liste button { min-height: 27px; } }
+@media (max-height: 770px) { body.principale[data-theme] .onglets > button, body.principale[data-theme] .onglets .mn-titre { min-height: 31px; } body.principale[data-theme] .onglets .mn-liste button { min-height: 22px; } }
+@media (max-height: 640px) { body.principale[data-theme] .titre-logo { padding: 4px 10px 2px; } body.principale[data-theme] .onglets { gap: 0; padding-top: 0; padding-bottom: 0; } body.principale[data-theme] .onglets > button, body.principale[data-theme] .onglets .mn-titre { min-height: 25px; } .mn-liste { gap: 0; margin: 0 0 1px 12px; } body.principale[data-theme] .onglets .mn-liste button { min-height: 18px; }
   body.principale[data-theme] .cadre > :is(footer, .pied, .barre-etat) { overflow: hidden; padding-top: 4px; padding-bottom: 5px; white-space: nowrap; text-overflow: ellipsis; } }
 /* selon la largeur disponible (fenêtre et taille du texte) */
 @media (max-width: 1450px) {

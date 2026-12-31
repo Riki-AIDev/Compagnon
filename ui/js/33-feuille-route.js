@@ -418,7 +418,7 @@ function routeBloc(b, ici, faits, niveau, r, choisi) {
     et.append(coche([n], n.q.nom, n.q.nom), t);
     rang.appendChild(et);
     if (n.q.etapes && n.q.etapes.length) rang.appendChild(routeBouton("bouton-solution", "Solution", () => ouvrirSolution(n.q, s, tous)));
-    rang.appendChild(liensDeQuete(n.q.id));
+    rang.append(liensDeQuete(n.q.id), boutonSuiviQuete(n.q.id));
     const outil = boutonOutilQuete(n.q.id);
     if (outil) rang.appendChild(outil);
     corps.appendChild(rang);

@@ -88,6 +88,19 @@ impl Base {
         }
     }
 
+    /// Dates des événements du jeu, relues à chaque démarrage ; sans connexion, la dernière copie.
+    pub fn evenements(&self) -> Result<Value, String> {
+        let local = self.dossier.join("evenements.json");
+        let lire = |o: &[u8]| serde_json::from_slice::<Value>(o).ok().filter(|v| v["dates"].is_array());
+        match self.telecharger("evenements.json").and_then(|o| lire(&o).map(|v| (o, v)).ok_or_else(|| "fichier illisible".into())) {
+            Ok((o, v)) => {
+                let _ = poser(&local, &o);
+                Ok(v)
+            }
+            Err(e) => std::fs::read(&local).ok().and_then(|o| lire(&o)).ok_or(e),
+        }
+    }
+
     /// Texte d'une table : la copie du PC si son empreinte est la bonne, sinon téléchargée puis vérifiée. Sans connexion, l'ancienne copie sert encore.
     fn table(&self, nom: &str) -> Result<String, String> {
         let fichier = format!("{nom}.jsonl.gz");

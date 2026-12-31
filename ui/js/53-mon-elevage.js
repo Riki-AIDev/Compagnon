@@ -23,7 +23,7 @@ function meFaire(texte, f) {
   const e = meEtat(), avant = JSON.stringify([e.stock, e.nees]);
   f(); meMessage = { texte, avant }; sauver(); afficherElevage();
 }
-function meAnnuler() { const e = meEtat(); [e.stock, e.nees] = JSON.parse(meMessage.avant); meMessage = null; sauver(); afficherElevage(); }
+function meAnnuler() { const e = meEtat(); if (meMessage.k) hcCorriger(meMessage.k, { x: 1 }); [e.stock, e.nees] = JSON.parse(meMessage.avant); meMessage = null; sauver(); afficherElevage(); }
 /* un accouplement : les parents deviennent stériles ; le mâle est pris chez l'un, la femelle chez l'autre */
 function meCouple(a, b) {
   const A = meStock(a), B = meStock(b), seul = a === b;
@@ -37,6 +37,8 @@ function meAccoupler(etape, bebe, sexe) {
     if (c) { meChanger(c[0], 0, -1); meChanger(c[0], 2, 1); meChanger(c[1], 1, -1); meChanger(c[1], 2, 1); }
     if (bebe) { meChanger(etape.id, sexe, 1); meNee(etape.id, true); }
   });
+  const k = "me:" + Date.now(); if (meMessage) meMessage.k = k;
+  hcNoter("elevage", bebe ? "Naissance : " + m.nom + (sexe ? " femelle" : " mâle") : "Accouplement raté", { d: ME_PAR_ID.get(etape.a).nom + " + " + ME_PAR_ID.get(etape.b).nom + (bebe ? "" : ", visé : " + m.nom), k });
 }
 function meMonture(m, sous) { const d = fmBloc("me-monture", elImage(m.img), fmBloc("", el("strong", "", m.nom), el("small", "", sous || "génération " + m.g))); d.title = m.bonus.join(" · ") + " (niveau 200)"; return d; }
 function mePetit(texte, titre, quand, non) { const b = el("button", "me-petit", texte); b.type = "button"; b.title = titre; b.setAttribute("aria-label", titre); b.disabled = !!non; b.addEventListener("click", quand); return b; }

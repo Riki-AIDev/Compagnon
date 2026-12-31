@@ -6,7 +6,7 @@ function effacerDonneesUtilisateur() {
     groupeSuivi: { signature: "", date: "", rappel: "" }
   }, gardees);
   etat.groupe = []; etat.referenceId = "";        // plus aucun personnage : le groupe est à recréer
-  noterInstantaneProgression();
+  noterInstantaneProgression(); hcEffacer();
   majSelectReference();
   appliquerTheme();
   afficherGroupe();

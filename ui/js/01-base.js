@@ -17,6 +17,7 @@ if (pont) {
     else if (msg.type === "maj-progression") recevoirMajProgression(msg);
     else if (msg.type === "maj-erreur") recevoirMajErreur(msg);
     else if (msg.type === "almanax") recevoirAlmanax(msg);
+    else if (msg.type === "evenements") recevoirEvenements(msg);         // dates d'ouverture de Nowel, Halouine, Pwâk et Vulkania
     else if (msg.type === "capture") { if (msg.auto) chargerImageCapture(msg).then(px => appliquerCaptureAuto(msg.mots || [], px, msg.lignes)); else chargerImageCapture(msg).then(px => recevoirCapture(msg.mots || [], "", px, msg.lignes)); }
     else if (msg.type === "capture-reponse") reponseCapture(!!msg.ok);
     else if (msg.type === "barre") recevoirBarre(msg);
@@ -47,7 +48,7 @@ if (pont) {
     else if (msg.type === "info-sauvegarde") statutSauvegarde(msg.message, !msg.ok);
     else if (msg.type === "demarrage-etat") { reglages.lancerDemarrage = !!msg.actif; const c = document.getElementById("opt-demarrage"); if (c) c.checked = !!msg.actif; }
     else if (msg.type === "solution-valider") basculerQuete(Number(msg.id), !!msg.fait, listeSolution);
-    else if (msg.type === "outil-action") { if (msg.a && msg.a.outil === "jour") objActionJour(msg.a); else if (msg.a && msg.a.outil === "quete") ouvrirOutilQuete(Number(msg.a.id)); else if (msg.a && msg.a.outil === "solution") solutionAtelier(Number(msg.a.id)); else if (msg.a && msg.a.outil === "pas") sqPoserPas(Number(msg.a.id), Number(msg.a.n) || 0); else if (msg.a && msg.a.outil === "trajet") { const q = listeSolution.find(x => x.id === Number(msg.a.id)); if (q) sqVoirTrajet(q, Number(msg.a.n) || 0); } else actionOutil(msg.a || {}); }
+    else if (msg.type === "outil-action") { if (msg.a && msg.a.outil === "jour") objActionJour(msg.a); else if (msg.a && msg.a.outil === "quete") ouvrirOutilQuete(Number(msg.a.id)); else if (msg.a && msg.a.outil === "solution") solutionAtelier(Number(msg.a.id)); else if (msg.a && msg.a.outil === "suivre") suiviQuete(Number(msg.a.id)); else if (msg.a && msg.a.outil === "signaler") sgOuvrir("quete", Number(msg.a.id)); else if (msg.a && msg.a.outil === "chasse-finie") hcNoter("chasse", "Chasse au trésor terminée"); else if (msg.a && msg.a.outil === "pas") sqPoserPas(Number(msg.a.id), Number(msg.a.n) || 0); else if (msg.a && msg.a.outil === "trajet") { const q = listeSolution.find(x => x.id === Number(msg.a.id)); if (q) sqVoirTrajet(q, Number(msg.a.n) || 0); } else actionOutil(msg.a || {}); }
     else if (msg.type === "guide-action") actionGuide(msg.a);
     else if (msg.type === "notif-action") elActionNotif(String(msg.a || ""));          // boutons des notifications d'élevage (52-elevage-calculs.js)
     else if (msg.type === "equipements") recevoirEquipements(msg);
@@ -55,6 +56,10 @@ if (pont) {
     else if (msg.type === "classes") recevoirClasses(msg);
     else if (msg.type === "recherche") rechRecevoir(msg);                                  // barre de recherche sur le jeu (58-recherche-jeu.js)
     else if (msg.type === "enclos-reglage" || msg.type === "hdv-reglage") jeuReglage(msg);   // 59-sur-le-jeu.js
+    else if (msg.type === "suivi-action") suiviAction(msg.a || {});                          // 69-suivi-jeu.js
+    else if (msg.type === "missions-lues") gmRecevoirLecture(msg);                            // 68b-missions-lecture.js
+    else if (msg.type === "historique-complet") hcRecevoir(msg);                             // 70-historique-complet.js
+    else if (msg.type === "signalement") sgRecevoir(msg);                                    // 71-signaler.js
     else if (msg.type === "enclos-action") enclosAction(msg.a || {});
     else if (msg.type === "equip-image") recevoirImageStuff(msg);
     else if (msg.type === "equip-reco-etape") recevoirEtapeReco(msg);

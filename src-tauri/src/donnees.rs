@@ -19,6 +19,7 @@ pub struct Chemins {
     pub equipements: PathBuf,
     pub encyclopedie: PathBuf,
     pub classes: PathBuf,
+    pub historique: PathBuf,
     pub sauvegardes: PathBuf,
     pub journal_erreurs: PathBuf,
 }
@@ -34,6 +35,7 @@ impl Chemins {
             equipements: data.join("equipements.json"),
             encyclopedie: data.join("encyclopedie.json"),
             classes: data.join("classes.json"),
+            historique: data.join("historique.jsonl"),
             sauvegardes: data.join("sauvegardes"),
             journal_erreurs: data.join("journal-erreurs.log"),
             data,
@@ -101,6 +103,21 @@ pub fn json_brut(chemin: &Path) -> String {
         Some(t) if t.trim_start().starts_with('{') => t.trim().to_string(),
         _ => "null".to_string(),
     }
+}
+
+/// Historique complet : une activité par ligne (objet JSON), les plus récentes à la fin.
+pub fn lire_historique(c: &Chemins) -> String {
+    lire_texte(&c.historique).unwrap_or_default()
+}
+
+/// Ajoute des lignes à l'historique, sans jamais réécrire les précédentes. Seuls des objets JSON d'une taille raisonnable y entrent.
+pub fn ajouter_historique(c: &Chemins, lignes: &str) -> std::io::Result<()> {
+    let bonnes: String = lignes
+        .lines()
+        .filter(|l| l.len() <= 4000 && serde_json::from_str::<serde_json::Value>(l).is_ok_and(|v| v.is_object()))
+        .map(|l| format!("{l}\n"))
+        .collect();
+    fs::OpenOptions::new().create(true).append(true).open(&c.historique)?.write_all(bonnes.as_bytes())
 }
 
 /// Écriture sûre : fichier temporaire, copie .bak de l'ancien, puis remplacement.
@@ -289,4 +306,19 @@ pub fn copier_depuis(c: &Chemins, ancien: &Path) -> usize {
         }
     }
     copies
+}
+
+#[cfg(test)]
+mod tests_historique {
+    #[test]
+    fn l_historique_ne_fait_qu_ajouter() {
+        let dossier = std::env::temp_dir().join(format!("compagnon-historique-{}", std::process::id()));
+        std::fs::create_dir_all(&dossier).unwrap();
+        let c = super::Chemins::depuis(dossier.clone());
+        assert_eq!(super::lire_historique(&c), "");
+        super::ajouter_historique(&c, r#"{"t":1,"g":"quete","n":"Été"}"#).unwrap();
+        super::ajouter_historique(&c, "pas du json\n[1]\n{\"t\":2}").unwrap();
+        assert_eq!(super::lire_historique(&c), "{\"t\":1,\"g\":\"quete\",\"n\":\"Été\"}\n{\"t\":2}\n");
+        let _ = std::fs::remove_dir_all(dossier);
+    }
 }

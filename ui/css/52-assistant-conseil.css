@@ -1,0 +1,36 @@
+/* Assistant : « Mes conseils » (67-assistant-conseil.js) ; la grille en deux colonnes est celle de 20-assistant.css */
+.as-onglets { display: flex; gap: 4px; padding: 3px; border-radius: 10px; background: var(--field); }
+.as-onglets:empty { display: none; }
+.as-onglets button { flex: 1; padding: 7px 12px; font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; border: 0; border-radius: 8px; background: transparent; color: var(--muted); }
+.as-onglets button:hover { color: var(--ink); }
+.as-onglets button[aria-pressed="true"] { background: var(--surf); color: var(--accent); box-shadow: 0 1px 3px rgba(0, 0, 0, .25); }
+body[data-theme] #reco .as-conseil h3, body[data-theme] #reco .as-pourquoi h3 { margin: 0 0 8px; padding: 0; border: 0; font-size: 15px; font-weight: 600; letter-spacing: 0; text-transform: none; color: var(--ink); }
+.as-conseil { gap: 18px; }
+.as-conseil section + section, .as-equipe { padding-top: 16px; border-top: 1px solid var(--line); }
+.as-conseil .note, .as-question p { margin: 6px 0 0; }
+.as-equipe .as-puces button { padding-inline: 11px; }
+.as-puces { display: flex; flex-wrap: wrap; gap: 6px; }
+.as-puces button { padding: 5px 13px; font: inherit; font-size: 13.5px; font-weight: 400; cursor: pointer; border: 1px solid var(--line2); border-radius: 20px; background: transparent; color: var(--ink); }
+.as-puces button:hover { border-color: var(--accent); }
+.as-puces button[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--on, #1b1b1b); font-weight: 600; }
+.as-dofus { display: grid; gap: 4px; justify-items: start; margin-top: 12px; }
+.as-dofus-tete { display: flex; align-items: center; gap: 10px; width: 100%; }
+.as-dofus-tete select { flex: 1; min-width: 0; }
+.as-dofus-img { width: 40px; height: 40px; object-fit: contain; }
+.as-alerte { margin: 6px 0 0; font-size: 14px; line-height: 1.45; color: var(--accent); }
+.as-memoire { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 10px; }
+.as-memoire .note { margin: 0; }
+.as-memoire .sz-puce { font-family: inherit; cursor: pointer; }
+.as-memoire .sz-puce:hover { border-color: var(--accent); color: var(--ink); }
+.as-derriere .as-lien { margin-top: 8px; }
+.as-pourquoi { padding: 12px 16px; border-radius: 10px; background: var(--field); }
+.as-pourquoi ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 5px; }
+.as-pourquoi li { position: relative; padding-left: 18px; font-size: 14.5px; line-height: 1.4; }
+.as-pourquoi li::before { content: ""; position: absolute; left: 3px; top: .52em; width: 6px; height: 6px; border-radius: 50%; background: var(--accent); }
+.as-question { display: grid; gap: 10px; padding: 12px 16px; border: 1px solid var(--accent); border-radius: 10px; background: var(--hover); }
+.as-question p { margin: 0; }
+.gd-etape .gd-pourquoi { font-size: 12.5px; color: var(--muted); }
+/* fenêtre étroite : l'objectif d'abord, les réglages ensuite */
+@media (max-width: 1100px) { #reco.sz-grille > .as-conseil { order: 2; } #reco.sz-grille > .as-pied { order: 3; } }
+.as-verifier { display: grid; gap: 6px; margin-top: 10px; padding: 10px 12px; border: 1px solid var(--accent); border-radius: 10px; } .as-verifier p { margin: 0; } .as-verif-boutons { display: flex; gap: 8px; }
+.as-verifier p::first-letter { text-transform: uppercase; }

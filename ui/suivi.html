@@ -1,0 +1,17 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Compagnon – Suivi</title>
+<link rel="stylesheet" href="css/compagnon.css">
+</head>
+<body data-theme="ardoise" data-fenetre="suivi">
+<main id="sv" class="en sv">
+  <header class="en-tete"><span class="bo-poignee" id="sv-poignee" title="Glisser pour déplacer">⠿</span><strong id="sv-titre"></strong><button type="button" id="sv-choisir" title="Choisir ce que je suis" aria-label="Choisir ce que je suis">☰</button><button type="button" id="sv-mini" title="Réduire ou agrandir" aria-label="Réduire ou agrandir">▾</button><button type="button" id="sv-fermer" title="Fermer" aria-label="Fermer">✕</button></header>
+  <section id="sv-corps" class="en-corps"></section>
+  <label class="en-opacite">Transparence <input type="range" id="sv-opacite" min="0" max="90" step="5"></label>
+</main>
+<script src="js/pont-tauri.js"></script>
+<script type="module" src="js/pages/suivi.js"></script>
+</body>
+</html>

@@ -17,6 +17,7 @@ function etatParDefaut() {
     historique: [],
     theme: "ardoise",
     conseiller: { categorie: "", actif: {} },
+    evenements: {},
     presentationFaite: false,
     notifications: { actif: true, recapHebdo: { actif: false, jour: 1, heure: "18:00" }, envoyes: {} }
   };
@@ -27,6 +28,7 @@ function sauver() {
   clearTimeout(minuteurSauvegarde);
   minuteurSauvegarde = setTimeout(sauverMaintenant, 300);
   if (typeof majAccueil === "function") majAccueil();          // l'accueil résume tout le reste
+  if (typeof suiviSync === "function") suiviSync();               // suivi posé sur le jeu (69-suivi-jeu.js)
   if (typeof objSurSauvegarde === "function") objSurSauvegarde();   // page Objectifs et petite fenêtre « Ma journée » (offrande, trousseau…)
 }
 let etatCharge = false;                  // rien n'est enregistré tant que la progression n'a pas été lue : un démarrage raté n'écrase jamais le journal
@@ -34,7 +36,7 @@ function sauverMaintenant() {
   clearTimeout(minuteurSauvegarde);
   if (!etatCharge) return;
   if (typeof noterGroupe === "function") noterGroupe();
-  propagerProgression();
+  propagerProgression(); hcSurveiller();
   envoyer("sauver:" + JSON.stringify(etat));
 }
 window.addEventListener("beforeunload", sauverMaintenant);
@@ -126,6 +128,7 @@ function propagerProgression() {
         });
         [0, 1, 2].map(k => ajouts.filter(n => equipeMax(n) === k)).filter(l => l.length).forEach(l => { noterHistorique(source, l, poses); equipeDemander(histo()[0]); });
       }
+      hcVerifier();
     }
   }
   noterInstantaneProgression();
@@ -166,12 +169,18 @@ function demarrer(msg) {
     theme: typeof charge.theme === "string" ? charge.theme : "ardoise",
     conseiller: (() => {      // Assistant : objectif retenu, région et avancement des quêtes par personnage, objectifs passés dans la journée
       const c = charge.conseiller && typeof charge.conseiller === "object" ? charge.conseiller : {};
-      if (c.ordre !== 3) {                                  // nouvel ordre : l'objectif retenu avec l'ancien est oublié, sauf s'il a été demandé
+      if (c.ordre !== 4) {                                  // nouvel ordre : l'objectif retenu avec l'ancien est oublié, sauf s'il a été demandé
         const o = objetSimple(c.objectifs), f = objetSimple(c.force);
         c.objectifs = Object.fromEntries(Object.entries(o).filter(([id, cle]) => f[id] === cle));
       }
-      return { ordre: 3, envie: ["donjon", "monstre", "quete"].includes(c.envie) ? c.envie : "", objectifs: objetSimple(c.objectifs), zones: objetSimple(c.zones), pas: objetSimple(c.pas), niveaux: objetSimple(c.niveaux), force: objetSimple(c.force), exclus: objetSimple(c.exclus), mode: c.mode === "objectif" ? "objectif" : "zone", sz: objetSimple(c.sz), passes: c.passes && c.passes.liste ? c.passes : null };
+      return { ordre: 4, envie: ["donjon", "monstre", "quete"].includes(c.envie) ? c.envie : "", objectifs: objetSimple(c.objectifs), zones: objetSimple(c.zones), pas: objetSimple(c.pas), niveaux: objetSimple(c.niveaux), force: objetSimple(c.force), exclus: objetSimple(c.exclus), mode: c.ordre === 4 && c.mode === "zone" ? "zone" : "conseil",
+        buts: Object.fromEntries(Object.entries(objetSimple(c.buts)).filter(([, v]) => v && AssistantMoteur.BUTS[v.but]).map(([id, v]) => [id, { but: v.but, vise: Number(v.vise) || 0 }])),      // ce que cherche chaque personnage
+        refus: Object.fromEntries(Object.entries(objetSimple(c.refus)).filter(([, l]) => Array.isArray(l)).map(([id, l]) => [id, AssistantMoteur.refusActifs(l.filter(x => x && x.cle && Number(x.t)), Date.now()).slice(-40)])),
+        verifs: Object.fromEntries(Object.entries(objetSimple(c.verifs)).map(([id, l]) => [id, Object.fromEntries(Object.entries(objetSimple(l)).filter(([, v]) => v && typeof v === "object").map(([q, v]) => [q, { ok: !!v.ok, t: Number(v.t) || 0 }]))])),      // conditions de quêtes confirmées ou non par le joueur
+        taille: Number.isInteger(c.taille) && c.taille >= 1 && c.taille <= 8 ? c.taille : 0,      // à combien on joue ; 0 = d'après les personnages présents
+        ici: objetSimple(c.ici), sz: objetSimple(c.sz), passes: c.passes && c.passes.liste ? c.passes : null };
     })(),
+    evenements: Object.fromEntries(Object.entries(objetSimple(charge.evenements)).filter(([id, v]) => EVENEMENTS[id] && v && typeof v === "object").map(([id, v]) => [id, { ouvert: !!v.ouvert, jusqu: /^\d{4}-\d\d-\d\d$/.test(v.jusqu) ? v.jusqu : "2000-01-01" }])),   // événements dits ouverts ou fermés par le joueur
     outils: charge.outils && typeof charge.outils === "object" ? charge.outils : {},   // outils (Dopeuls, Éternelle moisson) : cases cochées, noms téléchargés
     rapportImport: charge.rapportImport && typeof charge.rapportImport === "object" ? charge.rapportImport : {},   // ce que chaque import a reçu ou raté (écran « Vérification des données »)
     metiers: charge.metiers && typeof charge.metiers === "object" ? charge.metiers : {},   // liste de courses de craft : cibles, stock saisi, recettes téléchargées
@@ -223,6 +232,9 @@ function demarrer(msg) {
           ...(Array.isArray(m.m) && m.m.length && m.r && typeof m.r === "object" ? { m: m.m.slice(0, 2).map(y => { const v = objetSimple(y), k = (c, a, b) => Math.max(a, Math.min(b, Number(v[c]) || 0)); return { serenite: k("serenite", -5000, 5000), endurance: k("endurance", 0, 20000), maturite: k("maturite", 0, 20000), amour: k("amour", 0, 20000), xp: k("xp", 0, 1e9) }; }),
             r: Object.fromEntries(["moins", "plus", "endurance", "maturite", "amour", "xp"].map(j => [j, Math.max(0, Math.min(200000, Number(m.r[j]) || 0))])) } : { m: null, r: null }),
           plan: (Array.isArray(m.plan) ? m.plan : []).filter(x => x && x.s > 0 && Array.isArray(x.j)).slice(0, 30).map(x => ({ s: Number(x.s), a: Number.isFinite(x.a) ? x.a : null, h: !!x.h, j: x.j.filter(j => ["moins", "plus", "endurance", "maturite", "amour", "xp"].includes(j)).slice(0, 2) })) })) }; })(),
+    suivi: suiviNormaliser(charge.suivi),       // objectif ou quête suivi sur le jeu (69-suivi-jeu.js)
+    missionsSans: objetSimple(charge.missionsSans),           // rangs et catégories de missions de guilde décochés (68-missions-guilde.js)
+    historiqueRepris: charge.historiqueRepris === true,       // validations d'avant l'historique complet déjà recopiées (70-historique-complet.js)
     niveaux: lireNiveaux(charge.niveaux),       // suivi des niveaux (56-niveaux.js)
     atelierPartage: (() => { const a = objetSimple(charge.atelierPartage);       // atelier partagé (44-atelier-partage.js) ; la clé n'existe que chez son créateur
       return { code: /^[A-HJ-NP-Z2-9]{8}$/.test(a.code) ? a.code : "", cle: /^[0-9a-f]{32}$/.test(a.cle) ? a.cle : "", pseudo: String(a.pseudo || "").slice(0, 25) }; })(),
@@ -233,7 +245,7 @@ function demarrer(msg) {
   if (etat.groupe.length > MAX_PERSOS) etat.groupe = etat.groupe.slice(0, MAX_PERSOS);
   etat.progression = lireProgression(charge);
   noterInstantaneProgression();
-  etatCharge = true;
+  etatCharge = true; hcSurveiller(true);
   referentiel = msg.donjons && Array.isArray(msg.donjons.donjons) ? msg.donjons : null;
   if (referentiel) {
     referentiel.donjons.forEach(d => d.succes.forEach(s => { s.facultatif = ESTBONUS.test(s.nom || ""); }));
@@ -256,9 +268,10 @@ function demarrer(msg) {
   afficherBibliotheque();
   majQuetesAuDemarrage();
   if (typeof afficherMetiers === "function") afficherMetiers();
-  demanderAlmanax();
+  demanderAlmanax(); envoyer("evenements-lire"); afficherEvenements();
   // l'appli s'ouvre tout de suite ; une mise à jour automatique des données se fait en arrière-plan (progression dans la notification)
   etapeSplash(100, "Prêt"); fermerSplash(); majEtatReseau();
+  setTimeout(hcReprendre, 2500);
   lancerPresentationSiBesoin();                              // la visite n'attend pas le téléchargement des données
   if (!majAutoEnCours) { planifierRangementImages(); setTimeout(verifierGroupe, 3200); }
   else notifImages("Mise à jour des données du jeu pour la version " + VERSION + "…", 0);

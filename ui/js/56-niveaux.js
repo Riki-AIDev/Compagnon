@@ -47,7 +47,7 @@ function nvPoser(s, niveau, xp) {
     p.niveau = Math.min(200, voulu); p.omega = Math.max(0, voulu - 200);
     noterNiveauMonte(p, ancien);
     if (typeof afficherGroupe === "function") afficherGroupe();
-  } else if (s.niveau > avant) noterJournal("niveau", nvNom(s) + " (" + NV_TYPES[s.type].nom.toLowerCase() + ") passe niveau " + nvNiv(s.type, s.niveau));
+  } else if (s.niveau > avant) { hcNoter("niveau", nvNom(s) + " : niveau " + nvNiv(s.type, s.niveau), { d: NV_TYPES[s.type].nom + " · avant : " + avant }); noterJournal("niveau", nvNom(s) + " (" + NV_TYPES[s.type].nom.toLowerCase() + ") passe niveau " + nvNiv(s.type, s.niveau)); }
   nvMessage = s.niveau >= s.vise && !atteint ? "🎉 " + nvNom(s) + " : objectif atteint, niveau " + nvNiv(s.type, s.niveau) + " !" : "";
   sauver(); afficherNiveaux();
 }

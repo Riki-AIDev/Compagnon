@@ -18,11 +18,16 @@ import { CONSEILS_DONJONS } from "./donnees-conseils-donjons.js";
 import { Passages } from "./passages-moteur.js";
 import { PASSAGES_LIVRES } from "./donnees-passages.js";
 import { CHEMINS_QUETES } from "./donnees-chemins-quetes.js";
+import { EVENEMENTS, EVENEMENTS_DATES, Evenements } from "./donnees-evenements.js";
+import { AssistantMoteur } from "./assistant-moteur.js";
+import { ConditionsQuete } from "./conditions-moteur.js";
+import { MISSIONS, MISSIONS_CATS, MISSIONS_RANGS } from "./donnees-missions.js";
+import { CodeMissions, LectureMissions } from "./missions-moteur.js";
 import { Loterie } from "./loterie-moteur.js";
 import { LOTERIE } from "./donnees-loterie.js";
 
 Object.assign(window, {
   RACINE_ASSETS, el, norm, boutonCoord, copierTexte, texteGras, liensQuete, ICONES, icone,
   OUTILS_DONNEES, GUIDES_QUETES, ALIGN_OBJETS, ALIGN_DONJONS, ECHANGE, CircuitsRecolte,
-  Elevage, MONTURES, MONTURES_EFFETS, MONTURES_SUCCES, Passages, PASSAGES_LIVRES, Loterie, LOTERIE, Niveaux, Classes, LIGNEES, CONSEILS_DONJONS, SuccesEnsemble, CHEMINS_QUETES
+  Elevage, MONTURES, MONTURES_EFFETS, MONTURES_SUCCES, Passages, PASSAGES_LIVRES, Loterie, LOTERIE, Niveaux, Classes, LIGNEES, CONSEILS_DONJONS, ConditionsQuete, SuccesEnsemble, CHEMINS_QUETES, AssistantMoteur, EVENEMENTS, EVENEMENTS_DATES, Evenements, MISSIONS, MISSIONS_CATS, MISSIONS_RANGS, CodeMissions, LectureMissions
 });

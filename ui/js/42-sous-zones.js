@@ -10,7 +10,8 @@
    - rien ne bloque : « vider » = finir ce qui est faisable maintenant ; trop haut ou bloqué = « Plus tard », avec la raison. */
 const SZ_DEVOTION = /^Dévotion (?:à|au|aux) /;
 let szIndexCache = null, szContenuCache = null;
-const szMode = () => (etat.conseiller.mode || "zone") === "zone" && !!(referentielQuetes && referentielQuetes.sousZones && referentielQuetes.sousZones.length);
+const szPossible = () => !!(referentielQuetes && referentielQuetes.sousZones && referentielQuetes.sousZones.length);
+const szMode = () => etat.conseiller.mode === "zone" && szPossible();
 function szIndex() {
   if (szIndexCache && szIndexCache.ref === referentielQuetes) return szIndexCache;
   const parId = new Map(), carte = new Map(), quete = new Map();
@@ -64,7 +65,7 @@ function szObjectifHors(cle, nom, quetes, perso, faites) {
   if (p.termine) return { fait: true, s, p };
   const lot = lotDeQuetes(p.restantes, perso, faites, false), essai = lot || lotDeQuetes(p.restantes, perso, faites, true);
   const aire = szAire(szDeQuete(quetes[0]));
-  const o = lot ? { cle, genre: "quete", nom, niveau: lot.niveau, adaptatif: lot.adaptatif, suite: lot.suite, suiteNiveau: lot.suiteNiveau, total: p.total, fait: p.nb, unite: "quête", regions: aire ? [aire] : [], s, hors: true, avant: lot.avant,
+  const o = lot ? { cle, genre: "quete", nom, niveau: lot.niveau, adaptatif: lot.adaptatif, suite: lot.suite, suiteNiveau: lot.suiteNiveau, total: p.total, fait: p.nb, unite: "quête", regions: aire ? [aire] : [], s, hors: true, quetes: lot.quetes, avant: lot.avant, douteux: lot.douteux,
     etapes: () => etapesQuetes(lot.quetes, aire, q => { faites[q.id] = true; }) } : null;
   return { o, s, p, essai };
 }
@@ -74,12 +75,12 @@ function szContenu() {
   if (!perso) return new Map();
   const faites = quetesFaites(), cle = perso.id + "|" + Object.keys(faites).length + "|" + JSON.stringify(progActive().donjons).length + "|" + JSON.stringify(etatMonstres()).length + "|" + JSON.stringify(guidePas()).length;
   if (szContenuCache && szContenuCache.cle === cle && Date.now() - szContenuCache.t < 1000) return szContenuCache.res;
-  const niveau = Number(perso.niveau) || 0, res = new Map(), ajoute = (z, x) => { if (!z) return; if (!res.has(z)) res.set(z, []); res.get(z).push(x); };
+  const niveau = Number(perso.niveau) || 0, res = new Map(), ajoute = (z, x) => { if (!z) return; const ev = x.fait ? "" : evDeSz(z); if (evFerme(ev)) Object.assign(x, { o: null, etat: x.etat === "ecarte" ? "ecarte" : "plustard", raison: "événement fermé (" + evNom(ev) + ")" }); if (!res.has(z)) res.set(z, []); res.get(z).push(x); };
   const objectifs = new Map(guideObjectifs().map(o => [o.cle, o])), exclus = guideExclus();
   // pas proposée : un prérequis à finir, une condition non remplie (alignement, métier…) ou un niveau trop haut
   const condition = essai => essai && !(essai.avant && essai.avant.length) && essai.niveau <= niveau;
   const etatLot = (essai, o) => o ? (o.adaptatif ? "adapte" : "afaire") : essai && essai.avant && essai.avant.length || condition(essai) ? "bloque" : "plustard";
-  const raison = essai => essai && essai.avant && essai.avant.length ? "d'abord « " + (nomQueteGuide(essai.avant[0]) || "une autre quête") + " »" : condition(essai) ? "condition non remplie (alignement, métier…)" : essai ? "niveau " + essai.niveau : "";
+  const raison = essai => essai && essai.avant && essai.avant.length ? "d'abord « " + (nomQueteGuide(essai.avant[0]) || "une autre quête") + " »" : condition(essai) ? essai.manque && essai.manque.length ? essai.manque.slice(0, 2).join(", ") : "condition non remplie" : essai ? "niveau " + essai.niveau : "";
   const g = classesDuGroupe(), dansSucces = new Set();
   // séries de quêtes
   (referentielQuetes.regions || []).forEach(r => r.succes.forEach(s => {
@@ -148,7 +149,7 @@ function szSuggestion(sauf, genre) {
 }
 const szCourante = () => { const c = etat.conseiller; if (!c.sz || typeof c.sz !== "object") c.sz = {}; return c.sz; };
 function szAller(z) {
-  szCourante()[guidePerso()] = z;
+  szCourante()[guidePerso()] = z; etat.conseiller.mode = "zone";      // demandé depuis la carte : l'Assistant passe « Par zone »
   const id = guidePerso();
   delete guideEtat().objectifs[id];
   sauver(); afficherConseiller();
@@ -172,7 +173,7 @@ function szChoisir() {
   let suivante = szSuggestion(z, envie);
   if (suivante && szEstAire(z)) suivante = "a" + szIndex().parId.get(suivante).a;
   const zone = { id: z, nom: szNom(z), aire: szAire(z), ...szAvancement(z), lignes, suivante, recompenses };
-  // champs que la page attend (posés par guideClasser en mode « Par objectif »)
+  // champs que la page attend
   liste.forEach(x => { x.lieu = szNom(z); x.memeRegion = false; x.autour = liste.length - 1; if (!x.atelier) x.atelier = []; });
   if (o) { if (!o.atelier || !o.atelier.length) o.atelier = guideAtelier(o, guideBesoins()); if (!o.lieu) o.lieu = ""; }
   if (!o) return { objectif: null, tous, liste, niveauFini: false, zone };
@@ -205,6 +206,7 @@ function szLigne(x, g) {
 }
 function szBandeau(g) {
   const zn = g.zone, b = el("section", "sz-bandeau");
+  b.append(conseilOnglets());
   if (!zn || !zn.id) { b.append(el("p", "note", "Aucune sous-zone avec quelque chose à faire pour l'instant.")); return b; }
   const envie = guideEtat().envie || "", duGenre = x => !envie || x.genre === envie;
   const ouverts = zn.lignes.filter(x => !x.fait && duGenre(x)), dispo = ouverts.filter(x => x.o && (x.etat === "afaire" || x.etat === "adapte")), autres = ouverts.filter(x => !dispo.includes(x));
@@ -297,23 +299,18 @@ function szListe(courante) {
   return boite;
 }
 let szSeulementAFaire = false;
-/* choix du mode, dans le pied de la page de l'Assistant */
-function szChoixMode() {
-  const s = el("select", "as-envie");
-  s.setAttribute("aria-label", "Façon de proposer les objectifs");
-  s.append(new Option("Par sous-zone", "zone"), new Option("Par objectif", "objectif"));
-  s.value = etat.conseiller.mode || "zone";
-  s.addEventListener("change", () => { etat.conseiller.mode = s.value; delete guideEtat().objectifs[guidePerso()]; sauver(); afficherConseiller(); });
-  return s;
-}
 /* page en deux colonnes qui tiennent dans la fenêtre : la sous-zone à gauche, l'objectif en cours (puis l'historique) à droite, chacune défile seule */
+let szPose = "";
 function szPoser(reco, g, contenu, pied) {
   const droite = el("div", "sz-droite");
   if (contenu.length) droite.append(...contenu);
   else droite.append(szCarteSuite(g));
   droite.append(...[blocEcartes()].filter(Boolean), blocHistorique());
   reco.className = "sz-grille";
-  reco.replaceChildren(szBandeau(g), droite, pied);
+  const gauche = g.conseil ? conseilColonne(g) : szBandeau(g), avant = [...reco.children].map(x => x.scrollTop);
+  reco.replaceChildren(gauche, droite, pied);
+  if (szPose === guideCle) { gauche.scrollTop = avant[0] || 0; droite.scrollTop = avant[1] || 0; }      // même objectif : la page ne remonte pas
+  szPose = guideCle;
 }
 /* zone vidée : l'Assistant propose la suivante */
 function szCarteSuite(g) {

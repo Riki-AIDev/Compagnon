@@ -37,3 +37,6 @@ body[data-theme] .pg-contenu .pg-sous .saisie { flex: 0 0 auto; width: auto; min
 .pg-resultat strong { font-size: 15px; } .pg-contenu .liste-groupe { margin-bottom: 0; } .pg-contenu #param-groupe > .barre-groupe { margin: 12px 0; } .pg-contenu .reference { flex-wrap: wrap; } .pg-bloc .barre-groupe { margin: 10px 0 0; }
 body[data-theme] .pg-contenu .reference { margin-top: 0; padding: 13px 16px; border: 1px solid var(--line); } .pg-contenu .reference label { margin: 0; }
 .pg-bloc .barre-groupe { justify-content: flex-start; }
+
+.ev-ligne { display: flex; align-items: center; justify-content: space-between; gap: 14px; padding: 9px 0; } .ev-ligne + .ev-ligne { border-top: 1px solid var(--line); } .ev-ligne strong { display: block; } .ev-ligne small { margin: 2px 0 0; } .ev-ligne select { flex: none; }
+.ev-ligne strong.ev-ouvert::after { content: "Ouvert"; margin-left: 8px; padding: 1px 8px; border-radius: 9px; background: var(--accent); color: var(--surf); font-size: 11px; font-weight: 600; }

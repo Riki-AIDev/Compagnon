@@ -7,6 +7,8 @@
    Ateliers partagés (plusieurs joueurs suivent ensemble des crafts) : seulement des numéros d'objets, des quantités, des pseudos et des dates.
    Effacés 30 jours après la dernière activité. Le code de l'atelier suffit pour le voir et cocher ; la clé de son créateur pour changer la liste ou le supprimer.
      POST /atelier/creer {cle, pseudo, liste}   GET /atelier?code=…   POST /atelier/rejoindre {code, pseudo}
+   Signalements d'erreurs : postés dans un salon privé (secret DISCORD_SIGNALEMENTS), jamais gardés ici.
+     POST /signaler {page, sujet, version, texte}
      POST /atelier/cocher {code, pseudo, id, fait}   POST /atelier/liste {code, cle, liste}   POST /atelier/supprimer {code, cle} */
 import { ECHANGE } from "../ui/js/echange-moteur.js";
 import { editeur, MAX_CORPS } from "./editeurs.mjs";      // éditeurs de la carte du monde : adresses /editeur/…
@@ -146,6 +148,22 @@ async function atelier(env, chemin, u, corps) {
   return json(200, { ok: true, code, ...ligneAtelier(apres) });
 }
 
+/* ── Signalements d'erreurs ── */
+const SIGNALER_PAGES = { assistant: "Conseil de l'Assistant", quete: "Solution de quête", donjon: "Donjon", carte: "Carte du monde", general: "Compagnon en général" };
+/* texte du joueur : ni mise en forme, ni lien cliquable, ni mention */
+const neutre = (t, max) => [...String(t || "")].filter(c => c === "\n" || c >= " ").join("").trim().slice(0, max).replace(/([\\*_~`|>#[\]()@])/g, "\\$1").replace(/:\/\//g, ":\u200b//");
+async function signaler(env, corps) {
+  let d = null;
+  try { d = JSON.parse(corps); } catch (_) { /* testé juste après */ }
+  const texte = d && typeof d.texte === "string" ? d.texte.trim() : "";
+  if (!d || !Object.hasOwn(SIGNALER_PAGES, String(d.page)) || texte.length < 10 || texte.length > 1000 || !/^\d+(\.\d+){1,3}$/.test(String(d.version))) return reponse(400, "Message non reconnu.");
+  if (!env.DISCORD_SIGNALEMENTS) return reponse(503, "Les signalements ne sont pas encore ouverts.");
+  const embed = { color: 0xe07a5f, title: SIGNALER_PAGES[d.page] + (d.sujet ? " : " + String(d.sujet).slice(0, 160) : ""), description: neutre(texte, 1000), footer: { text: "Compagnon " + d.version }, timestamp: new Date().toISOString() };
+  let ok = false;
+  try { ok = (await fetch(env.DISCORD_SIGNALEMENTS, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ username: "Signalements", embeds: [embed], allowed_mentions: { parse: [] } }) })).ok; } catch (_) { /* Discord injoignable */ }
+  return ok ? reponse(200, "Merci, c'est envoyé !") : reponse(502, "Envoi impossible pour l'instant : réessaie plus tard.");
+}
+
 export default {
   async fetch(requete, env) {
     const u = new URL(requete.url), ip = requete.headers.get("cf-connecting-ip") || "inconnue", trop = () => reponse(429, "Trop de demandes : réessaie dans quelques minutes.");
@@ -169,6 +187,12 @@ export default {
         const corps = await requete.text();
         if (corps.length > MAX_CORPS) return reponse(413, "Trop de passages.");
         return await editeur(env, u.pathname, corps, json);
+      }
+      if (u.pathname === "/signaler") {
+        if (requete.method !== "POST") return reponse(404, "Adresse inconnue.");
+        if (!await permis(env.PAR_JOUEUR, "s:" + ip) || !await permis(env.AU_TOTAL, "signalements")) return trop();
+        const corps = await requete.text();
+        return corps.length > 6000 ? reponse(413, "Message trop long.") : await signaler(env, corps);
       }
       if (requete.method !== "POST" || !["/annonce", "/retirer"].includes(u.pathname)) return reponse(404, "Adresse inconnue.");
       if (Number(requete.headers.get("content-length") || 0) > 640) return reponse(413, "Annonce trop longue.");

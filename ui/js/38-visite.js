@@ -15,7 +15,8 @@ const ETAPES_VISITE = [
     ...(etat.groupe.length > 1 ? ["Le bouton « avec » dit quels autres personnages reçoivent aussi ce que tu valides, quand vous jouez ensemble."] : [])] },
   { id: "accueil", page: "accueil", cibles: [".acc-blocs"], titre: "L'accueil, pour savoir où tu en es", textes: () => ["Ta journée, ton objectif en cours, ce qu'il te reste à fabriquer et ce qui est presque terminé : tout est réuni ici."] },
   { id: "assistant", page: "conseiller", cibles: ["#conseiller .assistant-carte"], titre: "Ici, c'est chez moi", textes: () => [
-    "Je te propose un seul objectif à la fois, du plus facile au plus dur, en groupant ce qui se trouve dans la même région. Une fois que c'est fait, je passe au suivant.",
+    "Choisis le but de ton personnage : un Dofus, des niveaux, des points de succès… Je compare tout ce que tu peux faire, je te propose le plus utile et je te dis pourquoi.",
+    "Dis-moi aussi à combien vous jouez. « Autre chose » te propose la suite, et je retiens tes raisons.",
     "Une erreur ? L'historique, en bas de la page, permet de tout annuler."] },
   ...(OBJECTIFS_CHANTIER ? [] : [{ id: "objectifs", page: "agenda", cibles: ["#obj-zone"], titre: "Tes objectifs réguliers", textes: () => ["Tout ce que tu refais souvent : chaque jour, chaque semaine, certains jours ou après une recharge. Une case par personnage, ou une seule pour tout le compte, et des compteurs pour ce qui se fait plusieurs fois.", "Pars d'un modèle (offrande de l'Almanax, trousseau, quêtes répétables) ou crée les tiens. Tout se remet à zéro au bon moment, et la série de jours réussis s'affiche en haut."] }]),
   { id: "menu", page: "accueil", cibles: ["#menu"], titre: "Le menu", textes: () => ["Accueil, Assistant et Objectifs restent toujours visibles. Le reste est rangé par groupes : ta progression, l'Encyclopédie, ton personnage, les métiers et les outils. Un clic sur un groupe le déplie."] },
@@ -23,6 +24,7 @@ const ETAPES_VISITE = [
   { id: "encyclopedie", page: "donjons", cibles: [".ency-tete"], titre: "Ta progression et l'Encyclopédie", textes: () => ["« Progression » réunit ce que tu coches : quêtes, donjons, succès et avis de recherche. « Encyclopédie » réunit ce que tu consultes : carte, monstres, objets, équipements, panoplies et classes. Cette recherche fouille partout.",
     "La première fois, il faut télécharger leurs données : compte environ une minute."] },
   { id: "almanax", page: "almanax-annee", cibles: ["#almanax-annee"], titre: "L'Almanax de l'année", textes: () => ["Le bonus et l'offrande de chaque jour, jusqu'à un an à l'avance. Cherche une zone ou un bonus, et prépare tes offrandes d'avance : la liste est à droite."] },
+  { id: "historique", page: "historique", cibles: ["#historique"], titre: "Ton historique", textes: () => ["Tout ce que tu notes ici reste écrit : quêtes, donjons, succès, niveaux, fabrications… Filtre par personnage, par type ou par période."] },
   { id: "carte", page: "carte", cibles: ["#carte"], titre: "La carte du monde", textes: () => ["Toute la carte du jeu, dessinée par zones : entrées de donjons, départs de quêtes et ton objectif du moment. Cherche des coordonnées, une zone ou une ressource, puis clique sur une case pour voir ce qu'on y trouve.",
     "Le petit bouton carte à côté de chaque coordonnée t'amène ici."] },
   { id: "classes", page: "classes", cibles: ["#classes"], titre: "Les classes", textes: () => ["Les sorts de chaque classe, avec leurs effets, leurs éléments et leurs variantes."] },

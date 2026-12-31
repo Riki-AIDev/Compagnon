@@ -9,7 +9,7 @@ const nomPerso = id => (etat.groupe.find(p => p.id === id) || {}).nom || "Sans n
 const cleNouveaute = n => n.chemin.join("/") + ("element" in n ? "#" + n.element : "");
 function histoNormaliser(l) {
   return (Array.isArray(l) ? l : []).slice(0, HISTO_MAX).filter(e => e && typeof e === "object" && Array.isArray(e.a)).map(e => ({
-    t: Number(e.t) || 0, s: String(e.s || ""), n: String(e.n || "").slice(0, 120), x: !!e.x,
+    t: Number(e.t) || 0, s: String(e.s || ""), n: String(e.n || "").slice(0, 120), x: !!e.x, h: !!e.h,
     a: e.a.filter(n => n && Array.isArray(n.chemin) && n.chemin.length > 1 && ["donjons", "quetes", "monstresSucces", "fragmentsFaits", "succes"].includes(n.chemin[0]))
       .map(n => ({ chemin: n.chemin.map(String), ..."element" in n ? { element: n.element } : { valeur: n.valeur }, p: (Array.isArray(n.p) ? n.p : []).map(String) }))
   })).filter(e => e.t && e.a.length);
@@ -23,6 +23,7 @@ function noterHistorique(source, ajouts, poses) {
   l.unshift({ t: Math.max(Date.now(), (l[0] ? l[0].t : 0) + 1), s: source, n: titre, x: false, a });
   etat.historique = l.filter(e => e.a.length).slice(0, HISTO_MAX);
   const d = l[0].a.length && decrireHistorique(l[0]);
+  if (d) hcValidation(l[0], d);
   if (d) noterJournal(l[0].a.every(n => n.chemin[0] === "quetes") ? "quete" : "succes", nomPerso(source) + " : " + d.nom + (d.sous && d.sous !== "Quête" ? " · " + d.sous : ""));
 }
 function aNouveaute(id, n) {
@@ -72,7 +73,7 @@ function histoModifier(t, action) {
   propagerProgression();                                     // ce qui vient d'être coché est d'abord noté
   const e = histo().find(y => y.t === t);
   if (!e) return;
-  action(e);
+  action(e); hcSuivreValidation(e);
   noterInstantaneProgression();
   sauver(); rafraichirProgression(); afficherConseiller();
 }

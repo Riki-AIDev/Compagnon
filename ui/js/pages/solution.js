@@ -23,6 +23,10 @@ function afficher() {
   envoyer("solution-titre:" + q.nom);   // Rust l'ajoute au titre de la fenêtre
   const liens = document.getElementById("sol-liens");
   liens.replaceChildren(liensQuete(q.guide, envoyer, true));
+  [["suivre", "⧉ Suivre sur le jeu", "L'avancement de cette quête dans une petite fenêtre transparente"], ["signaler", "⚑ Signaler une erreur", "Prévenir l'auteur de Compagnon que cette solution est fausse ou incomplète"]].filter(x => x[0] !== "suivre" || q.suivi).forEach(([outil, texte, titre]) => {
+    const b = document.createElement("button"); b.type = "button"; b.className = "sol-outil"; b.textContent = texte; b.title = titre;
+    b.addEventListener("click", () => envoyer("outil-action:" + JSON.stringify({ outil, id: q.id }))); liens.append(b);
+  });
   if (q.outil) {                                                           // outil propre à la quête : aide au combat, suivi…
     const b = document.createElement("button"); b.type = "button"; b.className = "sol-outil"; b.textContent = q.outil;
     b.addEventListener("click", () => envoyer("outil-action:" + JSON.stringify({ outil: "quete", id: q.id }))); liens.append(b);

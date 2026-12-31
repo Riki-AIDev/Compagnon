@@ -48,7 +48,7 @@ function lireAlmanax(donnees) {
 }
 function iconeAlmanax(info) {
   let icone;
-  const n = String(info.image || "").match(/\/img\/items?\/(\d+)/);
+  const n = String(info.image || "").match(/(?:^dofus:items|\/img\/items?)\/(\d+)/);      // calendrier du jeu, ou réponse en ligne
   if (n) {                                          // même dossier que les autres objets, téléchargée une seule fois
     icone = document.createElement("img");
     icone.alt = "";

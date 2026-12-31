@@ -10,7 +10,7 @@ const SECTIONS_PARAM = [
   { id: "fenetre", titre: "Fenêtre", icone: "layer-group", cartes: ["param-fenetre"], mots: "plein écran résolution windows quitter réduire" },
   { id: "jeu", titre: "Sur le jeu", icone: "outils", cartes: ["param-jeu"], mots: "overlay raccourci clavier touche hdv élevage" },
   { id: "notifs", titre: "Notifications", icone: "almanax", cartes: ["param-notifs"], mots: "alerte rappel heure" },
-  { id: "sync", titre: "Données et images", icone: "arrows-rotate", cartes: ["param-donnees"], mots: "synchronisation mise à jour téléchargement hors ligne icônes" },
+  { id: "sync", titre: "Données et images", icone: "arrows-rotate", cartes: ["param-donnees", "param-evenements"], mots: "événements nowel halouine pwâk vulkania news dates synchronisation mise à jour téléchargement hors ligne icônes" },
   { id: "sauvegardes", titre: "Sauvegardes", icone: "shield", cartes: ["param-assistant"], mots: "exporter importer restaurer journal d'erreurs bug dossier data remise à zéro" },
   { id: "apropos", titre: "À propos", icone: "book", cartes: ["param-credits", "param-editeur"], mots: "version crédits remerciements visite guidée éditeur nouveautés" }
 ];
@@ -42,7 +42,7 @@ function blocsSection(id) {
   if (id === "sauvegardes") return { avant: [carteSauvegardes()] };
   if (id !== "apropos") return {};
   const c = el("article", "carte"), b = el("div", "pg-bloc"), g = el("div", "barre-groupe"), revoir = el("button", "bouton-petit", "Revoir la visite guidée");
-  revoir.type = "button"; revoir.addEventListener("click", ouvrirVisite); g.append(revoir);
+  revoir.type = "button"; revoir.addEventListener("click", ouvrirVisite); g.append(revoir, sgBouton("general", "", "bouton-petit"));
   b.append(el("p", "", "Compagnon " + VERSION), g); c.append(el("h2", "", "À propos"), b);
   return { avant: [c] };
 }

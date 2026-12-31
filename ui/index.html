@@ -61,6 +61,7 @@
         <button type="button" data-page="donjons"><i data-ico="dungeon"></i> Donjons</button>
         <button type="button" data-page="succes"><i data-ico="trophy"></i> Succès</button>
         <button type="button" data-page="avis"><i data-ico="magnifying-glass"></i> Avis de recherche</button>
+        <button type="button" data-page="historique" title="Tout ce que tu as fait, noté par Compagnon"><i data-ico="journal"></i> Historique</button>
         <button type="button" data-page="almanax-annee" title="Bonus et offrandes de chaque jour, un an à l'avance"><i data-ico="almanax"></i> Almanax</button>
       </div>
     </div>
@@ -101,6 +102,7 @@
         <button type="button" id="btn-chasse" title="Dans une fenêtre au-dessus du jeu"><i data-ico="map-location-dot"></i> Chasse au trésor</button>
         <button type="button" id="btn-dopeuls" title="Trajet entre les temples, dans une fenêtre au-dessus du jeu"><i data-ico="dragon"></i> Dopeuls</button>
         <button type="button" id="btn-moisson" title="Guide des archimonstres, dans une fenêtre au-dessus du jeu"><i data-ico="arrows-rotate"></i> Éternelle moisson</button>
+        <button type="button" id="btn-suivi" title="L'avancement d'un objectif, d'une mission de guilde ou d'une quête, en transparence sur le jeu"><i data-ico="bullseye"></i> Suivi d'objectif</button>
         <button type="button" id="btn-trous" title="Affiche le bon chemin par-dessus le jeu dans les salles où l'on peut tomber"><i data-ico="layer-group"></i> Salles à trous</button>
         <button type="button" id="btn-hdv" title="Dans un hôtel de vente, copie le prix le plus bas moins 1 kama pour chaque lot"><i data-ico="etiquette"></i> Prix en HDV</button>
       </div>
@@ -111,6 +113,7 @@
 
     <!-- ALMANAX DE L'ANNÉE (63-almanax-annee.js) -->
     <section id="almanax-annee" class="page"></section>
+    <section id="historique" class="page"></section>
 
     <!-- ACCUEIL -->
     <section id="accueil" class="page visible">
@@ -298,6 +301,17 @@
       </article>
 
       <article class="carte large" id="param-editeur"></article>
+
+      <article class="carte large" id="param-evenements">
+        <h2>Événements</h2>
+        <div class="pg-bloc">
+          <h3>Quand sont-ils ouverts ?</h3>
+          <p class="note">L'Assistant ne conseille leurs donjons, quêtes et monstres que pendant leur ouverture. Si une date est fausse, corrige-la ici : ton choix vaut trente jours.</p>
+          <div id="evenements-liste" class="ev-liste"></div>
+          <div class="barre-groupe"><button id="btn-news-dofus" class="bouton-petit" type="button">Voir les news Dofus ↗</button></div>
+          <p class="note" id="evenements-note"></p>
+        </div>
+      </article>
 
       <article class="carte large" id="param-credits">
         <h2>Remerciements</h2>
@@ -605,6 +619,9 @@
 <script defer src="js/donnees-dofus.js"></script>
 <script defer src="js/33-feuille-route.js"></script>
 <script defer src="js/64-guide-dofus.js"></script>
+<script defer src="js/65-assistant-note.js"></script>
+<script defer src="js/66-evenements.js"></script>
+<script defer src="js/67-assistant-conseil.js"></script>
 <script defer src="js/34-groupe-present.js"></script>
 <script defer src="js/35-barre-taille.js"></script>
 <script defer src="js/36-succes-lies.js"></script>
@@ -626,6 +643,11 @@
 <script defer src="js/58-recherche-jeu.js"></script>
 <script defer src="js/59-sur-le-jeu.js"></script>
 <script defer src="js/60-solution-quete.js"></script>
+<script defer src="js/68-missions-guilde.js"></script>
+<script defer src="js/68b-missions-lecture.js"></script>
+<script defer src="js/69-suivi-jeu.js"></script>
+<script defer src="js/70-historique-complet.js"></script>
+<script defer src="js/71-signaler.js"></script>
 <script defer src="js/61-elevage-absence.js"></script>
 <script defer src="js/62-equipe-duo.js"></script>
 <script defer src="js/63-almanax-annee.js"></script>

@@ -96,6 +96,12 @@ const touches = document.getElementById("indice-touche");
 [...Array.from({ length: 12 }, (_, i) => "F" + (i + 1)), "aucune"].forEach(t => { const o = el("option", "", t === "aucune" ? "Aucune" : t); o.value = t; touches.append(o); });
 touches.addEventListener("change", () => envoyer("indice-touche:" + touches.value));
 document.getElementById("indice-basculer").addEventListener("click", () => envoyer("indice-basculer:" + document.body.dataset.theme));
+/* noter la chasse dans l'historique ; le bouton se bloque un instant pour ne pas la compter deux fois */
+const finie = document.getElementById("chasse-finie");
+if (finie) finie.addEventListener("click", () => {
+  envoyer('outil-action:{"outil":"chasse-finie"}'); finie.disabled = true; finie.textContent = "Notée dans l'historique ✓";
+  setTimeout(() => { finie.disabled = false; finie.textContent = "✓ Chasse terminée"; }, 4000);
+});
 function recevoirIndice(m) {
   touches.value = m.touche;
   document.getElementById("indice-basculer").textContent = m.visible ? "Retirer le bouton du jeu" : "Poser le bouton sur le jeu";

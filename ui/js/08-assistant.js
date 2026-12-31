@@ -51,6 +51,7 @@ function calculerDonjons() {
     const p = progressionDonjon(d);
     if (!p.total) { res.sansSucces++; return; }
     if (p.termine || p.tousCoches) { res.termines++; return; }      // tout coché : plus rien à faire, même si le niveau des succès n'est pas atteint
+    if (evFerme(evDuDonjon(d))) { res.plusTard.push({ d, p, evenement: evDuDonjon(d) }); return; }
     if (p.semaine) { res.plusTard.push({ d, p }); return; }
     const manque = niveaux.filter(x => x.niveau < d.niveauMin);
     if (manque.length) res.bloques.push({ d, p, manque });

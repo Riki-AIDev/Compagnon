@@ -52,7 +52,7 @@ function reduireQuete(x) {
           });
         });
         return {
-          nom: fr(e.name), description: fr(e.description), niveau: e.optimalLevel || 0,
+          nom: fr(e.name), description: fr(e.description), niveau: e.optimalLevel || 0, duree: Number(e.duration) || 1,
           recompenses: { xp, kamas, objets },
           objectifs: (e.objectives || []).filter(Boolean).map(o => {
             // position : « coords » pour les combats, sinon la carte de l'objectif (PNJ, objets à rapporter…)
@@ -389,7 +389,7 @@ function assemblerQuetes() {
             id: q.id, nom: nomFr(q.name) || ("Quête " + q.id), niveau: q.levelMin || 0, depart: departQuete(q), critere: q.critere || "", classes: classesRequises(q.critere),
             besoin: (q.besoin || []).map(b => { const n = importQuetes.noms.qobjets.get(b.id) || {}; return { id: b.id, nom: n.nom || "", img: n.img || "", qte: b.qte }; }),
             etapes: (q.etapes || []).map(e => ({
-              nom: texte(e.nom).replace(/\*\*/g, ""), description: texte(e.description).replace(/\*\*/g, ""), niveau: e.niveau || 0,
+              nom: texte(e.nom).replace(/\*\*/g, ""), description: texte(e.description).replace(/\*\*/g, ""), niveau: e.niveau || 0, duree: e.duree || 1,
               recompenses: e.recompenses || { xp: 0, kamas: 0, objets: [] },
               objectifs: e.objectifs.map(o => ({ texte: texte(o.texte), x: o.x, y: o.y, carte: o.carte || "", carteId: o.carteId || 0, ...(o.deduit ? { deduit: o.deduit } : {}), ...(o.ramasser ? { ramasser: o.ramasser } : {}) })).filter(o => o.texte)
             }))

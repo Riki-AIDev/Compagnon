@@ -260,7 +260,7 @@ export function convertir(dossier, jeu, dessins) {
     const donjonObjet = i => { const l = (deQueteType.has((I.get(i) || {}).typeId) && donneurs.get(i)) || []; return l.length ? l.map(m => m.subareas.map(z => (Z.get(z) || {}).dungeonId).filter(d => d > 0)).reduce((a, b) => a.filter(d => b.includes(d))).sort((a, b) => a - b)[0] : 0; };
     const lieux = [...new Set(tous.map(o => salles.get(o.mapId) || (![1, 2, 3, 9].includes(o.typeId) && Z.get((C.get(o.mapId) || {}).subAreaId) || {}).dungeonId).concat(tous.filter(o => o.typeId === 2 || o.typeId === 3).map(o => donjonObjet(o.parameters.parameter1))).filter(d => d > 0))];
     return { id: q.id, name: T(q.nameId), categoryId: q.categoryId, levelMin: q.levelMin, levelMax: q.levelMax, repeatType: q.repeatType, repeatLimit: q.repeatLimit, isEvent: !!q.isEvent, startCriterion: q.startCriterion, startPosition: q.startPosition, need: besoins(tous, q.startCriterion), dungeons: lieux,
-      steps: pas.map(e => ({ id: e.id, name: T(e.nameId), description: T(e.descriptionId), optimalLevel: e.optimalLevel, objectives: e.objectiveIds.map(i => objectifs.get(i)).filter(Boolean).map(objectif),
+      steps: pas.map(e => ({ id: e.id, name: T(e.nameId), description: T(e.descriptionId), optimalLevel: e.optimalLevel, duration: e.duration, objectives: e.objectiveIds.map(i => objectifs.get(i)).filter(Boolean).map(objectif),
         rewards: e.rewardsIds.map(i => prixEtapes.get(i)).filter(Boolean).map(r => ({ experienceRatio: r.experienceRatio, kamasRatio: r.kamasRatio, itemsReward: r.itemsReward, items: r.itemsReward.map(p => objet(p[0])).filter(Boolean) })) })) };
   });
   s.dialogues = dialogues;

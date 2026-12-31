@@ -172,6 +172,8 @@ function apCocher(id, fait) {
   const e = apEtat(), d = apDonnees;
   if (!d) return;
   if (fait) d.coches[id] = [e.pseudo, Date.now()]; else delete d.coches[id];      // tout de suite à l'écran ; la réponse du relais fait foi
+  const r = bibliothequeRecettes.recettes[id], k = "ap:" + e.code + ":" + id;      // les fabrications cochées par moi, pas les ressources
+  if (r) { if (fait) hcNoter("craft", r.nom, { d: "Atelier partagé", k }); else hcCorriger(k, { x: 1 }); }
   afficherAtelierPartage();
   apEnvoyer("cocher", { code: e.code, pseudo: e.pseudo, id, fait });
 }

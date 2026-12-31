@@ -38,6 +38,7 @@ function aller(page) {
   if (page === "elevage" && typeof ouvrirElevage === "function") ouvrirElevage();
   if (page === "niveaux" && typeof ouvrirNiveaux === "function") ouvrirNiveaux();
   if (page === "classes" && typeof ouvrirClasses === "function") ouvrirClasses();
+  if (page === "historique") ouvrirHistorique();
   if (page === "almanax-annee" && typeof ouvrirAlmanax === "function") ouvrirAlmanax();
   if (page === "carte" && typeof ouvrirCarte === "function") ouvrirCarte();
   if (page === "metiers" && typeof ouvrirAtelierPartage === "function") ouvrirAtelierPartage();

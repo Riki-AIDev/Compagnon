@@ -44,6 +44,7 @@ function objNormaliser(o) {
     if (o.rappel.recharge) n.rappel.recharge = true;
   }
   if (["almanax", "trousseau"].includes(o.special)) n.special = o.special;
+  if (o.guilde && MISSIONS.some(m => m[0] === o.guilde.m) && objDateValide(o.guilde.s)) n.guilde = { m: o.guilde.m, s: o.guilde.s };      // mission de guilde de la semaine (68-missions-guilde.js)
   if (ancien) {             // reprise : l'objectif coché le reste pour la période en cours
     if (o.fait && o.type !== "declencheur") n.av.compte = { v: 1, p: objPeriode(n), le: o.faitLe || new Date().toISOString() };
   } else if (o.av && typeof o.av === "object") {
@@ -126,6 +127,10 @@ function objRegler(o, slot, v) {
   if (apres && !avant && typeof noterJournal === "function") {
     noterJournal("objectif", o.texte + (slot !== "compte" ? " (" + objNomCase(slot) + ")" : ""));
     objVerifierToutFini();
+  }
+  if (apres !== avant && o.special !== "almanax") {                    // historique complet (l'offrande y est notée par hcSurveiller)
+    const k = "o:" + o.id + ":" + slot + ":" + objPeriode(o);
+    if (apres) hcNoter(o.guilde ? "guilde" : "objectif", o.texte, { i: slot, d: o.guilde ? GM_PAR_ID.get(o.guilde.m).quoi : o.cible > 1 ? o.cible + " / " + o.cible : "", k }); else hcCorriger(k, { x: 1 });
   }
   objNoterJour(); sauver(); objMaj();
 }
@@ -260,6 +265,7 @@ function objAfficher() {
   masquer.append(cm, " Masquer ce qui est fait");
   outils.append(filtre, masquer, el("span", "obj-espace"),
     boutonEncy(vue.cal ? "Masquer le calendrier" : "Calendrier", () => { vue.cal = !vue.cal; sauver(); objAfficher(); }, "bouton-petit", "Les 8 dernières semaines"),
+    boutonEncy("Missions de guilde", () => gmFenetre(), "bouton-petit", "Suivre les missions de ta guilde cette semaine, et les partager avec un code"),
     boutonEncy("Modèles", () => objModeles(), "bouton-petit", "Ajouter un objectif tout prêt : Almanax, trousseau, quêtes répétables"),
     boutonEncy("+ Nouvel objectif", () => objEditeur(null), "bouton", "Créer un objectif"));
   const tete = el("div", "carte obj-tete");
@@ -325,6 +331,7 @@ function objLigne(o, persos) {
   if (rem && objActif(o)) meta.appendChild(el("span", "note", "remise à zéro dans " + objDuree(rem)));
   if (o.rappel && (o.rappel.heure || o.rappel.recharge)) meta.appendChild(el("span", "note", "🔔 " + (o.rappel.heure ? (o.rappel.jour !== undefined ? JOURS_COURTS[o.rappel.jour].toLowerCase() + " " : "") + o.rappel.heure : "fin de recharge")));
   if (o.special === "trousseau") { const l = objCases(o).map(s => objNomCase(s) + " " + objTrousseau(s)).join(" · "); if (l) meta.appendChild(el("span", "note", "Donjons notés cette semaine : " + l)); }
+  if (o.guilde) { const m = GM_PAR_ID.get(o.guilde.m); meta.append(el("span", "note", m.quoi), el("span", "note", gmBase(m))); }
   if (o.note) { const n = el("span", "obj-note", "📝 " + o.note); meta.appendChild(n); }
   nom.append(t, meta);
   tr.append(poig, nom);
@@ -337,7 +344,9 @@ function objLigne(o, persos) {
     persos.forEach(pr => { const td = el("td", "obj-cellule"); td.appendChild(cases.has(pr.id) ? objCaseBouton(o, pr.id) : el("span", "obj-sans", "·")); tr.appendChild(td); });
   }
   const act = el("td", "obj-col-actions");
-  act.appendChild(boutonEncy("✎", () => objEditeur(o), "obj-modifier", "Modifier ou supprimer"));
+  act.append(boutonEncy("⧉", () => suiviObjectif(o), "obj-modifier" + (suivi({ g: "obj", id: o.id }) ? " obj-suivi" : ""), "Suivre sur le jeu, avec d'autres si tu veux ; reclique pour le retirer du suivi"));
+  if (o.guilde) act.append(boutonEncy("✕", () => gmRetirer([o.guilde.m]), "obj-modifier", "Retirer cette mission"));
+  else act.append(boutonEncy("✎", () => objEditeur(o), "obj-modifier", "Modifier ou supprimer"));
   tr.appendChild(act);
   objCibleDepot(tr, o.id, o.cat);
   return tr;
@@ -675,6 +684,7 @@ function objActionJour(a) {
 /* La page change d'elle-même quand une période se termine (appelé chaque minute par appliquerResets) */
 let objSignature = "";
 function objVerifierPeriodes() {
+  gmNettoyer();
   const s = etat.objectifs.map(o => objPeriode(o) + (o.r.t === "recharge" ? Object.keys(o.av).map(k => objRechargeRestante(o, k) > 0).join("") : "") + objActif(o)).join("|") + ymd(objJourJeu());
   if (s !== objSignature) { const premiere = !objSignature; objSignature = s; if (!premiere) objMaj(); }
 }

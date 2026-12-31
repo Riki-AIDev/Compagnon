@@ -3,6 +3,7 @@
   "main": "relais.mjs",
   "compatibility_date": "2026-01-01",
   // l'adresse du salon Discord n'est jamais écrite ici : npx wrangler secret put DISCORD_WEBHOOK
+  // signalements d'erreurs, salon privé (autre webhook) : npx wrangler secret put DISCORD_SIGNALEMENTS
   // liste commune : la base est créée au premier « npx wrangler deploy », ses tables par le relais
   "d1_databases": [{ "binding": "BASE", "database_name": "compagnon-annonces" }],
   "ratelimits": [

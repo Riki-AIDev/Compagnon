@@ -11,6 +11,8 @@ mod capture;
 mod combat;
 mod donnees;
 mod enclos;
+mod missions;
+mod suivi;
 mod fenetres;
 mod fichiers;
 mod hdv;
@@ -41,6 +43,7 @@ const SITE_GUIDES: &str = "https://www.dofuspourlesnoobs.com/";
 fn adresse_site(param: &str) -> Option<String> {
     let (site, page) = param.split_once(':')?;
     match site {
+        "news" if page.is_empty() => Some("https://www.dofus.com/fr/mmorpg/actualites/news".into()),
         "dpln" if page.is_empty() => Some(SITE_GUIDES.into()),
         "dpln" if page.len() <= 120 && page.chars().all(|c| c.is_ascii_alphanumeric() || c == '-') => Some(format!("{SITE_GUIDES}{page}.html")),
         _ => None,
@@ -59,7 +62,7 @@ mod tests_sites {
     #[test]
     fn seules_les_pages_de_quetes() {
         assert_eq!(adresse_site("dpln:cliquetis-fou").unwrap(), "https://www.dofuspourlesnoobs.com/cliquetis-fou.html");
-        for x in ["", "dpln", "dpln:../x", "dpln:a b", "autre:1", "https://exemple.fr"] {
+        for x in ["", "dpln", "dpln:../x", "news:x", "dpln:a b", "autre:1", "https://exemple.fr"] {
             assert!(adresse_site(x).is_none(), "{x}");
         }
     }
@@ -237,6 +240,11 @@ impl Appli {
                     a.envoyer(f, format!(r#"{{"type":"almanax","dates":[{},{}],"jour":{jour},"demain":{demain}}}"#, json!(d[0]), json!(d[1])));
                 });
             }
+        } else if msg == "evenements-lire" {
+            en_fond(app, fenetre, |a, f| match a.base.evenements() {
+                Ok(v) => a.envoyer(f, json!({ "type": "evenements", "data": v }).to_string()),
+                Err(e) => a.journaliser(&format!("Dates des événements non relues : {e}")),
+            });
         } else if let Some(param) = msg.strip_prefix("importer:") {
             if self.import_en_cours.swap(true, Ordering::SeqCst) {
                 self.journaliser(&format!("Import « {} » ignoré : un autre import est déjà en cours", debut(param, 60)));
@@ -416,6 +424,33 @@ impl Appli {
             self.traiter_annexe(app, "barre", m);
         } else if let Some(json) = msg.strip_prefix("enclos-sync:") {
             enclos::synchroniser(app, json);
+        } else if let Some(json) = msg.strip_prefix("suivi-ouvrir:") {
+            suivi::ouvrir(app, json);
+        } else if let Some(json) = msg.strip_prefix("suivi-sync:") {
+            suivi::synchroniser(app, json);
+        } else if msg == "suivi-fermer" {
+            suivi::fermer(app);
+        } else if msg == "missions-debut" {
+            missions::debut(app);
+        } else if msg == "missions-lire" {
+            en_fond(app, fenetre, |a, f| a.envoyer(f, missions::lire(&a.app())));
+        } else if msg == "missions-fin" {
+            fenetres::restaurer_principale(app);
+        } else if let Some(d) = msg.strip_prefix("missions-image:") {
+            let d = d.to_string();
+            en_fond(app, fenetre, move |a, f| a.envoyer(f, missions::lire_image(&d)));
+        // ── historique complet : un fichier où l'on ne fait qu'ajouter des lignes ──
+        } else if msg == "historique-lire" {
+            self.envoyer(fenetre, json!({ "type": "historique-complet", "texte": donnees::lire_historique(c) }).to_string());
+        } else if let Some(ligne) = msg.strip_prefix("historique-ajouter:") {
+            if let Err(e) = donnees::ajouter_historique(c, ligne) {
+                self.journaliser(&format!("Historique non enregistré : {e}"));
+            }
+        } else if msg == "historique-effacer" {
+            let _ = std::fs::remove_file(&c.historique);
+        } else if let Some(json) = msg.strip_prefix("signaler:") {
+            let json = json.to_string();
+            en_fond(app, fenetre, move |a, f| a.envoyer(f, reseau::signaler(&a.http, &json)));
         } else if msg == "hdv-ouvrir" {
             hdv::ouvrir(app);
         } else if let Some(p) = msg.strip_prefix("hdv-regler:") {
@@ -550,6 +585,36 @@ impl Appli {
                         if let Some(f) = fenetres::fenetre(app, "hdv") {
                             let _ = f.start_dragging();
                         }
+                    }
+                    _ => {}
+                }
+            }
+        } else if fenetre == "suivi" {
+            if let Some(json) = msg.strip_prefix("suivi-action:") {
+                let a = serde_json::from_str::<serde_json::Value>(json).unwrap_or_default();
+                self.envoyer("main", json!({ "type": "suivi-action", "a": a }).to_string());
+                if !matches!(a["a"].as_str(), Some("solution" | "finir")) {
+                    suivi::rendre_la_main(app);
+                }
+            } else if let Some(h) = msg.strip_prefix("suivi-hauteur:").and_then(|h| h.parse::<f64>().ok()) {
+                suivi::hauteur(app, h);
+            } else {
+                match msg {
+                    "suivi-pret" => suivi::pret(app),
+                    "suivi-jeu" => suivi::rendre_la_main(app),
+                    "suivi-deplacer" => {
+                        if let Some(f) = fenetres::fenetre(app, "suivi") {
+                            let _ = f.start_dragging();
+                        }
+                        let app = app.clone();
+                        std::thread::spawn(move || {
+                            std::thread::sleep(std::time::Duration::from_millis(1500));
+                            fenetres::memoriser_position(&app, "suivi");
+                        });
+                    }
+                    "suivi-fermer" => {
+                        self.envoyer("main", r#"{"type":"suivi-action","a":{"a":"ferme"}}"#);
+                        suivi::fermer(app);
                     }
                     _ => {}
                 }

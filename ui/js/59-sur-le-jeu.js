@@ -62,6 +62,7 @@ function enclosAction(a) {
   else if (a.a === "annuler" && meMessage) meAnnuler();
   else if (a.a === "fait" && x) {                           // étape finie, même avant la fin du minuteur
     const copie = { ...x };
+    hcNoter("elevage", copie.titre + " : terminé", { d: "Enclos " + elNomEnclos(e) });
     if (!elPasser(x)) elArreter(e);
     enclosAvant.set(e, copie);
   } else if (a.a === "retour" && enclosAvant.has(e)) {

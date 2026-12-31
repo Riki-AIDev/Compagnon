@@ -97,7 +97,7 @@ function ouvrirSolution(q, succes, liste) {
     theme: document.body.dataset.theme || "ardoise",
     succes: succes ? succes.nom : "",
     index: Math.max(0, listeSolution.findIndex(x => x.id === q.id)),
-    quetes: listeSolution.map(x => ({ id: x.id, nom: x.nom, niveau: x.niveau || 0, ...solutionDetaillee(x), guide: GUIDES_QUETES[x.id] || "", outil: (OUTILS_QUETES[x.id] || [])[1] || "" })),
+    quetes: listeSolution.map(x => ({ id: x.id, nom: x.nom, niveau: x.niveau || 0, ...solutionDetaillee(x), guide: GUIDES_QUETES[x.id] || "", outil: (OUTILS_QUETES[x.id] || [])[1] || "", suivi: !!suiviChercheQuete(x.id) })),
     faits: Object.fromEntries(listeSolution.filter(x => faits[x.id]).map(x => [x.id, true]))
   };
   derniereSynchro = "";
@@ -152,7 +152,7 @@ function ligneQuete(q, liste, succes) {
     sol.addEventListener("click", () => ouvrirSolution(q, succes, liste));
     rangee.appendChild(sol);
   }
-  rangee.appendChild(liensDeQuete(q.id));
+  rangee.append(liensDeQuete(q.id), boutonSuiviQuete(q.id));
   const outil = boutonOutilQuete(q.id);
   if (outil) rangee.appendChild(outil);
   li.appendChild(rangee);

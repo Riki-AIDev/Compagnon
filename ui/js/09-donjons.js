@@ -164,6 +164,7 @@ function afficherFiche() {
       actions.appendChild(n);
     }
   }
+  actions.append(sgBouton("donjon", d.id));
   contenu.push(actions);
 
   const ul = document.createElement("ul");

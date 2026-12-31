@@ -275,7 +275,7 @@ pub fn regler_taille(app: &AppHandle, pourcent: u32) {
     for f in app.webview_windows().values() {
         appliquer_taille(app, f);
         // la fenêtre suit son texte ; la principale garde sa taille (elle défile), la barre a déjà la sienne
-        if rapport != 1.0 && (fenetres::est_annexe(f.label()) || matches!(f.label(), "pastille" | "confirm" | "indice" | "enclos" | "hdv")) {
+        if rapport != 1.0 && (fenetres::est_annexe(f.label()) || matches!(f.label(), "pastille" | "confirm" | "indice" | "enclos" | "hdv" | "suivi")) {
             fenetres::redimensionner(app, f, rapport);
         }
     }
@@ -285,7 +285,7 @@ pub fn regler_taille(app: &AppHandle, pourcent: u32) {
 /// Zoom d'une fenêtre (comme Ctrl + dans un navigateur). Le chemin posé sur le jeu garde toujours sa taille exacte.
 pub fn appliquer_taille(app: &AppHandle, f: &WebviewWindow) {
     let label = f.label();
-    if matches!(label, "main" | "barre" | "pastille" | "confirm" | "indice" | "enclos" | "hdv") || label.starts_with("notif-") || fenetres::est_annexe(label) {
+    if matches!(label, "main" | "barre" | "pastille" | "confirm" | "indice" | "enclos" | "hdv" | "suivi") || label.starts_with("notif-") || fenetres::est_annexe(label) {
         let zoom = fenetres::taille_texte(app);
         let _ = f.set_zoom(zoom);
         if label == "barre" {

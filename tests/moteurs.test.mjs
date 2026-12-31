@@ -77,7 +77,7 @@ test("validation en groupe : qui la reçoit, correction sans toucher à l'exista
   const c = vm.createContext({ window: { addEventListener() {} }, document: { getElementById: () => null }, setTimeout, clearTimeout, uid: () => "x", envoyer() {} });
   // l'historique et la question des Duo ont leurs propres tests (interface.test.mjs)
   vm.runInContext(lire("ui/js/02-etat.js") + `
-    const partageable = () => true, equipeMax = () => 0, noterHistorique = () => {}, equipeDemander = () => {}, histo = () => [];
+    const partageable = () => true, equipeMax = () => 0, noterHistorique = () => {}, equipeDemander = () => {}, histo = () => [], hcVerifier = () => {};
     ;var persoReference = () => etat.groupe.find(p => p.id === etat.referenceId);
     etat.groupe = [{ id: "a", niveau: 80 }, { id: "b", niveau: 50 }, { id: "c", niveau: 200, omega: 10 }, { id: "d", niveau: 80 }];
     etat.referenceId = "a"; progressionDe("d").quetes[7] = true;
