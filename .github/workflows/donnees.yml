@@ -14,6 +14,7 @@ jobs:
           node -e '
             const fs = require("fs"), c = require("crypto"), t = JSON.parse(fs.readFileSync("tables/sommaire.json")).tables;
             for (const n in t) if (c.createHash("sha256").update(fs.readFileSync("tables/" + n + ".jsonl.gz")).digest("hex") !== t[n].sha256) { console.error("Empreinte fausse : " + n); process.exit(1); }
+            if (!Array.isArray(JSON.parse(fs.readFileSync("evenements.json")).dates)) { console.error("evenements.json illisible"); process.exit(1); }
             console.log(Object.keys(t).length + " tables");'
       - name: Release « donnees »
         env:
@@ -23,3 +24,4 @@ jobs:
             --title "Données du jeu" --notes "Données téléchargées automatiquement par Compagnon : rien à installer ici. Pour l'application, prends la dernière version."
           gh release upload donnees tables/*.jsonl.gz --clobber
           gh release upload donnees tables/sommaire.json --clobber
+          gh release upload donnees evenements.json --clobber
