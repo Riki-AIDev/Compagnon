@@ -1,5 +1,5 @@
 /* Fenêtre « Salles à trous » : choix de la salle, chemin, placement du HUD sur le jeu et salles personnelles. Rien n'est lu dans le jeu. */
-import { el, appliquerThemePage } from "../commun.js";
+import { el, appliquerThemePage, boutonRapport } from "../commun.js";
 import { SalleTrous } from "../trous-moteur.js";
 
 const M = SalleTrous, CLE = "compagnon-trous", PREFIXE = "COMPAGNON-SALLE:";
@@ -127,7 +127,7 @@ function afficher() {
   t.append(el("h1", "", "Salles à trous"), el("small", "", "Le bon chemin, posé sur le jeu")); tete.appendChild(t);
   const boite = el("div", "am-boite tr-carte"); boite.appendChild(M.dessiner(dessin(true), perso() || salle().complet ? clic : null));
   const i = el("p", "am-alerte", info); i.setAttribute("role", "status"); i.hidden = !info;
-  page.replaceChildren(tete, blocSalle(), blocHud(), blocOptions(), boite, i, blocEditeur());
+  page.replaceChildren(tete, blocSalle(), blocHud(), blocOptions(), boite, i, blocEditeur(), boutonRapport(envoyer, "donjon", { sujet: "Salles à trous" }));
   page.scrollTop = haut;
 }
 if (pont) pont.addEventListener("message", e => {

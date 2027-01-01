@@ -1,7 +1,7 @@
 /* Fenêtre détachée « Outils » : chasse aux Dopeuls (trajet entre les temples) et guide de l'Éternelle moisson.
    Les données de quêtes viennent de donnees-outils.js ; l'état (cases cochées, noms) arrive de la fenêtre principale
    via Rust, et chaque action lui est renvoyée. Rien n'est lu dans le jeu. */
-import { el, norm, appliquerThemePage, chargerSources, copierTexte, boutonCoord } from "../commun.js";
+import { el, norm, appliquerThemePage, chargerSources, copierTexte, boutonCoord, boutonRapport } from "../commun.js";
 import { OUTILS_DONNEES } from "../donnees-outils.js";
 import { TRANSPORTS } from "../donnees-transports.js";
 
@@ -11,6 +11,7 @@ appliquerThemePage(new URLSearchParams(location.search).get("theme") || "ardoise
 const D = OUTILS_DONNEES;
 window.addEventListener("error", ev => { const c = document.getElementById("ou-corps"); if (c) c.textContent = "Erreur dans la fenêtre : " + ev.message; });
 const agir = a => envoyer("outil-action:" + JSON.stringify(a));
+document.querySelector(".ou-tete").append(boutonRapport(envoyer, "autre", { sujet: new URLSearchParams(location.search).get("outil") === "moisson" ? "Outil Éternelle moisson" : "Outil Dopeuls" }, "⚑ Signaler"));
 
 const OUTIL = new URLSearchParams(location.search).get("outil") === "moisson" ? "moisson" : "dopeuls";   // une fenêtre par outil
 document.body.dataset.outil = OUTIL;

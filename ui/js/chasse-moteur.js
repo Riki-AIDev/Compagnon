@@ -61,9 +61,10 @@ export const ChasseMoteur = (function () {
     });
     return l.map(w => ({ mots: w, t: w.map(m => m.t).join(" "), x: w[0].x, y: Math.min(...w.map(m => m.y)), b: Math.max(...w.map(m => m.y + m.h)) }));
   }
-  /* « Départ [-26,371 » : l'OCR lit le crochet fermant comme un 1 */
+  /* « Départ [-26,371 » : l'OCR lit le crochet fermant comme un 1, et certains chiffres comme des lettres (« -S11 » pour « -51] ») : sans cela, toute l'étape est perdue */
+  const CHIFFRES = { S: 5, s: 5, O: 0, o: 0, Q: 0, D: 0, l: 1, I: 1, i: 1, "|": 1, "!": 1, Z: 2, z: 2, B: 8, g: 9, q: 9, G: 6, b: 6 };
   function lireDepart(texte) {
-    const c = (texte.split(/part/i)[1] || "").replace(/\s/g, "").replace(/[–—−]/g, "-"), m = c.match(/(-?\d+)[,.](-?\d+)(\]?)/);
+    const c = (texte.split(/part/i)[1] || "").replace(/\s/g, "").replace(/[–—−]/g, "-").replace(/[SsOoQDlIi|!ZzBgqGb]/g, l => CHIFFRES[l]), m = c.match(/(-?\d+)[,.](-?\d+)(\]?)/);
     if (!m) return null;
     const y = m[3] || m[2].replace("-", "").length < 2 ? m[2] : m[2].replace(/1$/, "");
     return Math.abs(m[1]) > 150 || Math.abs(y) > 150 ? null : [Number(m[1]), Number(y)];
@@ -141,5 +142,5 @@ export const ChasseMoteur = (function () {
     if (buts.length === 1) return { type: "ok", x: pistes[0].p[0], y: pistes[0].p[1], d: pistes.length === 1 ? pistes[0].d : null, depuis: pistes.length === 1 ? pistes[0].de : null, ...(rate ? { deduit: rate.rang } : {}) };
     return { type: "choix", rang: pistes[0].rang, options: pistes.map(x => ({ phorreur: x.phorreur, x: x.p[0], y: x.p[1] })) };
   }
-  return { DIRS, simple, estPhorreur, reconnaitre, lire, suivre, plusProche };
+  return { DIRS, simple, estPhorreur, reconnaitre, lireDepart, lire, suivre, plusProche };
 })();

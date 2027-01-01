@@ -48,3 +48,32 @@ body[data-fenetre=suivi] button { font: inherit; color: var(--ink); cursor: poin
 .sg-apercu { margin: 0; padding: 10px 12px; max-height: 160px; overflow: auto; border: 1px dashed var(--line2); border-radius: 10px; background: var(--field); font-family: inherit; font-size: 13px; white-space: pre-wrap; overflow-wrap: anywhere; }
 .sg-bouton { font-size: 13px; }
 .gm-modale > .gm-liste { flex: none; } .gm-recu .gm-liste { max-height: 34vh; }
+
+/* ── Rapports : erreur ou proposition, avec des captures (71-signaler.js) ── */
+.sg-genres { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.sg-genre { padding: 10px 12px; border: 1px solid var(--line2); border-radius: 10px; background: var(--field); color: var(--muted); font: inherit; font-weight: 600; cursor: pointer; }
+.sg-genre:hover { background: var(--hover); }
+.sg-genre.actif { border-color: var(--accent); background: var(--active); color: var(--ink); }
+.sg-details { display: flex; flex-direction: column; gap: 12px; }
+.sg-details:empty { display: none; }
+.sg-form .sg-faux { border-color: #d9534f; }
+.sg-zone-caps { display: flex; flex-direction: column; gap: 6px; }
+.sg-zone-caps .note { margin: 0; font-size: 12px; }
+.sg-caps { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 10px; }
+.sg-cap { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; min-height: 128px; padding: 10px; border: 1px solid var(--line2); border-radius: 10px; background: var(--field); text-align: center; }
+.sg-cap.libre { border-style: dashed; }
+.sg-cap-nom { font-size: 12.5px; font-weight: 600; }
+.sg-cap img { max-width: 100%; max-height: 110px; border-radius: 6px; }
+.sg-cap-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; }
+.sg-bas { position: sticky; bottom: -20px; margin: 0 -24px -20px; padding: 0 24px 16px; background: var(--surf); }
+.sg-bas .note { margin: 0; padding: 6px 0; }
+.sg-bas .note:empty { padding: 0; }
+.sg-form > .note { margin: 0; font-size: 12.5px; }
+.sg-form summary { cursor: pointer; font-size: 13px; }
+.sg-form details .sg-apercu { margin-top: 8px; }
+.sg-retouche { position: fixed; inset: 0; z-index: 5; display: flex; flex-direction: column; gap: 10px; padding: 18px 24px; background: var(--surf); color: var(--ink); }
+.sg-retouche .note { margin: 0; }
+.sg-toile { position: relative; flex: 0 1 auto; min-height: 0; align-self: center; margin: auto; cursor: crosshair; touch-action: none; user-select: none; }
+.sg-toile canvas { display: block; max-width: calc(100vw - 48px); max-height: calc(100vh - 150px); }
+.sg-zone { position: absolute; border: 2px solid var(--accent); background: rgba(255, 255, 255, .22); box-shadow: 0 0 0 1px rgba(0, 0, 0, .55); pointer-events: none; }
+.sg-zone[hidden] { display: none; }

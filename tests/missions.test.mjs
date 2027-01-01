@@ -39,6 +39,34 @@ test("missions lues sur deux captures : les 12, avec l'avancement, à toute tail
   assert.deepEqual(LectureMissions.lireCapture([], MISSIONS), []);
   assert.deepEqual(LectureMissions.lireCapture(mots("haut", 1, t => /^RANG|\d/.test(t) ? t : "xyz"), MISSIONS), [], "texte illisible : rien d'inventé");
 });
+test("relais : rapports avec captures", async () => {
+  const { RAPPORT } = await import("../ui/js/rapport-moteur.js"), vrai = globalThis.fetch, envois = [], oui = { limit: async () => ({ success: true }) };
+  const env = { DISCORD_SIGNALEMENTS: "https://exemple/prive", PAR_JOUEUR: oui, AU_TOTAL: oui };
+  const png = (l, h) => { const o = new Uint8Array(300); o.set([137, 80, 78, 71, 13, 10, 26, 10, 0, 0, 0, 13, 73, 72, 68, 82, 0, 0, l >> 8, l & 255, 0, 0, h >> 8, h & 255]); return o; };
+  const jpg = new Uint8Array(300); jpg.set([0xff, 0xd8, 0xff, 0xe0, 0, 4, 0, 0, 0xff, 0xc0, 0, 17, 8, 1, 0x2c, 1, 0x90, 3]);
+  assert.deepEqual([png(800, 600), png(5, 600), png(9000, 600), jpg, new TextEncoder().encode("<svg>".repeat(60)), null].map(RAPPORT.image), ["png", "", "", "jpg", "", ""]);
+  assert.deepEqual(["-24,-36", "[-24, -36]", "/travel 4,-18", "", "là-bas", "400,2"].map(RAPPORT.position), [[-24, -36], [-24, -36], [4, -18], null, undefined, undefined]);
+  const poster = async (r, caps = [], e = env) => {
+    const f = new FormData(); f.append("rapport", JSON.stringify(r)); caps.forEach((c, i) => { if (c) f.append("capture" + (i + 1), new Blob([c]), "x"); });
+    const q = new Request("https://r/signaler", { method: "POST", body: f }), corps = await q.arrayBuffer();
+    const x = await relais.fetch(new Request("https://r/signaler", { method: "POST", body: corps, headers: { "content-type": q.headers.get("content-type"), "content-length": String(corps.byteLength) } }), e); return [x.status, (await x.json()).message];
+  };
+  const indice = { genre: "ajout", cat: "chasse", indice: "Anneau d'or", pos: [-24, -36], texte: "", version: "2.9.0.2" }, erreur = { genre: "erreur", cat: "objet", sujet: "Bois", texte: "Ceci est faux ``` @everyone", version: "2.9.0.2", pseudo: "Secret" };
+  globalThis.fetch = async (u, o) => { envois.push([u, o.body]); return new Response(null, { status: 200 }); };
+  try {
+    assert.match((await poster(indice, [png(300, 300)]))[1], /Jeu avec l'indice/);
+    assert.match((await poster({ ...indice, pos: null }, [png(300, 300), jpg]))[1], /position/);
+    assert.match((await poster({ ...indice, indice: "" }, [png(300, 300), jpg]))[1], /nom de l'indice/);
+    for (const r of [null, {}, { ...erreur, cat: "toString" }, { ...erreur, texte: "court" }, { ...erreur, texte: "x".repeat(1001) }, { ...erreur, version: "<b>" }, { ...erreur, sujet: {} }, { ...erreur, pos: [1, "2"] }]) assert.equal((await poster(r))[0], 400);
+    assert.equal((await poster(erreur, [new TextEncoder().encode("<html>".repeat(60))]))[0], 400);
+    assert.equal((await poster(erreur, [new Uint8Array(6e6)]))[0], 413);
+    assert.equal((await poster(erreur, [], { ...env, DISCORD_SIGNALEMENTS: "" }))[0], 503); assert.equal(envois.length, 0);
+    assert.equal((await poster(indice, [png(300, 300), jpg]))[0], 200); assert.equal((await poster(erreur))[0], 200);
+    const m = envois.map(e => JSON.parse(e[1].get("payload_json"))), t = m.map(x => x.embeds[0].description);
+    assert.deepEqual(m[0].allowed_mentions, { parse: [] }); assert.deepEqual([envois[0][1].get("files[0]").name, envois[0][1].get("files[1]").name, envois[1][1].get("files[0]")], ["capture-1.png", "capture-2.jpg", null]);
+    assert.ok(t[0].includes("Indice : Anneau d'or\nPosition : [-24,-36]")); assert.equal(t[1].split("```").length, 3, "le texte du joueur ne sort pas du bloc"); assert.doesNotMatch(t[1], /Secret/);
+  } finally { globalThis.fetch = vrai; }
+});
 test("relais : signalements", async () => {
   const vrai = globalThis.fetch, envois = [], oui = { limit: async () => ({ success: true }) }; let salon = 204;
   globalThis.fetch = async (u, o) => { envois.push([u, JSON.parse(o.body)]); return new Response(null, { status: salon }); };

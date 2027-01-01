@@ -8,9 +8,10 @@
    Effacés 30 jours après la dernière activité. Le code de l'atelier suffit pour le voir et cocher ; la clé de son créateur pour changer la liste ou le supprimer.
      POST /atelier/creer {cle, pseudo, liste}   GET /atelier?code=…   POST /atelier/rejoindre {code, pseudo}
    Signalements d'erreurs : postés dans un salon privé (secret DISCORD_SIGNALEMENTS), jamais gardés ici.
-     POST /signaler {page, sujet, version, texte}
+     POST /signaler {page, sujet, version, texte} (jusqu'à la 2.9.0.1), ou formulaire : rapport (JSON) + capture1 à capture3 (images)
      POST /atelier/cocher {code, pseudo, id, fait}   POST /atelier/liste {code, cle, liste}   POST /atelier/supprimer {code, cle} */
 import { ECHANGE } from "../ui/js/echange-moteur.js";
+import { RAPPORT } from "../ui/js/rapport-moteur.js";
 import { editeur, MAX_CORPS } from "./editeurs.mjs";      // éditeurs de la carte du monde : adresses /editeur/…
 const DUREE = 14 * 864e5, PAUSE_DISCORD = 30 * 60000, CLE = /^[0-9a-f]{32}$/;
 const json = (status, corps) => new Response(JSON.stringify(corps), { status, headers: { "content-type": "application/json; charset=utf-8" } });
@@ -164,6 +165,33 @@ async function signaler(env, corps) {
   return ok ? reponse(200, "Merci, c'est envoyé !") : reponse(502, "Envoi impossible pour l'instant : réessaie plus tard.");
 }
 
+/* rapport avec captures (rapport-moteur.js) : tout est recontrôlé ici, rien n'est gardé ; le texte part dans un bloc de code, sans lien ni mention possible */
+const MAX_RAPPORT = RAPPORT.MAX_CAPTURES * RAPPORT.MAX_IMAGE + 20000;
+async function rapport(env, formulaire) {
+  let r = null;
+  try { r = JSON.parse(String(formulaire.get("rapport"))); } catch (_) { /* testé juste après */ }
+  const images = [], presentes = [];
+  for (let i = 0; i < RAPPORT.MAX_CAPTURES; i++) {
+    const f = formulaire.get("capture" + (i + 1));
+    presentes[i] = !!f; if (!f) continue;
+    if (typeof f === "string" || f.size > RAPPORT.MAX_IMAGE) return reponse(400, "Capture trop lourde ou illisible.");
+    const o = new Uint8Array(await f.arrayBuffer()), genre = RAPPORT.image(o);
+    if (!genre) return reponse(400, "Une capture n'est pas une image reconnue.");
+    images.push([o, "capture-" + (i + 1) + "." + genre, genre === "png" ? "image/png" : "image/jpeg"]);
+  }
+  const souci = RAPPORT.probleme(r, presentes);
+  if (souci) return reponse(400, souci);
+  if (!env.DISCORD_SIGNALEMENTS) return reponse(503, "Les signalements ne sont pas encore ouverts.");
+  const texte = [...RAPPORT.texte(r, presentes)].filter(c => c === "\n" || c >= " ").join("").replace(/`/g, "'");
+  const corps = new FormData();
+  corps.append("payload_json", JSON.stringify({ username: "Rapports", allowed_mentions: { parse: [] },
+    embeds: [{ color: r.genre === "ajout" ? 0x4f9d69 : 0xe07a5f, title: RAPPORT.GENRES[r.genre] + " · " + RAPPORT.CATS[r.cat][0], description: "```\n" + texte + "\n```", timestamp: new Date().toISOString() }] }));
+  images.forEach(([o, nom, type], i) => corps.append("files[" + i + "]", new Blob([o], { type }), nom));
+  let ok = false;
+  try { ok = (await fetch(env.DISCORD_SIGNALEMENTS, { method: "POST", body: corps })).ok; } catch (_) { /* Discord injoignable */ }
+  return ok ? reponse(200, "Merci, c'est envoyé !") : reponse(502, "Envoi impossible pour l'instant : réessaie plus tard.");
+}
+
 export default {
   async fetch(requete, env) {
     const u = new URL(requete.url), ip = requete.headers.get("cf-connecting-ip") || "inconnue", trop = () => reponse(429, "Trop de demandes : réessaie dans quelques minutes.");
@@ -191,6 +219,12 @@ export default {
       if (u.pathname === "/signaler") {
         if (requete.method !== "POST") return reponse(404, "Adresse inconnue.");
         if (!await permis(env.PAR_JOUEUR, "s:" + ip) || !await permis(env.AU_TOTAL, "signalements")) return trop();
+        if ((requete.headers.get("content-type") || "").startsWith("multipart/form-data")) {
+          const taille = Number(requete.headers.get("content-length") || 0);
+          if (!taille || taille > MAX_RAPPORT) return reponse(413, "Captures trop lourdes.");
+          let f = null; try { f = await requete.formData(); } catch (_) { return reponse(400, "Message non reconnu."); }
+          return await rapport(env, f);
+        }
         const corps = await requete.text();
         return corps.length > 6000 ? reponse(413, "Message trop long.") : await signaler(env, corps);
       }

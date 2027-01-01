@@ -1,5 +1,5 @@
 /* Chasse au trésor : outil autonome, utilisé dans l'Encyclopédie ET dans la fenêtre détachée (chasse.html) */
-import { el, norm, appliquerThemePage, copierTexte } from "../commun.js";
+import { el, norm, appliquerThemePage, copierTexte, boutonRapport } from "../commun.js";
 
 const pont = window.pontCompagnon || (window.chrome && window.chrome.webview);
 const envoyer = t => { if (pont) pont.postMessage(t); };
@@ -66,7 +66,7 @@ function afficherChasse() {
   const toutes = terme ? cartes.filter(correspond) : cartes;
   // avec un indice choisi, seule la carte la plus proche compte (c'est la bonne dans le jeu) ; les suivantes sont masquées
   const trouvees = terme ? toutes.slice(0, 1) : toutes;
-  if (terme && !trouvees.length) { zone.appendChild(el("p", "vide", "Aucune carte avec cet indice dans cette direction. Vérifie l'indice et la direction ; quelques indices rares manquent peut-être encore.")); return; }
+  if (terme && !trouvees.length) { zone.append(el("p", "vide", "Aucune carte avec cet indice dans cette direction. Vérifie l'indice et la direction ; quelques indices rares manquent peut-être encore."), boutonRapport(envoyer, "chasse", { genre: "ajout", indice: document.getElementById("chasse-indice").value.trim() }, "Proposer cet indice")); return; }
   const ul = el("ul", "liste-chasse");
   trouvees.forEach((c, i) => {
     const commande = "/travel " + c.x + "," + c.y;
@@ -96,6 +96,7 @@ const touches = document.getElementById("indice-touche");
 [...Array.from({ length: 12 }, (_, i) => "F" + (i + 1)), "aucune"].forEach(t => { const o = el("option", "", t === "aucune" ? "Aucune" : t); o.value = t; touches.append(o); });
 touches.addEventListener("change", () => envoyer("indice-touche:" + touches.value));
 document.getElementById("indice-basculer").addEventListener("click", () => envoyer("indice-basculer:" + document.body.dataset.theme));
+if (document.getElementById("chasse-finie")) document.getElementById("chasse-finie").after(" ", boutonRapport(envoyer, "chasse", {}));
 /* noter la chasse dans l'historique ; le bouton se bloque un instant pour ne pas la compter deux fois */
 const finie = document.getElementById("chasse-finie");
 if (finie) finie.addEventListener("click", () => {

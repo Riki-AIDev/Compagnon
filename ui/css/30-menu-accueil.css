@@ -16,9 +16,13 @@ body.principale[data-theme] .bandeau .perso-actif { grid-column: 1; grid-row: 5;
   margin: 0; padding: 12px; border-right: 1px solid var(--line); border-top: 1px solid var(--line); }
 body.principale[data-theme] .bandeau .perso-actif[hidden] { display: none; }
 body.principale[data-theme] .bandeau .perso-actif select { max-width: none; width: 100%; }
-body.principale[data-theme] .bandeau .bouton-param { grid-column: 1; grid-row: 6; position: static !important; margin: 0 !important; padding: 12px 18px 16px; justify-self: stretch;
-  background: transparent; color: var(--muted); text-align: left; border-right: 1px solid var(--line); border-radius: 0; font-weight: 500; }
+body.principale[data-theme] .bandeau .bouton-param { grid-column: 1; grid-row: 7; position: static !important; margin: 0 !important; padding: 12px 18px 16px; justify-self: stretch;
+  background: transparent; color: var(--muted); text-align: left; border: 0; border-right: 1px solid var(--line); border-radius: 0; font-weight: 500; }
 body.principale[data-theme] .bandeau .bouton-param:hover { color: var(--ink); background: var(--hover); }
+/* rapport : au-dessus des Paramètres */
+body.principale[data-theme] .bandeau .bouton-rapport { grid-column: 1; grid-row: 6; margin: 0; padding: 10px 18px 2px; justify-self: stretch; text-align: left; white-space: nowrap;
+  background: transparent; color: var(--muted); border: 0; border-right: 1px solid var(--line); border-radius: 0; font-weight: 500; }
+body.principale[data-theme] .bandeau .bouton-rapport:hover { color: var(--ink); background: var(--hover); }
 body.principale[data-theme] .parchemin { grid-column: 2; grid-row: 1 / -1; padding: 28px 40px 36px; }
 /* fenêtre étroite : menu plus fin, mais avec tous ses noms */
 @media (max-width: 1250px) {
@@ -30,21 +34,25 @@ body.principale[data-theme] .parchemin { grid-column: 2; grid-row: 1 / -1; paddi
   body.principale[data-theme] .onglets button { gap: 9px; padding: 0 9px; font-size: 14px; }
   body.principale[data-theme] .bandeau .perso-actif { padding: 10px 8px; }
   body.principale[data-theme] .bandeau .bouton-param { padding: 10px 16px 12px; }
+  body.principale[data-theme] .bandeau .bouton-rapport { padding-left: 16px; padding-right: 8px; }
   body.principale[data-theme] .bandeau .perso-actif select { padding: 5px 2px; font-size: 11.5px; }
   body.principale[data-theme] .parchemin { padding: 22px 18px 28px; }
 }
 /* fenêtre basse : lignes resserrées pour que tout le menu tienne */
 @media (max-height: 800px) {
   body.principale[data-theme] .titre-logo { padding-top: 12px; padding-bottom: 8px; }
-  body.principale[data-theme] .onglets button { min-height: 36px; }
+  body.principale[data-theme] .onglets button { min-height: 33px; }
   body.principale[data-theme] .bandeau .perso-actif { padding-top: 8px; padding-bottom: 8px; }
-  body.principale[data-theme] .bandeau .bouton-param { padding-top: 8px; padding-bottom: 8px; }
+  body.principale[data-theme] .bandeau .bouton-param { padding-top: 6px; padding-bottom: 8px; }
+  body.principale[data-theme] .bandeau .bouton-rapport { padding-top: 6px; }
 }
 @media (max-height: 640px) {
   body.principale[data-theme] .titre-logo { padding-top: 6px; padding-bottom: 4px; }
   body.principale[data-theme] .onglets button { min-height: 30px; }
   body.principale[data-theme] .bandeau .perso-actif { gap: 3px; padding-top: 5px; padding-bottom: 5px; }
-  body.principale[data-theme] .bandeau .bouton-param { padding-top: 5px; padding-bottom: 5px; }
+  body.principale[data-theme] .bandeau .bouton-param { padding-top: 2px; padding-bottom: 4px; }
+  body.principale[data-theme] .bandeau .bouton-rapport { grid-row: 7; justify-self: end; z-index: 1; padding: 2px 12px 4px; }      /* drapeau seul, à droite des Paramètres */
+  body.principale[data-theme] .bandeau .bouton-rapport span { display: none; }
 }
 
 /* ── Accueil : statistiques en tête, puis groupe, « À faire » (objectif et presque terminés), journal de la séance, Atelier ── */
@@ -93,7 +101,7 @@ body.principale[data-theme] .onglets .ici .mn-titre { color: var(--ink); font-we
 body.principale[data-theme] .onglets .mn-liste button { min-height: 34px; gap: 9px; padding: 0 8px; font-size: 13.5px; text-align: left; } body.principale[data-theme] .onglets .mn-liste button svg { width: 14px; }
 @media (max-width: 1250px) { .mn-liste { margin-left: 12px; } body.principale[data-theme] .onglets .mn-liste button { gap: 7px; padding: 0 6px; font-size: 13px; } }
 @media (max-height: 830px) { body.principale[data-theme] .onglets .mn-liste button { min-height: 27px; } }
-@media (max-height: 770px) { body.principale[data-theme] .onglets > button, body.principale[data-theme] .onglets .mn-titre { min-height: 31px; } body.principale[data-theme] .onglets .mn-liste button { min-height: 22px; } }
+@media (max-height: 770px) { body.principale[data-theme] .onglets > button, body.principale[data-theme] .onglets .mn-titre { min-height: 27px; } body.principale[data-theme] .onglets .mn-liste button { min-height: 22px; } }
 @media (max-height: 640px) { body.principale[data-theme] .titre-logo { padding: 4px 10px 2px; } body.principale[data-theme] .onglets { gap: 0; padding-top: 0; padding-bottom: 0; } body.principale[data-theme] .onglets > button, body.principale[data-theme] .onglets .mn-titre { min-height: 25px; } .mn-liste { gap: 0; margin: 0 0 1px 12px; } body.principale[data-theme] .onglets .mn-liste button { min-height: 18px; }
   body.principale[data-theme] .cadre > :is(footer, .pied, .barre-etat) { overflow: hidden; padding-top: 4px; padding-bottom: 5px; white-space: nowrap; text-overflow: ellipsis; } }
 /* selon la largeur disponible (fenêtre et taille du texte) */
@@ -118,10 +126,10 @@ body.principale #acc-journal-carte { display: flex; }
 .ech-fenetre.ech-page { position: static; width: auto; max-width: none; height: auto; max-height: none; margin: 0; box-shadow: none; transform: none; }
 .ech-fenetre.ech-page .montee-fermer { display: none; }
 /* le menu tient dans la hauteur ; en tout dernier recours, les onglets défilent */
-body.principale[data-theme] .cadre { grid-template-rows: auto minmax(0, auto) auto minmax(0, 1fr) auto auto auto; }
+body.principale[data-theme] .cadre { grid-template-rows: auto minmax(0, auto) auto minmax(0, 1fr) auto auto auto auto; }
 body.principale[data-theme] .onglets { flex-wrap: nowrap; min-height: 0; overflow-y: auto; }
 body.principale[data-theme] .onglets button { flex: none; }
-body.principale[data-theme] .cadre > footer, body.principale[data-theme] .cadre > .pied, body.principale[data-theme] .cadre > .barre-etat { grid-column: 1; grid-row: 7; border-right: 1px solid var(--line); padding: 8px 12px 12px; font-size: 11.5px; text-align: left; background: transparent; }
+body.principale[data-theme] .cadre > footer, body.principale[data-theme] .cadre > .pied, body.principale[data-theme] .cadre > .barre-etat { grid-column: 1; grid-row: 8; border-right: 1px solid var(--line); padding: 8px 12px 12px; font-size: 11.5px; text-align: left; background: transparent; }
 body.principale #acc-presque .acc-presque:nth-child(n+5) { display: none; }
 /* Mon groupe, en liste courte */
 #acc-groupe-carte { display: none; }

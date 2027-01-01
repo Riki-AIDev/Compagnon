@@ -677,6 +677,8 @@ impl Appli {
                 indice::hauteur(app, h);
             } else if let Some(c) = msg.strip_prefix("indice-copier:") {
                 indice::copier(app, c);
+            } else if let Some(action) = msg.strip_prefix("indice-rapport:").filter(|a| a.len() < 2000 && serde_json::from_str::<serde_json::Value>(a).is_ok()) {
+                self.envoyer("main", format!(r#"{{"type":"outil-action","a":{action}}}"#)); // proposer un indice absent des données
             } else {
                 match msg {
                     "indice-pret" => indice::envoyer_etat(app),

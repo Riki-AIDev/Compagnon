@@ -23,7 +23,7 @@ function afficher() {
   envoyer("solution-titre:" + q.nom);   // Rust l'ajoute au titre de la fenêtre
   const liens = document.getElementById("sol-liens");
   liens.replaceChildren(liensQuete(q.guide, envoyer, true));
-  [["suivre", "⧉ Suivre sur le jeu", "L'avancement de cette quête dans une petite fenêtre transparente"], ["signaler", "⚑ Signaler une erreur", "Prévenir l'auteur de Compagnon que cette solution est fausse ou incomplète"]].filter(x => x[0] !== "suivre" || q.suivi).forEach(([outil, texte, titre]) => {
+  [["suivre", "⧉ Suivre sur le jeu", "L'avancement de cette quête dans une petite fenêtre transparente"], ["signaler", "⚑ Signaler ou proposer", "Prévenir l'auteur de Compagnon que cette solution est fausse ou incomplète, avec des captures si tu veux"]].filter(x => x[0] !== "suivre" || q.suivi).forEach(([outil, texte, titre]) => {
     const b = document.createElement("button"); b.type = "button"; b.className = "sol-outil"; b.textContent = texte; b.title = titre;
     b.addEventListener("click", () => envoyer("outil-action:" + JSON.stringify({ outil, id: q.id }))); liens.append(b);
   });

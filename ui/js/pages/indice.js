@@ -111,6 +111,7 @@ async function calculer() {
     demander(r.rang, ChasseMoteur.estPhorreur(indices[r.rang].nom) ? "Où était le " + indices[r.rang].nom + " ?" : "Où as-tu trouvé « " + indices[r.rang].nom + " » ?", r.options.map(o => o.phorreur), tete(i));
   } else {
     const rate = indices[r.rang], pied = el("div", "ind-pied"); if (r.rang > 0) pied.append(petit("Corriger ma position", () => demander(n - 1, "Où es-tu ?")));
+    pied.append(petit("Proposer cet indice", () => envoyer("indice-rapport:" + JSON.stringify({ outil: "rapport", cat: "chasse", genre: "ajout", indice: rate.nom })), "Une fois l'indice trouvé et validé dans le jeu : donne sa position et deux captures, pour l'ajouter à Compagnon"));
     montrer("alerte", tete(i), el("p", "", "« " + nomIndice(rate) + " » est introuvable" + (r.depuis ? " depuis " + pos(r.depuis) : "") + ". Il manque peut-être dans les données de Compagnon."), pied.childElementCount ? pied : null);
     envoyer("indice-jeu");
   }

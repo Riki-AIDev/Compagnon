@@ -124,14 +124,32 @@ pub fn atelier_partage(agent: &ureq::Agent, param: &str) -> String {
     reponse_relais(resultat, "atelier-partage", action)
 }
 
-/// Signalement d'une erreur : { page, sujet, version, texte } → salon privé de l'auteur, par le relais.
+/// Rapport d'un joueur : { genre, cat, …, captures: [base64 | null, …] } → formulaire avec les images, vers le salon privé de l'auteur par le relais.
 pub fn signaler(agent: &ureq::Agent, donnee: &str) -> String {
     let adresse = relais();
-    if adresse.is_empty() || donnee.len() > 6000 || !donnee.starts_with('{') {
+    let formulaire = if adresse.is_empty() || donnee.len() > 7_000_000 { None } else { formulaire_rapport(donnee) };
+    let Some((limite, corps)) = formulaire else {
         return json!({ "type": "signalement", "ok": false, "message": "Ce message ne peut pas être envoyé." }).to_string();
-    }
-    let resultat = agent.post(&format!("{adresse}/signaler")).set("Content-Type", "application/json; charset=utf-8").send_string(donnee);
+    };
+    let resultat = agent.post(&format!("{adresse}/signaler")).set("Content-Type", &format!("multipart/form-data; boundary={limite}")).send_bytes(&corps);
     reponse_relais(resultat, "signalement", "signaler")
+}
+
+fn formulaire_rapport(donnee: &str) -> Option<(String, Vec<u8>)> {
+    use base64::Engine;
+    let mut rapport: Value = serde_json::from_str(donnee).ok().filter(Value::is_object)?;
+    let captures = rapport.as_object_mut()?.remove("captures").and_then(|c| c.as_array().cloned()).unwrap_or_default();
+    let limite = format!("compagnon-{:x}", std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).ok()?.as_nanos());
+    let mut corps = format!("--{limite}\r\nContent-Disposition: form-data; name=\"rapport\"\r\n\r\n{rapport}\r\n").into_bytes();
+    for (i, c) in captures.iter().take(3).enumerate() {
+        let Some(c) = c.as_str() else { continue };
+        let image = base64::engine::general_purpose::STANDARD.decode(c).ok()?;
+        corps.extend(format!("--{limite}\r\nContent-Disposition: form-data; name=\"capture{}\"; filename=\"capture\"\r\nContent-Type: application/octet-stream\r\n\r\n", i + 1).bytes());
+        corps.extend(image);
+        corps.extend(b"\r\n");
+    }
+    corps.extend(format!("--{limite}--\r\n").bytes());
+    Some((limite, corps))
 }
 
 /// Éditeurs de la carte : « <action> <json> », seulement les adresses /editeur du relais.

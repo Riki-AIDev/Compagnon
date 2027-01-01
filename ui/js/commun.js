@@ -57,6 +57,13 @@ export function texteGras(parent, texte) {
   });
 }
 
+/* Bouton d'une fenêtre annexe : ouvre le rapport dans la fenêtre principale (71-signaler.js), déjà rempli ; plus : { genre, sujet, indice } */
+export function boutonRapport(envoi, cat, plus, texte) {
+  const b = el("button", "bouton-petit", texte || "⚑ Signaler ou proposer");
+  b.type = "button"; b.title = "Prévenir l'auteur de Compagnon qu'une information est fausse, ou proposer un ajout, avec des captures";
+  b.addEventListener("click", () => envoi("outil-action:" + JSON.stringify({ outil: "rapport", cat, ...plus })));
+  return b;
+}
 /* Lien vers le guide complet d'une quête, dans le navigateur : Dofus pour les Noobs, si on connaît sa page.
    L'icône vient du site ; sans réseau, ses initiales la remplacent. */
 const SITES_QUETES = {

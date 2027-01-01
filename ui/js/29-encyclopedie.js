@@ -757,7 +757,7 @@ function existeEncy(id, choix) {
 }
 function remplirFicheEncy(id) {
   const e = pageEncy(id), retour = boutonRetourEncy();
-  e.dom.fiche.replaceChildren(...(retour ? [retour] : []), ...(e.choix && existeEncy(id, e.choix) ? ENCY_PAGES[id].fiche(e.choix) : [el("p", "vide", "Choisis une ligne de la liste pour ouvrir sa fiche.")]));
+  e.dom.fiche.replaceChildren(...(retour ? [retour] : []), ...(e.choix && existeEncy(id, e.choix) ? [...ENCY_PAGES[id].fiche(e.choix), sgBouton(id, () => { const l = e.dom.fiche.querySelector("h2, h3"); return (l ? l.textContent.trim() : "") + " (n° " + e.choix + ")"; })] : [el("p", "vide", "Choisis une ligne de la liste pour ouvrir sa fiche.")]));
 }
 function ligneStatutEncy() { const s = el("p", "note ency-statut", encyStatutTexte); s.hidden = !encyStatutTexte; return s; }
 function carteSansDonnees(id) {

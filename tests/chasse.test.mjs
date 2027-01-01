@@ -79,3 +79,7 @@ test("chasse : un indice n'est pas proposé deux fois sur la même carte dans un
   assert.equal(await va(["→ Dolmen", "← Cairn", "→ Cairn"]), 3);
   assert.equal(await va(["→ Cairn", "→ Dolmen", "→ Cairn", "← Cairn"], { 0: [3, 0], 1: [3, 0] }), 1, "carte donnée par le joueur");
 });
+test("départ : chiffres pris pour des lettres par l'OCR (relevés sur de vraies captures)", () => {
+  const lu = { "Départ [-11,-S11": [-11, -51], "Départ [-33,-1Sl": [-33, -15], "Départ [-33,-151": [-33, -15], "Départ [-23,-381": [-23, -38], "Départ [-26,37]": [-26, 37], "Départ [S,-O1": [5, 0], "Départ [-l2,B]": [-12, 8], "Départ": null, "Départ [-999,4]": null };
+  for (const t in lu) assert.deepEqual(ChasseMoteur.lireDepart(t)?.map(v => v + 0) ?? null, lu[t], t);
+});
