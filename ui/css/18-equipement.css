@@ -203,7 +203,7 @@ body[class*="eq-glisse-"] { cursor: grabbing; }
 .eq-val { font-weight: 700; color: #5fd07c; font-size: 13px; }
 
 /* ── Bulle d'objet ── */
-.eq-bulle { position: fixed; z-index: 9000; width: 330px; box-sizing: border-box; padding: 12px 14px; border-radius: 12px; background: var(--surf, #1d1f24); color: var(--ink, #eee); border: 1px solid var(--accent, #c9972b); box-shadow: 0 14px 40px rgba(0,0,0,.45); pointer-events: none; }
+.eq-bulle { position: fixed; z-index: 9600; width: 330px; box-sizing: border-box; padding: 12px 14px; border-radius: 12px; background: var(--surf, #1d1f24); color: var(--ink, #eee); border: 1px solid var(--accent, #c9972b); box-shadow: 0 14px 40px rgba(0,0,0,.45); pointer-events: none; }
 .eq-bulle[hidden] { display: none; }
 .eq-fiche-tete { display: flex; align-items: center; gap: 10px; margin-bottom: 4px; }
 .eq-fiche-tete .mt-icone { width: 44px; height: 44px; }

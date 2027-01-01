@@ -82,6 +82,35 @@ fn jeu_affiche(h: HWND) -> bool {
     }
 }
 
+/// Nom possible d'un personnage : des lettres et des tirets.
+pub fn nom_de_personnage(nom: &str) -> bool {
+    (2..=30).contains(&nom.chars().count()) && nom.starts_with(char::is_alphabetic) && nom.chars().all(|c| c.is_alphabetic() || c == '-')
+}
+
+/// Nom et classe du personnage dans le titre d'une fenêtre du jeu (« Nom - Classe - 3.8.4.9 - Release ») ; rien avant l'entrée en jeu.
+fn personnage_du_titre(titre: &str) -> Option<(String, String)> {
+    let parties: Vec<&str> = titre.split(" - ").map(str::trim).collect();
+    (titre_de_jeu(titre) && parties.len() >= 4 && nom_de_personnage(parties[0])).then(|| (parties[0].to_string(), parties[1].to_string()))
+}
+
+/// Personnages (nom, classe) des fenêtres de Dofus ouvertes (réduites comprises), et nom de celui de la fenêtre active ou la plus en avant. Seuls les titres sont lus.
+pub fn personnages_ouverts() -> (Vec<(String, String)>, Option<String>) {
+    unsafe extern "system" fn voir(h: HWND, liste: LPARAM) -> BOOL {
+        if IsWindowVisible(h).as_bool() {
+            if let Some(n) = personnage_du_titre(&texte_fenetre(h)) {
+                let liste = &mut *(liste.0 as *mut Vec<(String, String)>);
+                if !liste.contains(&n) {
+                    liste.push(n);
+                }
+            }
+        }
+        BOOL(1)
+    }
+    let mut noms: Vec<(String, String)> = Vec::new();
+    let _ = unsafe { EnumWindows(Some(voir), LPARAM(&mut noms as *mut Vec<(String, String)> as isize)) };
+    (noms, fenetre_du_jeu().and_then(|h| personnage_du_titre(&texte_fenetre(h))).map(|p| p.0))
+}
+
 /// Fenêtre de Dofus active, sinon la plus en avant.
 fn fenetre_du_jeu() -> Option<HWND> {
     unsafe extern "system" fn voir(h: HWND, trouvee: LPARAM) -> BOOL {
@@ -552,6 +581,21 @@ mod tests {
         assert!(titre_de_jeu("Dofus 3.0.12 - Beta"));
         assert!(!titre_de_jeu("Compagnon - Chasse au trésor"));
         assert!(!titre_de_jeu("Discord"));
+    }
+}
+
+#[cfg(test)]
+mod tests_titres {
+    use super::*;
+
+    #[test]
+    fn personnage_dans_le_titre() {
+        let nom = |t: &str| personnage_du_titre(t).map(|(n, c)| format!("{n}/{c}"));
+        assert_eq!(nom("Petit-Essai - Sram - 3.8.4.9 - Release").as_deref(), Some("Petit-Essai/Sram"));
+        assert_eq!(nom("Éléa - Iop - 3.8.4.9 - Release").as_deref(), Some("Éléa/Iop"));
+        assert_eq!(nom("Dofus - 3.8.4.9 - Release"), None); // pas encore en jeu
+        assert_eq!(nom("Petit-Essai - Sram - notes - Navigateur"), None);
+        assert!(!nom_de_personnage("Nom /w autre") && !nom_de_personnage("") && !nom_de_personnage("-a"));
     }
 }
 

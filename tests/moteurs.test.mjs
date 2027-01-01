@@ -12,6 +12,7 @@ import { OUTILS_DONNEES } from "../ui/js/donnees-outils.js";
 import { GUIDES_QUETES } from "../ui/js/donnees-guides.js";
 import { CircuitsRecolte } from "../ui/js/circuits-moteur.js";
 import { EmeraudeMoteur } from "../ui/js/emeraude-moteur.js";
+import * as Inviter from "../ui/js/inviter-moteur.js";
 import { BarnabeMoteur } from "../ui/js/barnabe-moteur.js";
 import { LecturePv } from "../ui/js/lecture-pv.js";
 import { LectureChat } from "../ui/js/lecture-chat.js";
@@ -706,4 +707,16 @@ test("Dark Vlad : fuir assez loin sans gâcher Courage", () => {
   const M = EmeraudeMoteur, e = { moi: 214, vlad: 189, relances: { ardeur: 1, ferocite: 3, vivacite: 2, vigueur: 4, courage: 0 }, clairvoyance: true, compteurs: { fd: 20, ek: 0, vit: 0 }, courageux: false, pvMoi: 7750, pvVlad: 10500, malus: 1 };
   const r = M.prevoir(M.creerPlan(), e, [["vit", "cycle", "courte"]]);
   assert.equal(r.menace, ""); assert.equal(r.coup.sort, "");
+});
+
+test("inviter le groupe : qui est proposé, réglages abîmés, noms", () => {
+  const R = Inviter.lireReglages({ sans: ["BBB", 3], amis: ["Zed", "x y"], equipes: [null, { n: "Duo", noms: ["Loin"] }], equipe: "?" });
+  assert.equal(R.equipe, ""); assert.equal(Inviter.lireReglages("x").equipes.length, 0);
+  const e = { connectes: ["Aaa", "Bbb", "Ccc"], devant: "Aaa", groupe: ["Ccc", "Ddd"] }, vu = () => Inviter.lignes(R, e).map(l => l.nom + (l.coche ? "+" : "-")).join(" ");
+  assert.equal(vu(), "Bbb- Ccc+ Ddd- Zed-");
+  Inviter.cocher(R, Inviter.lignes(R, e)[0], true); Inviter.cocher(R, Inviter.lignes(R, e)[2], true); assert.equal(vu(), "Bbb+ Ccc+ Ddd+ Zed-");
+  assert.equal(Inviter.suivant(Inviter.lignes(R, e), new Set(["bbb", "ccc"])).nom, "Ddd");
+  R.equipe = "Duo"; assert.equal(vu(), "Bbb- Ccc- Ddd- Zed- Loin+");
+  assert.deepEqual(Inviter.lignes(Inviter.lireReglages(null), { connectes: ["Ile-Ici"], devant: null, groupe: ["lle-lcl", "Ile-Ici"] }).map(l => l.nom), ["Ile-Ici"], "I lu comme un l dans Mon groupe : pas de doublon");
+  assert.ok(Inviter.nomValide("Éléa-Essai") && !Inviter.nomValide("a b") && !Inviter.nomValide("-ab"));
 });

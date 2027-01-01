@@ -41,26 +41,9 @@ const icoCarac = c => {
   return s;
 };
 
-/* Points de caractéristiques : 5 par niveau gagné jusqu'au niveau 200 (995 au niveau 200), et la conversion n'est pas 1 pour 1 :
-   - Vitalité : 1 point = 1 Vitalité (Sacrieur : 1 point = 2 Vitalité) ;
-   - Sagesse : 3 points = 1 Sagesse ;
-   - Force, Intelligence, Chance, Agilité : 1 point par unité jusqu'à 100, 2 jusqu'à 200, 3 jusqu'à 300, 4 au-delà (Sacrieur : 3 points dès le départ). */
-const EQ_ELEMENTS = [10, 15, 13, 14];
-function eqCoutTotal(c, n, classe) {
-  if (c === 11) return classe === "sacrieur" ? Math.ceil(n / 2) : n;
-  if (c === 12 || (classe === "sacrieur" && EQ_ELEMENTS.includes(c))) return 3 * n;
-  let t = 0; for (let v = 0; v < n; v++) t += v < 100 ? 1 : v < 200 ? 2 : v < 300 ? 3 : 4;
-  return t;
-}
-// valeur la plus haute qu'on obtient avec « pts » points investis dans la caractéristique (le reste n'est pas dépensé)
-function eqValeurPourPoints(c, pts, classe) {
-  let n = 0;
-  while (n < 5000 && eqCoutTotal(c, n + 1, classe) <= pts) n++;
-  return n;
-}
+/* Points de caractéristiques : règles dans equipement-moteur.js */
+const eqCoutTotal = Equipement.coutTotal, eqValeurPourPoints = Equipement.valeurPourPoints, eqPointsTotaux = Equipement.pointsTotaux, eqPointsRestants = Equipement.pointsRestants;
 const eqCoutSuivant = (c, v, classe) => eqCoutTotal(c, v + 1, classe) - eqCoutTotal(c, v, classe);
-const eqPointsTotaux = s => 5 * (Math.min(200, s.niveau) - 1);
-const eqPointsRestants = s => eqPointsTotaux(s) - EQ_BASE.reduce((n, [c]) => n + eqCoutTotal(c, s.base[c] || 0, s.classe), 0);
 function eqRegleCout(c, classe) {
   if (c === 11) return classe === "sacrieur" ? "1 point = 2 Vitalité (Sacrieur)" : "1 point = 1 Vitalité";
   if (c === 12) return "3 points = 1 Sagesse";
@@ -130,6 +113,7 @@ function barreStuffs(s) {
   objets.setAttribute("aria-pressed", String(vus));
   barre.append(sel,
     boutonEq("Nouveau", "Créer un stuff vide", () => { const n = normaliserStuffs([{ nom: "Nouveau stuff", niveau: s.niveau, classe: s.classe }])[0]; stuffsListe().push(n); etat.stuffActif = n.id; sauver(); afficherEquipement(); }),
+    boutonEq("Trouver un équipement", "Dire ce que tu veux (éléments, PA, PM…) : Compagnon compose des stuffs complets", ouvrirRechercheEquip, "bouton-petit eq-trouver"),
     boutonEq("Dupliquer", "Créer une copie de ce stuff", () => { const n = JSON.parse(JSON.stringify(s)); n.id = uid(); n.nom = (s.nom + " (copie)").slice(0, 60); stuffsListe().push(n); etat.stuffActif = n.id; sauver(); afficherEquipement(); }),
     boutonEq("Supprimer", "Supprimer ce stuff", () => demanderConfirmation("Supprimer le stuff « " + s.nom + " » ?", "Supprimer").then(ok => { if (!ok) return; etat.stuffs = stuffsListe().filter(x => x !== s); etat.stuffActif = ""; sauver(); afficherEquipement(); })),
     el("span", "eq-sep"), jet, plus, objets);
@@ -597,7 +581,7 @@ function montrerBulle(s, id, ancre, comparer, forge) {
   bulle.replaceChildren(tete, eqListeEffets(o.e, o.a));
   if (forge) { const ul = el("ul", "eq-effets eq-effets-forge"); [...Object.keys(forge.exos).map(c => [Number(c), 1]), ...forge.fm].forEach(([c, v]) => { const li = el("li", ""); li.append("⚒ ", icoCarac(c), " " + eqTexteBonus(c, v)); ul.append(li); }); if (ul.children.length) bulle.append(ul); }
   if (forge && forge.drac) { const slot = ancre.dataset.slot, d = slot && dracPose(s, slot); if (d) { const t = el("p", "eq-drac-titre"), ul = el("ul", "eq-effets eq-drac-bulle"); t.append(dracIcone(forge.drac[0]), " " + dracTitre(forge.drac)); ul.append(...(d.ok ? dracEcarts(d.delta, "li") : [el("li", "perte", "Impossible : " + d.raison)])); bulle.append(t, ul); } }
-  if (o.c) { const r = eqEvaluer(eqAnalyserCritere(o.c), s, eqTotaux(s)); bulle.appendChild(el("p", "eq-condition" + (r.ok === false ? " ko" : ""), "Condition : " + r.texte)); }
+  if (o.c) { const r = eqEvaluer(eqAnalyserCritere(o.c), s, eqTotaux(s), Equipement.bonusPanoplie(bibliothequeEquip, s.objets)); bulle.appendChild(el("p", "eq-condition" + (r.ok === false ? " ko" : ""), "Condition : " + r.texte)); }
   if (comparer) bulle.appendChild(el("p", "eq-bulle-aide", "Double-clic ou glisser pour l'équiper · différence affichée dans les statistiques"));
   bulle.hidden = false;
   const r = ancre.getBoundingClientRect(), l = 330;

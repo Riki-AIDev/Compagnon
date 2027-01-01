@@ -471,6 +471,9 @@ pub fn fermeture_demandee(fenetre: &tauri::Window, api: &tauri::CloseRequestApi)
     } else if label == "indice" {
         api.prevent_close();
         crate::indice::fermer(app);
+    } else if label == "inviter" {
+        api.prevent_close();
+        crate::inviter::fermer(app);
     } else if label == "confirm" {
         api.prevent_close();
         repondre_confirmation(app, false);

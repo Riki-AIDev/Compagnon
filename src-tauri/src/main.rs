@@ -16,6 +16,7 @@ mod suivi;
 mod fenetres;
 mod fichiers;
 mod hdv;
+mod inviter;
 mod hud;
 mod images;
 mod indice;
@@ -430,6 +431,8 @@ impl Appli {
             suivi::synchroniser(app, json);
         } else if msg == "suivi-fermer" {
             suivi::fermer(app);
+        } else if let Some(noms) = msg.strip_prefix("inviter-ouvrir:") {
+            inviter::ouvrir(app, noms);
         } else if msg == "missions-debut" {
             missions::debut(app);
         } else if msg == "missions-lire" {
@@ -585,6 +588,36 @@ impl Appli {
                         if let Some(f) = fenetres::fenetre(app, "hdv") {
                             let _ = f.start_dragging();
                         }
+                    }
+                    _ => {}
+                }
+            }
+        } else if fenetre == "inviter" {
+            if let Some(nom) = msg.strip_prefix("inviter-copier:") {
+                inviter::copier(app, nom);
+                inviter::rendre_la_main(app);
+            } else if let Some(t) = msg.strip_prefix("inviter-touche:") {
+                inviter::changer_touche(app, t);
+            } else if let Some(h) = msg.strip_prefix("inviter-hauteur:").and_then(|h| h.parse::<f64>().ok()) {
+                inviter::hauteur(app, h);
+            } else {
+                match msg {
+                    "inviter-pret" => inviter::actualiser(app),
+                    "inviter-actualiser" => {
+                        inviter::rendre_la_main(app);
+                        inviter::actualiser(app);
+                    }
+                    "inviter-jeu" => inviter::rendre_la_main(app),
+                    "inviter-fermer" => inviter::fermer(app),
+                    "inviter-deplacer" => {
+                        if let Some(f) = fenetres::fenetre(app, "inviter") {
+                            let _ = f.start_dragging();
+                        }
+                        let app = app.clone();
+                        std::thread::spawn(move || {
+                            std::thread::sleep(std::time::Duration::from_millis(1500));
+                            fenetres::memoriser_position(&app, "inviter");
+                        });
                     }
                     _ => {}
                 }
@@ -897,7 +930,7 @@ fn main() {
         .plugin(
             tauri_plugin_global_shortcut::Builder::new()
                 .with_handler(|app, touche, e| {
-                    if e.state() == tauri_plugin_global_shortcut::ShortcutState::Pressed && !hud::touche_appuyee(app, touche) && !indice::touche_appuyee(app, touche) && !hdv::touche_appuyee(app, touche) {
+                    if e.state() == tauri_plugin_global_shortcut::ShortcutState::Pressed && !hud::touche_appuyee(app, touche) && !indice::touche_appuyee(app, touche) && !hdv::touche_appuyee(app, touche) && !inviter::touche_appuyee(app, touche) {
                         let app = app.clone();
                         std::thread::spawn(move || barre::basculer(&app)); // une fenêtre ne peut pas être créée depuis ce rappel
                     }

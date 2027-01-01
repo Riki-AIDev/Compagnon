@@ -14,12 +14,12 @@ Compagnon ne touche pas au jeu : il ne lit pas sa mémoire, n'intercepte pas ses
 - Journal et objectifs, Almanax du jour, historique des activités
 - Missions de guilde : liste de la semaine lue sur capture, partagée par un code
 - Suivi transparent sur le jeu : objectifs, missions et quêtes choisis
-- Groupe et suivi par personnage
+- Groupe et suivi par personnage ; commandes « /invite » de tes personnages connectés, à copier une par une
 - Donjons : succès à cocher (Duo et Trio compris), conseils tirés des sorts des monstres, succès réalisables dans un même combat
 - Quêtes : solutions détaillées, avec objets à préparer, chemins et dialogues
 - Recherche posée sur le jeu : fiches et solutions sans quitter Dofus
 - Classes : sorts, variantes et effets
-- Équipement (exos, forgemagie par objet, panoplies), forgemagie, niveaux et XP
+- Équipement (exos, forgemagie par objet, panoplies, recherche d’un stuff complet selon tes éléments et tes PA/PM), forgemagie, niveaux et XP
 - Élevage : tutoriel, calculateurs, minuteurs d'enclos avec sonnerie, monture visée, affichage sur le jeu
 - Prix en hôtel de vente : lecture à la demande de la liste affichée, prix moins 1 kama à copier
 - Carte du monde dessinée, ressources et circuits de récolte

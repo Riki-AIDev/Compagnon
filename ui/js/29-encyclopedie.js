@@ -451,7 +451,7 @@ function ficheObjetEncy(id) {
   if (loterie) out.push(loterie);
   if (e) {
     const b = blocEncy("Effets", e.e.length || e.a ? eqListeEffets(e.e, e.a) : el("p", "note", "Aucun effet."));
-    if (e.c) { const s = stuffActif(); b.appendChild(el("p", "note", "Condition : " + eqEvaluer(eqAnalyserCritere(e.c), s, eqTotaux(s)).texte)); }
+    if (e.c) { const s = stuffActif(); b.appendChild(el("p", "note", "Condition : " + eqEvaluer(eqAnalyserCritere(e.c), s, eqTotaux(s), Equipement.bonusPanoplie(bibliothequeEquip, s.objets)).texte)); }
     out.push(b);
     if (p) out.push(blocEncy("Panoplie", boutonEncy(p.n + " · niv. " + p.l, () => ouvrirFicheEncy("panoplies", e.s), "pastille-zone pastille-lien", "Ouvrir la fiche de la panoplie")));
   }

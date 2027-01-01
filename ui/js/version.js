@@ -7,7 +7,7 @@
    Les versions à trois nombres d'avant (2.6.2, 2.7.0) valent 2.6.2.0 et 2.7.0.0.
    Le programme d'installation et les mises à jour automatiques n'acceptent que trois nombres : tauri.conf.json,
    Cargo.toml et package.json portent VERSION_TECHNIQUE (2.7.1.1 → 2.7.1001), jamais à écrire à la main différemment. */
-const VERSION = "2.9.0.3";
+const VERSION = "2.9.0.4";
 function versionTechnique(v) {
   const [a, b, c = 0, d = 0] = String(v).split(".").map(Number);
   return a + "." + b + "." + (c * 1000 + d);
@@ -21,6 +21,7 @@ function versionAffichee(v) {
 }
 const VERSION_TECHNIQUE = versionTechnique(VERSION);
 const HISTORIQUE = [
+  ["2.9.0.4","Trouver un équipement : dans Mes équipements, choisis tes éléments, ta priorité et tes minimums (PA, PM, portée…). Compagnon propose jusqu'à trois stuffs complets en quelques secondes.\nAjuster une proposition : écarte d'un clic un objet que tu n'as pas, ou garde ceux que tu portes déjà. « Créer ce stuff » en ajoute un nouveau, sans toucher à l'ancien.\nBon à savoir : ce sont de très bons stuffs, pas forcément les meilleurs possibles. Les effets écrits en toutes lettres, comme ceux de beaucoup de Dofus, ne sont pas comptés.\nInviter le groupe : un nouvel outil liste tes personnages connectés et copie « /invite Nom » à chaque appui sur F5. Tu colles la commande dans le chat et tu acceptes toi-même l'invitation.\nÉquipes : enregistre tes équipes habituelles et ajoute des joueurs d'un autre PC. La touche se change en bas du panneau.\nTrophées : Compagnon signale ceux dont la limite de bonus de panoplie est dépassée."],
   ["2.9.0.3","Dofus Émeraude : l'aide au combat final contre le Dark Vlad suit maintenant le combat avec toi. Au début de chacun de tes tours, appuie sur F8 : elle lit sur une seule capture les sorts lancés dans le chat, vos deux cases et tes PV.\nConseils : elle retient les gros sorts annoncés par le Dark Vlad, compare les coups possibles sur plusieurs tours et affiche le meilleur directement sur le jeu.\nRéglages : avant le combat, active le mode créature et « Passer les entités au premier plan » dans les options de Dofus, et affiche le canal « Combat » du chat.\nEn cas de doute : si elle voit mal le Dark Vlad, elle te demande de cliquer sur sa case au lieu de deviner."],
   ["2.9.0.2","Chasse au trésor : une étape entière pouvait échouer quand le 5 de la position de départ était lu comme une lettre, c'est corrigé.\nSignaler ou proposer : un bouton toujours visible dans le menu, sur les fiches de l'Encyclopédie et dans plusieurs outils, pour signaler une erreur ou proposer un ajout dans la bonne catégorie.\nCaptures : joins jusqu'à trois captures à ton message, recadre-les ou masque les pseudos avant l'envoi.\nIndices de chasse : quand un indice est introuvable, « Proposer cet indice » permet d'envoyer sa position et deux captures, pour qu'il soit vérifié puis ajouté."],
   ["2.9.0.1","Chasse au trésor : un indice que tu as déjà trouvé mais que Compagnon ne connaît pas ne bloque plus l’étape. Sa carte est déduite des indices suivants, et Compagnon te le signale ; s’il reste plusieurs possibilités, il te demande où tu l’as trouvé.\nIndices : une soixantaine de positions manquantes sont ajoutées, surtout « Trace de main en sang », et « Sucre d’orge » à la Foire du Trool."],

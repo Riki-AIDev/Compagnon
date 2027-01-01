@@ -20,6 +20,14 @@ Object.keys(JEU_TOUCHES).forEach(quoi => {
 });
 document.getElementById("btn-hdv").addEventListener("click", () => { if (!pont) { etatLiaison("Cette fenêtre ne s'ouvre que depuis Compagnon lancé normalement"); return; } envoyer("hdv-ouvrir"); });
 
+/* ── Invitations en groupe (inviter.html) : les noms de « Mon groupe » complètent la liste des personnages connectés ── */
+function ouvrirInviter() {
+  if (!pont) { etatLiaison("Cette fenêtre ne s'ouvre que depuis Compagnon lancé normalement"); return; }
+  const l = etat.groupe.map(p => [String(p.nom || "").trim(), p.classe]).filter(p => p[0]);
+  envoyer("inviter-ouvrir:" + JSON.stringify({ noms: l.map(p => p[0]), classes: Object.fromEntries(l), portraits: Object.fromEntries(CLASSES.map(c => [c.id, { nom: c.nom, img: portraitsClasse(c), c: c.couleur }])) }));
+}
+document.getElementById("btn-inviter").addEventListener("click", ouvrirInviter);
+
 /* ── Minuteurs d'enclos ── */
 const enclosAvant = new Map();                            // enclos → minuteur d'avant « Fait », pour revenir en arrière (jusqu'au lancement suivant)
 function enclosDonnees() {

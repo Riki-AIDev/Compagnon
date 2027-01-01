@@ -26,10 +26,12 @@ import { CodeMissions, LectureMissions } from "./missions-moteur.js";
 import { RAPPORT } from "./rapport-moteur.js";
 import { NOMS_INDICES } from "./donnees-indices.js";
 import { Loterie } from "./loterie-moteur.js";
+import { Equipement } from "./equipement-moteur.js";
+import { RechercheEquipement } from "./recherche-equipement-moteur.js";
 import { LOTERIE } from "./donnees-loterie.js";
 
 Object.assign(window, {
   RACINE_ASSETS, el, norm, boutonCoord, copierTexte, texteGras, liensQuete, ICONES, icone,
   OUTILS_DONNEES, GUIDES_QUETES, ALIGN_OBJETS, ALIGN_DONJONS, ECHANGE, CircuitsRecolte,
-  Elevage, MONTURES, MONTURES_EFFETS, MONTURES_SUCCES, Passages, PASSAGES_LIVRES, Loterie, LOTERIE, Niveaux, Classes, LIGNEES, CONSEILS_DONJONS, ConditionsQuete, SuccesEnsemble, CHEMINS_QUETES, AssistantMoteur, EVENEMENTS, EVENEMENTS_DATES, Evenements, MISSIONS, MISSIONS_CATS, MISSIONS_RANGS, CodeMissions, LectureMissions, RAPPORT, NOMS_INDICES
+  Elevage, MONTURES, MONTURES_EFFETS, MONTURES_SUCCES, Passages, PASSAGES_LIVRES, Loterie, LOTERIE, Niveaux, Classes, LIGNEES, CONSEILS_DONJONS, ConditionsQuete, SuccesEnsemble, CHEMINS_QUETES, AssistantMoteur, EVENEMENTS, EVENEMENTS_DATES, Evenements, MISSIONS, MISSIONS_CATS, MISSIONS_RANGS, CodeMissions, LectureMissions, RAPPORT, NOMS_INDICES, Equipement, RechercheEquipement
 });
