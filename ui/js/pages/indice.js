@@ -99,7 +99,8 @@ async function calculer() {
     const douteux = panneau.doute || indices.some(x => x.doute), c = [r.x, r.y], copie = () => envoyer("indice-copier:" + c);
     const but = el("p", "ind-but"); but.append(el("strong", "", pos(c)), ...(r.d ? [" ", el("span", "ind-distance", "à " + r.d + " carte" + (r.d > 1 ? "s" : ""))] : []));
     const pied = el("div", "ind-pied"); pied.append(petit(douteux ? "Copier quand même" : "Recopier", () => { copie(); envoyer("indice-jeu"); }), ...(n > 0 ? [ailleurs()] : []));
-    montrer(douteux ? "alerte" : "ok", tete(i, but), el("p", "ind-statut"), pied);
+    const absent = r.deduit != null ? el("p", "ind-note", "« " + nomIndice(indices[r.deduit]) + " » manque dans les données : carte déduite des indices suivants.") : null;
+    montrer(douteux ? "alerte" : "ok", tete(i, but), absent, el("p", "ind-statut"), pied);
     if (douteux) statut("doute", "Lecture incertaine : compare avec le panneau avant de copier."); else copie();
     charger(c); envoyer("indice-jeu");
   } else if (r.type === "phorreur") {
@@ -107,7 +108,7 @@ async function calculer() {
     montrer("phorreur", tete(i), p, el("p", "ind-note", "Quand tu l'as trouvé et marqué, relance la lecture : l'indice suivant sera calculé."));
     envoyer("indice-jeu");
   } else if (r.type === "choix") {
-    demander(r.rang, "Où était le " + indices[r.rang].nom + " ?", r.options.map(o => o.phorreur), tete(i));
+    demander(r.rang, ChasseMoteur.estPhorreur(indices[r.rang].nom) ? "Où était le " + indices[r.rang].nom + " ?" : "Où as-tu trouvé « " + indices[r.rang].nom + " » ?", r.options.map(o => o.phorreur), tete(i));
   } else {
     const rate = indices[r.rang], pied = el("div", "ind-pied"); if (r.rang > 0) pied.append(petit("Corriger ma position", () => demander(n - 1, "Où es-tu ?")));
     montrer("alerte", tete(i), el("p", "", "« " + nomIndice(rate) + " » est introuvable" + (r.depuis ? " depuis " + pos(r.depuis) : "") + ". Il manque peut-être dans les données de Compagnon."), pied.childElementCount ? pied : null);

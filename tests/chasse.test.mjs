@@ -57,6 +57,19 @@ test("chasse : Phorreur cherché, puis position demandée seulement si elle chan
   assert.equal((await ChasseMoteur.suivre([0, 0], suite, cartes, { 0: [0, -5] })).y, -5);
   assert.deepEqual(await ChasseMoteur.suivre([0, 0], [{ dir: "→", nom: "Dolmen" }], cartes), { type: "introuvable", rang: 0, depuis: [0, 0] });
 });
+test("chasse : un indice absent des données est déduit des suivants (Foire du Trool, 2027-01-01)", async () => {
+  const foire = { "-9,-38": ["Ballons en forme de cœur"], "-9,-37": ["Chapeau dé"], "-11,-37": ["Bombe cœur"], "-11,-33": ["Étoile en papier plié"] };
+  const cartes = sac => async (x, y, d) => { const t = sac ? { ...foire, "-9,-39": ["Sucre d'orge"] } : foire, [dx, dy] = { 0: [1, 0], 2: [0, 1], 4: [-1, 0], 6: [0, -1] }[d], r = []; for (let k = 1; k <= 10; k++) { const p = [x + dx * k, y + dy * k]; if (t[p]) r.push({ x: p[0], y: p[1], d: k, noms: t[p] }); } return r; };
+  const l = ["↓ Sucre d'orge", "↓ Ballons en forme de cœur", "↓ Chapeau dé", "← Bombe cœur", "↓ Étoile en papier plié"].map(indice), va = (sac, n = 5) => ChasseMoteur.suivre([-9, -40], l.slice(0, n), cartes(sac));
+  assert.deepEqual(await va(true), { type: "ok", x: -11, y: -33, d: 4, depuis: [-11, -37] });
+  const r = await va(false);
+  assert.deepEqual([r.type, r.x, r.y, r.deduit], ["ok", -11, -33, 0]);
+  assert.deepEqual(await va(false, 1), { type: "introuvable", rang: 0, depuis: [-9, -40] }, "l'indice en cours ne se déduit pas");
+  assert.equal((await ChasseMoteur.suivre([-9, -40], [l[0], { dir: "→", nom: "Cairn" }], cartes(false))).type, "introuvable", "la suite ne mène nulle part");
+  const dessins = JSON.parse(fs.readFileSync(path.join(import.meta.dirname, "../donnees/dessins.json"), "utf8")).indices;
+  assert.deepEqual(dessins[38760], ["Sucre d'orge"], "sac de sucres d'orge de la Foire du Trool");
+  assert.deepEqual(dessins[2098], ["Trace de main en sang"], "deux mains rouges ([-12,-51], et trois relevés réels)");
+});
 test("chasse : un indice n'est pas proposé deux fois sur la même carte dans une étape", async () => {
   const ligne = [[1, ["Cairn"]], [3, ["Cairn", "Dolmen"]], [5, ["Cairn"]]];
   const cartes = async (x, y, d) => ligne.map(([a, noms]) => ({ x: a, y: 0, d: Math.abs(a - x), noms })).filter(c => d === 0 ? c.x > x : d === 4 && c.x < x);

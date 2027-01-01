@@ -107,30 +107,38 @@ export const ChasseMoteur = (function () {
   const plusProche = (cartes, nom, vus = []) => { const n = simple(nom); return cartes.filter(c => c.noms.some(z => simple(z) === n) && !vus.includes(cle(nom, c.x, c.y))).sort((a, b) => a.d - b.d)[0]; };
   /* Carte de l'indice en cours (le dernier de la liste). connus[i] = carte où l'indice i a vraiment été trouvé, donnée par le joueur.
      Un indice ne se trouve pas deux fois sur la même carte dans une étape (vus : indices déjà trouvés et leur carte).
-     Un Phorreur n'est pas dans les données : les cartes possibles sont essayées, et seules restent celles d'où la suite existe. */
+     Un Phorreur n'est pas dans les données : les cartes possibles sont essayées, et seules restent celles d'où la suite existe.
+     Même chose pour un indice déjà trouvé par le joueur mais absent des données (« deduit » : son rang). */
   async function suivre(depart, indices, chercher, connus = {}) {
     let pistes = [{ p: depart, phorreur: null, rang: -1, vus: [] }];
+    let rate = null;                                                           // premier indice absent des données
     const surs = [];                                                           // cartes données par le joueur
     for (let i = 0; i < indices.length; i++) {
       const { dir, nom } = indices[i], dernier = i === indices.length - 1;
       if (connus[i] && !dernier) { surs.push(cle(nom, ...connus[i])); pistes = [{ p: connus[i], phorreur: null, rang: -1, vus: surs.slice() }]; continue; }
-      if (estPhorreur(nom)) {
-        if (dernier) return { type: "phorreur", depuis: pistes[0].p, sur: pistes.length === 1, dir };
+      const essayer = async () => {
         const suite = [];
         for (const { p, vus } of pistes) {
           const [dx, dy] = PAS[dir], possibles = new Map((await chercher(p[0], p[1], DIRS[dir])).map(c => [c.x + "," + c.y, [c.x, c.y]]));
           for (let k = 1; k <= 10; k++) { const c = [p[0] + dx * k, p[1] + dy * k]; possibles.set(c.join(), c); }
           possibles.forEach(c => suite.push({ p: c, phorreur: c, rang: i, vus }));
         }
-        pistes = suite; continue;
+        return suite;
+      };
+      if (estPhorreur(nom)) {
+        if (dernier) return { type: "phorreur", depuis: pistes[0].p, sur: pistes.length === 1, dir };
+        pistes = await essayer(); continue;
       }
       const avant = pistes;
       pistes = (await Promise.all(pistes.map(async x => { const c = plusProche(await chercher(x.p[0], x.p[1], DIRS[dir]), nom, x.vus); return c ? { ...x, p: [c.x, c.y], d: c.d, de: x.p, vus: [...x.vus, cle(nom, c.x, c.y)] } : null; }))).filter(Boolean);
-      if (!pistes.length) return { type: "introuvable", rang: i, depuis: avant.length === 1 ? avant[0].p : null };
+      if (pistes.length) continue;
+      if (rate || dernier || avant.length > 1) return rate || { type: "introuvable", rang: i, depuis: avant.length === 1 ? avant[0].p : null };
+      rate = { type: "introuvable", rang: i, depuis: avant[0].p };
+      pistes = avant; pistes = await essayer();
     }
     const buts = [...new Set(pistes.map(x => x.p.join()))];
     if (!pistes.length || !indices.length) return { type: "vide" };
-    if (buts.length === 1) return { type: "ok", x: pistes[0].p[0], y: pistes[0].p[1], d: pistes.length === 1 ? pistes[0].d : null, depuis: pistes.length === 1 ? pistes[0].de : null };
+    if (buts.length === 1) return { type: "ok", x: pistes[0].p[0], y: pistes[0].p[1], d: pistes.length === 1 ? pistes[0].d : null, depuis: pistes.length === 1 ? pistes[0].de : null, ...(rate ? { deduit: rate.rang } : {}) };
     return { type: "choix", rang: pistes[0].rang, options: pistes.map(x => ({ phorreur: x.phorreur, x: x.p[0], y: x.p[1] })) };
   }
   return { DIRS, simple, estPhorreur, reconnaitre, lire, suivre, plusProche };
