@@ -14,6 +14,7 @@ import { CircuitsRecolte } from "../ui/js/circuits-moteur.js";
 import { EmeraudeMoteur } from "../ui/js/emeraude-moteur.js";
 import { BarnabeMoteur } from "../ui/js/barnabe-moteur.js";
 import { LecturePv } from "../ui/js/lecture-pv.js";
+import { LectureChat } from "../ui/js/lecture-chat.js";
 import { Classes } from "../ui/js/classes-moteur.js";
 import { SuccesEnsemble } from "../ui/js/succes-ensemble.js";
 import { LIGNEES } from "../ui/js/donnees-lignees.js";
@@ -97,7 +98,9 @@ test("une âme en peine : le moteur propose un coup dès le départ", () => {
 
 test("Dofus Émeraude : plan, portées et conseil contre le Dark Vlad", () => {
   const M = EmeraudeMoteur, P = M.creerPlan(), e = M.depart(), C = M.C;
-  assert.equal(P.sol.reduce((a, b) => a + b, 0), 175);
+  assert.equal(P.sol.reduce((a, b) => a + b, 0), 174);
+  assert.deepEqual([P.sol[C(0, 36)], P.bloc[C(0, 36)]], [0, 0], "trou vu dans le vrai combat, derrière le Dark Vlad au départ");
+  assert.equal(M.atteignables(P, e.vlad, M.PM_VLAD, e.moi).get(C(1, 34)).length, 3, "premier déplacement du Dark Vlad vu en jeu");
   assert.equal(M.distance(e.moi, e.vlad), 10);
   assert.equal(M.atteignables(P, e.moi, M.PM, e.vlad).size - 1, 38, "zone verte de 4 PM vue dans la vidéo");
   assert.equal(M.ligneDeVue(P, C(0, 31), C(0, 34)), false, "la statue coupe la vue");
@@ -114,6 +117,116 @@ test("Dofus Émeraude : plan, portées et conseil contre le Dark Vlad", () => {
   const pres = { ...e, moi: C(0, 33 - 1), vlad: C(0, 35) }, c = M.coups(P, { ...pres, moi: C(-1, 34), vlad: C(-1, 36) }).find(x => x.sort === "courage");
   assert.ok(c && c.vlad === c.lance);
   assert.equal(M.appliquer(e, { clair: false, sort: "ardeur", avant: [], apres: [], moi: e.moi, vlad: e.vlad }).pvVlad, 15000 - 1800);
+});
+
+test("chat de combat : messages, nouveautés depuis la dernière lecture, dernier sort du Dark Vlad", () => {
+  const L = LectureChat;
+  const mots = (lignes, x0 = 30) => lignes.flatMap((l, n) => { let x = x0; return l.split(" ").map(t => { const m = { t, x, y: 600 + n * 16, w: t.length * 7, h: 12 }; x += m.w + 5; return m; }); });
+  const lus = L.messages([...mots(["[16:13) Terminez votre tour avec le bouton", "Fin de tour.", "[16:14] Dark Vlad lance Flammes", "Diagonales."]), { t: "Statue", x: 700, y: 632, w: 40, h: 12 }, { t: "[12:00]", x: 1500, y: 20, w: 40, h: 12 }]);
+  assert.deepEqual(lus, ["16:13 terminez votre tour avec le bouton fin de tour", "16:14 dark vlad lance flammes diagonales"]);
+  assert.deepEqual(L.messages(mots(["rien ici", "du tout"])), []);
+  const a = ["16:13 debut du combat", "16:14 dark vlad lance pression montante", "16:14 toi perd 300 pv"], b = ["16:14 toi lance ardeur", "16:14 dark vlad lance pression montante", "16:14 toi perd 300 pv"];
+  assert.deepEqual(L.nouveaux(a, a), { liste: [], sur: true });
+  assert.deepEqual(L.nouveaux(a, a.concat(b)), { liste: b, sur: true }, "mêmes lignes répétées dans la même minute");
+  assert.deepEqual(L.nouveaux(a, ["16:14 toi perd 3oo pv"].concat(b)), { liste: b, sur: true }, "le chat a défilé, une lettre mal lue");
+  assert.equal(L.nouveaux(a, ["17:00 autre chose"]).sur, false);
+  const long = Array.from({ length: 40 }, (_, n) => "16:31 ligne " + String.fromCharCode(97 + n % 26).repeat(4 + n % 7) + " " + n * 37), cache = long.slice(5).map((t, n) => n < 15 ? "16:31" : t);
+  assert.deepEqual(L.nouveaux(long, cache.concat(b)), { liste: b, sur: true }, "haut du chat caché par une fiche de personnage");
+  const M = EmeraudeMoteur, dit = l => L.sortsDe(l, "Dark Vlad", M.CHAT, { clairvoyance: "Clairvoyance" });
+  assert.deepEqual(dit(["16:31 dark vlad lance epee kibr01", "16:31 dark vlad 900 pv", "16:31 toi lance clairvoyance", "16:31 dark vlad lance diagonale"]), { sorts: [["vlad", "ek"], ["moi", "clairvoyance"], ["vlad", "diag"]], doute: false });
+  assert.deepEqual(dit(["16:31 dar montante"]), { sorts: [], doute: true }, "ligne cachée par une infobulle");
+});
+
+test("Dark Vlad : les annonces du vrai combat donnent ses gros sorts et les PV exacts", () => {
+  const M = EmeraudeMoteur;
+  // relevé dans le chat, tour par tour : annonces et sort du Dark Vlad, puis sort du joueur
+  const tours = [["cycle diag", ""], ["courte pm", "ardeur"], ["pm", ""], ["vit cycle pm", "ferocite"], ["vit diag pm", "courage"], ["courte pm", "vigueur"], ["cycle ek", "ardeur"], ["vit diag pm", "vivacite"], ["courte fd", ""], ["cycle pm", ""], ["vit diag pm", "ferocite"], ["courte fd", ""]];
+  let e = { ...M.depart(), compteurs: M.AU_DEPART };
+  const pvs = [], prets = [], vits = [];
+  let suite = null;
+  tours.forEach(([l, moi]) => {
+    const s = l.split(" "), sort = s.find(k => ["pm", "fd", "ek"].includes(k)) || "rien", c = e.compteurs;
+    prets.push((M.pret(c.fd) ? "F" : "") + (M.pret(c.ek) ? "K" : "") + (M.pret(c.vit) ? "+" : ""));
+    if (sort === "fd" || sort === "ek") assert.ok(M.pret(c[sort]), "gros sort annoncé au tour d'avant");
+    if (M.vitesseSure(suite)) vits.push(s.includes("vit"));
+    suite = M.suivreSuite(suite, s);
+    e = { ...M.tourSuivant(M.subir(e, sort)), compteurs: M.apresAnnonces(c, s, false, suite) };
+    pvs.push(e.pvMoi);
+    if (moi) e = M.appliquer(e, { clair: false, sort: moi, moi: e.moi, vlad: e.vlad });
+  });
+  assert.deepEqual(pvs, [10000, 9700, 9400, 9100, 8800, 8500, 7900, 7450, 4750, 4150, 3550, 0]);
+  assert.deepEqual(prets, ["", "F", "K", "", "+", "F+", "K", "", "F+", "K", "", "F+"]);
+  assert.deepEqual(vits, [true, true, true, true], "chaque Vitesse du combat était prévisible");
+  const d = M.apresAnnonces(M.AU_DEPART, ["pm"], true);
+  assert.deepEqual(d, { fd: null, ek: null, vit: null }, "ligne illisible : rien n'est écarté");
+});
+
+test("Dark Vlad : tours rejoués d'après le chat, même si un tour n'a pas été lu", () => {
+  const M = EmeraudeMoteur, v = t => t.split(" ").map(s => ["vlad", s]), debut = { ...M.depart(), compteurs: M.AU_DEPART };
+  // vrai combat du 1er janvier 2027 : premier tour sans attaque, puis cinq tours dont Courage
+  const un = M.rejouer(debut, null, 1, v("cycle courte"), false);
+  assert.deepEqual([un.tour, un.sort, un.e.pvMoi, un.e.compteurs.fd > 1, M.pret(un.e.compteurs.ek)], [2, "rien", 10000, true, true]);
+  assert.equal(M.rejouer(un.e, un.suite, 2, [], false), null, "touche appuyée avant son tour");
+  assert.equal(M.rejouer(un.e, un.suite, 2, v("vit diag"), false), null, "son tour n'est pas fini");
+  assert.equal(M.rejouer(un.e, un.suite, 2, v("vit diag"), false, true).sort, "rien", "la main est revenue sans attaque");
+  const r = M.rejouer(un.e, un.suite, 2, [...v("pm vit diag pm cycle diag pm"), ["moi", "courage"], ...v("pm"), ["moi", "vivacite"], ...v("vit courte pm")], false);
+  assert.deepEqual([r.tour, r.e.pvMoi, r.e.pvVlad, r.e.malus], [7, 8500, 15000, 0]);
+  const s = M.rejouer(r.e, r.suite, 7, [["moi", "clairvoyance"], ["moi", "courage"], ...v("cycle diag pm"), ["moi", "ardeur"], ...v("fd"), ["moi", "vivacite"], ...v("vit courte pm"), ["moi", "ferocite"]].slice(0, -1), false);
+  assert.deepEqual([s.tour, s.e.pvMoi, s.e.pvVlad, s.e.malus, M.pret(s.e.compteurs.ek)], [10, 5950, 14100, 1, true]);
+});
+
+test("Dark Vlad : le coup qui termine le combat passe avant la sécurité", () => {
+  // vrai combat du 1er janvier 2027, tour 21 : Ardeur prête, 1 500 PV restants, Épée Kibrûl annoncée ; l'aide conseillait de fuir
+  const M = EmeraudeMoteur, plan = M.creerPlan(), jeu = n => { const v = Math.floor(n / 14), a = 2 * (n % 14) + v % 2 + 16, b = v + 10; return M.C((b - a) / 2, (a + b) / 2); };
+  const e = { ...M.depart(), moi: jeu(260), vlad: jeu(289), pvMoi: 5650, pvVlad: 1500, malus: 1, clairvoyance: true, relances: { ardeur: 0, ferocite: 1, vivacite: 3, vigueur: 4, courage: 2 }, compteurs: { fd: 20, ek: 0, vit: 9 } };
+  const r = M.conseiller(plan, e);
+  assert.deepEqual([r.coup.sort, r.apres.pvVlad, r.menace], ["ardeur", 0, ""]);
+  assert.notEqual(M.conseiller(plan, { ...e, pvVlad: 5000 }).apres.pvVlad, 0);
+});
+
+test("Dark Vlad : lignes de sorts gardées quand les lignes de dégâts, décalées, sont plus nombreuses", () => {
+  const mots = [["lance Diagonale.", 0], ["lance Flammes Diagonales.", 0]].map(([t]) => "Dark Vlad " + t).concat(["-2700PV", "+1350 PV.", "-50% Résistance Feu", "-450PV"].map(t => "Toi : " + t))
+    .flatMap((t, n) => { let x = n < 2 ? 30 : 44; return ("[17:37] " + t).split(" ").map(t => { const m = { t, x, y: 600 + n * 16, w: t.length * 7, h: 12 }; x += m.w + 5; return m; }); });
+  const l = LectureChat.messages(mots);
+  assert.equal(l.length, 6);
+  assert.deepEqual(LectureChat.sortsDe(l, "Dark Vlad", EmeraudeMoteur.CHAT).sorts, [["vlad", "diag"], ["vlad", "fd"]]);
+});
+
+test("Dark Vlad : conseil qui prévoit ses prochains tours", () => {
+  const M = EmeraudeMoteur, plan = M.creerPlan(), e = { ...M.depart(), moi: M.C(2, 28), vlad: M.C(3, 33), compteurs: { fd: 20, ek: 0, vit: 9 } }, suite = [["cycle", "courte"]];
+  const r = M.prevoir(plan, e, suite), encore = M.prevoir(plan, e, suite);
+  assert.deepEqual([r.coup, r.menace], [encore.coup, ""]);                     // même situation, même conseil ; sans danger quand c'est possible
+  const pareil = (a, b) => assert.deepEqual([a.coup.sort, a.coup.moi, a.coup.vlad], [b.coup.sort, b.coup.moi, b.coup.vlad]);
+  pareil(M.prevoir(plan, e, null), M.conseiller(plan, e));                     // annonces inconnues : conseil du tour seul
+  assert.equal(M.prevoir(plan, { ...e, pvVlad: 1500 }, suite).apres.pvVlad, 0);
+});
+
+test("Dark Vlad : attaque au lieu de fuir vers le cul-de-sac", () => {
+  // vrai combat perdu à l'usure (1er janvier 2027), début du tour 2 du joueur : l'aide partait dans le couloir de gauche, sans sortie
+  const M = EmeraudeMoteur, e = { ...M.depart(), moi: M.C(1, 25), vlad: M.C(3, 33), pvMoi: 9700, compteurs: { fd: 20, ek: 0, vit: 9 } };
+  const r = M.prevoir(M.creerPlan(), e, [["cycle", "diag"], ["courte"]]);
+  assert.deepEqual([r.apres.pvVlad, r.menace], [13200, ""]);
+});
+
+test("chat de combat : mot pris par un texte du jeu, dégâts sans nombre, et suite déduite malgré une ligne perdue", () => {
+  const M = EmeraudeMoteur, L = LectureChat, mot = (t, x, y, w, h) => ({ t, x, y, w, h });
+  // hauteurs relevées en vrai combat : « 59s » est écrit loin à droite, un peu plus haut, et prenait « Vitesse » à sa ligne
+  const ligne = (y, nom) => [mot("[18:08)", 31, y, 38, 11), mot("Dark", 74, y, 30, 10), mot("Vlad", 108, y, 30, 10), mot("lance", 143, y, 31, 10), mot(nom, 176, y - 1, 51, 11)];
+  const lus = L.messages([...ligne(849, "Vitesse."), mot("59s", 1676, 838, 44, 20), mot("[18:08)", 45, 865, 38, 11), mot("Dark", 88, 865, 30, 10), mot("Vlad", 122, 865, 30, 10), mot(":", 156, 865, 3, 10), ...ligne(881, "Diagonale.")]);
+  assert.deepEqual(L.sortsDe(lus, "Dark Vlad", M.CHAT), { sorts: [["vlad", "vit"], ["vlad", "diag"]], doute: false });
+  // Vitesse non lue au début de la suite : Diagonale reste certaine, et le fil n'est pas perdu
+  const s = M.suivreSuite([["cycle", "diag"], ["courte"], []], ["cycle", "diag", "pm"], true), c = M.apresAnnonces({ fd: 20, ek: 20, vit: 9 }, ["cycle", "diag", "pm"], true, s);
+  assert.deepEqual([c.fd, c.ek, c.vit, s.length], [0, 20, null, 1]);
+  assert.equal(M.suivreSuite(null, ["pm"], true), null);
+  assert.ok(M.prevoir(M.creerPlan(), { ...M.depart(), moi: M.C(1, 25), vlad: M.C(3, 33), compteurs: c }, s).coup);
+});
+
+test("Dark Vlad : le soin est lancé dès qu'aucun autre sort n'est utile", () => {
+  const M = EmeraudeMoteur, P = M.creerPlan(), e = { ...M.depart(), moi: M.C(-3, 30), vlad: M.C(0, 33), pvVlad: 6000, clairvoyance: true, relances: { ardeur: 1, ferocite: 2, vivacite: 4, vigueur: 0, courage: 3 }, compteurs: { fd: 20, ek: 0, vit: 9 } };
+  const sort = (x, s) => (s ? M.prevoir(P, x, s) : M.conseiller(P, x)).coup.sort, suite = [["cycle", "diag"], ["courte"]];
+  for (const pvMoi of [9900, 7900, 3000]) assert.deepEqual([sort({ ...e, pvMoi }), sort({ ...e, pvMoi }, suite)], ["vigueur", "vigueur"], pvMoi + " PV");
+  assert.equal(sort({ ...e, pvMoi: M.PV_MOI }), "", "tous ses PV : rien à soigner");
+  assert.equal(sort({ ...e, relances: { ...e.relances, vigueur: 2 }, pvMoi: 7900 }), "", "soin pas encore prêt");
 });
 
 test("échanges : annonces relues à l'identique, même serveur seulement, entrées douteuses refusées", () => {
@@ -586,4 +699,11 @@ test("guide des Dofus : 30 Dofus et la Réunification, étapes et renvois valide
     assert.ok(g.min <= g.max && g.etapes.length, g.nom);
     [...g.avant, ...g.etapes].forEach(([genre, id, nom]) => assert.ok([1, 2, 3, 4].includes(genre) && id > 0 && (genre === 4 ? ids.has(id) : genre === 1 || nom), g.nom + " : " + id));
   });
+});
+
+// tour 8 d'un vrai combat perdu (2027-01-01) : gros sort certain au prochain tour, avec 6 PM ; l'ancien calcul gâchait Courage ou restait dans un coin
+test("Dark Vlad : fuir assez loin sans gâcher Courage", () => {
+  const M = EmeraudeMoteur, e = { moi: 214, vlad: 189, relances: { ardeur: 1, ferocite: 3, vivacite: 2, vigueur: 4, courage: 0 }, clairvoyance: true, compteurs: { fd: 20, ek: 0, vit: 0 }, courageux: false, pvMoi: 7750, pvVlad: 10500, malus: 1 };
+  const r = M.prevoir(M.creerPlan(), e, [["vit", "cycle", "courte"]]);
+  assert.equal(r.menace, ""); assert.equal(r.coup.sort, "");
 });

@@ -1,9 +1,11 @@
 /* Fenêtre « Dofus Émeraude » : aide au combat tactique contre le Dark Vlad (quête 1471 « Ultime réminiscence »).
-   Le joueur indique où est le Dark Vlad, ce qu'il a lancé et les relances lues dans ses boosts ; la fenêtre conseille le tour. Rien n'est lu dans le jeu. */
+   Le joueur indique où est le Dark Vlad, ce qu'il a lancé et les relances lues dans ses boosts ; la fenêtre conseille le tour. 
+   Posée sur le jeu, elle lit les deux cases (repères au sol) et les sorts (chat de combat) : une seule copie de l'écran par appui sur la touche, rien d'autre n'est lu. */
 import { el, appliquerThemePage } from "../commun.js";
 import { EmeraudeMoteur } from "../emeraude-moteur.js";
 import { aideSurJeu } from "../combat-jeu.js";
 import { LecturePv } from "../lecture-pv.js";
+import { LectureChat } from "../lecture-chat.js";
 
 const M = EmeraudeMoteur, QUETE = 1471, CLE = "compagnon-emeraude";
 const pont = window.pontCompagnon || (window.chrome && window.chrome.webview);
@@ -14,7 +16,9 @@ const NOMS_VLAD = { fd: "Flammes Diagonales", ek: "Épée Kibrûl", vit: "Vitess
 
 const SORTS_VLAD = { pm: ["Pression Montante", 11946], fd: ["Flammes Diagonales", 12362], ek: ["Épée Kibrûl", 1523] };
 // vers : case où s'arrête le Dark Vlad ; sort : ce qu'il a lancé (saisi sur le jeu) ; relu : relances recopiées pendant son tour ; rang : geste en cours ; pret : combat commencé sur le jeu
-const neuf = () => ({ e: M.depart(), phase: "vlad", tour: 1, fini: "", vers: null, sort: "", relu: {}, rang: 0, pret: false });
+// chat : messages du chat à la dernière lecture (null = jamais lu) ; demande : ce qui a manqué à la dernière lecture ; suivi : annonces lues au dernier tour ; suite : annonces depuis Cyclairvoyance ;
+// avant : état au début de mon dernier tour ; onglet : chat sans sorts signalé (« demande » un autre onglet, « essai », « canal » à activer, puis « vu » : on continue sans) ; rate : PV non lus au dernier tour ; coeur : place de mes PV sur l'écran ; sansChat : dernier tour deviné sans le chat ; insiste : deuxième appui demandé
+const neuf = () => ({ e: M.depart(), phase: "vlad", tour: 1, fini: "", vers: null, sort: "", relu: {}, rang: 0, pret: false, chat: null, demande: "", suivi: false, suite: null });
 let S = neuf(), corrections = {}, histoire = [], manuel = null, outil = "jouer", correctionOuverte = false, aideOuverte = true, marquee = false, voirDanger = true;
 try {
   const l = JSON.parse(localStorage.getItem(CLE) || "{}");
@@ -30,8 +34,8 @@ const photo = () => { histoire.push(JSON.stringify(S)); if (histoire.length > 80
 /* ── Conseil ── */
 function conseil() {
   if (S.phase !== "moi" || S.fini) return null;
-  const cle = JSON.stringify([S.e, corrections]);
-  if (memoire.cle !== cle) memoire = { cle, r: M.conseiller(plan, S.e) };
+  const cle = JSON.stringify([S.e, S.suite, corrections]);
+  if (memoire.cle !== cle) memoire = { cle, r: M.prevoir(plan, S.e, S.suite) };
   return memoire.r;
 }
 function coupManuel() {                                  // clic sur une case : le meilleur coup qui finit là
@@ -42,7 +46,7 @@ function coupManuel() {                                  // clic sur une case : 
     const apres = M.appliquer(S.e, coup), note = (M.menace(plan, apres.vlad, apres.moi, S.e.compteurs, apres.courageux) ? 1000 : 0) - (M.SORTS[coup.sort] && M.SORTS[coup.sort].degats ? 100 : 0) + (coup.clair ? 50 : 0) + (coup.sort === "vivacite" ? 5 : 0) + coup.avant.length + coup.apres.length;
     if (!mieux || note < mieux.note) mieux = { coup, apres, note };
   }
-  if (mieux) mieux.menace = M.menace(plan, mieux.apres.vlad, mieux.apres.moi, S.e.compteurs, mieux.apres.courageux);
+  if (mieux) mieux.menace = mieux.apres.pvVlad <= 0 ? "" : M.menace(plan, mieux.apres.vlad, mieux.apres.moi, S.e.compteurs, mieux.apres.courageux);
   return mieux;
 }
 const choix = () => coupManuel() || conseil();
@@ -72,8 +76,8 @@ function jouer() {
   const r = choix();
   if (!r || S.phase !== "moi" || S.fini) return;
   photo();
-  S.e = r.apres;
-  S.phase = "vlad"; S.vers = null; S.sort = ""; S.relu = {}; S.rang = 0; lecture = "";
+  S.avant = S.e; S.e = r.apres;                                              // avant : pour rejouer le tour d'après le chat, même si le conseil n'a pas été suivi
+  S.phase = "vlad"; S.vers = null; S.sort = ""; S.relu = {}; S.rang = 0; S.demande = ""; S.insiste = false; lecture = ""; duChat = "";
   if (S.e.pvVlad <= 0) S.fini = "gagne";
   manuel = null; afficher();
 }
@@ -86,17 +90,15 @@ function relances() {                                      // relances du Dark V
   if (l && l.length > M.PM_VLAD) c.vit = null;
   return { ...c, ...(S.relu || {}) };
 }
-/* Le Dark Vlad a joué : sort lancé (« pm » Pression Montante, « fd », « ek » ou « rien ») */
+/* Le Dark Vlad a joué, saisi à la main : sort lancé (« pm » Pression Montante, « fd », « ek » ou « rien ») */
 function vladAJoue(sort) {
   if (S.phase !== "vlad" || S.fini) return;
   photo();
-  const touche = (sort === "fd" || sort === "ek") && !S.e.courageux;
   if (S.sort !== sort) S.relu = {};
   S.sort = sort;
-  const e = M.tourSuivant(S.e);
-  e.compteurs = relances(); e.vlad = arriveeVlad();
-  if (touche) e.malus = (e.malus || 0) + 1;
-  e.pvMoi = Math.max(0, e.pvMoi - (sort === "pm" ? 300 : 0));
+  const e = M.tourSuivant(M.subir(S.e, sort));
+  e.compteurs = S.suivi ? { fd: null, ek: null, vit: null, ...S.relu } : relances(); e.vlad = arriveeVlad();   // une annonce manquée : tout redevient inconnu
+  S.suivi = false; S.chat = null; S.avant = null; S.demande = ""; duChat = "";                                // tour saisi à la main : la prochaine lecture repart de zéro
   S.e = e; S.phase = "moi"; S.tour++; S.vers = null; S.sort = ""; S.relu = {}; S.rang = 0; S.pret = true;
   manuel = null; afficher();
 }
@@ -198,18 +200,22 @@ function gestes(r) {
 }
 const attend = () => S.tour === 1 && S.phase === "vlad" && !S.pret;        // placement : les clics restent au jeu
 /* PV lus sous la souris, à la demande : avant de jouer, sinon les dégâts du tour seraient retirés deux fois */
-let lecture = "";
+let lecture = "", duChat = "";
 function lirePv(m, souris) {
   if (S.phase !== "moi" || S.fini) return;
   if (S.rang > 0) { lecture = "Lis les PV avant de commencer ton tour."; afficher(); return; }
   const r = m.erreur ? { erreur: m.erreur } : LecturePv.voter(m.lectures, [["vlad", "Vlad", M.PV_VLAD], ["moi", "Prysmaradoth", M.PV_MOI]], jeu.sous(souris, [["vlad", S.e.vlad], ["moi", S.e.moi]]));
+  if (!r.erreur && r.pv % 50) r.erreur = "PV mal lus (" + r.pv + ") : réessaie.";       // dans ce combat, tous les PV sont des multiples de 50
   if (r.erreur || r.pv < 1) lecture = String(r.erreur || "PV non lus : réessaie.").replace("Prysmaradoth", "Toi");
   else { const cle = r.cle === "vlad" ? "pvVlad" : "pvMoi"; if (S.e[cle] !== r.pv) { photo(); S.e[cle] = r.pv; } lecture = (r.cle === "vlad" ? "Dark Vlad" : "Toi") + " : " + r.pv.toLocaleString("fr-FR") + " PV, noté"; }
   afficher();
 }
+const PREMIER_PLAN = "« Passer les entités au premier plan »";                 // nom exact de l'option dans Dofus : sans elle, la statue peut cacher le cercle orange
 function dessinJeu(D, touche, retour, lire) {
+  if (S.onglet === "demande" && S.phase === "vlad") return { chat: true, titre: "Change l'onglet du chat", gros: [["Clique sur l'autre icône,"], ["à gauche du chat"]], alerte: "Sans ses sorts, je ne peux pas prévoir ses gros coups.", suite: "Tu dois y lire « Dark Vlad lance… ». Ensuite, appuie encore sur " + touche + ".", touches: touche + " : c'est fait · " + retour + " : retour" };
+  if (S.onglet === "canal" && S.phase === "vlad") return { chat: true, titre: "Le chat ne montre pas le combat", gros: [["Affiche le canal"], ["« Combat » du chat"]], alerte: "Sans ce canal, je joue à l'aveugle : tu risques de perdre.", suite: "Dans les réglages des canaux du chat de Dofus, active « Combat ». Tu dois y lire « Dark Vlad lance… », puis appuie sur " + touche + ".", touches: touche + " : c'est fait, ou continuer sans · " + retour + " : retour" };
   if (S.fini) return { titre: "Le Dark Vlad est vaincu !", touches: retour + " : revenir en arrière" };
-  if (attend()) { D.nom(S.e.vlad, "Dark Vlad", "h-rouge"); D.nom(S.e.moi, "Toi"); return { titre: "Avant le combat", suite: "Les noms doivent tomber sur les bons pions. Sinon, corrige dans la fenêtre Émeraude.", touches: touche + " quand le combat commence" }; }
+  if (attend()) { D.nom(S.e.vlad, "Dark Vlad", "h-rouge"); D.nom(S.e.moi, "Toi"); return { chat: true, titre: "Avant le combat", alerte: "Dans les options de Dofus, active le mode créature et " + PREMIER_PLAN + ". Dans le chat, affiche le canal « Combat ».", suite: "Les noms doivent tomber sur les bons pions. Clique sur Prêt dans le jeu, puis appuie sur " + touche + " : l'aide ne démarre pas toute seule.", touches: touche + " : le combat a commencé" }; }
   if (S.phase === "vlad") {
     const pas = pasDuVlad(), ici = arriveeVlad(), c = relances();
     pas.forEach((l, k) => { if (k !== ici) D.cliquable(k, .92, "h-pas" + (l.length > M.PM_VLAD ? " h-vite" : "")); });
@@ -217,22 +223,106 @@ function dessinJeu(D, touche, retour, lire) {
     D.poly(ici, .92, "h-ici"); D.texte(D.x(ici), D.y(ici) + 5, "Dark Vlad", "h-nom"); D.nom(S.e.moi, "Toi");
     Object.entries(SORTS_VLAD).forEach(([k, [nom, img]], n) => D.bouton(262 + n * 200, 62, 192, nom, "sort:" + k, S.sort === k, img));
     [["vit", "Vitesse"], ["fd", "Relance"], ["ek", "Relance"]].forEach(([k, nom], n) => { const x = 262 + n * 200; D.texte(x + 62, 114, nom + " : " + (c[k] === null ? "?" : c[k]), "h-nom"); D.bouton(x + 126, 96, 30, "−", "moins:" + k); D.bouton(x + 160, 96, 30, "+", "plus:" + k); });
-    return { saisie: true, ennemi: true, titre: "Tour " + S.tour, gros: [["Dark Vlad"]], suite: "Clique sa case d'arrivée, puis son sort.", alerte: S.sort ? SORTS_VLAD[S.sort][0] : "", touches: touche + " : tour fini · " + retour + " : retour" };
+    return { chat: true, saisie: true, ennemi: true, titre: "Tour " + S.tour, gros: [["Dark Vlad"]], suite: S.demande ? "" : "Attends le début de ton tour : vos cases et vos sorts seront lus sur l'écran.", alerte: S.sort ? SORTS_VLAD[S.sort][0] : S.demande || "", touches: touche + " : c'est à moi · " + retour + " : retour" };
   }
   const r = choix(), l = gestes(r), rang = Math.min(S.rang || 0, Math.max(0, l.length - 1)), g = l[rang];
   if (g) { D.apres(l[rang + 1]); D.geste(g); }
   const pv = "Dark Vlad " + S.e.pvVlad.toLocaleString("fr-FR") + " PV · toi " + S.e.pvMoi.toLocaleString("fr-FR") + " PV";
-  return { lire: true, note: (lecture || pv) + (rang ? "" : " · " + lire + " sur un personnage : lire ses PV"), titre: "À toi", compte: l.length > 1 ? (rang + 1) + "/" + l.length : "", gros: g ? jeu.lignesGeste(g) : [["Passe ton tour"]], suite: l[rang + 1] ? "Ensuite : " + jeu.resume(l[rang + 1]) : "", alerte: r && r.menace ? "Il pourra te toucher : " + NOMS_VLAD[r.menace] : "", touches: touche + (rang < l.length - 1 ? " : suite" : " : tour fini") + " · " + retour + " : retour" };
+  const c = S.e.compteurs, gros = ["fd", "ek"].filter(k => c[k] !== null && M.pret(c[k])).map(k => NOMS_VLAD[k]), pas = c.vit !== null && M.pret(c.vit) ? ", avec 6 PM" : "";
+  const annonce = !S.suivi ? "" : gros.length ? "Son prochain tour : " + gros.join(" ou ") + pas : c.fd === null || c.ek === null ? "" : "Son prochain tour : aucun gros sort" + pas;
+  return { lire: true, note: [duChat, annonce, lecture || pv].filter(Boolean).join(" · ") + (rang ? "" : " · " + lire + " sur un personnage : lire ses PV"), titre: r && r.apres.pvVlad <= 0 ? "Coup final !" : "À toi", compte: l.length > 1 ? (rang + 1) + "/" + l.length : "", gros: g ? jeu.lignesGeste(g) : [["Passe ton tour"]], suite: l[rang + 1] ? "Ensuite : " + jeu.resume(l[rang + 1]) : "", alerte: [S.sansChat ? SANS_CHAT : "", r && r.menace ? "Il pourra te toucher : " + NOMS_VLAD[r.menace] : ""].filter(Boolean).join(" · "), touches: touche + (rang < l.length - 1 ? " : suite" : " : tour fini") + " · " + retour + " : retour" };
 }
-function suiteJeu() {
+/* Chat au moment où l'aide démarre : il peut déjà contenir le premier tour du Dark Vlad, qui doit rester à lire */
+function avantCombat(lus) {
+  const fin = lus.findLastIndex(m => /combat termine/.test(m)), debut = lus.findIndex((m, n) => n > fin && /vlad lance/.test(m));
+  return debut < 0 ? lus : lus.slice(0, debut);
+}
+/* mots : texte lu sur la capture prise au moment de la touche (null si elle a échoué), seulement quand le bandeau le demande (« chat ») ;
+   reperes(k) : [[case, netteté]] vus au sol sur la même capture, k = « adverse » (cercle orange), « allie » (cercle bleu) ou « tour » (chevrons de celui qui joue) */
+function caseVue(l, prefere) {
+  const sol = l.filter(x => plan.sol[x[0]]), bons = sol.filter(x => x[1] > .5), pres = prefere ? bons.filter(x => prefere.has(x[0])) : [];
+  const caches = prefere && !pres.length ? sol.filter(x => x[1] === .5 && prefere.has(x[0])) : [];      // .5 tout juste : cercle dont un seul côté dépasse d'un bloc
+  if (caches.length === 1) return caches[0][0];
+  const choix = pres.length || !prefere ? (pres.length ? pres : bons) : bons.filter(x => x[1] > .76);   // hors de sa portée : seulement un cercle bien vu (les ressemblances ne dépassent pas .74 sur 296 captures)
+  return choix.length && (choix.length === 1 || choix[0][1] - choix[1][1] >= .1) ? choix[0][0] : null;
+}
+const NOMS_MOI = Object.fromEntries(Object.entries(M.SORTS).map(([k, s]) => [k, s.nom]));
+/* PV du joueur écrits dans le cœur du jeu : repéré quand ils sont connus (10 000 au départ), puis relu au même endroit. null s'il est caché. */
+function pvCoeur(mots, connus) {
+  const l = (mots || []).filter(m => /^\D?\d{2,5}$/.test(m.t)).map(m => ({ n: Number(m.t.replace(/\D/g, "")), x: m.x + m.w / 2, y: m.y + m.h / 2 }));
+  if (connus) { const m = l.filter(m => m.n === connus); if (m.length === 1) S.coeur = [m[0].x, m[0].y]; }
+  const m = S.coeur && l.find(m => Math.abs(m.x - S.coeur[0]) < 25 && Math.abs(m.y - S.coeur[1]) < 12);
+  return m && m.n % 50 === 0 && m.n > 0 && m.n <= 12000 ? m.n : null;
+}
+/* Ce que le chat permet de savoir de son tour : { e, suite, tour, sort }, null s'il n'a pas encore joué, undefined si le chat ne le dit pas */
+function tourDuChat(lus, aMoi) {
+  if (!lus.some(m => /vlad lance/.test(m))) return undefined;                  // autre onglet, ou combat masqué
+  const sorts = l => LectureChat.sortsDe(l, "Dark Vlad", M.CHAT, NOMS_MOI), debut = { ...M.depart(), compteurs: M.AU_DEPART };
+  const neufs = S.chat ? LectureChat.nouveaux(S.chat, lus) : { sur: false };
+  if (neufs.sur && (S.suivi || S.tour === 1)) { const dit = sorts(neufs.liste); return M.rejouer(S.suivi ? S.avant || S.e : debut, S.suivi ? S.suite : null, S.tour, dit.sorts, dit.doute, aMoi); }
+  // fil perdu (autre onglet jusque-là, chat trop défilé) : tout le combat s'il est visible, sinon depuis sa dernière Cyclairvoyance
+  const fin = lus.findLastIndex(m => /combat termine/.test(m)), dit = sorts(lus.slice(fin + 1));
+  if (fin >= 0 || S.tour === 1) return dit.sorts.some(x => x[0] === "vlad") ? M.rejouer(debut, null, 1, dit.sorts, dit.doute, aMoi) : S.tour === 1 ? null : undefined;
+  const k = dit.sorts.findLastIndex(x => x[1] === "cycle");
+  if (k < 0) return undefined;
+  const r = M.rejouer({ ...S.e, compteurs: { fd: null, ek: null, vit: null } }, null, Math.max(2, S.tour), dit.sorts.slice(k).filter(x => x[0] === "vlad"), dit.doute, aMoi);
+  return r && { ...r, tour: S.tour + 1, e: { ...M.tourSuivant(M.subir(S.e, r.sort)), compteurs: r.e.compteurs } };
+}
+/* Sans le chat : son sort d'après les PV perdus (300 ou 1 800 avant malus), sinon Pression Montante. S.rate : PV non lus au tour d'avant, compté comme
+   une Pression Montante ; si les PV disent que c'était un gros sort, le malus est rattrapé. */
+function sortDevine(pv, vlad) {
+  if (pv === null) { S.rate = S.tour > 1; return S.tour === 1 ? "rien" : "pm"; }
+  const k = 1 + .5 * (S.e.malus || 0), perdu = S.e.pvMoi - pv, rate = S.rate;
+  S.rate = false;
+  if (rate && perdu === M.DEGATS * k - 300 * k + 300 * (k + .5)) { S.e = { ...S.e, malus: (S.e.malus || 0) + 1, pvMoi: S.e.pvMoi - (M.DEGATS - 300) * k, pvVlad: Math.min(M.PV_VLAD, S.e.pvVlad + M.DEGATS * k / 2) }; return "pm"; }
+  if (perdu <= 0) return "rien";
+  return perdu < M.DEGATS * k * .8 ? "pm" : M.distance(vlad, S.e.moi) <= 2 && M.pret(S.e.compteurs.ek) ? "ek" : "fd";
+}
+const SANS_CHAT = "Je joue à l'aveugle : affiche le canal « Combat » du chat";
+function lireTour(lus, reperes, mots) {
+  const demander = t => { S.demande = t; afficher(); }, joue = caseVue(reperes("tour")),
+    allables = new Set(pasDuVlad().keys()), vlad = caseVue(reperes("adverse"), joue !== null && joue !== S.e.moi ? allables.add(S.e.moi) : allables), pv = pvCoeur(mots, S.coeur ? 0 : S.e.pvMoi);
+  if (S.chat && LectureChat.nouveaux(S.chat, lus).liste.some(m => /combat termine/.test(m))) { commencer(); return; }   // combat fini : prêt pour le suivant
+  const ou = Number.isInteger(S.vers) ? S.vers : vlad;
+  if (joue !== null && joue === vlad) { demander("Son tour n'est pas fini : attends le tien, puis appuie encore."); return; }
+  if (joue === null && caseVue(reperes("allie")) !== null) { demander("Ce n'est pas encore ton tour : attends-le, puis appuie encore."); return; }   // cercle bleu : je ne joue pas
+  if (ou === null) { demander("Je ne vois pas son cercle orange : clique sa case, puis appuie encore. Pour l'éviter, active le mode créature et " + PREMIER_PLAN + " dans Dofus."); return; }
+  const r = S.sort ? undefined : tourDuChat(lus, joue !== null);
+  if (r === null) { demander("Il n'a pas encore joué : finis ton tour, attends le sien, puis appuie encore."); return; }
+  if (r) {
+    photo();
+    S.e = { ...r.e, moi: S.e.moi, vlad: ou }; S.tour = r.tour; S.suite = r.suite; S.suivi = true;
+    S.phase = "moi"; S.vers = null; S.sort = ""; S.relu = {}; S.rang = 0; S.demande = ""; S.sansChat = false; manuel = null;
+    duChat = "Il a lancé : " + (SORTS_VLAD[r.sort] ? SORTS_VLAD[r.sort][0] : "rien");
+  } else if (!S.sort && mots && S.onglet !== "vu" && !(S.onglet === "essai" && lus.some(m => /vlad lance/.test(m)))) {   // chat muet : demander l'autre onglet, puis le canal « Combat », une fois par combat
+    S.onglet = S.onglet === "essai" ? "canal" : "demande"; S.demande = ""; afficher(); return;
+  } else {                                                                     // sort cliqué à la main, ou toujours pas de chat : on avance quand même
+    const main = !!S.sort, bouge = ou !== S.e.vlad || (pv !== null && pv < S.e.pvMoi);
+    if (!main && S.tour > 1 && !bouge && !S.insiste) { S.insiste = true; demander("Il n'a pas bougé. S'il a fini de jouer, appuie encore une fois."); return; }
+    const sort = S.sort || sortDevine(pv, ou);
+    S.vers = ou === S.e.vlad ? null : ou; vladAJoue(sort);
+    S.sansChat = !main;
+  }
+  const moi = joue !== null ? joue : caseVue(reperes("allie"));
+  if (moi !== null && moi !== S.e.vlad) S.e = { ...S.e, moi };
+  if (pv !== null) S.e = { ...S.e, pvMoi: pv };
+  S.chat = lus.length ? lus : null; S.avant = null; S.insiste = false; afficher();
+}
+function suiteJeu(mots, reperes) {
   if (S.fini) return;
-  if (attend()) { photo(); S.pret = true; afficher(); return; }
-  if (S.phase === "vlad") { vladAJoue(S.sort || "rien"); return; }
+  const lus = mots ? LectureChat.messages(mots).slice(-60) : [];
+  if (attend()) { photo(); S.pret = true; if (lus.length) S.chat = avantCombat(lus); pvCoeur(mots, M.PV_MOI);
+    const joue = mots ? caseVue(reperes("tour")) : null, vlad = mots ? caseVue(reperes("adverse"), pasDuVlad()) : null;
+    if (joue !== null && vlad !== null && joue !== vlad && vlad !== S.e.vlad) lireTour(lus, reperes, mots); else afficher();   // appui tardif : il a déjà joué
+    return;
+  }
+  if (S.onglet === "demande") S.onglet = "essai"; else if (S.onglet === "canal") S.onglet = "vu";
+  if (S.phase === "vlad") { if (mots === undefined) vladAJoue(S.sort || "rien"); else lireTour(lus, reperes, mots); return; }
   if ((S.rang || 0) < gestes(choix()).length - 1) { S.rang = (S.rang || 0) + 1; afficher(); } else jouer();
 }
 function retourJeu() {
   if (S.phase === "moi" && !S.fini && S.rang > 0) S.rang--;
-  else if (S.phase === "vlad" && (S.sort || Number.isInteger(S.vers))) { S.sort = ""; S.vers = null; S.relu = {}; } else { annuler(); return; }
+  else if (S.phase === "vlad" && (S.demande || S.sort || Number.isInteger(S.vers))) { S.sort = ""; S.vers = null; S.relu = {}; S.demande = ""; } else { annuler(); return; }
   afficher();
 }
 function actionJeu(a, k) {
@@ -243,7 +333,7 @@ function actionJeu(a, k) {
 }
 const jeu = aideSurJeu({ M, qui: "emeraude", du: -16, dv: -10, envoyer, plan: () => plan, dessin: dessinJeu, suivant: suiteJeu, precedent: retourJeu, action: actionJeu, lire: lirePv, afficher: () => afficher(),
   clic: c => { if (S.phase === "vlad" && !S.fini && !attend() && pasDuVlad().has(c)) { S.vers = c === S.e.vlad ? null : c; afficher(); } },
-  images: Object.values(M.SORTS).map(s => s.img).concat(Object.values(SORTS_VLAD).map(s => s[1])), note: "Pendant le tour du Dark Vlad, tes clics sur la carte vont à l'aide, pas au jeu." });
+  images: Object.values(M.SORTS).map(s => s.img).concat(Object.values(SORTS_VLAD).map(s => s[1])), note: "Dans les options de Dofus, active " + PREMIER_PLAN + " : sinon, la statue peut cacher le Dark Vlad. Pendant le tour du Dark Vlad, tes clics sur la carte vont à l'aide, pas au jeu." });
 function voisinDuPlateau(c) {
   const i = M.I(c), j = M.J(c);
   return [[1, 0], [-1, 0], [0, 1], [0, -1]].some(([a, b]) => M.existe(i + a, j + b) && (plan.sol[M.C(i + a, j + b)] || plan.bloc[M.C(i + a, j + b)]));
@@ -295,6 +385,7 @@ function blocConsigne() {
     z.appendChild(ol);
     const inconnus = ["fd", "ek", "vit"].filter(k => S.e.compteurs[k] === null).map(k => NOMS_VLAD[k]);
     if (r.menace) z.appendChild(el("p", "em-alerte", "Attention : il pourra quand même te toucher avec " + NOMS_VLAD[r.menace] + ". Aucune case sûre n'est à ta portée."));
+    else if (r.apres.pvVlad <= 0) z.appendChild(el("p", "em-suite", "Ce coup termine le combat."));
     else if (r.apres.courageux) z.appendChild(el("p", "em-suite", "Protégé par Courage : ses Flammes Diagonales et son Épée Kibrûl ne te toucheront pas ce tour-ci."));
     else z.appendChild(el("p", "em-suite", "Ensuite, il ne pourra te toucher ni avec Flammes Diagonales ni avec Épée Kibrûl, même en avançant au plus près."));
     if (inconnus.length) z.appendChild(el("p", "em-note", "Relance inconnue (" + inconnus.join(", ") + ") : Compagnon suppose que le sort est prêt."));
@@ -359,7 +450,7 @@ function blocAide() {
     "À éviter : ses Flammes Diagonales (en diagonale, à 2 cases ou plus, avec ligne de vue) et son Épée Kibrûl (à 2 cases au plus). Elles volent beaucoup de PV et retirent 50 % de résistance Feu jusqu'à la fin du combat. Pression Montante (300 dommages Feu, à toute distance) ne s'évite pas.",
     "Reste en ligne avec lui, loin, ou derrière un bloc. Au bord de la carte, Courage échange vos places et te protège un tour. Vivacité donne 3 PM. Clairvoyance (une seule fois) remet toutes tes relances à zéro.",
     "À chaque tour : clique la case où s'arrête le Dark Vlad, dis ce qu'il a lancé, recopie les relances de ses boosts, joue le coup conseillé puis clique sur « C'est fait ».",
-    "La carte vient d'une capture d'une vidéo du combat ; un bout était caché. Si une case ne correspond pas, corrige-la. Compagnon ne lit rien dans le jeu.",
+    "La carte a été comparée à des captures du vrai combat. Si une case ne correspond pas, corrige-la. Posée sur le jeu, l'aide fait une seule copie de l'écran quand tu appuies sur la touche de suite, au début de ton tour, pour lire vos deux cases et le chat de combat : laisse le chat affiché.",
   ].forEach(t => ul.appendChild(el("li", "", t)));
   d.appendChild(ul);
   d.appendChild(el("p", "em-note", "Sources : sorts et caractéristiques des données du jeu ; conseils inspirés des guides de Gamosaurus et d'un guide de joueur ; carte relevée sur la vidéo de Persodax « Tuto Dark Vlad : Combat final EMERAUDE »."));

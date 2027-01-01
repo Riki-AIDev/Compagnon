@@ -28,6 +28,8 @@ function boutons(l) {
   l.forEach(([action, t, c, inactif]) => { const b = document.createElement("button"); b.type = "button"; b.className = c || ""; b.textContent = t; b.disabled = !!inactif; b.addEventListener("mousedown", ev => { if (ev.button === 0 && !inactif) { ev.preventDefault(); envoyer("hud-action:" + action); } }); z.append(b); });
   return z;
 }
+// icône pas encore téléchargée : rien plutôt qu'une image cassée ; elle est redemandée au dessin suivant
+document.addEventListener("error", ev => { if (/^(img|image)$/i.test(ev.target.tagName || "")) ev.target.style.display = "none"; }, true);
 /* e.formes : [balise, attributs, texte] ; « case » = clic renvoyé avec le numéro de case, « action » = bouton */
 function combat(e) {
   const s = document.createElementNS("http://www.w3.org/2000/svg", "svg"); s.setAttribute("viewBox", "0 0 870 615"); s.setAttribute("preserveAspectRatio", "none");
@@ -40,7 +42,7 @@ function combat(e) {
     s.append(n);
   });
   plan.replaceChildren(s);
-  (e.images || []).forEach(u => { if (!prechargees[u]) { prechargees[u] = new Image(); prechargees[u].src = u; } });   // icônes prêtes avant leur tour
+  (e.images || []).forEach(u => { if (!prechargees[u]) { prechargees[u] = new Image(); prechargees[u].onerror = () => { delete prechargees[u]; }; prechargees[u].src = u; } });   // icônes prêtes avant leur tour
   const cles = (e.bandeau.champs || []).map(c => c[0]).join();
   if (cles && bandeau.dataset.champs === cles) {                             // saisie en cours : la case où l'on écrit n'est pas touchée
     const l = [...bandeau.querySelectorAll(".champs input")];

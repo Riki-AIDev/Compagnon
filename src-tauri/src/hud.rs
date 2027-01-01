@@ -1,7 +1,8 @@
 //! Dessin posé sur le jeu : fenêtre transparente au premier plan, commandée par la fenêtre « Salles à trous » ou par l'aide au
 //! combat de Barnabé (une seule à la fois).
 //! Elle ne lit rien dans le jeu ; seule la position de la fenêtre de Dofus sert à la placer au même endroit relatif. Au début de son
-//! tour, le joueur peut demander (une touche, une capture) la lecture des PV du personnage sous sa souris.
+//! tour, le joueur peut demander (une touche, une capture) la lecture des PV du personnage sous sa souris ; contre le Dark Vlad, la touche
+//! de suite fait aussi une capture, pour lire le chat de combat.
 
 use std::{
     sync::{
@@ -89,6 +90,10 @@ pub fn touche_appuyee(app: &AppHandle, r: &Shortcut) -> bool {
         lire_pv(app);
         return true;
     }
+    if rang == 0 && lecture_du_chat(app) {
+        suite_avec_chat(app);
+        return true;
+    }
     app.state::<Appli>().envoyer(maitre(), json!({ "type": "combat-touche", "sens": if rang == 0 { "suivant" } else { "precedent" } }).to_string());
     true
 }
@@ -99,6 +104,37 @@ type Cadre = (f64, f64, f64, f64); // gauche, haut, largeur, hauteur en pixels
 fn lecture_proposee(app: &AppHandle) -> bool {
     let etat = app.state::<Appli>().annexes.lock().unwrap().get("hud").map(|e| e.0.clone()).unwrap_or_default();
     serde_json::from_str::<serde_json::Value>(&etat).is_ok_and(|v| v["mode"] == "survol" || (v["mode"] == "jeu" && v["bandeau"]["lire"] == true))
+}
+
+/// L'aide affichée veut-elle le chat de combat avec la touche de suite ?
+fn lecture_du_chat(app: &AppHandle) -> bool {
+    let etat = app.state::<Appli>().annexes.lock().unwrap().get("hud").map(|e| e.0.clone()).unwrap_or_default();
+    serde_json::from_str::<serde_json::Value>(&etat).is_ok_and(|v| v["bandeau"]["chat"] == true)
+}
+
+/// Mots affichés et repères au sol (cases des combattants, celui qui joue), sur une seule copie de la fenêtre du jeu.
+type Combat = (Option<Vec<serde_json::Value>>, capture::Reperes);
+fn lire_combat(app: &AppHandle) -> Option<Combat> {
+    let f = app.get_webview_window("hud")?;
+    let (p, t) = (f.inner_position().ok()?, f.inner_size().ok()?);
+    let ((x, y, l, h), px) = capture::copier_jeu(f.hwnd().ok()?.0 as isize).ok()?;
+    let reperes = capture::reperes_au_sol(&px, l as usize, h as usize, (p.x as f64 - x, p.y as f64 - y), (t.width as f64 / 870.0, t.height as f64 / 615.0));
+    let mots = capture::lire_texte(&capture::encoder_bmp(&px, l as u32, h as u32)).ok();
+    Some((mots, reperes))
+}
+
+/// Touche de suite avec une seule copie de la fenêtre du jeu : ce qui y est lu part avec la touche (« chat » vaut null si la lecture a échoué).
+fn suite_avec_chat(app: &AppHandle) {
+    static EN_COURS: AtomicBool = AtomicBool::new(false);
+    if EN_COURS.swap(true, Ordering::SeqCst) {
+        return; // deux appuis rapprochés : une seule lecture, une seule étape
+    }
+    let app = app.clone();
+    std::thread::spawn(move || {
+        let (chat, reperes) = lire_combat(&app).unwrap_or_default();
+        app.state::<Appli>().envoyer(maitre(), json!({ "type": "combat-touche", "sens": "suivant", "chat": chat, "reperes": reperes.json() }).to_string());
+        EN_COURS.store(false, Ordering::SeqCst);
+    });
 }
 
 /// Place du panneau dans la fenêtre, donnée par la page (« gauche,haut,largeur,hauteur » en millièmes).

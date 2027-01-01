@@ -57,6 +57,7 @@ export function aideSurJeu(o) {
     const D = crayon();
     if (etat === "placer") for (let c = 0; c < M.NI * M.NJ; c++) if (o.plan().sol[c]) D.poly(c, 1, "h-grille");
     const { saisie, survol, ...bandeau } = o.dessin(D, nomTouche(touches.suivant), nomTouche(touches.precedent), nomTouche(touches.lire));
+    if (erreur) bandeau.alerte = erreur;                                       // sinon l'aide resterait bloquée sans rien dire
     const m = JSON.stringify({ type: "hud", pour: qui, mode: etat === "placer" ? "placer" : survol ? "survol" : saisie ? "saisie" : "jeu", formes: D.f, bandeau, images: o.images.map(icone) });
     if (m !== dernier) { dernier = m; envoyer("hud-etat:" + m); }
   }
@@ -83,7 +84,7 @@ export function aideSurJeu(o) {
     return z;
   }
   function recevoir(m) {
-    if (m.type === "combat-touche") { if (etat) (m.sens === "suivant" ? o.suivant : o.precedent)(); }
+    if (m.type === "combat-touche") { if (etat) { if (m.sens === "suivant") o.suivant(m.chat, k => ((m.reperes || {})[k] || []).map(([n, note]) => [duJeu(n), note]).filter(x => x[0] >= 0)); else o.precedent(); }; }
     else if (m.type === "hud-clic") { if (!etat || (o.brut && o.brut(Number(m.c)))) return; const c = duJeu(Number(m.c)); if (c >= 0) o.clic(c); }
     else if (m.type === "hud-action") { if (etat) o.action(...String(m.a).split(":")); }
     else if (m.type === "pv-lus") { if (etat && o.lire) o.lire(m, m.souris ? [m.souris[0] * 870, m.souris[1] * 615] : null); }

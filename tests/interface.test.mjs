@@ -785,8 +785,8 @@ test("interface", { skip: navigateur ? false : "aucun navigateur trouvé", timeo
       assert.deepEqual(r, [11, "recherche-fermer,recherche-lancer:barre-outil:chasse", "Donjon d'essai", 6, "Essai", "Essai", null, true]); await erreurs();
     });
     await t.test("la fenêtre Solution propose l'outil de la quête", async () => {
-      const r = await p.lire(`(()=>{const q={id:1471,nom:"Ultime réminiscence",etapes:[]};ouvrirSolution(q,null,[q]);const c=JSON.parse(ENV.filter(m=>m.startsWith("solution-ouvrir:")).at(-1).slice(16));recevoir({type:"outil-action",a:{outil:"quete",id:1471}});return [c.quetes[0].outil,ENV.at(-1).split(":")[0],!!OUTILS_QUETES[657]]})()`);
-      assert.deepEqual(r, ["Aide au combat", "emeraude-ouvrir", false]);
+      const r = await p.lire(`(()=>{const q={id:1471,nom:"Ultime réminiscence",etapes:[]};ouvrirSolution(q,null,[q]);const c=JSON.parse(ENV.filter(m=>m.startsWith("solution-ouvrir:")).at(-1).slice(16));recevoir({type:"outil-action",a:{outil:"quete",id:1471}});return [c.quetes[0].outil,ENV.at(-1).split(":")[0],!!OUTILS_QUETES[657],ENV.includes("images-paquets:spells")]})()`);
+      assert.deepEqual(r, ["Aide au combat", "emeraude-ouvrir", false, true]);
     });
     await t.test("l'enregistrement garde tous les réglages", async () => {
       const r = await p.lire(`(()=>{etat.presents=["a","b"];sauverMaintenant();const s=JSON.parse(ENV.filter(m=>m.startsWith("sauver:")).at(-1).slice(7));return [s.presents,s.groupe.length,Object.keys(s.progression).length]})()`);
@@ -904,6 +904,21 @@ test("interface", { skip: navigateur ? false : "aucun navigateur trouvé", timeo
         agir("sort:pm");touche("suivant");let n=0;while(S().phase==="moi"&&n++<5)touche("suivant");
         return {m0,tot,m1,valides:cases.every(c=>c>=0&&c<560),loin,relu,sort,phase,malus,bouge,fd,retour,vide,fini:S().phase}})()`);
       assert.deepEqual(r, { m0: "jeu", tot: "", m1: "saisie", valides: true, loin: null, relu: 2, sort: "fd", phase: "moi", malus: 1, bouge: true, fd: 2, retour: "vlad", vide: true, fini: "vlad" });
+      await erreurs();
+    });
+    await t.test("Dark Vlad sur le jeu : sort lu dans le chat avec la touche de suite", async () => {
+      await p.aller("emeraude.html");
+      const r = await p.lire(`(()=>{localStorage.removeItem("compagnon-emeraude");let vus=[[0,{case:0}]];const S=()=>JSON.parse(localStorage.getItem("compagnon-emeraude")).S,hud=()=>JSON.parse(ENV.filter(m=>m.startsWith("hud-etat:")).at(-1).slice(9)).bandeau,b=t=>[...document.querySelectorAll("button")].find(x=>x.textContent===t).click(),
+        pas=()=>{const l=JSON.parse(ENV.filter(m=>m.startsWith("hud-etat:")).at(-1).slice(9)).formes.filter(f=>f[1].case!==undefined);return vus=l.length?l:vus},mots=l=>l.flatMap((t,n)=>{let x=30;return t.split(" ").map(t=>{const m={t,x,y:600+n*16,w:t.length*7,h:12};x+=m.w+5;return m;});}),f8=(l,joue=258)=>recevoir({type:"combat-touche",sens:"suivant",chat:l&&mots(l),reperes:{adverse:[[pas()[0][1].case,1]],allie:[],tour:[[joue,1]]}}),retour=()=>recevoir({type:"combat-touche",sens:"precedent"}),moi=()=>{let n=0;while(S().phase==="moi"&&n++<6)recevoir({type:"combat-touche",sens:"suivant"});};
+        const A=["[16:13] Le combat commence."],B=A.concat("[16:13] Dark Vlad lance Cyclairvoyance.","[16:13] Dark Vlad lance Diagonale."),C=B.concat("[16:14] Toi lance Ardeur.","[16:14] Dark Vlad lance Courte Portée.","[16:14] Dark Vlad lance Flammes Diagonales.","[16:14] Toi : -1800 PV."),o={};
+        b("Nouveau combat");b("Afficher sur le jeu");o.demande=hud().chat&&/Passer les entités au premier plan/.test(hud().alerte);const dep=S().e.vlad,dep0=S().e.moi;f8(A);f8(B);o.bouge=S().e.vlad!==dep;o.un=[S().phase,S().e.pvMoi,S().e.compteurs.fd,S().e.compteurs.ek,/prochain tour : Flammes Diagonales/.test(hud().note),!!hud().chat];
+        retour();f8(B);o.refait=[S().phase,S().e.pvMoi];moi();f8(C,pas()[0][1].case);o.tour=[S().phase,/pas fini/.test(hud().alerte)];f8(C,228);const la=S().e.moi;o.place=la%1===0&&la!==dep0;o.deux=[S().phase,S().e.pvMoi,S().e.malus,S().e.compteurs.fd,S().e.compteurs.ek,/Il a lancé : Flammes/.test(hud().note)];
+        moi();f8(C);o.rien=[S().phase,/pas encore joué/.test(hud().alerte),hud().chat];f8(C);o.valide=[S().phase,S().e.pvMoi,S().e.compteurs.fd];
+        moi();f8(null);o.echec=[S().phase,/à l'aveugle/.test(hud().alerte)];retour();o.annule=[S().phase,S().sort];recevoir({type:"hud-action",a:"sort:ek"});f8(C);o.main=[S().phase,S().e.malus,S().suivi,S().chat.length];
+        b("Nouveau combat");const coeur=n=>({t:String(n),x:640,y:20,w:60,h:14}),muet=(n,bouge)=>{const l=pas();recevoir({type:"combat-touche",sens:"suivant",chat:mots(["[17:01] Inventaire plein."]).concat(coeur(n)),reperes:{adverse:[[bouge?l[0][1].case:ici,1]],allie:[],tour:[[258,1]]}});if(bouge)ici=l[0][1].case;};let ici=402;
+        recevoir({type:"combat-touche",sens:"suivant",chat:mots(["[17:01] Inventaire plein."]).concat(coeur(10000)),reperes:{adverse:[[402,1]],allie:[[258,1]],tour:[[402,1]]}});muet(10000,1);o.onglet=[S().phase,hud().titre];muet(10000,0);o.canal=[S().phase,hud().titre];muet(10000,0);o.muet1=[S().phase,S().tour,S().e.pvMoi,/canal « Combat »/.test(hud().alerte)];
+        moi();muet(9700,1);o.muet2=[S().phase,S().tour,S().e.pvMoi,S().e.malus];moi();muet(9700,0);o.muet3=[S().phase,/pas bougé/.test(hud().alerte)];muet(9700,0);o.muet4=[S().phase,S().tour];moi();const cote=pas()[0][1].case,loin=560-1,ancienne=S().e.vlad;recevoir({type:"combat-touche",sens:"suivant",chat:mots(["[17:01] Inventaire plein."]).concat(coeur(9400)),reperes:{adverse:[[loin,1],[cote,.5]],allie:[],tour:[[258,1]]}});o.cote=[S().phase,S().e.vlad!==ancienne];return o})()`);
+      assert.deepEqual(r, { demande: true, bouge: true, un: ["moi", 10000, 0, 20, true, false], refait: ["moi", 10000], deux: ["moi", 8200, 1, 20, 0, true], rien: ["vlad", true, true], valide: ["vlad", 9400, 20], tour: ["vlad", true], place: true, echec: ["moi", true], annule: ["vlad", ""], main: ["moi", 2, false, 7], onglet: ["vlad", "Change l'onglet du chat"], canal: ["vlad", "Le chat ne montre pas le combat"], muet1: ["moi", 2, 10000, true], muet2: ["moi", 3, 9700, 0], muet3: ["vlad", true], muet4: ["moi", 4], cote: ["moi", true] });
       await erreurs();
     });
     await t.test("Barnabé : un échange de places désélectionne le pion", async () => {

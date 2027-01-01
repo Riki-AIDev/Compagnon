@@ -12,15 +12,15 @@ use windows::Graphics::Imaging::{
 use windows::Media::Ocr::OcrEngine;
 use windows::Storage::Streams::{DataWriter, InMemoryRandomAccessStream};
 use windows::Win32::Foundation::{CloseHandle, HWND, LPARAM, POINT, RECT};
-use windows::Win32::Graphics::Dwm::{DwmGetWindowAttribute, DWMWA_EXTENDED_FRAME_BOUNDS};
+use windows::Win32::Graphics::Dwm::{DwmFlush, DwmGetWindowAttribute, DWMWA_EXTENDED_FRAME_BOUNDS};
 use windows::Win32::Graphics::Gdi::{
     BitBlt, ClientToScreen, CreateCompatibleBitmap, CreateCompatibleDC, DeleteDC, DeleteObject, GetDC, GetDIBits, ReleaseDC, SelectObject, BITMAPINFO,
     BITMAPINFOHEADER, BI_RGB, CAPTUREBLT, DIB_RGB_COLORS, SRCCOPY,
 };
 use windows::Win32::System::Threading::{OpenProcess, QueryFullProcessImageNameW, PROCESS_NAME_WIN32, PROCESS_QUERY_LIMITED_INFORMATION};
 use windows::Win32::UI::WindowsAndMessaging::{
-    EnumWindows, GetAncestor, GetClassNameW, GetClientRect, GetCursorPos, GetForegroundWindow, GetWindowTextW, GetWindowThreadProcessId, IsIconic, IsWindow, IsWindowVisible, SetForegroundWindow,
-    WindowFromPoint, GA_ROOT,
+    EnumWindows, GetAncestor, GetClassNameW, GetClientRect, GetCursorPos, GetForegroundWindow, GetWindowTextW, GetWindowThreadProcessId, IsIconic, IsWindow, IsWindowVisible, SetForegroundWindow, SetWindowDisplayAffinity,
+    WindowFromPoint, GA_ROOT, WDA_EXCLUDEFROMCAPTURE, WDA_NONE,
 };
 
 /// Dernière fenêtre active qui n'est pas Compagnon (Dofus ou non), et dernière fenêtre de Dofus.
@@ -203,6 +203,103 @@ pub fn lire_autour((sx, sy): (f64, f64)) -> Result<Vec<Vec<Mot>>, String> {
     let png = copier_ecran(cx as i32, cy as i32, cl as i32, ch as i32)?;
     let lectures = lire_varie(&png, (sx - cx, sy - cy))?;
     Ok(lectures.into_iter().map(|l| l.into_iter().map(|m| Mot { x: m.x + cx, y: m.y + cy, ..m }).collect()).collect())
+}
+
+/// Une seule copie de la fenêtre du jeu, à la demande, si elle est au premier plan : (gauche, haut, largeur, hauteur) et pixels RGBA.
+/// « cachee » (notre aide, dessinée par-dessus) est écartée de la copie ; elle reste visible à l'écran.
+pub fn copier_jeu(cachee: isize) -> Result<((f64, f64, f64, f64), Vec<u8>), String> {
+    let Some((z, true)) = zone_du_jeu() else { return Err("La fenêtre de Dofus n'est pas au premier plan.".into()) };
+    Ok((z, sans_fenetre(cachee, || copier_pixels(z.0 as i32, z.1 as i32, z.2 as i32, z.3 as i32))?))
+}
+
+fn sans_fenetre<T>(h: isize, copie: impl FnOnce() -> T) -> T {
+    unsafe {
+        if SetWindowDisplayAffinity(hwnd(h), WDA_EXCLUDEFROMCAPTURE).is_ok() {
+            let _ = (DwmFlush(), DwmFlush()); // Windows doit avoir recomposé l'écran sans elle
+        }
+        let r = copie();
+        let _ = SetWindowDisplayAffinity(hwnd(h), WDA_NONE);
+        r
+    }
+}
+
+/// Repères que le jeu dessine au sol pendant un combat : cases candidates, les plus nettes d'abord, avec la part du dessin retrouvée.
+#[derive(Debug, Default)]
+pub struct Reperes {
+    /// cercle orange des adversaires
+    pub adverse: Vec<(usize, f64)>,
+    /// cercle bleu des alliés
+    pub allie: Vec<(usize, f64)>,
+    /// chevrons blancs de celui qui joue
+    pub tour: Vec<(usize, f64)>,
+}
+
+impl Reperes {
+    pub fn json(&self) -> serde_json::Value {
+        serde_json::json!({ "adverse": self.adverse, "allie": self.allie, "tour": self.tour })
+    }
+}
+
+/// Cherche ces repères sur les 560 cases. Seule la moitié basse des dessins compte, le personnage cache l'autre. « coin » et « echelle » placent le
+/// dessin de 870 × 615 dans l'image.
+pub fn reperes_au_sol(px: &[u8], l: usize, h: usize, coin: (f64, f64), echelle: (f64, f64)) -> Reperes {
+    let point = |x: f64, y: f64| -> [u32; 3] {
+        let (x, y) = (x.round(), y.round());
+        if x < 0.0 || y < 0.0 || x >= l as f64 || y >= h as f64 {
+            return [0; 3];
+        }
+        let p = &px[(y as usize * l + x as usize) * 4..];
+        [p[0] as u32, p[1] as u32, p[2] as u32]
+    };
+    // presque sans bleu, contrairement aux dégâts écrits en rouge au-dessus des personnages
+    let orange = |[r, v, b]: [u32; 3]| r > 140 && r * 10 > v * 16 && b * 100 < r * 16;
+    let bleu = |[r, v, b]: [u32; 3]| b > 150 && b * 10 > r * 18 && b * 100 > v * 125;
+    let blanc = |p: [u32; 3]| p.iter().all(|c| *c > 205);
+    // meilleure part des points trouvée en déplaçant un peu le dessin
+    let meilleure = |(cx, cy): (f64, f64), (dx, dy): (i32, std::ops::RangeInclusive<i32>), vus: &dyn Fn(f64, f64) -> f64| {
+        let mut note: f64 = 0.0;
+        for x in -dx..=dx {
+            for y in dy.clone() {
+                note = note.max(vus(cx + x as f64, cy + y as f64));
+            }
+        }
+        note
+    };
+    let arc: Vec<(f64, f64)> = (0..=18).map(|k| (k as f64 * 10.0).to_radians()).map(|a| (a.cos() * 17.3 * echelle.0, a.sin() * 8.6 * echelle.1)).collect();
+    let cercle = |c: (f64, f64), teinte: &dyn Fn([u32; 3]) -> bool| {
+        meilleure(c, (2, -2..=4), &|x, y| arc.iter().filter(|(a, b)| [0.93, 1.0, 1.07].iter().any(|r| teinte(point(x + a * r, y + b * r)))).count() as f64 / arc.len() as f64)
+    };
+    // cercle dont le bas est caché par un bloc du décor : tout un côté, du haut vers le bas, à un point près
+    let cotes: [Vec<(f64, f64)>; 2] = [0.0, 180.0].map(|d: f64| (-5..=4).map(|k| (d + k as f64 * if d > 0.0 { -10.0 } else { 10.0 }).to_radians()).map(|a| (a.cos() * 17.3 * echelle.0, a.sin() * 8.6 * echelle.1)).collect());
+    let entame = |c: (f64, f64), teinte: &dyn Fn([u32; 3]) -> bool| {
+        cotes.iter().any(|arc| meilleure(c, (2, -2..=4), &|x, y| arc.iter().filter(|(a, b)| [0.93, 1.0, 1.07].iter().any(|r| teinte(point(x + a * r, y + b * r)))).count() as f64) >= 9.0)
+    };
+    const BAS: [(f64, f64); 7] = [(-8.3, 7.6), (-5.5, 9.0), (-2.8, 10.0), (0.0, 10.7), (2.8, 10.0), (5.5, 9.0), (8.3, 7.6)];
+    const COTE: [(f64, f64); 4] = [(24.2, 0.0), (22.1, 1.0), (20.1, 2.1), (18.0, 3.1)];
+    let chevron = |c: (f64, f64), dessin: &[(f64, f64)], sens: f64| {
+        meilleure(c, (3, -3..=4), &|x, y| dessin.iter().filter(|(a, b)| blanc(point(x + a * sens * echelle.0, y + b * echelle.1))).count() as f64 / dessin.len() as f64)
+    };
+    let mut r = Reperes::default();
+    for n in 0..560 {
+        let (rang, col) = (n / 14, n % 14);
+        let c = (coin.0 + (2 * col + rang % 2 + 1) as f64 * 30.0 * echelle.0, coin.1 + (rang + 1) as f64 * 15.0 * echelle.1);
+        let bas = chevron(c, &BAS, 1.0);
+        let tour = if bas > 0.5 { (bas * 2.0 + chevron(c, &COTE, 1.0) + chevron(c, &COTE, -1.0)) / 4.0 } else { 0.0 };
+        let mut adverse = cercle(c, &orange);
+        if (0.15..0.5).contains(&adverse) && entame(c, &orange) {
+            adverse = 0.5;
+        }
+        for (liste, note) in [(&mut r.adverse, adverse), (&mut r.allie, cercle(c, &bleu)), (&mut r.tour, tour)] {
+            if note > 0.3 {
+                liste.push((n, note));
+            }
+        }
+    }
+    for liste in [&mut r.adverse, &mut r.allie, &mut r.tour] {
+        liste.sort_by(|a, b| b.1.total_cmp(&a.1));
+        liste.truncate(12);
+    }
+    r
 }
 
 /// Même image lue de cinq façons : sur le décor du jeu, l'OCR de Windows ne voit un petit texte que selon le cadrage et le contraste.
@@ -468,6 +565,40 @@ mod tests_ocr {
         let mots = super::lire_texte(&std::fs::read(chemin).unwrap()).unwrap();
         println!("{}", serde_json::to_string(&mots).unwrap());
         assert!(!mots.is_empty());
+    }
+
+    /// Test manuel : repères au sol dans des captures entières du jeu, séparées par « ; » (COMPAGNON_IMAGE), calage par défaut.
+    #[test]
+    #[ignore]
+    fn cercles() {
+        for chemin in std::env::var("COMPAGNON_IMAGE").expect("COMPAGNON_IMAGE").split(';') {
+            let im = crate::reconnaissance::lire_png(&std::fs::read(chemin).unwrap()).unwrap();
+            let large = 1.2463 * im.h as f64;
+            let debut = std::time::Instant::now();
+            let c = super::reperes_au_sol(&im.px, im.w, im.h, (im.w as f64 / 2.0 - large / 2.0, -0.0074 * im.h as f64), (large / 870.0, large / 870.0));
+            println!("REPERES {chemin}|{}|{}", debut.elapsed().as_millis(), c.json());
+        }
+    }
+
+    /// Test manuel : une fenêtre écartée de la copie n'y paraît pas (petit carré blanc affiché un instant en haut à gauche).
+    #[test]
+    #[ignore]
+    fn ecarter() {
+        use windows::{core::w, Win32::UI::WindowsAndMessaging::*};
+        unsafe {
+            let style = WS_POPUP | WS_VISIBLE | WINDOW_STYLE(6);
+            let f = CreateWindowExW(WS_EX_TOPMOST | WS_EX_NOACTIVATE | WS_EX_TOOLWINDOW | WS_EX_LAYERED | WS_EX_TRANSPARENT, w!("STATIC"), w!(""), style, 0, 0, 60, 60, None, None, None, None).unwrap();
+            SetLayeredWindowAttributes(f, Default::default(), 255, LWA_ALPHA).unwrap();
+            let _ = windows::Win32::Graphics::Gdi::UpdateWindow(f);
+            let blanc = |px: Vec<u8>| px.chunks_exact(4).filter(|p| p[..3] == [255, 255, 255]).count();
+            std::thread::sleep(std::time::Duration::from_millis(150));
+            let avec = blanc(super::copier_pixels(0, 0, 60, 60).unwrap());
+            let debut = std::time::Instant::now();
+            let sans = blanc(super::sans_fenetre(f.0 as isize, || super::copier_pixels(0, 0, 60, 60)).unwrap());
+            println!("ECARTER avec {avec} sans {sans} en {} ms", debut.elapsed().as_millis());
+            DestroyWindow(f).unwrap();
+            assert!(avec > 3000 && sans < 1000);
+        }
     }
 
     /// Test manuel : mots d'une image de 640 × 420 (COMPAGNON_IMAGE), lue comme les PV sous la souris.
