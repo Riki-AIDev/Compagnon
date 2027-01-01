@@ -1,0 +1,29 @@
+/* ═══ Équipement : fenêtre « Trouver un équipement » (28e-equipement-recherche.js) ═══ */
+.eq-import.trv-boite { width: min(1120px, 94vw); height: min(780px, 90vh); max-height: none; display: flex; flex-direction: column; overflow: hidden; }
+.trv-boite h2 { margin-bottom: 2px; } .trv-sous { margin: 0 0 12px; }
+.trv-corps { flex: 1; min-height: 0; display: grid; grid-template-columns: 270px minmax(0, 1fr); gap: 20px; }
+.trv-form, .trv-droite { min-height: 0; overflow-y: auto; }
+.trv-form { display: flex; flex-direction: column; gap: 14px; padding-right: 8px; }
+.trv-groupe h3 { margin: 0 0 6px; font-size: 13px; color: var(--accent, #c9972b); }
+.trv-puces { display: flex; flex-wrap: wrap; gap: 6px; }
+.trv-puce { padding: 5px 11px; } .trv-puce.actif { border-color: var(--accent); background: color-mix(in srgb, var(--accent, #c9972b) 22%, transparent); font-weight: 600; }
+.trv-nombres { display: flex; flex-direction: column; gap: 4px; }
+.trv-nombre { display: flex; align-items: center; gap: 4px; font-size: 13px; } .trv-nombre span:not(.eq-ico) { flex: 1; }
+.trv-nombre .eq-modale-champ { width: 78px; margin: 0; } .trv-ajout.eq-modale-champ { margin: 6px 0 0; }
+.trv-coche { display: flex; align-items: flex-start; gap: 7px; font-size: 13px; line-height: 1.35; padding: 3px 0; cursor: pointer; }
+.trv-coche input { margin: 2px 0 0; flex: none; }
+.trv-ecartes { display: flex; align-items: center; justify-content: space-between; gap: 8px; } .trv-ecartes .note { margin: 0; } .trv-ecartes:empty { display: none; }
+.trv-lancer { position: sticky; bottom: 0; flex: none; }
+.trv-statut { margin: 0 0 8px; } .trv-aide { margin-top: 14px; font-size: 13px; } .trv-aide summary { cursor: pointer; }
+.trv-resultats { display: flex; flex-direction: column; align-items: stretch; gap: 12px; } .trv-resultats > button { align-self: flex-start; }
+.trv-carte { border: 1px solid var(--line, #444); border-radius: 12px; padding: 12px 14px; }
+.trv-tete { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; } .trv-creer { margin-left: auto; }
+.trv-chiffres { display: flex; flex-wrap: wrap; gap: 4px 12px; font-size: 13px; font-weight: 600; } .trv-chiffre { white-space: nowrap; }
+.trv-ecart { white-space: nowrap; } .trv-ecart.gain { color: #5fd07c; } .trv-ecart.perte { color: #e5605d; }
+.trv-avis { margin: 8px 0 0; font-size: 13px; color: #e0a656; }
+.trv-objets { list-style: none; margin: 10px 0 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 2px 10px; }
+.trv-objet { display: flex; align-items: center; gap: 8px; min-width: 0; padding: 3px 4px; border-radius: 8px; } .trv-objet:hover { background: var(--hover, rgba(128,128,128,.12)); }
+.trv-objet .mt-icone { width: 32px; height: 32px; flex: none; } .trv-objet .eq-nom { flex: 1; min-width: 0; }
+.trv-objet .eq-nom strong, .trv-objet .eq-nom small { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .trv-objet .eq-nom strong { font-size: 13px; } .trv-objet .eq-nom small { font-size: 11.5px; opacity: .7; }
+.trv-sans { width: 26px; height: 26px; flex: none; border: 0; border-radius: 6px; background: none; color: inherit; opacity: .45; cursor: pointer; } .trv-sans:hover, .trv-sans:focus-visible { opacity: 1; color: #e5605d; }
+@media (max-width: 860px) { .trv-corps { display: block; overflow-y: auto; } .trv-form, .trv-droite { overflow: visible; } .trv-droite { margin-top: 16px; } }

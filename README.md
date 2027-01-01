@@ -19,7 +19,7 @@ Compagnon ne touche pas au jeu : il ne lit pas sa mémoire, n'intercepte pas ses
 - Quêtes : solutions détaillées, avec objets à préparer, chemins et dialogues
 - Recherche posée sur le jeu : fiches et solutions sans quitter Dofus
 - Classes : sorts, variantes et effets
-- Équipement (exos, forgemagie par objet, panoplies), forgemagie, niveaux et XP
+- Équipement (exos, forgemagie par objet, panoplies, recherche d’un stuff complet selon tes éléments et tes PA/PM), forgemagie, niveaux et XP
 - Élevage : tutoriel, calculateurs, minuteurs d'enclos avec sonnerie, monture visée, affichage sur le jeu
 - Prix en hôtel de vente : lecture à la demande de la liste affichée, prix moins 1 kama à copier
 - Carte du monde dessinée, ressources et circuits de récolte
